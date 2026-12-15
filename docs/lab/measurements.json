@@ -1,5 +1,5 @@
 {
-  "measuredAt": "2026-12-15T22:42:55.777Z",
+  "measuredAt": "2026-12-15T22:47:59.495Z",
   "baseUrl": "http://localhost:3100",
   "seconds": 6,
   "runs": [
@@ -13,8 +13,8 @@
         "renderer": "lens",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "33.40",
-        "work": "1.80",
+        "p95": "33.30",
+        "work": "1.90",
         "samples": "240"
       },
       "errors": []
@@ -30,7 +30,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.80",
-        "work": "1.10",
+        "work": "1.20",
         "samples": "240"
       },
       "errors": []
@@ -46,8 +46,8 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "50.10",
         "p95": "66.70",
-        "work": "2.00",
-        "samples": "121"
+        "work": "2.10",
+        "samples": "117"
       },
       "errors": []
     },
@@ -61,8 +61,8 @@
         "renderer": "lens",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "33.40",
-        "work": "2.20",
+        "p95": "33.30",
+        "work": "1.80",
         "samples": "240"
       },
       "errors": []
@@ -77,8 +77,8 @@
         "renderer": "lens",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "16.80",
-        "work": "2.00",
+        "p95": "33.30",
+        "work": "1.90",
         "samples": "240"
       },
       "errors": []
@@ -110,7 +110,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -120,6 +120,38 @@
       "specimen": "sheet",
       "viewport": 1440,
       "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "stress",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.30",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "merged-clear",
       "readout": {
         "testid": "readout",
         "renderer": "displacement",
@@ -132,38 +164,6 @@
       "errors": []
     },
     {
-      "renderer": "displacement",
-      "specimen": "controls",
-      "viewport": 1440,
-      "variation": "stress",
-      "readout": {
-        "testid": "readout",
-        "renderer": "displacement",
-        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
-        "p50": "16.70",
-        "p95": "16.70",
-        "work": "0.20",
-        "samples": "240"
-      },
-      "errors": []
-    },
-    {
-      "renderer": "displacement",
-      "specimen": "controls",
-      "viewport": 1440,
-      "variation": "merged-clear",
-      "readout": {
-        "testid": "readout",
-        "renderer": "displacement",
-        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
-        "p50": "16.70",
-        "p95": "16.70",
-        "work": "0.20",
-        "samples": "240"
-      },
-      "errors": []
-    },
-    {
       "renderer": "frost",
       "specimen": "controls",
       "viewport": 1440,
@@ -173,8 +173,8 @@
         "renderer": "frost",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "16.80",
-        "work": "0.20",
+        "p95": "16.70",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -190,7 +190,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -206,7 +206,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.80",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -222,7 +222,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -238,7 +238,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -253,8 +253,8 @@
         "renderer": "solid",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "16.80",
-        "work": "0.20",
+        "p95": "16.70",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -269,8 +269,8 @@
         "renderer": "solid",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "16.80",
-        "work": "0.20",
+        "p95": "16.70",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -286,7 +286,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -301,8 +301,8 @@
         "renderer": "solid",
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
-        "p95": "16.80",
-        "work": "0.20",
+        "p95": "16.70",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -318,7 +318,7 @@
         "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
         "p50": "16.70",
         "p95": "16.70",
-        "work": "0.20",
+        "work": "0.30",
         "samples": "240"
       },
       "errors": []
@@ -331,9 +331,23 @@
       "messages": [
         {
           "source": "perpetuals-web",
-          "type": "resize",
           "version": 1,
+          "type": "pf:ready",
+          "renderer": "lens",
+          "path": "/lab/glass"
+        },
+        {
+          "source": "perpetuals-web",
+          "version": 1,
+          "type": "pf:height",
           "height": 772,
+          "path": "/lab/glass"
+        },
+        {
+          "source": "perpetuals-web",
+          "version": 1,
+          "type": "pf:ready",
+          "renderer": "solid",
           "path": "/lab/glass"
         }
       ],

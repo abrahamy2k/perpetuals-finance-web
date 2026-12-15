@@ -78,22 +78,27 @@ Headless Chromium 1243 on Linux, software WebGL (llvmpipe), device pixel ratio 1
 
 | Renderer | Bar and button, 1440 | Bar and button, 390 | Sheet edge, 1440 | Main thread work per frame |
 | --- | --- | --- | --- | --- |
-| Lens | 16.7 ms median, 33.4 ms p95 | 16.7 ms, 16.8 ms | 50.1 ms, 66.7 ms | 1.1 to 2.2 ms |
+| Lens | 16.7 ms median, 33.3 ms p95 | 16.7 ms, 16.8 ms | 50.1 ms, 66.7 ms | 1.2 to 2.1 ms |
 | Displacement | 16.7 ms, 16.8 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 0.2 to 0.3 ms |
-| Frost | 16.7 ms, 16.8 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.8 ms | 0.2 ms |
-| Solid | 16.7 ms, 16.8 ms | 16.7 ms, 16.8 ms | 16.7 ms, 16.7 ms | 0.2 ms |
+| Frost | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.8 ms | 0.3 ms |
+| Solid | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 0.3 ms |
 
 Full results and screenshots: `docs/lab/`. The large sheet is the expensive case for the lens on a CPU rasteriser; DOM rungs are composited outside the main thread, so their cost does not show in these timings. On a real device, open `/lab/glass` and read the live readout.
 
 ## Embedding
 
-The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io` and `*.canvas.webflow.com` (`Content-Security-Policy: frame-ancestors`). Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. Inside an allowed frame the page posts its height to the parent:
+The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io` and `*.canvas.webflow.com` (`Content-Security-Policy: frame-ancestors`). Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. `glass=regular|clear|solid` and `motion=reduce` set the material and Reduce Motion from the case page.
 
-```js
-{ source: "perpetuals-web", type: "resize", version: 1, height: 772, path: "/lab/glass" }
-```
+Inside an allowed frame the demo talks to its parent with versioned messages, and only to that origin:
 
-The parent should check `event.origin` before using it. Lab state can be set by query string: `renderer`, `specimen`, `variant`, `ambient`, `stress`, `merge`, `rt`, `rm`.
+| Direction | Message |
+| --- | --- |
+| Demo to page | `{ source: "perpetuals-web", version: 1, type: "pf:ready", renderer, path }` when the material starts or changes rung |
+| Demo to page | `{ ..., type: "pf:height", height, path }` when the document height changes |
+| Demo to page | `{ ..., type: "pf:error", message, path }` when the lens fails and the demo falls back |
+| Page to demo | `{ type: "pf:pause" }`, `{ type: "pf:resume" }`, `{ type: "pf:glass", value: "regular" \| "clear" \| "solid" }` |
+
+The page must check `event.origin`; the demo ignores messages from any origin but its allowed parent. Lab state can also be set by query string: `renderer`, `specimen`, `variant`, `ambient`, `stress`, `merge`, `rt`, `rm`.
 
 ## What the web cannot match
 
