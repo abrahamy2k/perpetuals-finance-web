@@ -18,7 +18,6 @@ for (const width of [390, 1440]) {
     await page.waitForTimeout(800);
     await page.addScriptTag({ content: axeSource });
     const result = await page.evaluate(async () =>
-      // eslint-disable-next-line no-undef
       axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } }),
     );
     total += result.violations.length;
