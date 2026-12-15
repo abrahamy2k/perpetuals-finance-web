@@ -1,0 +1,352 @@
+{
+  "measuredAt": "2026-12-15T22:42:55.777Z",
+  "baseUrl": "http://localhost:3100",
+  "seconds": 6,
+  "runs": [
+    {
+      "renderer": "lens",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "lens",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "33.40",
+        "work": "1.80",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "lens",
+      "specimen": "controls",
+      "viewport": 390,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "lens",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "1.10",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "lens",
+      "specimen": "sheet",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "lens",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "50.10",
+        "p95": "66.70",
+        "work": "2.00",
+        "samples": "121"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "lens",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "stress",
+      "readout": {
+        "testid": "readout",
+        "renderer": "lens",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "33.40",
+        "work": "2.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "lens",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "merged-clear",
+      "readout": {
+        "testid": "readout",
+        "renderer": "lens",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "2.00",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.30",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 390,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "sheet",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.30",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "stress",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "displacement",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "merged-clear",
+      "readout": {
+        "testid": "readout",
+        "renderer": "displacement",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "frost",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "frost",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "frost",
+      "specimen": "controls",
+      "viewport": 390,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "frost",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "frost",
+      "specimen": "sheet",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "frost",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "frost",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "stress",
+      "readout": {
+        "testid": "readout",
+        "renderer": "frost",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "frost",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "merged-clear",
+      "readout": {
+        "testid": "readout",
+        "renderer": "frost",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "solid",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "solid",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "solid",
+      "specimen": "controls",
+      "viewport": 390,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "solid",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "solid",
+      "specimen": "sheet",
+      "viewport": 1440,
+      "variation": "default",
+      "readout": {
+        "testid": "readout",
+        "renderer": "solid",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "solid",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "stress",
+      "readout": {
+        "testid": "readout",
+        "renderer": "solid",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.80",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    },
+    {
+      "renderer": "solid",
+      "specimen": "controls",
+      "viewport": 1440,
+      "variation": "merged-clear",
+      "readout": {
+        "testid": "readout",
+        "renderer": "solid",
+        "gpu": "ANGLE (Mesa, Vulkan 1.4.335 (llvmpipe (LLVM 20.1.2 256 bits) (0x00000000)), llvmpipe)",
+        "p50": "16.70",
+        "p95": "16.70",
+        "work": "0.20",
+        "samples": "240"
+      },
+      "errors": []
+    }
+  ],
+  "embed": {
+    "allowed": {
+      "parentOrigin": "https://abrahamux.com",
+      "framed": true,
+      "messages": [
+        {
+          "source": "perpetuals-web",
+          "type": "resize",
+          "version": 1,
+          "height": 772,
+          "path": "/lab/glass"
+        }
+      ],
+      "frameHeight": 772
+    },
+    "refused": {
+      "parentOrigin": "https://unrelated.example",
+      "framed": false,
+      "messages": [],
+      "frameHeight": 300
+    },
+    "contentSecurityPolicy": "frame-ancestors 'self' https://abrahamux.com https://www.abrahamux.com https://*.webflow.io https://*.canvas.webflow.com",
+    "xFrameOptions": null
+  },
+  "errors": []
+}
