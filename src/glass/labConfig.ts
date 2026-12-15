@@ -44,14 +44,17 @@ function flag(value: string | string[] | undefined): boolean | undefined {
 
 /** Reads the lab state from the query string, so a link or an embed can open any setup. */
 export function parseLabConfig(params: Params): LabConfig {
+  // Aliases used by the case page: `glass=regular|clear|solid` and `motion=reduce`.
+  const glass = pick(params.glass, ["regular", "clear", "solid", "none"], "none");
+  const motion = pick(params.motion, ["reduce", "none"], "none");
   return {
     renderer: pick(params.renderer, ["auto", "lens", "displacement", "frost", "solid"], DEFAULT_LAB.renderer),
     specimen: pick(params.specimen, ["controls", "sheet"], DEFAULT_LAB.specimen),
-    variant: pick(params.variant, ["regular", "clear", "tinted"], DEFAULT_LAB.variant),
+    variant: glass === "regular" || glass === "clear" ? glass : pick(params.variant, ["regular", "clear", "tinted"], DEFAULT_LAB.variant),
     ambient: pick(params.ambient, ["neutral", "caution", "danger"], DEFAULT_LAB.ambient),
     stress: flag(params.stress) ?? false,
     merged: flag(params.merge) ?? false,
-    reduceTransparency: flag(params.rt),
-    reduceMotion: flag(params.rm),
+    reduceTransparency: glass === "solid" ? true : flag(params.rt),
+    reduceMotion: motion === "reduce" ? true : flag(params.rm),
   };
 }

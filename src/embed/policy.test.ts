@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contentSecurityPolicy, embedOptions, isAllowedParentOrigin, resizeMessage } from "./policy";
+import { contentSecurityPolicy, embedOptions, heightMessage, isAllowedParentOrigin, parseParentMessage } from "./policy";
 
 describe("embed policy", () => {
   it("lists the portfolio and Webflow origins in frame-ancestors", () => {
@@ -23,14 +23,22 @@ describe("embed policy", () => {
     expect(isAllowedParentOrigin(origin)).toBe(expected);
   });
 
-  it("builds a versioned resize message", () => {
-    expect(resizeMessage(812.2, "/lab/glass")).toEqual({
+  it("builds a versioned height message", () => {
+    expect(heightMessage(812.2, "/lab/glass")).toEqual({
       source: "perpetuals-web",
-      type: "resize",
       version: 1,
+      type: "pf:height",
       height: 813,
       path: "/lab/glass",
     });
+  });
+
+  it("accepts only the parent messages in the contract", () => {
+    expect(parseParentMessage({ type: "pf:pause" })).toEqual({ type: "pf:pause" });
+    expect(parseParentMessage({ type: "pf:glass", value: "solid" })).toEqual({ type: "pf:glass", value: "solid" });
+    expect(parseParentMessage({ type: "pf:glass", value: "neon" })).toBeUndefined();
+    expect(parseParentMessage("pf:pause")).toBeUndefined();
+    expect(parseParentMessage(null)).toBeUndefined();
   });
 
   it("reads embed parameters", () => {

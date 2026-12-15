@@ -161,4 +161,9 @@ describe("lab configuration", async () => {
     expect(config.stress).toBe(true);
     expect(parseLabConfig({ renderer: "webgpu", ambient: ["danger", "neutral"] })).toMatchObject({ renderer: "auto", ambient: "danger" });
   });
+
+  it("understands the case page aliases", () => {
+    expect(parseLabConfig({ glass: "solid", motion: "reduce" })).toMatchObject({ reduceTransparency: true, reduceMotion: true });
+    expect(parseLabConfig({ glass: "clear" })).toMatchObject({ variant: "clear", reduceTransparency: undefined });
+  });
 });

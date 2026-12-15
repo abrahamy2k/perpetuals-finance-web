@@ -71,7 +71,7 @@ async function embedCheck(parentOrigin) {
           addEventListener("message", (event) => {
             if (event.origin !== "${FAKE_DEMO}") return;
             window.messages.push(event.data);
-            if (event.data && event.data.type === "resize") document.getElementById("demo").style.height = event.data.height + "px";
+            if (event.data && event.data.type === "pf:height") document.getElementById("demo").style.height = event.data.height + "px";
           });
         </script>`,
     }),
@@ -79,6 +79,9 @@ async function embedCheck(parentOrigin) {
   const page = await context.newPage();
   await page.goto(`${parentOrigin}/embed-test`);
   await page.waitForTimeout(4000);
+  // Parent to child: switch the material to solid, as the case page does for Reduce Transparency.
+  await page.evaluate((target) => document.getElementById("demo").contentWindow.postMessage({ type: "pf:glass", value: "solid" }, target), FAKE_DEMO);
+  await page.waitForTimeout(1000);
   const messages = await page.evaluate(() => window.messages);
   const frame = page.frames().find((item) => item.url().startsWith(FAKE_DEMO));
   let framed = false;

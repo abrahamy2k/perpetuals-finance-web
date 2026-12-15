@@ -38,19 +38,42 @@ export function isAllowedParentOrigin(origin: string, ancestors: readonly string
   });
 }
 
-/** Message the demo posts to its parent whenever its height changes. */
-export interface ResizeMessage {
-  readonly source: "perpetuals-web";
-  readonly type: "resize";
-  readonly version: 1;
-  /** Document height in CSS pixels. */
-  readonly height: number;
-  /** Route inside the demo, for example `/lab/glass`. */
-  readonly path: string;
+export const MESSAGE_SOURCE = "perpetuals-web";
+export const MESSAGE_VERSION = 1;
+
+/** Messages the demo posts to its parent. Every message carries the source and the version. */
+export type ChildMessage =
+  /** The document height changed, in CSS pixels. */
+  | { readonly type: "pf:height"; readonly height: number; readonly path: string }
+  /** The material is running; `renderer` is the rung in use: lens, displacement, frost or solid. */
+  | { readonly type: "pf:ready"; readonly renderer: string; readonly path: string }
+  | { readonly type: "pf:error"; readonly message: string; readonly path: string };
+
+export type Envelope<T> = T & { readonly source: typeof MESSAGE_SOURCE; readonly version: typeof MESSAGE_VERSION };
+
+/** Messages the parent may send. Anything else, or anything from another origin, is ignored. */
+export type ParentMessage =
+  | { readonly type: "pf:pause" }
+  | { readonly type: "pf:resume" }
+  | { readonly type: "pf:glass"; readonly value: "regular" | "clear" | "solid" };
+
+export function envelope<T extends ChildMessage>(message: T): Envelope<T> {
+  return { source: MESSAGE_SOURCE, version: MESSAGE_VERSION, ...message };
 }
 
-export function resizeMessage(height: number, path: string): ResizeMessage {
-  return { source: "perpetuals-web", type: "resize", version: 1, height: Math.ceil(height), path };
+export function heightMessage(height: number, path: string): Envelope<ChildMessage> {
+  return envelope({ type: "pf:height", height: Math.ceil(height), path });
+}
+
+/** Reads a message from the parent, or `undefined` when it is not one of ours. */
+export function parseParentMessage(data: unknown): ParentMessage | undefined {
+  if (typeof data !== "object" || data === null) return undefined;
+  const record = data as Record<string, unknown>;
+  if (record.type === "pf:pause" || record.type === "pf:resume") return { type: record.type };
+  if (record.type === "pf:glass" && (record.value === "regular" || record.value === "clear" || record.value === "solid")) {
+    return { type: "pf:glass", value: record.value };
+  }
+  return undefined;
 }
 
 /** Query parameters that control how a route renders inside a frame. */

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DEMO_MARKETS } from "@/core/demoData";
+import { postToParent, subscribeToParent } from "@/embed/channel";
 import * as Format from "@/core/format";
 import { DemoPriceWalk } from "@/core/priceWalk";
 import { adaptStrength, meanLuminance } from "@/glass/adaptive";
@@ -77,6 +78,7 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
   const [lensFailure, setLensFailure] = useState<string | undefined>(undefined);
   const [stage, setStage] = useState({ width: 402, height: 640 });
   const [readout, setReadout] = useState<Readout | undefined>(undefined);
+  const [pausedByParent, setPausedByParent] = useState(false);
 
   const stageRef = useRef<HTMLDivElement>(null);
   const sceneCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -109,6 +111,29 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
+
+  // The case page can pause the demo off screen and switch the material.
+  useEffect(
+    () =>
+      subscribeToParent((message) => {
+        if (message.type === "pf:pause") setPausedByParent(true);
+        else if (message.type === "pf:resume") setPausedByParent(false);
+        else if (message.value === "solid") setTransparencyChoice(true);
+        else {
+          setTransparencyChoice(false);
+          setVariant(message.value);
+        }
+      }),
+    [],
+  );
+
+  // Tell the case page which rung is running, and when the lens fails.
+  useEffect(() => {
+    if (environment) postToParent({ type: "pf:ready", renderer: active, path: window.location.pathname });
+  }, [active, environment]);
+  useEffect(() => {
+    if (lensFailure) postToParent({ type: "pf:error", message: lensFailure, path: window.location.pathname });
+  }, [lensFailure]);
 
   // The lens canvas can lose its context (GPU reset, too many contexts). Fall back, then recover.
   useEffect(() => {
@@ -289,7 +314,7 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
     };
 
     let onScreen = true;
-    const update = () => (onScreen && document.visibilityState === "visible" ? start() : stop());
+    const update = () => (onScreen && !pausedByParent && document.visibilityState === "visible" ? start() : stop());
     const visibility = new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? true;
       update();
@@ -304,7 +329,7 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
       document.removeEventListener("visibilitychange", update);
       lens?.dispose();
     };
-  }, [active, ambientToken, merged, reduceMotion, restShapes, specimen, stage, stress, variant]);
+  }, [active, ambientToken, merged, pausedByParent, reduceMotion, restShapes, specimen, stage, stress, variant]);
 
   const filters = useMemo(() => {
     if (active !== "displacement") return [];
