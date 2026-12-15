@@ -1,0 +1,325 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens. The values mirror src/tokens/tokens.ts, which mirrors the Figma
+ * variables and the Swift token files. src/tokens/tokens.test.ts fails on drift.
+ */
+@theme {
+  --color-*: initial;
+  --color-bg-canvas: #020f1a;
+  --color-bg-raised: #071824;
+  --color-bg-sheet: #0e2332;
+  --color-bg-scrim: rgba(0, 0, 0, 0.4);
+  --color-surface-glass: rgba(255, 255, 255, 0.08);
+  --color-surface-glass-strong: rgba(255, 255, 255, 0.14);
+  --color-border-subtle: rgba(255, 255, 255, 0.08);
+  --color-border-glass: rgba(255, 255, 255, 0.14);
+  --color-border-strong: rgba(255, 255, 255, 0.24);
+  --color-text-primary: #ffffff;
+  --color-text-secondary: rgba(255, 255, 255, 0.64);
+  --color-text-muted: rgba(255, 255, 255, 0.5);
+  --color-text-accent: #2fc2cd;
+  --color-text-gain: #2bd98a;
+  --color-text-loss: #ff6168;
+  --color-text-warning: #ffb547;
+  --color-fill-primary: #007a84;
+  --color-fill-primary-pressed: #005f67;
+  --color-fill-long: #12a866;
+  --color-fill-short: #d93a42;
+  --color-risk-safe: #2bd98a;
+  --color-risk-caution: #ffb547;
+  --color-risk-danger: #ff6168;
+  --color-icon-primary: #ffffff;
+  --color-icon-secondary: rgba(255, 255, 255, 0.64);
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-sheet: 32px;
+  --radius-full: 999px;
+  --spacing: 1px;
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --ease-out-quart: cubic-bezier(0.165, 0.84, 0.44, 1);
+  --ease-in-out-cubic: cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+/* Text styles: the sixteen Figma styles. Both Archivo axes are always set. */
+@utility type-display-amount {
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 112, "wght" 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-display-balance {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 112, "wght" 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-display-price {
+  font-size: 32px;
+  line-height: 36px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 110, "wght" 600;
+  letter-spacing: -0.015em;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-title-screen {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 700;
+  font-variation-settings: "wdth" 125, "wght" 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@utility type-title-section {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 650;
+  font-variation-settings: "wdth" 125, "wght" 650;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+@utility type-title-sheet {
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 112, "wght" 600;
+}
+
+@utility type-label-ticker {
+  font-size: 16px;
+  line-height: 20px;
+  font-weight: 650;
+  font-variation-settings: "wdth" 115, "wght" 650;
+  letter-spacing: 0.02em;
+}
+
+@utility type-label-button {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 650;
+  font-variation-settings: "wdth" 118, "wght" 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+@utility type-label-chip {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 550;
+  font-variation-settings: "wdth" 110, "wght" 550;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-body-large {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 400;
+  font-variation-settings: "wdth" 100, "wght" 400;
+}
+
+@utility type-body-default {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 400;
+  font-variation-settings: "wdth" 100, "wght" 400;
+}
+
+@utility type-body-strong {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+@utility type-numeric-default {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 550;
+  font-variation-settings: "wdth" 104, "wght" 550;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-numeric-small {
+  font-size: 13px;
+  line-height: 16px;
+  font-weight: 550;
+  font-variation-settings: "wdth" 104, "wght" 550;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-caption-default {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  font-variation-settings: "wdth" 100, "wght" 400;
+}
+
+@utility type-caption-legal {
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  font-variation-settings: "wdth" 100, "wght" 400;
+}
+
+@layer base {
+  html {
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    color-scheme: dark;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    line-height: 20px;
+    font-variation-settings: "wdth" 100, "wght" 400;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text-accent);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-fill-primary);
+    color: var(--color-text-primary);
+  }
+}
+
+/*
+ * Liquid Glass material, DOM renderers. The lens renderer draws in WebGL and leaves
+ * these surfaces transparent; the labels on top are the same DOM in every renderer.
+ */
+@layer components {
+  .glass {
+    --glass-blur: 14px;
+    --glass-tint: rgba(255, 255, 255, 0.08);
+    --glass-adapt: 0;
+    --glass-veil: 0.85;
+    position: absolute;
+    isolation: isolate;
+    overflow: hidden;
+    transform: translateZ(0);
+  }
+
+  .glass[data-variant="clear"] {
+    --glass-blur: 3px;
+    --glass-veil: 0.75;
+    --glass-tint: rgba(255, 255, 255, 0.03);
+  }
+
+  .glass[data-variant="tinted"] {
+    --glass-tint: rgba(0, 122, 132, 0.62);
+    --glass-veil: 0.6;
+  }
+
+  .glass > .glass-content {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Specular rim lit from the top left, with a fainter return at the bottom right. */
+  .glass[data-renderer="frost"]::before,
+  .glass[data-renderer="displacement"]::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.62) 0%,
+      rgba(255, 255, 255, 0.12) 30%,
+      rgba(255, 255, 255, 0) 55%,
+      rgba(255, 255, 255, 0.22) 100%
+    );
+    mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    -webkit-mask-composite: xor;
+    pointer-events: none;
+  }
+
+  /* Legibility veil toward the canvas colour, driven by the measured backdrop. */
+  .glass[data-renderer="frost"]::after,
+  .glass[data-renderer="displacement"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: var(--color-bg-canvas);
+    opacity: calc(var(--glass-adapt) * var(--glass-veil));
+    pointer-events: none;
+  }
+
+  .glass[data-renderer="frost"] {
+    background: var(--glass-tint);
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    backdrop-filter: blur(var(--glass-blur)) saturate(160%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 8px 28px rgba(0, 0, 0, 0.32);
+  }
+
+  .glass[data-renderer="displacement"] {
+    background: var(--glass-tint);
+    backdrop-filter: var(--glass-filter);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      0 8px 28px rgba(0, 0, 0, 0.32);
+  }
+
+  .glass[data-renderer="lens"] {
+    background: transparent;
+  }
+
+  /*
+   * Solid: Reduce Transparency and the last fallback. Opaque sheet colour; the
+   * border is border/strong composited over it so nothing behind shows through.
+   */
+  .glass[data-renderer="solid"] {
+    background: var(--color-bg-sheet);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, #ffffff 24%, var(--color-bg-sheet)),
+      0 8px 28px rgba(0, 0, 0, 0.32);
+  }
+
+  .glass[data-renderer="solid"][data-variant="tinted"] {
+    background: var(--color-fill-primary);
+  }
+
+  @media (prefers-reduced-transparency: reduce) {
+    .glass:not([data-renderer="solid"]) {
+      background: var(--color-bg-sheet);
+      -webkit-backdrop-filter: none;
+      backdrop-filter: none;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms;
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+  }
+}
