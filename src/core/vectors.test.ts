@@ -8,6 +8,8 @@ import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, canClose, closeEstimate, snapshot } from "./position";
 import type { AddMarginIssue } from "./position";
+import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
+import { EDITING, nothingCharged, reduceOrderFlow } from "./orderFlow";
 import { DemoPriceWalk } from "./priceWalk";
 import type { RiskState } from "./risk";
 import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } from "./risk";
@@ -529,6 +531,55 @@ describe("price moved on review", () => {
       expect(Format.liquidationPrice(at("short").liquidationPrice, "short")).toBe(c.expected.liquidationShort);
     });
   }
+});
+
+describe("order flow", () => {
+  const previewAt = (kind: OrderKind, price: string) =>
+    orderPreview(
+      {
+        market: testMarket("SOL-USD", price, 25),
+        direction: "long",
+        kind,
+        amountMode: "margin",
+        leverage: 5,
+        autoClose: {},
+      },
+      d("70"),
+      rules,
+    );
+  const simple = new Set(["acceptNewPrice", "confirm", "filled", "rejected", "notSent", "timedOut", "found", "absent", "lookupExpired", "retry", "edit"]);
+
+  for (const c of vectors.orderFlow) {
+    it(c.id, () => {
+      const kind: OrderKind = c.kind === "limit" ? { type: "limit", price: d("180.00") } : { type: "market" };
+      let flow: OrderFlowState = EDITING;
+      for (const raw of c.events) {
+        const [name = "", argument] = raw.split(":");
+        let event: OrderFlowEvent;
+        if (name === "review") event = { type: "review", preview: previewAt(kind, "187.01") };
+        else if (name === "priceUpdated") event = { type: "priceUpdated", preview: previewAt(kind, argument ?? "187.01") };
+        else if (simple.has(name)) event = { type: name } as OrderFlowEvent;
+        else throw new Error(`Unknown event ${name}`);
+        flow = reduceOrderFlow(flow, event);
+      }
+      const label = flow.type === "completed" ? `completed.${flow.outcome.type}` : flow.type;
+      expect(label).toBe(c.expected);
+      expect(nothingCharged(flow)).toBe(c.nothingCharged);
+      if ("expectedEntryPrice" in c) {
+        if (flow.type !== "reviewing") throw new Error("expected a review");
+        expect(flow.preview.entryPrice.equals(d(c.expectedEntryPrice))).toBe(true);
+      }
+    });
+  }
+
+  it("sends the order with the slippage limit from the accepted price", () => {
+    const flow = reduceOrderFlow(reduceOrderFlow(EDITING, { type: "review", preview: previewAt({ type: "market" }, "187.01") }), {
+      type: "confirm",
+    });
+    if (flow.type !== "submitting") throw new Error("expected submitting");
+    const limit = vectors.math.slippageLimit.find((c) => c.direction === "long");
+    expectScaled(flow.limitPrice, limit?.expected ?? "", 8, "limit");
+  });
 });
 
 describe("feed", () => {
