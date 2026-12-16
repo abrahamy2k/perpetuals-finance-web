@@ -18,7 +18,16 @@ import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } f
 import { SeededGenerator } from "./seededGenerator";
 import type { OrderTicket, TicketIssue } from "./ticket";
 import { checkPositionAutoClose, evaluateTicket, orderPreview, rememberedLeverage } from "./ticket";
-import type { AutoClose, Direction, Market, OrderKind, Position, TradingRules } from "./types";
+import type { AutoClose, Direction, MarginTier, Market, OrderKind, Position, TradingRules } from "./types";
+import { liquidationDuringGap } from "./staleGap";
+import { liquidation } from "./liquidationModel";
+import type { Freshness } from "./live/stale";
+import { STALE_AFTER_MS, age, connectionLost, fresh, isStale, markArrived } from "./live/stale";
+import { LIVE_FEE_RATE, gainersAndLosers, listedMarkets, liveRules } from "./live/markets";
+import { parseMetaAndAssetCtxs } from "./live/venue";
+import { reconnectDelay } from "./live/backoff";
+import { high24h } from "./live/candles";
+import { maintenanceRate } from "./venueMargin";
 import vectors from "./vectors/test-vectors.json";
 
 /**
@@ -644,6 +653,105 @@ describe("feed", () => {
           expected.map((t) => ({ ...t, price: exact(t.price).toFixed() })),
         );
       }
+    });
+  }
+});
+
+describe("live mode", () => {
+  const live = vectors.live;
+  const oneTier = (maxLeverage: number): MarginTier[] => [{ lowerBound: d("0"), maxLeverage }];
+
+  for (const c of live.maintenanceRate) {
+    it(c.id, () => expectScaled(maintenanceRate(c.maxLeverage), c.expected, 8, c.id));
+  }
+
+  for (const c of live.liquidation) {
+    it(c.id, () => {
+      const rules = liveRules(oneTier(c.maxLeverage));
+      const line = liquidation(rules, direction(c.direction), d(c.entryPrice), d(c.margin), d(c.size));
+      expectScaled(line.price, c.expected.liquidationPrice, 8, "liquidation price");
+      expectScaled(line.largestLoss, c.expected.largestLoss, 8, "largest loss");
+      if (c.expected.display !== null) {
+        expect(Format.liquidationPrice(line.price, direction(c.direction))).toBe(c.expected.display);
+      }
+    });
+  }
+
+  for (const c of live.fee) {
+    it(c.id, () => expectScaled(TradingMath.fee(d(c.notional), LIVE_FEE_RATE), c.expected, 8, c.id));
+  }
+
+  it("uses the live rules of the vectors", () => {
+    expect(LIVE_FEE_RATE.equals(d(live.rules.feeRate))).toBe(true);
+    expect(STALE_AFTER_MS).toBe(live.rules.staleAfterMs);
+  });
+
+  for (const c of live.rememberedLeverage) {
+    it(c.id, () => {
+      const clamped = c.lastLeverage === null ? undefined : Math.min(c.lastLeverage, c.maxLeverage);
+      expect(rememberedLeverage(clamped, liveRules(oneTier(c.maxLeverage)))).toBe(c.expected);
+    });
+  }
+
+  const venueBody = (assets: ReadonlyArray<{ name: string; isDelisted?: boolean; markPx?: string | null; prevDayPx?: string }>) => [
+    {
+      universe: assets.map((a) => ({ name: a.name, szDecimals: 2, maxLeverage: 10, ...(a.isDelisted ? { isDelisted: true } : {}) })),
+      marginTables: [],
+    },
+    assets.map((a) => ({ markPx: a.markPx === undefined ? "1.00" : a.markPx, prevDayPx: a.prevDayPx ?? "1.00" })),
+  ];
+
+  for (const c of live.markets) {
+    it(c.id, () => expect(listedMarkets(parseMetaAndAssetCtxs(venueBody(c.universe))).map((m) => m.symbol)).toEqual(c.expected));
+  }
+
+  for (const c of live.movers) {
+    it(c.id, () => {
+      const { gainers, losers } = gainersAndLosers(listedMarkets(parseMetaAndAssetCtxs(venueBody(c.markets))));
+      expect({ gainers: gainers.map((m) => m.baseAsset), losers: losers.map((m) => m.baseAsset) }).toEqual(c.expected);
+    });
+  }
+
+  for (const c of live.stale) {
+    it(c.id, () => {
+      let freshness: Freshness | undefined;
+      for (const step of c.steps) {
+        if (step.event === "mark") {
+          const arrived = freshness === undefined ? { freshness: fresh(step.at), restoredFrom: undefined } : markArrived(freshness, step.at);
+          freshness = arrived.freshness;
+          expect(arrived.restoredFrom).toBe(step.restoredFrom);
+        } else if (freshness !== undefined) {
+          freshness = step.event === "close" ? connectionLost(freshness) : age(freshness, step.at);
+        }
+        expect(freshness !== undefined && isStale(freshness) ? "stale" : "live", `${step.event} at ${step.at}`).toBe(step.expected);
+        if (step.staleSince !== undefined) expect(freshness?.staleSince).toBe(step.staleSince);
+      }
+    });
+  }
+
+  for (const c of live.backoff) it(c.id, () => expect(reconnectDelay(c.attempt)).toBe(c.expectedMs));
+
+  for (const c of live.gap) {
+    it(c.id, () => {
+      const outcome = liquidationDuringGap(direction(c.direction), d(c.liquidationPrice), {
+        staleSince: c.staleSince,
+        restoredAt: c.restoredAt,
+        firstRestoredMark: d(c.firstRestoredMark),
+        candles: c.candles.map((k) => ({ openTime: k.openTime, closeTime: k.closeTime, low: d(k.low), high: d(k.high) })),
+      });
+      const expected = c.expected;
+      if (!expected.liquidated) {
+        expect(outcome).toEqual({ liquidated: false });
+      } else {
+        expect(outcome).toEqual({ liquidated: true, price: d(expected.price), at: expected.at, basis: expected.basis });
+      }
+    });
+  }
+
+  for (const c of live.high24h) {
+    it(c.id, () => {
+      const candles = c.candles.map((k) => ({ openTime: k.openTime, closeTime: k.closeTime, open: d(k.low), close: d(k.low), low: d(k.low), high: d(k.high) }));
+      expect(high24h(candles, c.now)?.toFixed()).toBe(exact(c.expected).toFixed());
     });
   }
 });

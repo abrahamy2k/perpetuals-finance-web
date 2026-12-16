@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 405,
+  "count": 456,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -5811,5 +5811,697 @@
         ]
       ]
     }
+  },
+  "live": {
+    "rules": {
+      "feeRate": "0.00045",
+      "staleAfterMs": 10000,
+      "maintenance": "1 / (2 × maxLeverage), on the notional at the liquidation price"
+    },
+    "maintenanceRate": [
+      {
+        "id": "live.maintenance-rate.50x",
+        "maxLeverage": 50,
+        "expected": "0.01000000"
+      },
+      {
+        "id": "live.maintenance-rate.40x",
+        "maxLeverage": 40,
+        "expected": "0.01250000"
+      },
+      {
+        "id": "live.maintenance-rate.25x",
+        "maxLeverage": 25,
+        "expected": "0.02000000"
+      },
+      {
+        "id": "live.maintenance-rate.20x",
+        "maxLeverage": 20,
+        "expected": "0.02500000"
+      },
+      {
+        "id": "live.maintenance-rate.10x",
+        "maxLeverage": 10,
+        "expected": "0.05000000"
+      },
+      {
+        "id": "live.maintenance-rate.5x",
+        "maxLeverage": 5,
+        "expected": "0.10000000"
+      },
+      {
+        "id": "live.maintenance-rate.3x",
+        "maxLeverage": 3,
+        "expected": "0.16666667"
+      }
+    ],
+    "liquidation": [
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-50x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 50,
+        "expected": {
+          "liquidationPrice": "151.11919192",
+          "display": "$151.12",
+          "largestLoss": "67.17171717"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-40x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 40,
+        "expected": {
+          "liquidationPrice": "151.50177215",
+          "display": "$151.51",
+          "largestLoss": "66.45569620"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-25x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 25,
+        "expected": {
+          "liquidationPrice": "152.66122449",
+          "display": "$152.67",
+          "largestLoss": "64.28571429"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-20x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 20,
+        "expected": {
+          "liquidationPrice": "153.44410256",
+          "display": "$153.45",
+          "largestLoss": "62.82051282"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-10x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 10,
+        "expected": {
+          "liquidationPrice": "157.48210526",
+          "display": "$157.49",
+          "largestLoss": "55.26315789"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-long-70-at-5x-max-5x",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 5,
+        "expected": {
+          "liquidationPrice": "166.23111111",
+          "display": "$166.24",
+          "largestLoss": "38.88888889"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-50x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 50,
+        "expected": {
+          "liquidationPrice": "222.19009901",
+          "display": "$222.19",
+          "largestLoss": "65.84158416"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-40x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 40,
+        "expected": {
+          "liquidationPrice": "221.64148148",
+          "display": "$221.64",
+          "largestLoss": "64.81481481"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-25x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 25,
+        "expected": {
+          "liquidationPrice": "220.01176471",
+          "display": "$220.01",
+          "largestLoss": "61.76470588"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-20x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 20,
+        "expected": {
+          "liquidationPrice": "218.93853659",
+          "display": "$218.93",
+          "largestLoss": "59.75609756"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-10x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 10,
+        "expected": {
+          "liquidationPrice": "213.72571429",
+          "display": "$213.72",
+          "largestLoss": "50.00000000"
+        }
+      },
+      {
+        "id": "live.liquidation.sol-short-70-at-5x-max-5x",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "maxLeverage": 5,
+        "expected": {
+          "liquidationPrice": "204.01090909",
+          "display": "$204.01",
+          "largestLoss": "31.81818182"
+        }
+      },
+      {
+        "id": "live.liquidation.btc-long-50-at-40x-max-40x",
+        "direction": "long",
+        "entryPrice": "118142.72",
+        "margin": "50",
+        "size": "2000",
+        "maxLeverage": 40,
+        "expected": {
+          "liquidationPrice": "116647.24253165",
+          "display": "$116,647.25",
+          "largestLoss": "25.31645570"
+        }
+      },
+      {
+        "id": "live.liquidation.btc-short-50-at-40x-max-40x",
+        "direction": "short",
+        "entryPrice": "118142.72",
+        "margin": "50",
+        "size": "2000",
+        "maxLeverage": 40,
+        "expected": {
+          "liquidationPrice": "119601.27209877",
+          "display": "$119,601.27",
+          "largestLoss": "24.69135802"
+        }
+      },
+      {
+        "id": "live.liquidation.long-at-1x-has-no-price-above-zero",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "350",
+        "size": "350",
+        "maxLeverage": 25,
+        "expected": {
+          "liquidationPrice": "0.00000000",
+          "display": null,
+          "largestLoss": "350.00000000"
+        }
+      }
+    ],
+    "fee": [
+      {
+        "id": "live.fee.open-350",
+        "notional": "350",
+        "expected": "0.15750000"
+      },
+      {
+        "id": "live.fee.close-sol-at-187-34",
+        "notional": "350.6176138978",
+        "expected": "0.15777793"
+      }
+    ],
+    "rememberedLeverage": [
+      {
+        "id": "live.remembered.last-5-max-40x",
+        "lastLeverage": 5,
+        "maxLeverage": 40,
+        "expected": 5
+      },
+      {
+        "id": "live.remembered.last-10-max-20x",
+        "lastLeverage": 10,
+        "maxLeverage": 20,
+        "expected": 10
+      },
+      {
+        "id": "live.remembered.last-18-max-20x",
+        "lastLeverage": 18,
+        "maxLeverage": 20,
+        "expected": 3
+      },
+      {
+        "id": "live.remembered.last-25-max-20x",
+        "lastLeverage": 25,
+        "maxLeverage": 20,
+        "expected": 3
+      },
+      {
+        "id": "live.remembered.last-80-max-40x",
+        "lastLeverage": 80,
+        "maxLeverage": 40,
+        "expected": 3
+      },
+      {
+        "id": "live.remembered.last-none-max-10x",
+        "lastLeverage": null,
+        "maxLeverage": 10,
+        "expected": 3
+      }
+    ],
+    "markets": [
+      {
+        "id": "live.markets.spec-order-exact-names-not-delisted",
+        "universe": [
+          {
+            "name": "ARB"
+          },
+          {
+            "name": "BTC"
+          },
+          {
+            "name": "LOOM",
+            "isDelisted": true
+          },
+          {
+            "name": "kPENGU"
+          },
+          {
+            "name": "SOL"
+          },
+          {
+            "name": "HYPE"
+          },
+          {
+            "name": "DOGE",
+            "isDelisted": true
+          },
+          {
+            "name": "ETH",
+            "markPx": null
+          }
+        ],
+        "expected": [
+          "BTC-USD",
+          "SOL-USD",
+          "ARB-USD"
+        ]
+      }
+    ],
+    "movers": [
+      {
+        "id": "live.movers.three-each-way-ties-in-spec-order",
+        "markets": [
+          {
+            "name": "BTC",
+            "markPx": "101",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "ETH",
+            "markPx": "103",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "SOL",
+            "markPx": "97",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "DOGE",
+            "markPx": "101",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "ARB",
+            "markPx": "105",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "UNI",
+            "markPx": "100",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "ADA",
+            "markPx": "99",
+            "prevDayPx": "100"
+          },
+          {
+            "name": "TRX",
+            "markPx": "99.5",
+            "prevDayPx": "0"
+          }
+        ],
+        "expected": {
+          "gainers": [
+            "ARB",
+            "ETH",
+            "BTC"
+          ],
+          "losers": [
+            "SOL",
+            "ADA"
+          ]
+        }
+      }
+    ],
+    "stale": [
+      {
+        "id": "live.stale.ten-seconds-without-a-mark",
+        "steps": [
+          {
+            "at": 0,
+            "event": "mark",
+            "expected": "live"
+          },
+          {
+            "at": 9999,
+            "event": "tick",
+            "expected": "live"
+          },
+          {
+            "at": 10000,
+            "event": "tick",
+            "expected": "stale",
+            "staleSince": 0
+          },
+          {
+            "at": 35000,
+            "event": "mark",
+            "expected": "live",
+            "restoredFrom": 0
+          }
+        ]
+      },
+      {
+        "id": "live.stale.socket-closed-is-stale-at-once",
+        "steps": [
+          {
+            "at": 0,
+            "event": "mark",
+            "expected": "live"
+          },
+          {
+            "at": 2000,
+            "event": "close",
+            "expected": "stale",
+            "staleSince": 0
+          },
+          {
+            "at": 4000,
+            "event": "mark",
+            "expected": "live",
+            "restoredFrom": 0
+          }
+        ]
+      }
+    ],
+    "backoff": [
+      {
+        "id": "live.backoff.attempt-1",
+        "attempt": 1,
+        "expectedMs": 1000
+      },
+      {
+        "id": "live.backoff.attempt-2",
+        "attempt": 2,
+        "expectedMs": 2000
+      },
+      {
+        "id": "live.backoff.attempt-3",
+        "attempt": 3,
+        "expectedMs": 4000
+      },
+      {
+        "id": "live.backoff.attempt-4",
+        "attempt": 4,
+        "expectedMs": 8000
+      },
+      {
+        "id": "live.backoff.attempt-5",
+        "attempt": 5,
+        "expectedMs": 16000
+      },
+      {
+        "id": "live.backoff.attempt-6",
+        "attempt": 6,
+        "expectedMs": 30000
+      },
+      {
+        "id": "live.backoff.attempt-20",
+        "attempt": 20,
+        "expectedMs": 30000
+      }
+    ],
+    "gap": [
+      {
+        "id": "live.gap.long-low-crossed-mark-back-above",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "151.20",
+        "candles": [
+          {
+            "openTime": 1797516000000,
+            "closeTime": 1797516059999,
+            "low": "150.10",
+            "high": "152.00"
+          },
+          {
+            "openTime": 1797516120000,
+            "closeTime": 1797516179999,
+            "low": "146.50",
+            "high": "149.00"
+          }
+        ],
+        "expected": {
+          "liquidated": true,
+          "price": "146.832",
+          "at": 1797516120000,
+          "basis": "candle"
+        }
+      },
+      {
+        "id": "live.gap.short-high-crossed",
+        "direction": "short",
+        "liquidationPrice": "4207.5375",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "4150.00",
+        "candles": [
+          {
+            "openTime": 1797516060000,
+            "closeTime": 1797516119999,
+            "low": "4100.00",
+            "high": "4210.00"
+          }
+        ],
+        "expected": {
+          "liquidated": true,
+          "price": "4207.5375",
+          "at": 1797516060000,
+          "basis": "candle"
+        }
+      },
+      {
+        "id": "live.gap.long-touches-the-line",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "150.00",
+        "candles": [
+          {
+            "openTime": 1797516180000,
+            "closeTime": 1797516239999,
+            "low": "146.832",
+            "high": "148.00"
+          }
+        ],
+        "expected": {
+          "liquidated": true,
+          "price": "146.832",
+          "at": 1797516180000,
+          "basis": "candle"
+        }
+      },
+      {
+        "id": "live.gap.long-not-crossed",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "150.00",
+        "candles": [
+          {
+            "openTime": 1797516000000,
+            "closeTime": 1797516059999,
+            "low": "147.00",
+            "high": "152.00"
+          }
+        ],
+        "expected": {
+          "liquidated": false
+        }
+      },
+      {
+        "id": "live.gap.no-candles-mark-crossed",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "146.00",
+        "candles": [],
+        "expected": {
+          "liquidated": true,
+          "price": "146.832",
+          "at": 1797516300000,
+          "basis": "restoredMark"
+        }
+      },
+      {
+        "id": "live.gap.no-candles-mark-safe",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "147.00",
+        "candles": [],
+        "expected": {
+          "liquidated": false
+        }
+      },
+      {
+        "id": "live.gap.earliest-crossing-in-unordered-candles",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "149.00",
+        "candles": [
+          {
+            "openTime": 1797516240000,
+            "closeTime": 1797516299999,
+            "low": "140.00",
+            "high": "150.00"
+          },
+          {
+            "openTime": 1797516060000,
+            "closeTime": 1797516119999,
+            "low": "146.00",
+            "high": "150.00"
+          }
+        ],
+        "expected": {
+          "liquidated": true,
+          "price": "146.832",
+          "at": 1797516060000,
+          "basis": "candle"
+        }
+      },
+      {
+        "id": "live.gap.candle-before-the-gap-ignored",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "150.00",
+        "candles": [
+          {
+            "openTime": 1797515820000,
+            "closeTime": 1797515879999,
+            "low": "120.00",
+            "high": "150.00"
+          }
+        ],
+        "expected": {
+          "liquidated": false
+        }
+      },
+      {
+        "id": "live.gap.candle-straddling-the-start-is-clamped",
+        "direction": "long",
+        "liquidationPrice": "146.832",
+        "staleSince": 1797516000000,
+        "restoredAt": 1797516300000,
+        "firstRestoredMark": "150.00",
+        "candles": [
+          {
+            "openTime": 1797515970000,
+            "closeTime": 1797516029999,
+            "low": "146.00",
+            "high": "150.00"
+          }
+        ],
+        "expected": {
+          "liquidated": true,
+          "price": "146.832",
+          "at": 1797516000000,
+          "basis": "candle"
+        }
+      }
+    ],
+    "high24h": [
+      {
+        "id": "live.high-24h.largest-high-of-the-day",
+        "now": 1797516180000,
+        "candles": [
+          {
+            "openTime": 1797516000000,
+            "closeTime": 1797516059999,
+            "low": "186.9",
+            "high": "187.6"
+          },
+          {
+            "openTime": 1797516060000,
+            "closeTime": 1797516119999,
+            "low": "186.1",
+            "high": "188.1"
+          },
+          {
+            "openTime": 1797516120000,
+            "closeTime": 1797516179999,
+            "low": "185.4",
+            "high": "187.0"
+          }
+        ],
+        "expected": "188.1"
+      }
+    ]
   }
 }
