@@ -1,30 +1,64 @@
 {
   "schema": "perpetuals-finance/test-vectors",
-  "version": 1,
+  "version": 2,
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
-  "source": "out/flows.md section 6: formulas, worked examples, demo dataset and number formatting.",
+  "source": {
+    "spec": "out/flows.md, version 2",
+    "specSha256": "2134240cbd767169511b0edcb6c46a16dec245859629c312415e880971b60a62",
+    "verifier": "out/verify_numbers.py",
+    "verifierSha256": "70d718a3f56558307594dbf1b78ec3b0d930a49b842d00553f7ea6c854fdb1d8",
+    "verifierResult": "161 of 161 checks passed.",
+    "generator": "shared/generate-vectors.py"
+  },
   "conventions": {
     "numbers": "Decimal values are strings in base ten. Ratios are fractions: 0.195 means 19.5 percent.",
-    "rounding": "Halves round away from zero (Foundation Decimal .plain, decimal.js ROUND_HALF_UP).",
-    "comparison": "Round the computed value to `scale` decimals, then compare with `expected` as decimals.",
+    "values": "`value` fields are exact results rounded half up to `scale` (8 when not stated). Compare after the same rounding.",
+    "display": "Money and prices round half up. Liquidation prices round toward the mark (up for a long, down for a short). Distance and buffer round down: one decimal from 1%, two under 1%. A full buffer reads 100%.",
+    "state": "Worse of the buffer reading and the distance floor, on unrounded values. Hysteresis applies to price driven changes only.",
+    "reason": "Reading that set a non Safe state. When both readings give the same state, the distance floor gives the reason.",
     "minusSign": "U+2212",
-    "orderFlowTolerance": "0.001"
+    "ids": "Every case has a stable `id` for reports."
   },
+  "count": 383,
   "rules": {
     "maintenanceMarginRate": "0.005",
-    "takerFeeRate": "0.0005",
-    "minimumPositionSize": "10"
+    "feeRate": "0.0005",
+    "minimumMargin": "10.00",
+    "slippageTolerance": "0.005",
+    "priceMovedThreshold": "0.001",
+    "defaultLeverage": 3,
+    "feedStepCap": "0.005"
+  },
+  "separators": {
+    "en-US": {
+      "decimal": ".",
+      "grouping": ","
+    },
+    "commaDecimal": {
+      "decimal": ",",
+      "grouping": "."
+    }
   },
   "math": {
     "size": [
       {
-        "name": "SOL worked example, $70 at 5X",
+        "id": "math.size.sol-70-at-5x",
+        "name": "SOL $70 at 5X",
         "margin": "70",
         "leverage": 5,
         "expected": "350.00",
         "scale": 2
       },
       {
+        "id": "math.size.sol-70-at-25x",
+        "name": "SOL $70 at 25X",
+        "margin": "70",
+        "leverage": 25,
+        "expected": "1750.00",
+        "scale": 2
+      },
+      {
+        "id": "math.size.pengu-review-corrected-15-at-5x",
         "name": "PENGU review corrected, $15 at 5X",
         "margin": "15",
         "leverage": 5,
@@ -32,152 +66,379 @@
         "scale": 2
       },
       {
-        "name": "High leverage ticket, $70 at 25X",
-        "margin": "70",
-        "leverage": 25,
-        "expected": "1750.00",
+        "id": "math.size.ada-frame-pair-100-at-3x",
+        "name": "ADA frame pair, $100 at 3X",
+        "margin": "100",
+        "leverage": 3,
+        "expected": "300.00",
         "scale": 2
+      },
+      {
+        "id": "math.size.btc-frame-pair-50-at-80x",
+        "name": "BTC frame pair, $50 at 80X",
+        "margin": "50",
+        "leverage": 80,
+        "expected": "4000.00",
+        "scale": 2
+      }
+    ],
+    "marginFromSize": [
+      {
+        "id": "math.margin-from-size.size-350-at-5x",
+        "name": "Size $350 at 5X",
+        "size": "350",
+        "leverage": 5,
+        "expected": "70.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.margin-from-size.size-350-at-25x",
+        "name": "Size $350 at 25X",
+        "size": "350",
+        "leverage": 25,
+        "expected": "14.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.margin-from-size.size-350-at-40x-is-under-the-minimum",
+        "name": "Size $350 at 40X is under the minimum",
+        "size": "350",
+        "leverage": 40,
+        "expected": "8.75000000",
+        "scale": 8
       }
     ],
     "quantity": [
       {
-        "name": "SOL worked example",
+        "id": "math.quantity.sol-ticket",
+        "name": "SOL ticket",
         "size": "350",
         "price": "187.01",
         "expected": "1.87155767",
         "scale": 8
       },
       {
-        "name": "SOL demo position",
+        "id": "math.quantity.sol-position",
+        "name": "SOL position",
         "size": "350",
         "price": "182.40",
         "expected": "1.91885965",
         "scale": 8
       },
       {
-        "name": "DOGE demo position",
+        "id": "math.quantity.doge-position",
+        "name": "DOGE position",
         "size": "2000",
         "price": "0.2340",
         "expected": "8547.00854701",
         "scale": 8
       },
       {
-        "name": "Zero price yields zero",
-        "size": "350",
-        "price": "0",
-        "expected": "0.00000000",
+        "id": "math.quantity.btc-frame-pair",
+        "name": "BTC frame pair",
+        "size": "4000",
+        "price": "117000",
+        "expected": "0.03418803",
         "scale": 8
-      }
-    ],
-    "moveToLiquidation": [
-      {
-        "name": "1X",
-        "leverage": 1,
-        "expected": "0.9950000000",
-        "scale": 10
-      },
-      {
-        "name": "5X",
-        "leverage": 5,
-        "expected": "0.1950000000",
-        "scale": 10
-      },
-      {
-        "name": "10X",
-        "leverage": 10,
-        "expected": "0.0950000000",
-        "scale": 10
-      },
-      {
-        "name": "25X",
-        "leverage": 25,
-        "expected": "0.0350000000",
-        "scale": 10
-      },
-      {
-        "name": "80X",
-        "leverage": 80,
-        "expected": "0.0075000000",
-        "scale": 10
       }
     ],
     "liquidationPrice": [
       {
-        "name": "SOL long 5X worked example",
+        "id": "math.liquidation.sol-ticket-5x-long",
+        "name": "SOL ticket 5X long",
         "direction": "long",
         "entryPrice": "187.01",
-        "leverage": 5,
+        "margin": "70",
+        "size": "350",
         "maintenanceMarginRate": "0.005",
         "expected": "150.54305000",
         "scale": 8
       },
       {
-        "name": "SOL short 5X worked example",
+        "id": "math.liquidation.sol-ticket-5x-short",
+        "name": "SOL ticket 5X short",
         "direction": "short",
         "entryPrice": "187.01",
-        "leverage": 5,
+        "margin": "70",
+        "size": "350",
         "maintenanceMarginRate": "0.005",
         "expected": "223.47695000",
         "scale": 8
       },
       {
-        "name": "SOL long 25X high leverage",
+        "id": "math.liquidation.sol-ticket-25x-long",
+        "name": "SOL ticket 25X long",
         "direction": "long",
         "entryPrice": "187.01",
-        "leverage": 25,
+        "margin": "70",
+        "size": "1750",
         "maintenanceMarginRate": "0.005",
         "expected": "180.46465000",
         "scale": 8
       },
       {
-        "name": "SOL demo position",
+        "id": "math.liquidation.sol-ticket-25x-short",
+        "name": "SOL ticket 25X short",
+        "direction": "short",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "1750",
+        "maintenanceMarginRate": "0.005",
+        "expected": "193.55535000",
+        "scale": 8
+      },
+      {
+        "id": "math.liquidation.sol-position",
+        "name": "SOL position",
         "direction": "long",
         "entryPrice": "182.40",
-        "leverage": 5,
+        "margin": "70",
+        "size": "350",
         "maintenanceMarginRate": "0.005",
         "expected": "146.83200000",
         "scale": 8
       },
       {
-        "name": "ETH demo short",
+        "id": "math.liquidation.eth-position",
+        "name": "ETH position",
         "direction": "short",
         "entryPrice": "3842.50",
-        "leverage": 10,
+        "margin": "150",
+        "size": "1500",
         "maintenanceMarginRate": "0.005",
         "expected": "4207.53750000",
         "scale": 8
       },
       {
-        "name": "DOGE demo position",
+        "id": "math.liquidation.doge-position",
+        "name": "DOGE position",
         "direction": "long",
         "entryPrice": "0.2340",
-        "leverage": 10,
+        "margin": "200",
+        "size": "2000",
         "maintenanceMarginRate": "0.005",
         "expected": "0.21177000",
         "scale": 8
       },
       {
-        "name": "Price moved on review",
+        "id": "math.liquidation.doge-after-adding-50",
+        "name": "DOGE after adding $50",
+        "direction": "long",
+        "entryPrice": "0.2340",
+        "margin": "250",
+        "size": "2000",
+        "maintenanceMarginRate": "0.005",
+        "expected": "0.20592000",
+        "scale": 8
+      },
+      {
+        "id": "math.liquidation.price-moved-to-187-34-long",
+        "name": "Price moved to 187.34 long",
         "direction": "long",
         "entryPrice": "187.34",
-        "leverage": 5,
+        "margin": "70",
+        "size": "350",
         "maintenanceMarginRate": "0.005",
         "expected": "150.80870000",
         "scale": 8
       },
       {
-        "name": "BTC at 80X",
-        "direction": "long",
-        "entryPrice": "118142.72",
-        "leverage": 80,
+        "id": "math.liquidation.price-moved-to-187-34-short",
+        "name": "Price moved to 187.34 short",
+        "direction": "short",
+        "entryPrice": "187.34",
+        "margin": "70",
+        "size": "350",
         "maintenanceMarginRate": "0.005",
-        "expected": "117256.64960000",
+        "expected": "223.87130000",
+        "scale": 8
+      },
+      {
+        "id": "math.liquidation.eth-ticket-45x-long",
+        "name": "ETH ticket 45X long",
+        "direction": "long",
+        "entryPrice": "3790.12",
+        "margin": "70",
+        "size": "3150",
+        "maintenanceMarginRate": "0.005",
+        "expected": "3724.84571111",
+        "scale": 8
+      },
+      {
+        "id": "math.liquidation.ada-frame-pair",
+        "name": "ADA frame pair",
+        "direction": "long",
+        "entryPrice": "0.8400",
+        "margin": "100",
+        "size": "300",
+        "maintenanceMarginRate": "0.005",
+        "expected": "0.56420000",
+        "scale": 8
+      },
+      {
+        "id": "math.liquidation.btc-frame-pair",
+        "name": "BTC frame pair",
+        "direction": "long",
+        "entryPrice": "117000",
+        "margin": "50",
+        "size": "4000",
+        "maintenanceMarginRate": "0.005",
+        "expected": "116122.50000000",
+        "scale": 8
+      }
+    ],
+    "distanceToLiquidation": [
+      {
+        "id": "math.distance.sol-ticket-5x",
+        "name": "SOL ticket 5X",
+        "markPrice": "187.01",
+        "liquidationPrice": "150.543050000000000000000000000000",
+        "expected": "0.19500000",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.sol-position",
+        "name": "SOL position",
+        "markPrice": "187.01",
+        "liquidationPrice": "146.832000000000000000000000000000",
+        "expected": "0.21484413",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.eth-position",
+        "name": "ETH position",
+        "markPrice": "3790.12",
+        "liquidationPrice": "4207.537500000000000000000000000000",
+        "expected": "0.11013306",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.doge-position",
+        "name": "DOGE position",
+        "markPrice": "0.2214",
+        "liquidationPrice": "0.211770000000000000000000000000",
+        "expected": "0.04349593",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.sol-danger-scenario",
+        "name": "SOL danger scenario",
+        "markPrice": "150.80",
+        "liquidationPrice": "146.832000000000000000000000000000",
+        "expected": "0.02631300",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.doge-after-adding-50",
+        "name": "DOGE after adding $50",
+        "markPrice": "0.2214",
+        "liquidationPrice": "0.205920000000000000000000000000",
+        "expected": "0.06991870",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.ada-frame-pair",
+        "name": "ADA frame pair",
+        "markPrice": "0.8204",
+        "liquidationPrice": "0.564200000000000000000000000000",
+        "expected": "0.31228669",
+        "scale": 8
+      },
+      {
+        "id": "math.distance.eth-short-in-a-loss",
+        "name": "ETH short in a loss",
+        "markPrice": "4100.00",
+        "liquidationPrice": "4207.537500000000000000000000000000",
+        "expected": "0.02622866",
+        "scale": 8
+      }
+    ],
+    "bufferLeft": [
+      {
+        "id": "math.buffer.sol-ticket-5x",
+        "name": "SOL ticket 5X",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "markPrice": "187.01",
+        "liquidationPrice": "150.543050000000000000000000000000",
+        "expected": "1.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.sol-position",
+        "name": "SOL position",
+        "direction": "long",
+        "entryPrice": "182.40",
+        "markPrice": "187.01",
+        "liquidationPrice": "146.832000000000000000000000000000",
+        "expected": "1.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.eth-position",
+        "name": "ETH position",
+        "direction": "short",
+        "entryPrice": "3842.50",
+        "markPrice": "3790.12",
+        "liquidationPrice": "4207.537500000000000000000000000000",
+        "expected": "1.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.doge-position",
+        "name": "DOGE position",
+        "direction": "long",
+        "entryPrice": "0.2340",
+        "markPrice": "0.2214",
+        "liquidationPrice": "0.211770000000000000000000000000",
+        "expected": "0.43319838",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.sol-danger-scenario",
+        "name": "SOL danger scenario",
+        "direction": "long",
+        "entryPrice": "182.40",
+        "markPrice": "150.80",
+        "liquidationPrice": "146.832000000000000000000000000000",
+        "expected": "0.11156095",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.doge-after-adding-50",
+        "name": "DOGE after adding $50",
+        "direction": "long",
+        "entryPrice": "0.2340",
+        "markPrice": "0.2214",
+        "liquidationPrice": "0.205920000000000000000000000000",
+        "expected": "0.55128205",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.ada-frame-pair",
+        "name": "ADA frame pair",
+        "direction": "long",
+        "entryPrice": "0.8400",
+        "markPrice": "0.8204",
+        "liquidationPrice": "0.564200000000000000000000000000",
+        "expected": "0.92893401",
+        "scale": 8
+      },
+      {
+        "id": "math.buffer.eth-short-in-a-loss",
+        "name": "ETH short in a loss",
+        "direction": "short",
+        "entryPrice": "3842.50",
+        "markPrice": "4100.00",
+        "liquidationPrice": "4207.537500000000000000000000000000",
+        "expected": "0.29459302",
         "scale": 8
       }
     ],
     "unrealisedPnL": [
       {
-        "name": "SOL demo position",
+        "id": "math.pnl.sol-position",
+        "name": "SOL position",
         "direction": "long",
         "quantity": "1.918859649122807017543859649123",
         "entryPrice": "182.40",
@@ -186,7 +447,8 @@
         "scale": 8
       },
       {
-        "name": "ETH demo short",
+        "id": "math.pnl.eth-position",
+        "name": "ETH position",
         "direction": "short",
         "quantity": "0.390370852309694209499024072869",
         "entryPrice": "3842.50",
@@ -195,7 +457,8 @@
         "scale": 8
       },
       {
-        "name": "DOGE demo position",
+        "id": "math.pnl.doge-position",
+        "name": "DOGE position",
         "direction": "long",
         "quantity": "8547.008547008547008547008547008547",
         "entryPrice": "0.2340",
@@ -204,6 +467,7 @@
         "scale": 8
       },
       {
+        "id": "math.pnl.sol-danger-scenario",
         "name": "SOL danger scenario",
         "direction": "long",
         "quantity": "1.918859649122807017543859649123",
@@ -211,17 +475,39 @@
         "markPrice": "150.80",
         "expected": "-60.63596491",
         "scale": 8
+      },
+      {
+        "id": "math.pnl.ada-frame-pair",
+        "name": "ADA frame pair",
+        "direction": "long",
+        "quantity": "357.142857142857142857142857142857",
+        "entryPrice": "0.8400",
+        "markPrice": "0.8204",
+        "expected": "-7.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.pnl.btc-frame-pair",
+        "name": "BTC frame pair",
+        "direction": "long",
+        "quantity": "0.034188034188034188034188034188",
+        "entryPrice": "117000",
+        "markPrice": "118142.72",
+        "expected": "39.06735043",
+        "scale": 8
       }
     ],
     "returnOnMargin": [
       {
-        "name": "SOL demo position",
-        "pnl": "8.84594298245614035088",
+        "id": "math.return.sol-position",
+        "name": "SOL position",
+        "pnl": "8.845942982456140350877192982456",
         "margin": "70",
         "expected": "0.12637061",
         "scale": 8
       },
       {
+        "id": "math.return.zero-margin-yields-zero",
         "name": "Zero margin yields zero",
         "pnl": "8.85",
         "margin": "0",
@@ -231,7 +517,8 @@
     ],
     "priceForReturnOnMargin": [
       {
-        "name": "TP +50% from the worked example",
+        "id": "math.price-for-return.ticket-tp-50-pct",
+        "name": "Ticket TP +50%",
         "target": "0.5",
         "direction": "long",
         "entryPrice": "187.01",
@@ -240,7 +527,8 @@
         "scale": 8
       },
       {
-        "name": "SL -25% from the worked example",
+        "id": "math.price-for-return.ticket-sl-minus-25-pct",
+        "name": "Ticket SL −25%",
         "target": "-0.25",
         "direction": "long",
         "entryPrice": "187.01",
@@ -249,7 +537,8 @@
         "scale": 8
       },
       {
-        "name": "TP +50% on the SOL demo position",
+        "id": "math.price-for-return.position-tp-50-pct",
+        "name": "Position TP +50%",
         "target": "0.5",
         "direction": "long",
         "entryPrice": "182.40",
@@ -258,7 +547,8 @@
         "scale": 8
       },
       {
-        "name": "SL -25% on the SOL demo position",
+        "id": "math.price-for-return.position-sl-minus-25-pct",
+        "name": "Position SL −25%",
         "target": "-0.25",
         "direction": "long",
         "entryPrice": "182.40",
@@ -267,7 +557,8 @@
         "scale": 8
       },
       {
-        "name": "Short TP +50%, 10X",
+        "id": "math.price-for-return.short-tp-50-pct-at-10x",
+        "name": "Short TP +50% at 10X",
         "target": "0.5",
         "direction": "short",
         "entryPrice": "3842.50",
@@ -278,7 +569,8 @@
     ],
     "returnOnMarginAtPrice": [
       {
-        "name": "Original stop loss $157.45 from $187.01 at 5X",
+        "id": "math.return-at-price.original-stop-loss-157-45-from-187-01-at-5x",
+        "name": "Original stop loss 157.45 from 187.01 at 5X",
         "price": "157.45",
         "direction": "long",
         "entryPrice": "187.01",
@@ -287,7 +579,8 @@
         "scale": 8
       },
       {
-        "name": "Short at a lower price gains",
+        "id": "math.return-at-price.short-gains-as-the-price-falls",
+        "name": "Short gains as the price falls",
         "price": "3790.12",
         "direction": "short",
         "entryPrice": "3842.50",
@@ -296,80 +589,54 @@
         "scale": 8
       }
     ],
-    "largestLossShare": [
+    "largestLoss": [
       {
-        "name": "5X",
-        "leverage": 5,
-        "expected": "0.9750000000",
-        "scale": 10
-      },
-      {
-        "name": "25X",
-        "leverage": 25,
-        "expected": "0.8750000000",
-        "scale": 10
-      },
-      {
-        "name": "80X",
-        "leverage": 80,
-        "expected": "0.6000000000",
-        "scale": 10
-      }
-    ],
-    "bufferLeft": [
-      {
-        "name": "In profit is full buffer",
-        "pnl": "8.85",
-        "margin": "70",
-        "leverage": 5,
-        "expected": "1.00000000",
-        "scale": 8
-      },
-      {
-        "name": "DOGE caution, rounded PnL",
-        "pnl": "-107.70",
+        "id": "math.largest-loss.doge-position",
+        "name": "DOGE position",
         "margin": "200",
-        "leverage": 10,
-        "expected": "0.43315789",
+        "size": "2000",
+        "expected": "190.00000000",
         "scale": 8
       },
       {
-        "name": "Beyond the allowance floors at zero",
-        "pnl": "-80",
+        "id": "math.largest-loss.sol-position",
+        "name": "SOL position",
         "margin": "70",
-        "leverage": 5,
-        "expected": "0.00000000",
-        "scale": 8
-      }
-    ],
-    "distanceToLiquidation": [
-      {
-        "name": "SOL worked example",
-        "markPrice": "187.01",
-        "liquidationPrice": "150.54305000000000000000",
-        "expected": "0.19500000",
+        "size": "350",
+        "expected": "68.25000000",
         "scale": 8
       },
       {
-        "name": "Zero mark yields zero",
-        "markPrice": "0",
-        "liquidationPrice": "1",
-        "expected": "0.00000000",
+        "id": "math.largest-loss.doge-after-adding-50",
+        "name": "DOGE after adding $50",
+        "margin": "250",
+        "size": "2000",
+        "expected": "240.00000000",
         "scale": 8
       }
     ],
     "fee": [
       {
-        "name": "SOL worked example",
-        "size": "350",
+        "id": "math.fee.open-sol-350",
+        "name": "Open SOL $350",
+        "notional": "350",
         "rate": "0.0005",
         "expected": "0.17500000",
+        "scale": 8
+      },
+      {
+        "id": "math.fee.close-half-of-the-sol-position-at-187-01",
+        "name": "Close half of the SOL position at 187.01",
+        "notional": "179.422971491228070175438596491228",
+        "rate": "0.0005",
+        "expected": "0.08971149",
         "scale": 8
       }
     ],
     "fundingPerHour": [
       {
-        "name": "Long pays a positive rate",
+        "id": "math.funding.sol-long-pays-a-positive-rate",
+        "name": "SOL long pays a positive rate",
         "direction": "long",
         "size": "350",
         "ratePerHour": "0.000041",
@@ -377,6 +644,16 @@
         "scale": 8
       },
       {
+        "id": "math.funding.eth-short-pays-a-negative-rate",
+        "name": "ETH short pays a negative rate",
+        "direction": "short",
+        "size": "1500",
+        "ratePerHour": "-0.000041",
+        "expected": "-0.06150000",
+        "scale": 8
+      },
+      {
+        "id": "math.funding.short-receives-a-positive-rate",
         "name": "Short receives a positive rate",
         "direction": "short",
         "size": "350",
@@ -387,7 +664,8 @@
     ],
     "realisedPnL": [
       {
-        "name": "XRP long closed in profit",
+        "id": "math.realised.xrp-long-closed-fee-on-exit-value",
+        "name": "XRP long closed, fee on exit value",
         "direction": "long",
         "margin": "100",
         "leverage": 10,
@@ -398,14 +676,79 @@
         "scale": 8
       },
       {
+        "id": "math.realised.trx-short-stopped-out",
         "name": "TRX short stopped out",
         "direction": "short",
-        "margin": "20",
+        "margin": "50",
         "leverage": 5,
         "entryPrice": "0.3340",
         "exitPrice": "0.3412",
         "feeRate": "0.0005",
-        "expected": "-2.25676647",
+        "expected": "-5.64191617",
+        "scale": 8
+      }
+    ],
+    "effectiveLeverage": [
+      {
+        "id": "math.effective-leverage.doge-after-adding-50",
+        "name": "DOGE after adding $50",
+        "size": "2000",
+        "margin": "250",
+        "expected": "8.00000000",
+        "scale": 8
+      },
+      {
+        "id": "math.effective-leverage.eth-after-adding-50",
+        "name": "ETH after adding $50",
+        "size": "1500",
+        "margin": "200",
+        "expected": "7.50000000",
+        "scale": 8
+      }
+    ],
+    "priceMove": [
+      {
+        "id": "math.price-move.187-01-to-187-34",
+        "name": "187.01 to 187.34",
+        "reviewedPrice": "187.01",
+        "currentPrice": "187.34",
+        "expected": "0.00176461",
+        "scale": 8
+      },
+      {
+        "id": "math.price-move.187-01-to-187-10",
+        "name": "187.01 to 187.10",
+        "reviewedPrice": "187.01",
+        "currentPrice": "187.10",
+        "expected": "0.00048126",
+        "scale": 8
+      },
+      {
+        "id": "math.price-move.exactly-0-10-pct",
+        "name": "Exactly 0.10%",
+        "reviewedPrice": "187.01",
+        "currentPrice": "187.19701",
+        "expected": "0.00100000",
+        "scale": 8
+      }
+    ],
+    "slippageLimit": [
+      {
+        "id": "math.slippage-limit.long-at-187-01",
+        "name": "Long at 187.01",
+        "direction": "long",
+        "acceptedPrice": "187.01",
+        "tolerance": "0.005",
+        "expected": "187.94505000",
+        "scale": 8
+      },
+      {
+        "id": "math.slippage-limit.short-at-187-01",
+        "name": "Short at 187.01",
+        "direction": "short",
+        "acceptedPrice": "187.01",
+        "tolerance": "0.005",
+        "expected": "186.07495000",
         "scale": 8
       }
     ]
@@ -413,362 +756,1761 @@
   "format": {
     "dollars": [
       {
+        "id": "format.dollars.1950-14",
         "input": "1950.14",
         "expected": "$1,950.14"
       },
       {
+        "id": "format.dollars.350",
         "input": "350",
         "expected": "$350.00"
       },
       {
+        "id": "format.dollars.2291-75",
         "input": "2291.75",
         "expected": "$2,291.75"
       },
       {
+        "id": "format.dollars.0-175",
         "input": "0.175",
         "expected": "$0.18"
       },
       {
+        "id": "format.dollars.minus-107-69",
         "input": "-107.69",
         "expected": "−$107.69"
       },
       {
+        "id": "format.dollars.1234567",
         "input": "1234567",
         "expected": "$1,234,567.00"
       },
       {
+        "id": "format.dollars.minus-0-004",
         "input": "-0.004",
         "expected": "$0.00"
       },
       {
+        "id": "format.dollars.0",
         "input": "0",
         "expected": "$0.00"
+      },
+      {
+        "id": "format.dollars.39-325",
+        "input": "39.325",
+        "expected": "$39.33"
+      },
+      {
+        "id": "format.dollars.190",
+        "input": "190",
+        "expected": "$190.00"
       }
     ],
     "signedDollars": [
       {
+        "id": "format.signed-dollars.8-85",
         "input": "8.85",
         "expected": "+$8.85"
       },
       {
-        "input": "248.11",
-        "expected": "+$248.11"
-      },
-      {
+        "id": "format.signed-dollars.minus-107-69",
         "input": "-107.69",
         "expected": "−$107.69"
       },
       {
+        "id": "format.signed-dollars.0",
         "input": "0",
         "expected": "$0.00"
       },
       {
+        "id": "format.signed-dollars.minus-0-004",
         "input": "-0.004",
         "expected": "$0.00"
       },
       {
+        "id": "format.signed-dollars.0-004",
         "input": "0.004",
         "expected": "$0.00"
       },
       {
+        "id": "format.signed-dollars.20-45",
         "input": "20.45",
         "expected": "+$20.45"
       },
       {
+        "id": "format.signed-dollars.minus-78-39",
         "input": "-78.39",
         "expected": "−$78.39"
+      },
+      {
+        "id": "format.signed-dollars.34-28",
+        "input": "34.28",
+        "expected": "+$34.28"
+      },
+      {
+        "id": "format.signed-dollars.minus-5-64",
+        "input": "-5.64",
+        "expected": "−$5.64"
+      },
+      {
+        "id": "format.signed-dollars.minus-0-0615",
+        "input": "-0.0615",
+        "expected": "−$0.06"
+      },
+      {
+        "id": "format.signed-dollars.0-01435",
+        "input": "0.01435",
+        "expected": "+$0.01"
+      },
+      {
+        "id": "format.signed-dollars.4-4243",
+        "input": "4.4243",
+        "expected": "+$4.42"
+      },
+      {
+        "id": "format.signed-dollars.minus-60-64",
+        "input": "-60.64",
+        "expected": "−$60.64"
       }
     ],
     "price": [
       {
+        "id": "format.price.118142-72",
         "input": "118142.72",
         "expected": "$118,142.72"
       },
       {
+        "id": "format.price.187-01",
         "input": "187.01",
         "expected": "$187.01"
       },
       {
+        "id": "format.price.189-98",
         "input": "189.98",
         "expected": "$189.98"
       },
       {
+        "id": "format.price.1",
         "input": "1",
         "expected": "$1.00"
       },
       {
+        "id": "format.price.0-8204",
         "input": "0.8204",
         "expected": "$0.8204"
       },
       {
+        "id": "format.price.0-2214",
         "input": "0.2214",
         "expected": "$0.2214"
       },
       {
+        "id": "format.price.0-1",
         "input": "0.1",
         "expected": "$0.1000"
       },
       {
+        "id": "format.price.0-036704",
         "input": "0.036704",
         "expected": "$0.036704"
       },
       {
+        "id": "format.price.205-705",
+        "input": "205.705",
+        "expected": "$205.71"
+      },
+      {
+        "id": "format.price.177-6595",
+        "input": "177.6595",
+        "expected": "$177.66"
+      },
+      {
+        "id": "format.price.0-21177",
         "input": "0.21177",
         "expected": "$0.2118"
       },
       {
+        "id": "format.price.3-52",
+        "input": "3.52",
+        "expected": "$3.52"
+      },
+      {
+        "id": "format.price.0-0999",
+        "input": "0.0999",
+        "expected": "$0.099900"
+      },
+      {
+        "id": "format.price.1234-5",
+        "input": "1234.5",
+        "expected": "$1,234.50"
+      }
+    ],
+    "liquidationPrice": [
+      {
+        "id": "format.liquidation.150-54305-long",
+        "input": "150.54305",
+        "expected": "$150.55",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.223-47695-short",
+        "input": "223.47695",
+        "expected": "$223.47",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.146-832-long",
         "input": "146.832",
-        "expected": "$146.83"
+        "expected": "$146.84",
+        "direction": "long"
       },
       {
+        "id": "format.liquidation.4207-5375-short",
+        "input": "4207.5375",
+        "expected": "$4,207.53",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.180-46465-long",
         "input": "180.46465",
-        "expected": "$180.46"
+        "expected": "$180.47",
+        "direction": "long"
       },
       {
+        "id": "format.liquidation.193-55305-short",
+        "input": "193.55305",
+        "expected": "$193.55",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-21177-long",
+        "input": "0.21177",
+        "expected": "$0.2118",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.0-20592-long",
+        "input": "0.20592",
+        "expected": "$0.2060",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.150-8087-long",
         "input": "150.8087",
-        "expected": "$150.81"
+        "expected": "$150.81",
+        "direction": "long"
       },
       {
-        "input": "0.0999999",
-        "expected": "$0.100000"
+        "id": "format.liquidation.223-87130-short",
+        "input": "223.87130",
+        "expected": "$223.87",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.116122-5-long",
+        "input": "116122.5",
+        "expected": "$116,122.50",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.0-564200-long",
+        "input": "0.564200",
+        "expected": "$0.5642",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.150-55-long",
+        "input": "150.55",
+        "expected": "$150.55",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.150-55-short",
+        "input": "150.55",
+        "expected": "$150.55",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-0366999-long",
+        "input": "0.0366999",
+        "expected": "$0.036700",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.0-0366999-short",
+        "input": "0.0366999",
+        "expected": "$0.036699",
+        "direction": "short"
       }
     ],
-    "compactDollars": [
+    "riskPercent": [
       {
-        "input": "5930000000",
-        "expected": "$5.93B"
-      },
-      {
-        "input": "1070000000",
-        "expected": "$1.07B"
-      },
-      {
-        "input": "42500000",
-        "expected": "$42.50M"
-      },
-      {
-        "input": "12340",
-        "expected": "$12.34K"
-      },
-      {
-        "input": "812.52",
-        "expected": "$812.52"
-      },
-      {
-        "input": "999.999",
-        "expected": "$1,000.00"
-      }
-    ],
-    "signedPercent": [
-      {
-        "input": "0.1264",
-        "expected": "+12.64%"
-      },
-      {
-        "input": "-0.0075",
-        "expected": "−0.75%"
-      },
-      {
-        "input": "0.009",
-        "expected": "+0.90%"
-      },
-      {
-        "input": "-0.5385",
-        "expected": "−53.85%"
-      },
-      {
-        "input": "0",
-        "expected": "0.00%"
-      },
-      {
-        "input": "-0.00004",
-        "expected": "0.00%"
-      },
-      {
-        "input": "0.12642857",
-        "expected": "+12.64%"
-      }
-    ],
-    "distancePercent": [
-      {
+        "id": "format.risk-percent.0-195",
         "input": "0.195",
         "expected": "19.5%"
       },
       {
+        "id": "format.risk-percent.0-21482",
+        "input": "0.21482",
+        "expected": "21.4%"
+      },
+      {
+        "id": "format.risk-percent.0-10996",
+        "input": "0.10996",
+        "expected": "10.9%"
+      },
+      {
+        "id": "format.risk-percent.0-043",
+        "input": "0.043",
+        "expected": "4.3%"
+      },
+      {
+        "id": "format.risk-percent.0-0434",
         "input": "0.0434",
         "expected": "4.3%"
       },
       {
-        "input": "1",
-        "expected": "100.0%"
-      },
-      {
+        "id": "format.risk-percent.0-0075",
         "input": "0.0075",
-        "expected": "0.8%"
+        "expected": "0.75%"
       },
       {
-        "input": "0.10996",
-        "expected": "11.0%"
+        "id": "format.risk-percent.0-00999",
+        "input": "0.00999",
+        "expected": "0.99%"
+      },
+      {
+        "id": "format.risk-percent.0-01",
+        "input": "0.01",
+        "expected": "1.0%"
+      },
+      {
+        "id": "format.risk-percent.0-02",
+        "input": "0.02",
+        "expected": "2.0%"
+      },
+      {
+        "id": "format.risk-percent.0-0999999",
+        "input": "0.0999999",
+        "expected": "9.9%"
+      },
+      {
+        "id": "format.risk-percent.0-31",
+        "input": "0.31",
+        "expected": "31.0%"
+      },
+      {
+        "id": "format.risk-percent.0-0005",
+        "input": "0.0005",
+        "expected": "0.05%"
+      },
+      {
+        "id": "format.risk-percent.0",
+        "input": "0",
+        "expected": "0.00%"
+      },
+      {
+        "id": "format.risk-percent.0-11156",
+        "input": "0.11156",
+        "expected": "11.1%"
+      },
+      {
+        "id": "format.risk-percent.0-55101",
+        "input": "0.55101",
+        "expected": "55.1%"
+      }
+    ],
+    "bufferPercent": [
+      {
+        "id": "format.buffer-percent.1",
+        "input": "1",
+        "expected": "100%"
+      },
+      {
+        "id": "format.buffer-percent.0-43305",
+        "input": "0.43305",
+        "expected": "43.3%"
+      },
+      {
+        "id": "format.buffer-percent.0-11156",
+        "input": "0.11156",
+        "expected": "11.1%"
+      },
+      {
+        "id": "format.buffer-percent.0-928",
+        "input": "0.928",
+        "expected": "92.8%"
+      },
+      {
+        "id": "format.buffer-percent.0-5",
+        "input": "0.5",
+        "expected": "50.0%"
+      },
+      {
+        "id": "format.buffer-percent.0-199999",
+        "input": "0.199999",
+        "expected": "19.9%"
+      }
+    ],
+    "signedPercent": [
+      {
+        "id": "format.signed-percent.0-1264",
+        "input": "0.1264",
+        "expected": "+12.64%"
+      },
+      {
+        "id": "format.signed-percent.minus-0-0075",
+        "input": "-0.0075",
+        "expected": "−0.75%"
+      },
+      {
+        "id": "format.signed-percent.0-0112",
+        "input": "0.0112",
+        "expected": "+1.12%"
+      },
+      {
+        "id": "format.signed-percent.minus-0-5385",
+        "input": "-0.5385",
+        "expected": "−53.85%"
+      },
+      {
+        "id": "format.signed-percent.0",
+        "input": "0",
+        "expected": "0.00%"
+      },
+      {
+        "id": "format.signed-percent.minus-0-00004",
+        "input": "-0.00004",
+        "expected": "0.00%"
+      },
+      {
+        "id": "format.signed-percent.0-12642857",
+        "input": "0.12642857",
+        "expected": "+12.64%"
+      },
+      {
+        "id": "format.signed-percent.minus-0-7903",
+        "input": "-0.7903",
+        "expected": "−79.03%"
+      },
+      {
+        "id": "format.signed-percent.0-78134",
+        "input": "0.78134",
+        "expected": "+78.13%"
+      },
+      {
+        "id": "format.signed-percent.minus-0-07",
+        "input": "-0.07",
+        "expected": "−7.00%"
+      }
+    ],
+    "percent": [
+      {
+        "id": "format.percent.0-0017645",
+        "input": "0.0017645",
+        "expected": "0.18%"
+      },
+      {
+        "id": "format.percent.0-001",
+        "input": "0.001",
+        "expected": "0.10%"
+      },
+      {
+        "id": "format.percent.0-0004812",
+        "input": "0.0004812",
+        "expected": "0.05%"
       }
     ],
     "fundingPercent": [
       {
+        "id": "format.funding-percent.0-000041",
         "input": "0.000041",
         "expected": "0.0041%"
       },
       {
+        "id": "format.funding-percent.minus-0-000041",
         "input": "-0.000041",
         "expected": "−0.0041%"
       },
       {
+        "id": "format.funding-percent.0",
         "input": "0",
         "expected": "0.0000%"
       }
     ],
+    "compactDollars": [
+      {
+        "id": "format.compact.5930000000",
+        "input": "5930000000",
+        "expected": "$5.93B"
+      },
+      {
+        "id": "format.compact.1070000000",
+        "input": "1070000000",
+        "expected": "$1.07B"
+      },
+      {
+        "id": "format.compact.42500000",
+        "input": "42500000",
+        "expected": "$42.50M"
+      },
+      {
+        "id": "format.compact.12340",
+        "input": "12340",
+        "expected": "$12.34K"
+      },
+      {
+        "id": "format.compact.812-52",
+        "input": "812.52",
+        "expected": "$812.52"
+      }
+    ],
     "leverage": [
       {
+        "id": "format.leverage.1",
         "input": 1,
         "expected": "1X"
       },
       {
+        "id": "format.leverage.3",
+        "input": 3,
+        "expected": "3X"
+      },
+      {
+        "id": "format.leverage.5",
         "input": 5,
         "expected": "5X"
       },
       {
+        "id": "format.leverage.25",
         "input": 25,
         "expected": "25X"
       },
       {
+        "id": "format.leverage.80",
         "input": 80,
         "expected": "80X"
       }
     ],
+    "effectiveLeverage": [
+      {
+        "id": "format.effective-leverage.8",
+        "input": "8",
+        "expected": "8X"
+      },
+      {
+        "id": "format.effective-leverage.7-5",
+        "input": "7.5",
+        "expected": "7.5X"
+      },
+      {
+        "id": "format.effective-leverage.5",
+        "input": "5",
+        "expected": "5X"
+      },
+      {
+        "id": "format.effective-leverage.1",
+        "input": "1",
+        "expected": "1X"
+      }
+    ],
     "quantity": [
       {
+        "id": "format.quantity.1-87156-sol",
         "input": "1.87156",
-        "asset": "SOL",
-        "expected": "1.8716 SOL"
+        "expected": "1.8716 SOL",
+        "asset": "SOL"
       },
       {
+        "id": "format.quantity.8547-0085-doge",
         "input": "8547.0085",
-        "asset": "DOGE",
-        "expected": "8,547.0085 DOGE"
+        "expected": "8,547.0085 DOGE",
+        "asset": "DOGE"
       },
       {
+        "id": "format.quantity.2-5-eth",
         "input": "2.5",
-        "asset": "ETH",
-        "expected": "2.5 ETH"
+        "expected": "2.5 ETH",
+        "asset": "ETH"
       },
       {
+        "id": "format.quantity.100-xrp",
         "input": "100",
-        "asset": "XRP",
-        "expected": "100 XRP"
+        "expected": "100 XRP",
+        "asset": "XRP"
       },
       {
+        "id": "format.quantity.0-39037085-eth",
         "input": "0.39037085",
-        "asset": "ETH",
-        "expected": "0.3904 ETH"
+        "expected": "0.3904 ETH",
+        "asset": "ETH"
+      },
+      {
+        "id": "format.quantity.0-0341880-btc",
+        "input": "0.0341880",
+        "expected": "0.0342 BTC",
+        "asset": "BTC"
       }
     ],
     "priceScale": [
       {
+        "id": "format.price-scale.118142-72",
         "input": "118142.72",
         "expected": 2
       },
       {
+        "id": "format.price-scale.1",
         "input": "1",
         "expected": 2
       },
       {
+        "id": "format.price-scale.0-99",
         "input": "0.99",
         "expected": 4
       },
       {
+        "id": "format.price-scale.0-1",
         "input": "0.1",
         "expected": 4
       },
       {
+        "id": "format.price-scale.0-0999",
         "input": "0.0999",
         "expected": 6
       },
       {
+        "id": "format.price-scale.minus-2",
         "input": "-2",
         "expected": 2
+      }
+    ],
+    "meterMarker": [
+      {
+        "id": "format.meter.0-195",
+        "input": "0.195",
+        "expected": "97.5%",
+        "pinned": false
+      },
+      {
+        "id": "format.meter.0-095",
+        "input": "0.095",
+        "expected": "47.5%",
+        "pinned": false
+      },
+      {
+        "id": "format.meter.0-035",
+        "input": "0.035",
+        "expected": "17.5%",
+        "pinned": false
+      },
+      {
+        "id": "format.meter.0-02",
+        "input": "0.02",
+        "expected": "10.0%",
+        "pinned": false
+      },
+      {
+        "id": "format.meter.0-0075",
+        "input": "0.0075",
+        "expected": "3.8%",
+        "pinned": false
+      },
+      {
+        "id": "format.meter.0-21482",
+        "input": "0.21482",
+        "expected": "100.0%",
+        "pinned": true
+      },
+      {
+        "id": "format.meter.0-2",
+        "input": "0.2",
+        "expected": "100.0%",
+        "pinned": true
+      }
+    ],
+    "separators": [
+      {
+        "id": "format.separators.dollars-1950-14",
+        "formatter": "dollars",
+        "input": "1950.14",
+        "separators": "commaDecimal",
+        "expected": "$1.950,14",
+        "expectedUS": "$1,950.14"
+      },
+      {
+        "id": "format.separators.signeddollars-minus-107-69",
+        "formatter": "signedDollars",
+        "input": "-107.69",
+        "separators": "commaDecimal",
+        "expected": "−$107,69",
+        "expectedUS": "−$107.69"
+      },
+      {
+        "id": "format.separators.price-0-2214",
+        "formatter": "price",
+        "input": "0.2214",
+        "separators": "commaDecimal",
+        "expected": "$0,2214",
+        "expectedUS": "$0.2214"
+      },
+      {
+        "id": "format.separators.price-118142-72",
+        "formatter": "price",
+        "input": "118142.72",
+        "separators": "commaDecimal",
+        "expected": "$118.142,72",
+        "expectedUS": "$118,142.72"
+      },
+      {
+        "id": "format.separators.liquidationprice-4207-5375",
+        "formatter": "liquidationPrice",
+        "input": "4207.5375",
+        "extra": [
+          "short"
+        ],
+        "separators": "commaDecimal",
+        "expected": "$4.207,53",
+        "expectedUS": "$4,207.53"
+      },
+      {
+        "id": "format.separators.riskpercent-0-195",
+        "formatter": "riskPercent",
+        "input": "0.195",
+        "separators": "commaDecimal",
+        "expected": "19,5%",
+        "expectedUS": "19.5%"
+      },
+      {
+        "id": "format.separators.signedpercent-0-1264",
+        "formatter": "signedPercent",
+        "input": "0.1264",
+        "separators": "commaDecimal",
+        "expected": "+12,64%",
+        "expectedUS": "+12.64%"
+      },
+      {
+        "id": "format.separators.compactdollars-5930000000",
+        "formatter": "compactDollars",
+        "input": "5930000000",
+        "separators": "commaDecimal",
+        "expected": "$5,93B",
+        "expectedUS": "$5.93B"
+      },
+      {
+        "id": "format.separators.quantity-1-87156",
+        "formatter": "quantity",
+        "input": "1.87156",
+        "extra": [
+          "SOL"
+        ],
+        "separators": "commaDecimal",
+        "expected": "1,8716 SOL",
+        "expectedUS": "1.8716 SOL"
+      },
+      {
+        "id": "format.separators.effectiveleverage-7-5",
+        "formatter": "effectiveLeverage",
+        "input": "7.5",
+        "separators": "commaDecimal",
+        "expected": "7,5X",
+        "expectedUS": "7.5X"
+      },
+      {
+        "id": "format.separators.fundingpercent-minus-0-000041",
+        "formatter": "fundingPercent",
+        "input": "-0.000041",
+        "separators": "commaDecimal",
+        "expected": "−0,0041%",
+        "expectedUS": "−0.0041%"
       }
     ]
   },
   "risk": {
-    "policies": {
-      "distanceToLiquidation": {
-        "cautionAtOrBelow": "0.10",
-        "dangerBelow": "0.03"
-      },
-      "bufferLeft": {
-        "cautionAtOrBelow": "0.50",
+    "thresholds": {
+      "buffer": {
+        "safeAbove": "0.50",
         "dangerBelow": "0.20"
-      }
+      },
+      "distance": {
+        "cautionBelow": "0.05",
+        "dangerBelow": "0.02"
+      },
+      "band": {
+        "buffer": "0.050",
+        "distance": "0.005"
+      },
+      "meterDomain": "0.20"
     },
-    "levels": [
+    "assessments": [
       {
-        "policy": "distanceToLiquidation",
-        "value": "0.1001",
-        "expected": "safe"
+        "id": "risk.assess.distance-exactly-5-pct-is-not-under-the-floor",
+        "name": "Distance exactly 5% is not under the floor",
+        "distance": "0.05",
+        "buffer": "1",
+        "expected": {
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe"
+        }
       },
       {
-        "policy": "distanceToLiquidation",
-        "value": "0.10",
-        "expected": "caution"
+        "id": "risk.assess.distance-just-under-5-pct",
+        "name": "Distance just under 5%",
+        "distance": "0.0499",
+        "buffer": "1",
+        "expected": {
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution"
+        }
       },
       {
-        "policy": "distanceToLiquidation",
-        "value": "0.03",
-        "expected": "caution"
+        "id": "risk.assess.distance-exactly-2-pct-is-caution",
+        "name": "Distance exactly 2% is Caution",
+        "distance": "0.02",
+        "buffer": "1",
+        "expected": {
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution"
+        }
       },
       {
-        "policy": "distanceToLiquidation",
-        "value": "0.0299",
-        "expected": "danger"
+        "id": "risk.assess.distance-just-under-2-pct",
+        "name": "Distance just under 2%",
+        "distance": "0.0199",
+        "buffer": "1",
+        "expected": {
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "safe",
+          "byDistance": "danger"
+        }
       },
       {
-        "policy": "bufferLeft",
-        "value": "0.501",
-        "expected": "safe"
+        "id": "risk.assess.buffer-exactly-50-pct-is-caution",
+        "name": "Buffer exactly 50% is Caution",
+        "distance": "0.30",
+        "buffer": "0.50",
+        "expected": {
+          "state": "caution",
+          "reason": "bufferUnder50",
+          "byBuffer": "caution",
+          "byDistance": "safe"
+        }
       },
       {
-        "policy": "bufferLeft",
-        "value": "0.50",
-        "expected": "caution"
+        "id": "risk.assess.buffer-just-above-50-pct",
+        "name": "Buffer just above 50%",
+        "distance": "0.30",
+        "buffer": "0.5001",
+        "expected": {
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe"
+        }
       },
       {
-        "policy": "bufferLeft",
-        "value": "0.20",
-        "expected": "caution"
+        "id": "risk.assess.buffer-exactly-20-pct-is-caution",
+        "name": "Buffer exactly 20% is Caution",
+        "distance": "0.30",
+        "buffer": "0.20",
+        "expected": {
+          "state": "caution",
+          "reason": "bufferUnder50",
+          "byBuffer": "caution",
+          "byDistance": "safe"
+        }
       },
       {
-        "policy": "bufferLeft",
-        "value": "0.199",
-        "expected": "danger"
+        "id": "risk.assess.buffer-just-under-20-pct",
+        "name": "Buffer just under 20%",
+        "distance": "0.30",
+        "buffer": "0.1999",
+        "expected": {
+          "state": "danger",
+          "reason": "bufferUnder20",
+          "byBuffer": "danger",
+          "byDistance": "safe"
+        }
+      },
+      {
+        "id": "risk.assess.distance-sets-caution-while-the-buffer-is-full",
+        "name": "Distance sets Caution while the buffer is full",
+        "distance": "0.03",
+        "buffer": "1",
+        "expected": {
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution"
+        }
+      },
+      {
+        "id": "risk.assess.buffer-sets-danger-while-the-distance-is-wide",
+        "name": "Buffer sets Danger while the distance is wide",
+        "distance": "0.30",
+        "buffer": "0.10",
+        "expected": {
+          "state": "danger",
+          "reason": "bufferUnder20",
+          "byBuffer": "danger",
+          "byDistance": "safe"
+        }
+      },
+      {
+        "id": "risk.assess.both-caution-the-distance-reason-wins-the-tie",
+        "name": "Both Caution: the distance reason wins the tie",
+        "distance": "0.04",
+        "buffer": "0.40",
+        "expected": {
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "caution",
+          "byDistance": "caution"
+        }
+      },
+      {
+        "id": "risk.assess.both-danger-the-distance-reason-wins-the-tie",
+        "name": "Both Danger: the distance reason wins the tie",
+        "distance": "0.01",
+        "buffer": "0.10",
+        "expected": {
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "danger",
+          "byDistance": "danger"
+        }
+      },
+      {
+        "id": "risk.assess.buffer-caution-distance-danger",
+        "name": "Buffer Caution, distance Danger",
+        "distance": "0.015",
+        "buffer": "0.30",
+        "expected": {
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "caution",
+          "byDistance": "danger"
+        }
       }
     ],
-    "readings": [
+    "freshTicket": [
       {
-        "name": "Fresh 80X position: the two measures disagree",
-        "distanceToLiquidation": "0.0075000000",
-        "bufferLeft": "1",
+        "id": "risk.fresh.5x",
+        "leverage": 5,
         "expected": {
-          "distanceToLiquidation": "danger",
-          "bufferLeft": "safe"
+          "distance": {
+            "value": "0.19500000",
+            "display": "19.5%"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.97500000",
+            "pinned": false,
+            "display": "97.5%"
+          },
+          "highLeverageNotice": false
         }
+      },
+      {
+        "id": "risk.fresh.10x",
+        "leverage": 10,
+        "expected": {
+          "distance": {
+            "value": "0.09500000",
+            "display": "9.5%"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.47500000",
+            "pinned": false,
+            "display": "47.5%"
+          },
+          "highLeverageNotice": false
+        }
+      },
+      {
+        "id": "risk.fresh.25x",
+        "leverage": 25,
+        "expected": {
+          "distance": {
+            "value": "0.03500000",
+            "display": "3.5%"
+          },
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution",
+          "meter": {
+            "marker": "0.17500000",
+            "pinned": false,
+            "display": "17.5%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "risk.fresh.40x",
+        "leverage": 40,
+        "expected": {
+          "distance": {
+            "value": "0.02000000",
+            "display": "2.0%"
+          },
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution",
+          "meter": {
+            "marker": "0.10000000",
+            "pinned": false,
+            "display": "10.0%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "risk.fresh.45x",
+        "leverage": 45,
+        "expected": {
+          "distance": {
+            "value": "0.01722222",
+            "display": "1.7%"
+          },
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "safe",
+          "byDistance": "danger",
+          "meter": {
+            "marker": "0.08611111",
+            "pinned": false,
+            "display": "8.6%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "risk.fresh.80x",
+        "leverage": 80,
+        "expected": {
+          "distance": {
+            "value": "0.00750000",
+            "display": "0.75%"
+          },
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "safe",
+          "byDistance": "danger",
+          "meter": {
+            "marker": "0.03750000",
+            "pinned": false,
+            "display": "3.8%"
+          },
+          "highLeverageNotice": true
+        }
+      }
+    ],
+    "freshStates": {
+      "id": "risk.fresh-states-1x-to-80x",
+      "note": "Index 0 is 1X.",
+      "expected": [
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "safe",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "caution",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger",
+        "danger"
+      ]
+    },
+    "bandSteps": [
+      {
+        "id": "risk.band.danger-stays-while-the-buffer-is-under-25-pct",
+        "name": "Danger stays while the buffer is under 25%",
+        "previous": "danger",
+        "distance": "0.06",
+        "buffer": "0.2499",
+        "expected": "danger"
+      },
+      {
+        "id": "risk.band.danger-stays-while-the-distance-is-under-2-5-pct",
+        "name": "Danger stays while the distance is under 2.5%",
+        "previous": "danger",
+        "distance": "0.0249",
+        "buffer": "0.90",
+        "expected": "danger"
+      },
+      {
+        "id": "risk.band.danger-to-caution-at-exactly-25-pct-and-2-5-pct",
+        "name": "Danger to Caution at exactly 25% and 2.5%",
+        "previous": "danger",
+        "distance": "0.025",
+        "buffer": "0.25",
+        "expected": "caution"
+      },
+      {
+        "id": "risk.band.danger-to-safe-in-one-step-when-both-bands-clear",
+        "name": "Danger to Safe in one step when both bands clear",
+        "previous": "danger",
+        "distance": "0.06",
+        "buffer": "0.90",
+        "expected": "safe"
+      },
+      {
+        "id": "risk.band.danger-to-caution-when-only-the-caution-band-clears",
+        "name": "Danger to Caution when only the Caution band clears",
+        "previous": "danger",
+        "distance": "0.06",
+        "buffer": "0.55",
+        "expected": "caution"
+      },
+      {
+        "id": "risk.band.caution-stays-at-a-buffer-of-exactly-55-pct",
+        "name": "Caution stays at a buffer of exactly 55%",
+        "previous": "caution",
+        "distance": "0.06",
+        "buffer": "0.55",
+        "expected": "caution"
+      },
+      {
+        "id": "risk.band.caution-to-safe-above-55-pct-and-from-5-5-pct",
+        "name": "Caution to Safe above 55% and from 5.5%",
+        "previous": "caution",
+        "distance": "0.055",
+        "buffer": "0.5501",
+        "expected": "safe"
+      },
+      {
+        "id": "risk.band.caution-stays-under-5-5-pct",
+        "name": "Caution stays under 5.5%",
+        "previous": "caution",
+        "distance": "0.0549",
+        "buffer": "0.90",
+        "expected": "caution"
+      },
+      {
+        "id": "risk.band.safe-to-caution-at-once",
+        "name": "Safe to Caution at once",
+        "previous": "safe",
+        "distance": "0.0499",
+        "buffer": "1",
+        "expected": "caution"
+      },
+      {
+        "id": "risk.band.caution-to-danger-at-once",
+        "name": "Caution to Danger at once",
+        "previous": "caution",
+        "distance": "0.30",
+        "buffer": "0.1999",
+        "expected": "danger"
+      },
+      {
+        "id": "risk.band.safe-to-danger-at-once",
+        "name": "Safe to Danger at once",
+        "previous": "safe",
+        "distance": "0.0199",
+        "buffer": "1",
+        "expected": "danger"
+      },
+      {
+        "id": "risk.band.no-previous-state-reads-fresh",
+        "name": "No previous state reads fresh",
+        "previous": null,
+        "distance": "0.0549",
+        "buffer": "0.90",
+        "expected": "safe"
+      }
+    ],
+    "hysteresis": [
+      {
+        "id": "risk.hysteresis.doge-wobble-around-the-5-pct-floor-enters-caution-once",
+        "name": "DOGE wobble around the 5% floor enters Caution once",
+        "positionId": "demo-doge-long",
+        "steps": [
+          {
+            "mark": "0.2240",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.4%",
+              "buffer": "55.0%"
+            }
+          },
+          {
+            "mark": "0.2229",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "safe",
+                "to": "caution",
+                "kind": "worse"
+              },
+              "distance": "4.9%",
+              "buffer": "50.0%"
+            }
+          },
+          {
+            "mark": "0.2232",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.1%",
+              "buffer": "51.4%"
+            }
+          },
+          {
+            "mark": "0.2228",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "4.9%",
+              "buffer": "49.6%"
+            }
+          },
+          {
+            "mark": "0.2233",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.1%",
+              "buffer": "51.8%"
+            }
+          },
+          {
+            "mark": "0.2235",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.2%",
+              "buffer": "52.7%"
+            }
+          },
+          {
+            "mark": "0.2240",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.4%",
+              "buffer": "55.0%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.doge-back-to-safe-only-through-the-band",
+        "name": "DOGE back to Safe only through the band",
+        "positionId": "demo-doge-long",
+        "steps": [
+          {
+            "mark": "0.2214",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "4.3%",
+              "buffer": "43.3%"
+            }
+          },
+          {
+            "mark": "0.2229",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "4.9%",
+              "buffer": "50.0%"
+            }
+          },
+          {
+            "mark": "0.2232",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.1%",
+              "buffer": "51.4%"
+            }
+          },
+          {
+            "mark": "0.2236",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.2%",
+              "buffer": "53.2%"
+            }
+          },
+          {
+            "mark": "0.2238",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.3%",
+              "buffer": "54.1%"
+            }
+          },
+          {
+            "mark": "0.2241",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": {
+                "from": "caution",
+                "to": "safe",
+                "kind": "better"
+              },
+              "distance": "5.5%",
+              "buffer": "55.4%"
+            }
+          },
+          {
+            "mark": "0.2229",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "safe",
+                "to": "caution",
+                "kind": "worse"
+              },
+              "distance": "4.9%",
+              "buffer": "50.0%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.doge-into-danger-and-back-to-caution-through-the-band",
+        "name": "DOGE into Danger and back to Caution through the band",
+        "positionId": "demo-doge-long",
+        "steps": [
+          {
+            "mark": "0.2200",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "3.7%",
+              "buffer": "37.0%"
+            }
+          },
+          {
+            "mark": "0.2160",
+            "expected": {
+              "state": "danger",
+              "fresh": "danger",
+              "transition": {
+                "from": "caution",
+                "to": "danger",
+                "kind": "worse"
+              },
+              "distance": "1.9%",
+              "buffer": "19.0%"
+            }
+          },
+          {
+            "mark": "0.2165",
+            "expected": {
+              "state": "danger",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "2.1%",
+              "buffer": "21.2%"
+            }
+          },
+          {
+            "mark": "0.2170",
+            "expected": {
+              "state": "danger",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "2.4%",
+              "buffer": "23.5%"
+            }
+          },
+          {
+            "mark": "0.2175",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "danger",
+                "to": "caution",
+                "kind": "better"
+              },
+              "distance": "2.6%",
+              "buffer": "25.7%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.sol-long-down-to-danger-and-back",
+        "name": "SOL long down to Danger and back",
+        "positionId": "demo-sol-long",
+        "steps": [
+          {
+            "mark": "187.01",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "21.4%",
+              "buffer": "100%"
+            }
+          },
+          {
+            "mark": "160",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "safe",
+                "to": "caution",
+                "kind": "worse"
+              },
+              "distance": "8.2%",
+              "buffer": "37.0%"
+            }
+          },
+          {
+            "mark": "153.90",
+            "expected": {
+              "state": "danger",
+              "fresh": "danger",
+              "transition": {
+                "from": "caution",
+                "to": "danger",
+                "kind": "worse"
+              },
+              "distance": "4.5%",
+              "buffer": "19.8%"
+            }
+          },
+          {
+            "mark": "155.00",
+            "expected": {
+              "state": "danger",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "5.2%",
+              "buffer": "22.9%"
+            }
+          },
+          {
+            "mark": "155.50",
+            "expected": {
+              "state": "danger",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "5.5%",
+              "buffer": "24.3%"
+            }
+          },
+          {
+            "mark": "155.80",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "danger",
+                "to": "caution",
+                "kind": "better"
+              },
+              "distance": "5.7%",
+              "buffer": "25.2%"
+            }
+          },
+          {
+            "mark": "170",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": {
+                "from": "caution",
+                "to": "safe",
+                "kind": "better"
+              },
+              "distance": "13.6%",
+              "buffer": "65.1%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.eth-short-up-to-danger-and-back",
+        "name": "ETH short up to Danger and back",
+        "positionId": "demo-eth-short",
+        "steps": [
+          {
+            "mark": "3790.12",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "11.0%",
+              "buffer": "100%"
+            }
+          },
+          {
+            "mark": "4050",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "safe",
+                "to": "caution",
+                "kind": "worse"
+              },
+              "distance": "3.8%",
+              "buffer": "43.1%"
+            }
+          },
+          {
+            "mark": "4130",
+            "expected": {
+              "state": "danger",
+              "fresh": "danger",
+              "transition": {
+                "from": "caution",
+                "to": "danger",
+                "kind": "worse"
+              },
+              "distance": "1.8%",
+              "buffer": "21.2%"
+            }
+          },
+          {
+            "mark": "4110",
+            "expected": {
+              "state": "danger",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "2.3%",
+              "buffer": "26.7%"
+            }
+          },
+          {
+            "mark": "4100",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": {
+                "from": "danger",
+                "to": "caution",
+                "kind": "better"
+              },
+              "distance": "2.6%",
+              "buffer": "29.4%"
+            }
+          },
+          {
+            "mark": "4000",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.1%",
+              "buffer": "56.8%"
+            }
+          },
+          {
+            "mark": "3995",
+            "expected": {
+              "state": "caution",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "5.3%",
+              "buffer": "58.2%"
+            }
+          },
+          {
+            "mark": "3988",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": {
+                "from": "caution",
+                "to": "safe",
+                "kind": "better"
+              },
+              "distance": "5.5%",
+              "buffer": "60.1%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.a-gap-from-safe-to-danger-fires-one-danger-transition",
+        "name": "A gap from Safe to Danger fires one Danger transition",
+        "positionId": "demo-sol-long",
+        "steps": [
+          {
+            "mark": "187.01",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": null,
+              "distance": "21.4%",
+              "buffer": "100%"
+            }
+          },
+          {
+            "mark": "150.80",
+            "expected": {
+              "state": "danger",
+              "fresh": "danger",
+              "transition": {
+                "from": "safe",
+                "to": "danger",
+                "kind": "worse"
+              },
+              "distance": "2.6%",
+              "buffer": "11.1%"
+            }
+          }
+        ]
+      },
+      {
+        "id": "risk.hysteresis.adding-margin-recomputes-the-state-without-the-band",
+        "name": "Adding margin recomputes the state without the band",
+        "positionId": "demo-doge-long",
+        "steps": [
+          {
+            "mark": "0.2214",
+            "expected": {
+              "state": "caution",
+              "fresh": "caution",
+              "transition": null,
+              "distance": "4.3%",
+              "buffer": "43.3%"
+            }
+          },
+          {
+            "mark": "0.2214",
+            "expected": {
+              "state": "safe",
+              "fresh": "safe",
+              "transition": {
+                "from": "caution",
+                "to": "safe",
+                "kind": "better"
+              },
+              "distance": "6.4%",
+              "buffer": "53.1%"
+            },
+            "position": {
+              "margin": "240"
+            },
+            "recompute": true
+          }
+        ],
+        "note": "Step 2 adds $40 of margin. Held by the band it would stay Caution; a user action reads fresh."
       }
     ]
   },
   "positions": [
     {
       "id": "demo-sol-long",
+      "name": "demo-sol-long",
       "marketSymbol": "SOL-USD",
       "direction": "long",
       "leverage": 5,
       "margin": "70",
+      "size": "350",
       "entryPrice": "182.40",
       "autoClose": {
         "takeProfit": "200.64",
@@ -776,144 +2518,292 @@
       },
       "markPrice": "187.01",
       "expected": {
-        "size": "350.00",
         "quantity": {
           "value": "1.91885965",
-          "scale": 8,
           "display": "1.9189 SOL"
         },
         "liquidationPrice": {
           "value": "146.83200000",
-          "scale": 8,
-          "display": "$146.83"
+          "display": "$146.84"
         },
         "unrealisedPnL": {
           "value": "8.84594298",
-          "scale": 8,
           "display": "+$8.85"
         },
         "returnOnMargin": {
           "value": "0.12637061",
-          "scale": 8,
           "display": "+12.64%"
         },
         "distanceToLiquidation": {
           "value": "0.21484413",
-          "scale": 8,
-          "display": "21.5%"
+          "display": "21.4%",
+          "side": "below"
         },
         "bufferLeft": {
           "value": "1.00000000",
-          "scale": 8,
-          "display": "100.0%"
+          "display": "100%"
+        },
+        "effectiveLeverage": {
+          "value": "5.00000000",
+          "display": "5X"
+        },
+        "largestLoss": {
+          "value": "68.25000000",
+          "display": "$68.25"
         },
         "isLiquidated": false,
-        "riskLevel": {
-          "distanceToLiquidation": "safe",
-          "bufferLeft": "safe"
+        "state": "safe",
+        "reason": null,
+        "byBuffer": "safe",
+        "byDistance": "safe",
+        "meter": {
+          "marker": "1.00000000",
+          "pinned": true,
+          "display": "100.0%",
+          "entryTick": "0.95096519"
         }
       }
     },
     {
       "id": "demo-eth-short",
+      "name": "demo-eth-short",
       "marketSymbol": "ETH-USD",
       "direction": "short",
       "leverage": 10,
       "margin": "150",
+      "size": "1500",
       "entryPrice": "3842.50",
+      "autoClose": {},
       "markPrice": "3790.12",
       "expected": {
-        "size": "1500.00",
         "quantity": {
           "value": "0.39037085",
-          "scale": 8,
           "display": "0.3904 ETH"
         },
         "liquidationPrice": {
           "value": "4207.53750000",
-          "scale": 8,
-          "display": "$4,207.54"
+          "display": "$4,207.53"
         },
         "unrealisedPnL": {
           "value": "20.44762524",
-          "scale": 8,
           "display": "+$20.45"
         },
         "returnOnMargin": {
           "value": "0.13631750",
-          "scale": 8,
           "display": "+13.63%"
         },
         "distanceToLiquidation": {
           "value": "0.11013306",
-          "scale": 8,
-          "display": "11.0%"
+          "display": "11.0%",
+          "side": "above"
         },
         "bufferLeft": {
           "value": "1.00000000",
-          "scale": 8,
-          "display": "100.0%"
+          "display": "100%"
+        },
+        "effectiveLeverage": {
+          "value": "10.00000000",
+          "display": "10X"
+        },
+        "largestLoss": {
+          "value": "142.50000000",
+          "display": "$142.50"
         },
         "isLiquidated": false,
-        "riskLevel": {
-          "distanceToLiquidation": "safe",
-          "bufferLeft": "safe"
+        "state": "safe",
+        "reason": null,
+        "byBuffer": "safe",
+        "byDistance": "safe",
+        "meter": {
+          "marker": "0.55066528",
+          "pinned": false,
+          "display": "55.1%",
+          "entryTick": "0.48156457"
         }
       }
     },
     {
       "id": "demo-doge-long",
+      "name": "demo-doge-long",
       "marketSymbol": "DOGE-USD",
       "direction": "long",
       "leverage": 10,
       "margin": "200",
+      "size": "2000",
       "entryPrice": "0.2340",
+      "autoClose": {},
       "markPrice": "0.2214",
       "expected": {
-        "size": "2000.00",
         "quantity": {
           "value": "8547.00854701",
-          "scale": 8,
           "display": "8,547.0085 DOGE"
         },
         "liquidationPrice": {
           "value": "0.21177000",
-          "scale": 8,
           "display": "$0.2118"
         },
         "unrealisedPnL": {
           "value": "-107.69230769",
-          "scale": 8,
           "display": "−$107.69"
         },
         "returnOnMargin": {
           "value": "-0.53846154",
-          "scale": 8,
           "display": "−53.85%"
         },
         "distanceToLiquidation": {
           "value": "0.04349593",
-          "scale": 8,
-          "display": "4.3%"
+          "display": "4.3%",
+          "side": "below"
         },
         "bufferLeft": {
           "value": "0.43319838",
-          "scale": 8,
           "display": "43.3%"
         },
+        "effectiveLeverage": {
+          "value": "10.00000000",
+          "display": "10X"
+        },
+        "largestLoss": {
+          "value": "190.00000000",
+          "display": "$190.00"
+        },
         "isLiquidated": false,
-        "riskLevel": {
-          "distanceToLiquidation": "caution",
-          "bufferLeft": "caution"
+        "state": "caution",
+        "reason": "distanceUnder5",
+        "byBuffer": "caution",
+        "byDistance": "caution",
+        "meter": {
+          "marker": "0.21747967",
+          "pinned": false,
+          "display": "21.7%",
+          "entryTick": "0.50203252"
         }
       }
     },
     {
-      "id": "demo-sol-long-danger",
+      "id": "frame-ada-long",
+      "name": "frame-ada-long",
+      "marketSymbol": "ADA-USD",
+      "direction": "long",
+      "leverage": 3,
+      "margin": "100",
+      "size": "300",
+      "entryPrice": "0.8400",
+      "autoClose": {},
+      "markPrice": "0.8204",
+      "expected": {
+        "quantity": {
+          "value": "357.14285714",
+          "display": "357.1429 ADA"
+        },
+        "liquidationPrice": {
+          "value": "0.56420000",
+          "display": "$0.5642"
+        },
+        "unrealisedPnL": {
+          "value": "-7.00000000",
+          "display": "−$7.00"
+        },
+        "returnOnMargin": {
+          "value": "-0.07000000",
+          "display": "−7.00%"
+        },
+        "distanceToLiquidation": {
+          "value": "0.31228669",
+          "display": "31.2%",
+          "side": "below"
+        },
+        "bufferLeft": {
+          "value": "0.92893401",
+          "display": "92.8%"
+        },
+        "effectiveLeverage": {
+          "value": "3.00000000",
+          "display": "3X"
+        },
+        "largestLoss": {
+          "value": "98.50000000",
+          "display": "$98.50"
+        },
+        "isLiquidated": false,
+        "state": "safe",
+        "reason": null,
+        "byBuffer": "safe",
+        "byDistance": "safe",
+        "meter": {
+          "marker": "1.00000000",
+          "pinned": true,
+          "display": "100.0%",
+          "entryTick": "1.00000000"
+        }
+      }
+    },
+    {
+      "id": "frame-btc-long",
+      "name": "frame-btc-long",
+      "marketSymbol": "BTC-USD",
+      "direction": "long",
+      "leverage": 80,
+      "margin": "50",
+      "size": "4000",
+      "entryPrice": "117000",
+      "autoClose": {},
+      "markPrice": "118142.72",
+      "expected": {
+        "quantity": {
+          "value": "0.03418803",
+          "display": "0.0342 BTC"
+        },
+        "liquidationPrice": {
+          "value": "116122.50000000",
+          "display": "$116,122.50"
+        },
+        "unrealisedPnL": {
+          "value": "39.06735043",
+          "display": "+$39.07"
+        },
+        "returnOnMargin": {
+          "value": "0.78134701",
+          "display": "+78.13%"
+        },
+        "distanceToLiquidation": {
+          "value": "0.01709983",
+          "display": "1.7%",
+          "side": "below"
+        },
+        "bufferLeft": {
+          "value": "1.00000000",
+          "display": "100%"
+        },
+        "effectiveLeverage": {
+          "value": "80.00000000",
+          "display": "80X"
+        },
+        "largestLoss": {
+          "value": "30.00000000",
+          "display": "$30.00"
+        },
+        "isLiquidated": false,
+        "state": "danger",
+        "reason": "distanceUnder2",
+        "byBuffer": "safe",
+        "byDistance": "danger",
+        "meter": {
+          "marker": "0.08549913",
+          "pinned": false,
+          "display": "8.5%",
+          "entryTick": "0.03713729"
+        }
+      }
+    },
+    {
+      "id": "demo-sol-long",
+      "name": "SOL danger scenario",
       "marketSymbol": "SOL-USD",
       "direction": "long",
       "leverage": 5,
       "margin": "70",
+      "size": "350",
       "entryPrice": "182.40",
       "autoClose": {
         "takeProfit": "200.64",
@@ -921,98 +2811,294 @@
       },
       "markPrice": "150.80",
       "expected": {
-        "size": "350.00",
         "quantity": {
           "value": "1.91885965",
-          "scale": 8,
           "display": "1.9189 SOL"
         },
         "liquidationPrice": {
           "value": "146.83200000",
-          "scale": 8,
-          "display": "$146.83"
+          "display": "$146.84"
         },
         "unrealisedPnL": {
           "value": "-60.63596491",
-          "scale": 8,
           "display": "−$60.64"
         },
         "returnOnMargin": {
           "value": "-0.86622807",
-          "scale": 8,
           "display": "−86.62%"
         },
         "distanceToLiquidation": {
           "value": "0.02631300",
-          "scale": 8,
-          "display": "2.6%"
+          "display": "2.6%",
+          "side": "below"
         },
         "bufferLeft": {
           "value": "0.11156095",
-          "scale": 8,
-          "display": "11.2%"
+          "display": "11.1%"
+        },
+        "effectiveLeverage": {
+          "value": "5.00000000",
+          "display": "5X"
+        },
+        "largestLoss": {
+          "value": "68.25000000",
+          "display": "$68.25"
         },
         "isLiquidated": false,
-        "riskLevel": {
-          "distanceToLiquidation": "danger",
-          "bufferLeft": "danger"
+        "state": "danger",
+        "reason": "bufferUnder20",
+        "byBuffer": "danger",
+        "byDistance": "caution",
+        "meter": {
+          "marker": "0.13156499",
+          "pinned": false,
+          "display": "13.2%",
+          "entryTick": "1.00000000"
         }
       }
     },
     {
-      "id": "demo-sol-long-liquidated",
+      "id": "demo-sol-long",
+      "name": "SOL enters Danger by buffer",
       "marketSymbol": "SOL-USD",
       "direction": "long",
       "leverage": 5,
       "margin": "70",
+      "size": "350",
       "entryPrice": "182.40",
       "autoClose": {
         "takeProfit": "200.64",
         "stopLoss": "173.28"
       },
-      "markPrice": "146.83",
+      "markPrice": "153.90",
       "expected": {
-        "size": "350.00",
         "quantity": {
           "value": "1.91885965",
-          "scale": 8,
           "display": "1.9189 SOL"
         },
         "liquidationPrice": {
           "value": "146.83200000",
-          "scale": 8,
-          "display": "$146.83"
+          "display": "$146.84"
         },
         "unrealisedPnL": {
-          "value": "-68.25383772",
-          "scale": 8,
+          "value": "-54.68750000",
+          "display": "−$54.69"
+        },
+        "returnOnMargin": {
+          "value": "-0.78125000",
+          "display": "−78.13%"
+        },
+        "distanceToLiquidation": {
+          "value": "0.04592593",
+          "display": "4.5%",
+          "side": "below"
+        },
+        "bufferLeft": {
+          "value": "0.19871795",
+          "display": "19.8%"
+        },
+        "effectiveLeverage": {
+          "value": "5.00000000",
+          "display": "5X"
+        },
+        "largestLoss": {
+          "value": "68.25000000",
+          "display": "$68.25"
+        },
+        "isLiquidated": false,
+        "state": "danger",
+        "reason": "bufferUnder20",
+        "byBuffer": "danger",
+        "byDistance": "caution",
+        "meter": {
+          "marker": "0.22962963",
+          "pinned": false,
+          "display": "23.0%",
+          "entryTick": "1.00000000"
+        }
+      }
+    },
+    {
+      "id": "demo-doge-long",
+      "name": "DOGE enters Caution by distance",
+      "marketSymbol": "DOGE-USD",
+      "direction": "long",
+      "leverage": 10,
+      "margin": "200",
+      "size": "2000",
+      "entryPrice": "0.2340",
+      "autoClose": {},
+      "markPrice": "0.2229",
+      "expected": {
+        "quantity": {
+          "value": "8547.00854701",
+          "display": "8,547.0085 DOGE"
+        },
+        "liquidationPrice": {
+          "value": "0.21177000",
+          "display": "$0.2118"
+        },
+        "unrealisedPnL": {
+          "value": "-94.87179487",
+          "display": "−$94.87"
+        },
+        "returnOnMargin": {
+          "value": "-0.47435897",
+          "display": "−47.44%"
+        },
+        "distanceToLiquidation": {
+          "value": "0.04993271",
+          "display": "4.9%",
+          "side": "below"
+        },
+        "bufferLeft": {
+          "value": "0.50067476",
+          "display": "50.0%"
+        },
+        "effectiveLeverage": {
+          "value": "10.00000000",
+          "display": "10X"
+        },
+        "largestLoss": {
+          "value": "190.00000000",
+          "display": "$190.00"
+        },
+        "isLiquidated": false,
+        "state": "caution",
+        "reason": "distanceUnder5",
+        "byBuffer": "safe",
+        "byDistance": "caution",
+        "meter": {
+          "marker": "0.24966353",
+          "pinned": false,
+          "display": "25.0%",
+          "entryTick": "0.49865410"
+        }
+      }
+    },
+    {
+      "id": "demo-doge-long",
+      "name": "DOGE while you were away",
+      "marketSymbol": "DOGE-USD",
+      "direction": "long",
+      "leverage": 10,
+      "margin": "200",
+      "size": "2000",
+      "entryPrice": "0.2340",
+      "autoClose": {},
+      "markPrice": "0.2157",
+      "expected": {
+        "quantity": {
+          "value": "8547.00854701",
+          "display": "8,547.0085 DOGE"
+        },
+        "liquidationPrice": {
+          "value": "0.21177000",
+          "display": "$0.2118"
+        },
+        "unrealisedPnL": {
+          "value": "-156.41025641",
+          "display": "−$156.41"
+        },
+        "returnOnMargin": {
+          "value": "-0.78205128",
+          "display": "−78.21%"
+        },
+        "distanceToLiquidation": {
+          "value": "0.01821975",
+          "display": "1.8%",
+          "side": "below"
+        },
+        "bufferLeft": {
+          "value": "0.17678812",
+          "display": "17.6%"
+        },
+        "effectiveLeverage": {
+          "value": "10.00000000",
+          "display": "10X"
+        },
+        "largestLoss": {
+          "value": "190.00000000",
+          "display": "$190.00"
+        },
+        "isLiquidated": false,
+        "state": "danger",
+        "reason": "distanceUnder2",
+        "byBuffer": "danger",
+        "byDistance": "danger",
+        "meter": {
+          "marker": "0.09109875",
+          "pinned": false,
+          "display": "9.1%",
+          "entryTick": "0.51529903"
+        }
+      }
+    },
+    {
+      "id": "demo-sol-long",
+      "name": "SOL exactly at its liquidation price",
+      "marketSymbol": "SOL-USD",
+      "direction": "long",
+      "leverage": 5,
+      "margin": "70",
+      "size": "350",
+      "entryPrice": "182.40",
+      "autoClose": {
+        "takeProfit": "200.64",
+        "stopLoss": "173.28"
+      },
+      "markPrice": "146.832000",
+      "expected": {
+        "quantity": {
+          "value": "1.91885965",
+          "display": "1.9189 SOL"
+        },
+        "liquidationPrice": {
+          "value": "146.83200000",
+          "display": "$146.84"
+        },
+        "unrealisedPnL": {
+          "value": "-68.25000000",
           "display": "−$68.25"
         },
         "returnOnMargin": {
-          "value": "-0.97505482",
-          "scale": 8,
-          "display": "−97.51%"
+          "value": "-0.97500000",
+          "display": "−97.50%"
         },
         "distanceToLiquidation": {
-          "value": "0.00001362",
-          "scale": 8,
-          "display": "0.0%"
+          "value": "0.00000000",
+          "display": "0.00%",
+          "side": "below"
         },
         "bufferLeft": {
           "value": "0.00000000",
-          "scale": 8,
-          "display": "0.0%"
+          "display": "0.00%"
+        },
+        "effectiveLeverage": {
+          "value": "5.00000000",
+          "display": "5X"
+        },
+        "largestLoss": {
+          "value": "68.25000000",
+          "display": "$68.25"
         },
         "isLiquidated": true,
-        "riskLevel": {
-          "distanceToLiquidation": "danger",
-          "bufferLeft": "danger"
+        "state": "danger",
+        "reason": "distanceUnder2",
+        "byBuffer": "danger",
+        "byDistance": "danger",
+        "meter": {
+          "marker": "0.00000000",
+          "pinned": false,
+          "display": "0.0%",
+          "entryTick": "1.00000000"
         }
       }
     }
   ],
   "account": {
-    "note": "Each position's PnL is settled to the cent before it is added, so the total equals the visible rows.",
+    "id": "account.demo-account",
+    "note": "Totals add the displayed row values (flows.md §7): each PnL is settled to the cent first.",
     "available": "1950.14",
     "positionIds": [
       "demo-sol-long",
@@ -1034,521 +3120,1641 @@
       }
     }
   },
-  "orderPreview": [
-    {
-      "name": "Worked example: SOL long $70 at 5X with auto close",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "direction": "long",
-      "kind": {
-        "type": "market"
+  "close": {
+    "estimates": [
+      {
+        "id": "close.sol-close-50-pct",
+        "name": "SOL close 50%",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "0.5",
+        "expected": {
+          "grossPnL": {
+            "value": "4.42297149",
+            "display": "+$4.42"
+          },
+          "fee": {
+            "value": "0.08971149",
+            "display": "$0.09"
+          },
+          "netPnL": {
+            "value": "4.33326001",
+            "display": "+$4.33"
+          },
+          "returnedToAvailable": {
+            "value": "39.33326001",
+            "display": "$39.33"
+          },
+          "remaining": {
+            "margin": "35.00000000",
+            "size": "175.00000000",
+            "quantity": "0.95942982"
+          },
+          "liquidationPrice": {
+            "value": "146.83200000",
+            "display": "$146.84"
+          }
+        }
       },
-      "margin": "70",
-      "leverage": 5,
-      "autoClose": {
-        "takeProfit": "205.71",
-        "stopLoss": "177.66"
+      {
+        "id": "close.sol-close-100-pct",
+        "name": "SOL close 100%",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "1",
+        "expected": {
+          "grossPnL": {
+            "value": "8.84594298",
+            "display": "+$8.85"
+          },
+          "fee": {
+            "value": "0.17942297",
+            "display": "$0.18"
+          },
+          "netPnL": {
+            "value": "8.66652001",
+            "display": "+$8.67"
+          },
+          "returnedToAvailable": {
+            "value": "78.66652001",
+            "display": "$78.67"
+          },
+          "remaining": {
+            "margin": "0.00000000",
+            "size": "0.00000000",
+            "quantity": "0.00000000"
+          },
+          "liquidationPrice": {
+            "value": "146.83200000",
+            "display": "$146.84"
+          }
+        }
       },
-      "expected": {
-        "size": {
-          "value": "350.00",
-          "display": "$350.00"
-        },
-        "quantity": {
-          "value": "1.87155767",
-          "display": "1.8716 SOL"
-        },
-        "entryPrice": {
-          "value": "187.01000000",
-          "display": "$187.01"
-        },
-        "liquidationPrice": {
-          "value": "150.54305000",
-          "display": "$150.54"
-        },
-        "distanceToLiquidation": {
-          "value": "0.19500000",
-          "display": "19.5%"
-        },
-        "fee": {
-          "value": "0.17500000",
-          "display": "$0.18"
-        },
-        "takeProfitResult": {
-          "value": "34.99812844",
-          "display": "+$35.00"
-        },
-        "stopLossResult": {
-          "value": "-17.49906422",
-          "display": "−$17.50"
+      {
+        "id": "close.doge-close-25-pct-at-a-loss",
+        "name": "DOGE close 25% at a loss",
+        "positionId": "demo-doge-long",
+        "markPrice": "0.2214",
+        "share": "0.25",
+        "expected": {
+          "grossPnL": {
+            "value": "-26.92307692",
+            "display": "−$26.92"
+          },
+          "fee": {
+            "value": "0.23653846",
+            "display": "$0.24"
+          },
+          "netPnL": {
+            "value": "-27.15961538",
+            "display": "−$27.16"
+          },
+          "returnedToAvailable": {
+            "value": "22.84038462",
+            "display": "$22.84"
+          },
+          "remaining": {
+            "margin": "150.00000000",
+            "size": "1500.00000000",
+            "quantity": "6410.25641026"
+          },
+          "liquidationPrice": {
+            "value": "0.21177000",
+            "display": "$0.2118"
+          }
         }
       }
-    },
-    {
-      "name": "Short from the worked example",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "direction": "short",
-      "kind": {
-        "type": "market"
+    ],
+    "chips": [
+      {
+        "id": "close.chips.a-12-position",
+        "name": "A $12 position",
+        "margin": "12",
+        "minimumMargin": "10.00",
+        "expected": {
+          "0.25": false,
+          "0.5": false,
+          "0.75": false,
+          "1": true
+        }
       },
-      "margin": "70",
-      "leverage": 5,
-      "autoClose": {},
-      "expected": {
-        "size": {
-          "value": "350.00",
-          "display": "$350.00"
-        },
-        "quantity": {
-          "value": "1.87155767",
-          "display": "1.8716 SOL"
-        },
-        "entryPrice": {
-          "value": "187.01000000",
-          "display": "$187.01"
-        },
-        "liquidationPrice": {
-          "value": "223.47695000",
-          "display": "$223.48"
-        },
-        "distanceToLiquidation": {
-          "value": "0.19500000",
-          "display": "19.5%"
-        },
-        "fee": {
-          "value": "0.17500000",
-          "display": "$0.18"
+      {
+        "id": "close.chips.sol-position-70",
+        "name": "SOL position, $70",
+        "margin": "70",
+        "minimumMargin": "10.00",
+        "expected": {
+          "0.25": true,
+          "0.5": true,
+          "0.75": true,
+          "1": true
+        }
+      },
+      {
+        "id": "close.chips.a-40-position",
+        "name": "A $40 position",
+        "margin": "40",
+        "minimumMargin": "10.00",
+        "expected": {
+          "0.25": true,
+          "0.5": true,
+          "0.75": true,
+          "1": true
+        }
+      },
+      {
+        "id": "close.chips.a-10-position",
+        "name": "A $10 position",
+        "margin": "10",
+        "minimumMargin": "10.00",
+        "expected": {
+          "0.25": false,
+          "0.5": false,
+          "0.75": false,
+          "1": true
         }
       }
-    },
+    ]
+  },
+  "addMargin": [
     {
-      "name": "High leverage ticket: $70 at 25X",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "margin": "70",
-      "leverage": 25,
-      "autoClose": {},
-      "expected": {
-        "size": {
-          "value": "1750.00",
-          "display": "$1,750.00"
-        },
-        "quantity": {
-          "value": "9.35778835",
-          "display": "9.3578 SOL"
-        },
-        "entryPrice": {
-          "value": "187.01000000",
-          "display": "$187.01"
-        },
-        "liquidationPrice": {
-          "value": "180.46465000",
-          "display": "$180.46"
-        },
-        "distanceToLiquidation": {
-          "value": "0.03500000",
-          "display": "3.5%"
-        },
-        "fee": {
-          "value": "0.87500000",
-          "display": "$0.88"
-        }
-      }
-    },
-    {
-      "name": "Limit order at $180.00",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "direction": "long",
-      "kind": {
-        "type": "limit",
-        "price": "180.00"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "autoClose": {},
-      "expected": {
-        "size": {
-          "value": "350.00",
-          "display": "$350.00"
-        },
-        "quantity": {
-          "value": "1.94444444",
-          "display": "1.9444 SOL"
-        },
-        "entryPrice": {
-          "value": "180.00000000",
-          "display": "$180.00"
-        },
-        "liquidationPrice": {
-          "value": "144.90000000",
-          "display": "$144.90"
-        },
-        "distanceToLiquidation": {
-          "value": "0.19500000",
-          "display": "19.5%"
-        },
-        "fee": {
-          "value": "0.17500000",
-          "display": "$0.18"
-        }
-      }
-    },
-    {
-      "name": "PENGU review corrected: $15 at 5X",
-      "market": "PENGU-USD",
-      "marketPrice": "0.036704",
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "margin": "15",
-      "leverage": 5,
-      "autoClose": {},
-      "expected": {
-        "size": {
-          "value": "75.00",
-          "display": "$75.00"
-        },
-        "quantity": {
-          "value": "2043.37401918",
-          "display": "2,043.374 PENGU"
-        },
-        "entryPrice": {
-          "value": "0.03670400",
-          "display": "$0.036704"
-        },
-        "liquidationPrice": {
-          "value": "0.02954672",
-          "display": "$0.029547"
-        },
-        "distanceToLiquidation": {
-          "value": "0.19500000",
-          "display": "19.5%"
-        },
-        "fee": {
-          "value": "0.03750000",
-          "display": "$0.04"
-        }
-      }
-    }
-  ],
-  "ticketValidation": [
-    {
-      "name": "Nothing typed",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
+      "id": "add-margin.doge-add-50",
+      "name": "DOGE add $50",
+      "positionId": "demo-doge-long",
+      "amount": "50",
       "available": "1950.14",
-      "autoClose": {},
-      "margin": null,
-      "leverage": 5,
-      "expected": {
-        "state": "empty",
-        "issues": []
-      }
-    },
-    {
-      "name": "Zero typed",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "0",
-      "leverage": 5,
-      "expected": {
-        "state": "empty",
-        "issues": []
-      }
-    },
-    {
-      "name": "Valid",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "70",
-      "leverage": 5,
+      "markPrice": "0.2214",
       "expected": {
         "state": "valid",
-        "issues": []
+        "issues": [],
+        "margin": "250.00",
+        "before": {
+          "liquidationPrice": {
+            "value": "0.21177000",
+            "display": "$0.2118"
+          },
+          "distanceToLiquidation": {
+            "value": "0.04349593",
+            "display": "4.3%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.43319838",
+            "display": "43.3%"
+          },
+          "state": "caution"
+        },
+        "after": {
+          "liquidationPrice": {
+            "value": "0.20592000",
+            "display": "$0.2060"
+          },
+          "distanceToLiquidation": {
+            "value": "0.06991870",
+            "display": "6.9%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.55128205",
+            "display": "55.1%"
+          },
+          "state": "safe",
+          "effectiveLeverage": {
+            "value": "8.00000000",
+            "display": "8X"
+          }
+        }
       }
     },
     {
-      "name": "Above available",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
+      "id": "add-margin.eth-add-50",
+      "name": "ETH add $50",
+      "positionId": "demo-eth-short",
+      "amount": "50",
       "available": "1950.14",
-      "autoClose": {},
-      "margin": "2000",
-      "leverage": 5,
+      "markPrice": "3790.12",
+      "expected": {
+        "state": "valid",
+        "issues": [],
+        "margin": "200.00",
+        "before": {
+          "liquidationPrice": {
+            "value": "4207.53750000",
+            "display": "$4,207.53"
+          },
+          "distanceToLiquidation": {
+            "value": "0.11013306",
+            "display": "11.0%",
+            "side": "above"
+          },
+          "bufferLeft": {
+            "value": "1.00000000",
+            "display": "100%"
+          },
+          "state": "safe"
+        },
+        "after": {
+          "liquidationPrice": {
+            "value": "4335.62083333",
+            "display": "$4,335.62"
+          },
+          "distanceToLiquidation": {
+            "value": "0.14392706",
+            "display": "14.3%",
+            "side": "above"
+          },
+          "bufferLeft": {
+            "value": "1.00000000",
+            "display": "100%"
+          },
+          "state": "safe",
+          "effectiveLeverage": {
+            "value": "7.50000000",
+            "display": "7.5X"
+          }
+        }
+      }
+    },
+    {
+      "id": "add-margin.above-available",
+      "name": "Above available",
+      "positionId": "demo-doge-long",
+      "amount": "2000",
+      "available": "1950.14",
+      "markPrice": "0.2214",
       "expected": {
         "state": "invalid",
         "issues": [
           {
             "type": "aboveAvailable",
             "value": "1950.14"
+          },
+          {
+            "type": "aboveSize",
+            "value": "1800"
           }
-        ]
+        ],
+        "margin": "2200.00",
+        "before": {
+          "liquidationPrice": {
+            "value": "0.21177000",
+            "display": "$0.2118"
+          },
+          "distanceToLiquidation": {
+            "value": "0.04349593",
+            "display": "4.3%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.43319838",
+            "display": "43.3%"
+          },
+          "state": "caution"
+        },
+        "after": {
+          "liquidationPrice": {
+            "value": "-0.02223000",
+            "display": "$0.022230"
+          },
+          "distanceToLiquidation": {
+            "value": "1.10040650",
+            "display": "110.0%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.95082543",
+            "display": "95.0%"
+          },
+          "state": "safe",
+          "effectiveLeverage": {
+            "value": "0.90909091",
+            "display": "0.9X"
+          }
+        }
       }
     },
     {
-      "name": "Below minimum size",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "1.5",
-      "leverage": 5,
+      "id": "add-margin.above-size",
+      "name": "Above size",
+      "positionId": "demo-doge-long",
+      "amount": "1801",
+      "available": "5000",
+      "markPrice": "0.2214",
       "expected": {
         "state": "invalid",
         "issues": [
           {
-            "type": "belowMinimum",
-            "value": "10"
+            "type": "aboveSize",
+            "value": "1800"
           }
-        ]
-      }
-    },
-    {
-      "name": "Exactly the minimum size",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "2",
-      "leverage": 5,
-      "expected": {
-        "state": "valid",
-        "issues": []
-      }
-    },
-    {
-      "name": "Leverage above the market maximum",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "70",
-      "leverage": 30,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "leverageOutOfRange",
-            "value": "25"
+        ],
+        "margin": "2001.00",
+        "before": {
+          "liquidationPrice": {
+            "value": "0.21177000",
+            "display": "$0.2118"
+          },
+          "distanceToLiquidation": {
+            "value": "0.04349593",
+            "display": "4.3%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.43319838",
+            "display": "43.3%"
+          },
+          "state": "caution"
+        },
+        "after": {
+          "liquidationPrice": {
+            "value": "0.00105300",
+            "display": "$0.001053"
+          },
+          "distanceToLiquidation": {
+            "value": "0.99524390",
+            "display": "99.5%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.94591044",
+            "display": "94.5%"
+          },
+          "state": "safe",
+          "effectiveLeverage": {
+            "value": "0.99950025",
+            "display": "1X"
           }
-        ]
+        }
       }
     },
     {
-      "name": "Limit price missing",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "limit",
-        "price": "0"
-      },
-      "available": "1950.14",
-      "autoClose": {},
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "limitPriceMissing"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Take profit on the wrong side",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {
-        "takeProfit": "180"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "takeProfitWrongSide",
-            "value": "187.01"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Stop loss on the wrong side",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {
-        "stopLoss": "190"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "stopLossWrongSide",
-            "value": "187.01"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Stop loss beyond liquidation",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {
-        "stopLoss": "150"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "stopLossBeyondLiquidation",
-            "value": "150.54305000"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Short stop loss beyond liquidation",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "short",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {
-        "stopLoss": "230"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "invalid",
-        "issues": [
-          {
-            "type": "stopLossBeyondLiquidation",
-            "value": "223.47695000"
-          }
-        ]
-      }
-    },
-    {
-      "name": "Valid auto close",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1950.14",
-      "autoClose": {
-        "takeProfit": "205.71",
-        "stopLoss": "177.66"
-      },
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "state": "valid",
-        "issues": []
-      }
-    },
-    {
-      "name": "Above available and below minimum stack",
-      "market": "SOL-USD",
-      "marketPrice": "187.01",
-      "maxLeverage": 25,
-      "direction": "long",
-      "kind": {
-        "type": "market"
-      },
-      "available": "1",
-      "autoClose": {},
-      "margin": "1.5",
-      "leverage": 5,
+      "id": "add-margin.above-available-and-above-size",
+      "name": "Above available and above size",
+      "positionId": "demo-doge-long",
+      "amount": "1900",
+      "available": "1000",
+      "markPrice": "0.2214",
       "expected": {
         "state": "invalid",
         "issues": [
           {
             "type": "aboveAvailable",
-            "value": "1"
+            "value": "1000"
           },
           {
-            "type": "belowMinimum",
-            "value": "10"
+            "type": "aboveSize",
+            "value": "1800"
+          }
+        ],
+        "margin": "2100.00",
+        "before": {
+          "liquidationPrice": {
+            "value": "0.21177000",
+            "display": "$0.2118"
+          },
+          "distanceToLiquidation": {
+            "value": "0.04349593",
+            "display": "4.3%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.43319838",
+            "display": "43.3%"
+          },
+          "state": "caution"
+        },
+        "after": {
+          "liquidationPrice": {
+            "value": "-0.01053000",
+            "display": "$0.010530"
+          },
+          "distanceToLiquidation": {
+            "value": "1.04756098",
+            "display": "104.7%",
+            "side": "below"
+          },
+          "bufferLeft": {
+            "value": "0.94847258",
+            "display": "94.8%"
+          },
+          "state": "safe",
+          "effectiveLeverage": {
+            "value": "0.95238095",
+            "display": "1X"
+          }
+        }
+      }
+    },
+    {
+      "id": "add-margin.nothing-typed",
+      "name": "Nothing typed",
+      "positionId": "demo-doge-long",
+      "amount": "0",
+      "available": "1950.14",
+      "markPrice": "0.2214",
+      "expected": {
+        "state": "empty",
+        "issues": []
+      }
+    }
+  ],
+  "autoClose": [
+    {
+      "id": "auto-close.sol-stop-at-185-00-keeps-a-profit",
+      "name": "SOL stop at 185.00 keeps a profit",
+      "positionId": "demo-sol-long",
+      "markPrice": "187.01",
+      "autoClose": {
+        "stopLoss": "185.00"
+      },
+      "expected": {
+        "issues": [],
+        "notices": [
+          {
+            "type": "stopLossKeepsProfit",
+            "value": "4.98903509",
+            "display": "+$4.99"
           }
         ]
+      }
+    },
+    {
+      "id": "auto-close.doge-stop-at-0-2300-is-above-the-mark",
+      "name": "DOGE stop at 0.2300 is above the mark",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2214",
+      "autoClose": {
+        "stopLoss": "0.2300"
+      },
+      "expected": {
+        "issues": [
+          {
+            "type": "stopLossWrongSide",
+            "value": "0.22140000"
+          }
+        ],
+        "notices": []
+      }
+    },
+    {
+      "id": "auto-close.eth-short-stop-at-3750-00-is-below-the-mark",
+      "name": "ETH short stop at 3750.00 is below the mark",
+      "positionId": "demo-eth-short",
+      "markPrice": "3790.12",
+      "autoClose": {
+        "stopLoss": "3750.00"
+      },
+      "expected": {
+        "issues": [
+          {
+            "type": "stopLossWrongSide",
+            "value": "3790.12000000"
+          }
+        ],
+        "notices": []
+      }
+    },
+    {
+      "id": "auto-close.sol-stop-at-140-00-is-beyond-liquidation",
+      "name": "SOL stop at 140.00 is beyond liquidation",
+      "positionId": "demo-sol-long",
+      "markPrice": "187.01",
+      "autoClose": {
+        "stopLoss": "140.00"
+      },
+      "expected": {
+        "issues": [
+          {
+            "type": "stopLossBeyondLiquidation",
+            "value": "146.83200000"
+          }
+        ],
+        "notices": []
+      }
+    },
+    {
+      "id": "auto-close.doge-take-profit-under-the-entry-closes-at-a-loss",
+      "name": "DOGE take profit under the entry closes at a loss",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2214",
+      "autoClose": {
+        "takeProfit": "0.2300"
+      },
+      "expected": {
+        "issues": [],
+        "notices": [
+          {
+            "type": "takeProfitAtLoss",
+            "value": "-34.18803419",
+            "display": "−$34.19"
+          }
+        ]
+      }
+    },
+    {
+      "id": "auto-close.sol-demo-auto-close-is-valid",
+      "name": "SOL demo auto close is valid",
+      "positionId": "demo-sol-long",
+      "markPrice": "187.01",
+      "autoClose": {
+        "takeProfit": "200.64",
+        "stopLoss": "173.28"
+      },
+      "expected": {
+        "issues": [],
+        "notices": []
+      }
+    },
+    {
+      "id": "auto-close.eth-short-take-profit-above-the-mark",
+      "name": "ETH short take profit above the mark",
+      "positionId": "demo-eth-short",
+      "markPrice": "3790.12",
+      "autoClose": {
+        "takeProfit": "3800.00"
+      },
+      "expected": {
+        "issues": [
+          {
+            "type": "takeProfitWrongSide",
+            "value": "3790.12000000"
+          }
+        ],
+        "notices": []
+      }
+    },
+    {
+      "id": "auto-close.eth-short-stop-under-the-entry-keeps-a-profit",
+      "name": "ETH short stop under the entry keeps a profit",
+      "positionId": "demo-eth-short",
+      "markPrice": "3790.12",
+      "autoClose": {
+        "stopLoss": "3800.00"
+      },
+      "expected": {
+        "issues": [],
+        "notices": [
+          {
+            "type": "stopLossKeepsProfit",
+            "value": "16.59076122",
+            "display": "+$16.59"
+          }
+        ]
+      }
+    }
+  ],
+  "ticket": {
+    "validation": [
+      {
+        "id": "ticket.nothing-typed",
+        "name": "Nothing typed",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": null,
+        "leverage": 5,
+        "expected": {
+          "state": "empty",
+          "issues": []
+        }
+      },
+      {
+        "id": "ticket.zero-typed",
+        "name": "Zero typed",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "0",
+        "leverage": 5,
+        "expected": {
+          "state": "empty",
+          "issues": []
+        }
+      },
+      {
+        "id": "ticket.valid",
+        "name": "Valid",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.above-available",
+        "name": "Above available",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "2000",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "aboveAvailable",
+              "value": "1950.14"
+            }
+          ],
+          "margin": "2000.00000000",
+          "size": "10000.00000000"
+        }
+      },
+      {
+        "id": "ticket.below-the-minimum-margin",
+        "name": "Below the minimum margin",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "9.99",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "belowMinimum",
+              "value": "10.00"
+            }
+          ],
+          "margin": "9.99000000",
+          "size": "49.95000000"
+        }
+      },
+      {
+        "id": "ticket.exactly-the-minimum-margin",
+        "name": "Exactly the minimum margin",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "10",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "10.00000000",
+          "size": "50.00000000"
+        }
+      },
+      {
+        "id": "ticket.a-50-size-at-5x-is-a-10-margin",
+        "name": "A $50 size at 5X is a $10 margin",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "size",
+        "autoClose": {},
+        "amount": "50",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "10.00000000",
+          "size": "50.00000000"
+        }
+      },
+      {
+        "id": "ticket.size-mode-under-the-minimum-margin",
+        "name": "Size mode under the minimum margin",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 45,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "size",
+        "autoClose": {},
+        "amount": "350",
+        "leverage": 40,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "belowMinimum",
+              "value": "10.00"
+            }
+          ],
+          "margin": "8.75000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.size-mode-at-25x-is-a-14-margin",
+        "name": "Size mode at 25X is a $14 margin",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "size",
+        "autoClose": {},
+        "amount": "350",
+        "leverage": 25,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "14.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.leverage-above-the-market-maximum",
+        "name": "Leverage above the market maximum",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 30,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "leverageOutOfRange",
+              "value": "25"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ticket.limit-price-missing",
+        "name": "Limit price missing",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "limit",
+          "price": "0"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "limitPriceMissing"
+            }
+          ]
+        }
+      },
+      {
+        "id": "ticket.take-profit-at-the-reference-price",
+        "name": "Take profit at the reference price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "187.01"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "takeProfitWrongSide",
+              "value": "187.01000000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.take-profit-on-the-wrong-side",
+        "name": "Take profit on the wrong side",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "180"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "takeProfitWrongSide",
+              "value": "187.01000000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.stop-loss-on-the-wrong-side",
+        "name": "Stop loss on the wrong side",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "stopLoss": "190"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "stopLossWrongSide",
+              "value": "187.01000000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.stop-loss-beyond-liquidation",
+        "name": "Stop loss beyond liquidation",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "stopLoss": "150"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "stopLossBeyondLiquidation",
+              "value": "150.54305000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.short-stop-loss-beyond-liquidation",
+        "name": "Short stop loss beyond liquidation",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "short",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "stopLoss": "230"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "stopLossBeyondLiquidation",
+              "value": "223.47695000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.short-take-profit-on-the-wrong-side",
+        "name": "Short take profit on the wrong side",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "short",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "190"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "takeProfitWrongSide",
+              "value": "187.01000000"
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.valid-auto-close-from-returns",
+        "name": "Valid auto close from returns",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "205.71",
+          "stopLoss": "177.66"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.limit-ticket-validates-against-the-limit-price",
+        "name": "Limit ticket validates against the limit price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "limit",
+          "price": "180.00"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "185.00",
+          "stopLoss": "179.00"
+        },
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.above-available-and-below-the-minimum-stack",
+        "name": "Above available and below the minimum stack",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "5",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "aboveAvailable",
+              "value": "1"
+            },
+            {
+              "type": "belowMinimum",
+              "value": "10.00"
+            }
+          ],
+          "margin": "5.00000000",
+          "size": "25.00000000"
+        }
+      }
+    ],
+    "previews": [
+      {
+        "id": "preview.sol-long-70-at-5x-with-auto-close",
+        "name": "SOL long $70 at 5X with auto close",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 5,
+        "autoClose": {
+          "takeProfit": "205.71",
+          "stopLoss": "177.66"
+        },
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "350.00000000",
+            "display": "$350.00"
+          },
+          "quantity": {
+            "value": "1.87155767",
+            "display": "1.8716 SOL"
+          },
+          "entryPrice": {
+            "value": "187.01000000",
+            "display": "$187.01"
+          },
+          "liquidationPrice": {
+            "value": "150.54305000",
+            "display": "$150.55"
+          },
+          "distanceToLiquidation": {
+            "value": "0.19500000",
+            "display": "19.5%"
+          },
+          "fee": {
+            "value": "0.17500000",
+            "display": "$0.18"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.97500000",
+            "pinned": false,
+            "display": "97.5%"
+          },
+          "highLeverageNotice": false,
+          "takeProfitResult": {
+            "value": "34.99812844",
+            "display": "+$35.00"
+          },
+          "stopLossResult": {
+            "value": "-17.49906422",
+            "display": "−$17.50"
+          }
+        }
+      },
+      {
+        "id": "preview.sol-short-70-at-5x",
+        "name": "SOL short $70 at 5X",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "direction": "short",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 5,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "350.00000000",
+            "display": "$350.00"
+          },
+          "quantity": {
+            "value": "1.87155767",
+            "display": "1.8716 SOL"
+          },
+          "entryPrice": {
+            "value": "187.01000000",
+            "display": "$187.01"
+          },
+          "liquidationPrice": {
+            "value": "223.47695000",
+            "display": "$223.47"
+          },
+          "distanceToLiquidation": {
+            "value": "0.19500000",
+            "display": "19.5%"
+          },
+          "fee": {
+            "value": "0.17500000",
+            "display": "$0.18"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.97500000",
+            "pinned": false,
+            "display": "97.5%"
+          },
+          "highLeverageNotice": false
+        }
+      },
+      {
+        "id": "preview.sol-long-70-at-25x",
+        "name": "SOL long $70 at 25X",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 25,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "1750.00000000",
+            "display": "$1,750.00"
+          },
+          "quantity": {
+            "value": "9.35778835",
+            "display": "9.3578 SOL"
+          },
+          "entryPrice": {
+            "value": "187.01000000",
+            "display": "$187.01"
+          },
+          "liquidationPrice": {
+            "value": "180.46465000",
+            "display": "$180.47"
+          },
+          "distanceToLiquidation": {
+            "value": "0.03500000",
+            "display": "3.5%"
+          },
+          "fee": {
+            "value": "0.87500000",
+            "display": "$0.88"
+          },
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution",
+          "meter": {
+            "marker": "0.17500000",
+            "pinned": false,
+            "display": "17.5%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "preview.sol-short-70-at-25x",
+        "name": "SOL short $70 at 25X",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "direction": "short",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 25,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "1750.00000000",
+            "display": "$1,750.00"
+          },
+          "quantity": {
+            "value": "9.35778835",
+            "display": "9.3578 SOL"
+          },
+          "entryPrice": {
+            "value": "187.01000000",
+            "display": "$187.01"
+          },
+          "liquidationPrice": {
+            "value": "193.55535000",
+            "display": "$193.55"
+          },
+          "distanceToLiquidation": {
+            "value": "0.03500000",
+            "display": "3.5%"
+          },
+          "fee": {
+            "value": "0.87500000",
+            "display": "$0.88"
+          },
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "byBuffer": "safe",
+          "byDistance": "caution",
+          "meter": {
+            "marker": "0.17500000",
+            "pinned": false,
+            "display": "17.5%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "preview.limit-long-at-180-00",
+        "name": "Limit long at 180.00",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "direction": "long",
+        "kind": {
+          "type": "limit",
+          "price": "180.00"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 5,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "350.00000000",
+            "display": "$350.00"
+          },
+          "quantity": {
+            "value": "1.94444444",
+            "display": "1.9444 SOL"
+          },
+          "entryPrice": {
+            "value": "180.00000000",
+            "display": "$180.00"
+          },
+          "liquidationPrice": {
+            "value": "144.90000000",
+            "display": "$144.90"
+          },
+          "distanceToLiquidation": {
+            "value": "0.19500000",
+            "display": "19.5%"
+          },
+          "fee": {
+            "value": "0.17500000",
+            "display": "$0.18"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.97500000",
+            "pinned": false,
+            "display": "97.5%"
+          },
+          "highLeverageNotice": false
+        }
+      },
+      {
+        "id": "preview.pengu-review-corrected-15-at-5x",
+        "name": "PENGU review corrected, $15 at 5X",
+        "market": "PENGU-USD",
+        "marketPrice": "0.036704",
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "15",
+        "leverage": 5,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "15.00000000",
+            "display": "$15.00"
+          },
+          "size": {
+            "value": "75.00000000",
+            "display": "$75.00"
+          },
+          "quantity": {
+            "value": "2043.37401918",
+            "display": "2,043.374 PENGU"
+          },
+          "entryPrice": {
+            "value": "0.03670400",
+            "display": "$0.036704"
+          },
+          "liquidationPrice": {
+            "value": "0.02954672",
+            "display": "$0.029547"
+          },
+          "distanceToLiquidation": {
+            "value": "0.19500000",
+            "display": "19.5%"
+          },
+          "fee": {
+            "value": "0.03750000",
+            "display": "$0.04"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "0.97500000",
+            "pinned": false,
+            "display": "97.5%"
+          },
+          "highLeverageNotice": false
+        }
+      },
+      {
+        "id": "preview.eth-long-70-at-45x",
+        "name": "ETH long $70 at 45X",
+        "market": "ETH-USD",
+        "marketPrice": "3790.12",
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 45,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "3150.00000000",
+            "display": "$3,150.00"
+          },
+          "quantity": {
+            "value": "0.83110825",
+            "display": "0.8311 ETH"
+          },
+          "entryPrice": {
+            "value": "3790.12000000",
+            "display": "$3,790.12"
+          },
+          "liquidationPrice": {
+            "value": "3724.84571111",
+            "display": "$3,724.85"
+          },
+          "distanceToLiquidation": {
+            "value": "0.01722222",
+            "display": "1.7%"
+          },
+          "fee": {
+            "value": "1.57500000",
+            "display": "$1.58"
+          },
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "safe",
+          "byDistance": "danger",
+          "meter": {
+            "marker": "0.08611111",
+            "pinned": false,
+            "display": "8.6%"
+          },
+          "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "preview.btc-long-50-at-80x",
+        "name": "BTC long $50 at 80X",
+        "market": "BTC-USD",
+        "marketPrice": "118142.72",
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "50",
+        "leverage": 80,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "50.00000000",
+            "display": "$50.00"
+          },
+          "size": {
+            "value": "4000.00000000",
+            "display": "$4,000.00"
+          },
+          "quantity": {
+            "value": "0.03385735",
+            "display": "0.0339 BTC"
+          },
+          "entryPrice": {
+            "value": "118142.72000000",
+            "display": "$118,142.72"
+          },
+          "liquidationPrice": {
+            "value": "117256.64960000",
+            "display": "$117,256.65"
+          },
+          "distanceToLiquidation": {
+            "value": "0.00750000",
+            "display": "0.75%"
+          },
+          "fee": {
+            "value": "2.00000000",
+            "display": "$2.00"
+          },
+          "state": "danger",
+          "reason": "distanceUnder2",
+          "byBuffer": "safe",
+          "byDistance": "danger",
+          "meter": {
+            "marker": "0.03750000",
+            "pinned": false,
+            "display": "3.8%"
+          },
+          "highLeverageNotice": true
+        }
+      }
+    ],
+    "rememberedLeverage": [
+      {
+        "id": "ticket.remembered.last-none",
+        "lastLeverage": null,
+        "expected": 3
+      },
+      {
+        "id": "ticket.remembered.last-3",
+        "lastLeverage": 3,
+        "expected": 3
+      },
+      {
+        "id": "ticket.remembered.last-5",
+        "lastLeverage": 5,
+        "expected": 5
+      },
+      {
+        "id": "ticket.remembered.last-18",
+        "lastLeverage": 18,
+        "expected": 18
+      },
+      {
+        "id": "ticket.remembered.last-19",
+        "lastLeverage": 19,
+        "expected": 3
+      },
+      {
+        "id": "ticket.remembered.last-25",
+        "lastLeverage": 25,
+        "expected": 3
+      },
+      {
+        "id": "ticket.remembered.last-40",
+        "lastLeverage": 40,
+        "expected": 3
+      }
+    ]
+  },
+  "priceMoved": [
+    {
+      "id": "price-moved.sol-187-01-to-187-34",
+      "name": "SOL 187.01 to 187.34",
+      "reviewedPrice": "187.01",
+      "currentPrice": "187.34",
+      "margin": "70",
+      "leverage": 5,
+      "expected": {
+        "move": {
+          "value": "0.00176461",
+          "display": "0.18%"
+        },
+        "moved": true,
+        "liquidationLong": "$150.81",
+        "liquidationShort": "$223.87"
+      }
+    },
+    {
+      "id": "price-moved.sol-187-01-to-187-10",
+      "name": "SOL 187.01 to 187.10",
+      "reviewedPrice": "187.01",
+      "currentPrice": "187.10",
+      "margin": "70",
+      "leverage": 5,
+      "expected": {
+        "move": {
+          "value": "0.00048126",
+          "display": "0.05%"
+        },
+        "moved": false,
+        "liquidationLong": "$150.62",
+        "liquidationShort": "$223.58"
+      }
+    },
+    {
+      "id": "price-moved.exactly-0-10-pct",
+      "name": "Exactly 0.10%",
+      "reviewedPrice": "187.01",
+      "currentPrice": "187.19701",
+      "margin": "70",
+      "leverage": 5,
+      "expected": {
+        "move": {
+          "value": "0.00100000",
+          "display": "0.10%"
+        },
+        "moved": true,
+        "liquidationLong": "$150.70",
+        "liquidationShort": "$223.70"
       }
     }
   ],
@@ -1559,21 +4765,26 @@
     },
     "keys": [
       {
+        "id": "amount.keys.empty",
         "name": "Empty",
         "keys": [],
         "expectedText": "",
-        "expectedDisplay": "$0"
+        "expectedDisplay": "$0",
+        "expectedDisplayCommaDecimal": "$0"
       },
       {
+        "id": "amount.keys.whole-number",
         "name": "Whole number",
         "keys": [
           "7",
           "0"
         ],
         "expectedText": "70",
-        "expectedDisplay": "$70"
+        "expectedDisplay": "$70",
+        "expectedDisplayCommaDecimal": "$70"
       },
       {
+        "id": "amount.keys.trailing-separator",
         "name": "Trailing separator",
         "keys": [
           "7",
@@ -1581,9 +4792,11 @@
           "."
         ],
         "expectedText": "70.",
-        "expectedDisplay": "$70."
+        "expectedDisplay": "$70.",
+        "expectedDisplayCommaDecimal": "$70,"
       },
       {
+        "id": "amount.keys.one-decimal",
         "name": "One decimal",
         "keys": [
           "7",
@@ -1592,9 +4805,11 @@
           "5"
         ],
         "expectedText": "70.5",
-        "expectedDisplay": "$70.5"
+        "expectedDisplay": "$70.5",
+        "expectedDisplayCommaDecimal": "$70,5"
       },
       {
+        "id": "amount.keys.grouping",
         "name": "Grouping",
         "keys": [
           "1",
@@ -1606,36 +4821,44 @@
           "4"
         ],
         "expectedText": "1950.14",
-        "expectedDisplay": "$1,950.14"
+        "expectedDisplay": "$1,950.14",
+        "expectedDisplayCommaDecimal": "$1.950,14"
       },
       {
+        "id": "amount.keys.leading-zero-is-replaced",
         "name": "Leading zero is replaced",
         "keys": [
           "0",
           "7"
         ],
         "expectedText": "7",
-        "expectedDisplay": "$7"
+        "expectedDisplay": "$7",
+        "expectedDisplayCommaDecimal": "$7"
       },
       {
+        "id": "amount.keys.second-zero-refused",
         "name": "Second zero refused",
         "keys": [
           "0",
           "0"
         ],
         "expectedText": "0",
-        "expectedDisplay": "$0"
+        "expectedDisplay": "$0",
+        "expectedDisplayCommaDecimal": "$0"
       },
       {
+        "id": "amount.keys.separator-first",
         "name": "Separator first",
         "keys": [
           ".",
           "5"
         ],
         "expectedText": "0.5",
-        "expectedDisplay": "$0.5"
+        "expectedDisplay": "$0.5",
+        "expectedDisplayCommaDecimal": "$0,5"
       },
       {
+        "id": "amount.keys.third-decimal-refused",
         "name": "Third decimal refused",
         "keys": [
           "7",
@@ -1646,9 +4869,11 @@
           "5"
         ],
         "expectedText": "70.55",
-        "expectedDisplay": "$70.55"
+        "expectedDisplay": "$70.55",
+        "expectedDisplayCommaDecimal": "$70,55"
       },
       {
+        "id": "amount.keys.second-separator-refused",
         "name": "Second separator refused",
         "keys": [
           "7",
@@ -1659,9 +4884,11 @@
           "5"
         ],
         "expectedText": "70.55",
-        "expectedDisplay": "$70.55"
+        "expectedDisplay": "$70.55",
+        "expectedDisplayCommaDecimal": "$70,55"
       },
       {
+        "id": "amount.keys.eighth-whole-digit-refused",
         "name": "Eighth whole digit refused",
         "keys": [
           "1",
@@ -1674,9 +4901,11 @@
           "8"
         ],
         "expectedText": "1234567",
-        "expectedDisplay": "$1,234,567"
+        "expectedDisplay": "$1,234,567",
+        "expectedDisplayCommaDecimal": "$1.234.567"
       },
       {
+        "id": "amount.keys.delete",
         "name": "Delete",
         "keys": [
           "7",
@@ -1686,140 +4915,410 @@
           "delete"
         ],
         "expectedText": "70.",
-        "expectedDisplay": "$70."
+        "expectedDisplay": "$70.",
+        "expectedDisplayCommaDecimal": "$70,"
       },
       {
+        "id": "amount.keys.delete-to-empty",
         "name": "Delete to empty",
         "keys": [
           "7",
           "delete"
         ],
         "expectedText": "",
-        "expectedDisplay": "$0"
+        "expectedDisplay": "$0",
+        "expectedDisplayCommaDecimal": "$0"
       },
       {
+        "id": "amount.keys.delete-on-empty-refused",
         "name": "Delete on empty refused",
         "keys": [
           "delete"
         ],
         "expectedText": "",
-        "expectedDisplay": "$0"
+        "expectedDisplay": "$0",
+        "expectedDisplayCommaDecimal": "$0"
       }
     ],
     "paste": [
       {
+        "id": "amount.paste.en-us-dollar-1-comma-950-dot-14",
+        "separators": "en-US",
         "input": "$1,950.14",
         "expectedText": "1950.14"
       },
       {
+        "id": "amount.paste.en-us-70",
+        "separators": "en-US",
         "input": "70",
         "expectedText": "70"
       },
       {
+        "id": "amount.paste.en-us-space-1-comma-950-space",
+        "separators": "en-US",
         "input": " 1,950 ",
         "expectedText": "1950"
       },
       {
+        "id": "amount.paste.en-us-1-comma-234-comma-567",
+        "separators": "en-US",
         "input": "1,234,567",
         "expectedText": "1234567"
       },
       {
+        "id": "amount.paste.en-us-70-comma-5",
+        "separators": "en-US",
         "input": "70,5",
-        "expectedText": "70.5"
+        "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-1-space-950",
+        "separators": "en-US",
         "input": "1 950",
         "expectedText": "1950"
       },
       {
+        "id": "amount.paste.en-us-007",
+        "separators": "en-US",
         "input": "007",
         "expectedText": "7"
       },
       {
+        "id": "amount.paste.en-us-70-dot",
+        "separators": "en-US",
         "input": "70.",
         "expectedText": "70."
       },
       {
+        "id": "amount.paste.en-us-0-comma-950",
+        "separators": "en-US",
         "input": "0,950",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-1-dot-2-dot-3",
+        "separators": "en-US",
         "input": "1.2.3",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-1-dot-950-comma-14",
+        "separators": "en-US",
         "input": "1.950,14",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-abc",
+        "separators": "en-US",
         "input": "abc",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-empty",
+        "separators": "en-US",
         "input": "",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-12345678",
+        "separators": "en-US",
         "input": "12345678",
         "expectedText": null
       },
       {
+        "id": "amount.paste.en-us-1-dot-234",
+        "separators": "en-US",
         "input": "1.234",
+        "expectedText": null
+      },
+      {
+        "id": "amount.paste.en-us-1-comma-95",
+        "separators": "en-US",
+        "input": "1,95",
+        "expectedText": null
+      },
+      {
+        "id": "amount.paste.en-us-1-comma-950-dot-1",
+        "separators": "en-US",
+        "input": "1,950.1",
+        "expectedText": "1950.1"
+      },
+      {
+        "id": "amount.paste.en-us-dot-5",
+        "separators": "en-US",
+        "input": ".5",
+        "expectedText": "0.5"
+      },
+      {
+        "id": "amount.paste.en-us-dollar-nbsp-70-dot-50",
+        "separators": "en-US",
+        "input": "$ 70.50",
+        "expectedText": "70.50"
+      },
+      {
+        "id": "amount.paste.commadecimal-1-dot-950-comma-14",
+        "separators": "commaDecimal",
+        "input": "1.950,14",
+        "expectedText": "1950.14"
+      },
+      {
+        "id": "amount.paste.commadecimal-70-comma-5",
+        "separators": "commaDecimal",
+        "input": "70,5",
+        "expectedText": "70.5"
+      },
+      {
+        "id": "amount.paste.commadecimal-1-comma-950-dot-14",
+        "separators": "commaDecimal",
+        "input": "1,950.14",
+        "expectedText": null
+      },
+      {
+        "id": "amount.paste.commadecimal-1-dot-950",
+        "separators": "commaDecimal",
+        "input": "1.950",
+        "expectedText": "1950"
+      },
+      {
+        "id": "amount.paste.commadecimal-1-space-950-comma-5",
+        "separators": "commaDecimal",
+        "input": "1 950,5",
+        "expectedText": "1950.5"
+      },
+      {
+        "id": "amount.paste.commadecimal-dollar-70",
+        "separators": "commaDecimal",
+        "input": "$70",
+        "expectedText": "70"
+      },
+      {
+        "id": "amount.paste.commadecimal-70-comma-555",
+        "separators": "commaDecimal",
+        "input": "70,555",
+        "expectedText": null
+      },
+      {
+        "id": "amount.paste.commadecimal-0-dot-950",
+        "separators": "commaDecimal",
+        "input": "0.950",
         "expectedText": null
       }
     ]
   },
   "orderFlow": [
     {
-      "name": "Happy path, market order",
+      "id": "order-flow.market-order-fills",
+      "name": "Market order fills",
       "kind": "market",
       "events": [
         "review",
         "confirm",
-        "submissionSucceeded"
+        "filled"
       ],
-      "expected": "completed.positionOpened"
+      "expected": "completed.positionOpened",
+      "nothingCharged": false
     },
     {
-      "name": "Happy path, limit order",
+      "id": "order-flow.limit-order-is-placed",
+      "name": "Limit order is placed",
       "kind": "limit",
       "events": [
         "review",
         "confirm",
-        "submissionSucceeded"
+        "filled"
       ],
-      "expected": "completed.limitOrderPlaced"
+      "expected": "completed.limitOrderPlaced",
+      "nothingCharged": false
     },
     {
-      "name": "Failure then retry",
+      "id": "order-flow.rejected-by-the-venue",
+      "name": "Rejected by the venue",
       "kind": "market",
       "events": [
         "review",
         "confirm",
-        "submissionFailed",
-        "retry"
+        "rejected"
       ],
-      "expected": "submitting"
+      "expected": "rejected",
+      "nothingCharged": true
     },
     {
-      "name": "Price moved beyond tolerance",
+      "id": "order-flow.rejected-then-try-again",
+      "name": "Rejected, then try again",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "rejected",
+        "retry"
+      ],
+      "expected": "submitting",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.not-sent",
+      "name": "Not sent",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "notSent"
+      ],
+      "expected": "notSent",
+      "nothingCharged": true
+    },
+    {
+      "id": "order-flow.not-sent-then-try-again",
+      "name": "Not sent, then try again",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "notSent",
+        "retry"
+      ],
+      "expected": "submitting",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.no-answer-within-10-seconds",
+      "name": "No answer within 10 seconds",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut"
+      ],
+      "expected": "unknown",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.unknown-then-found",
+      "name": "Unknown, then found",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "found"
+      ],
+      "expected": "completed.openedAfterDelay",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.unknown-then-confirmed-absent",
+      "name": "Unknown, then confirmed absent",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "absent"
+      ],
+      "expected": "rejected",
+      "nothingCharged": true
+    },
+    {
+      "id": "order-flow.unknown-past-60-seconds",
+      "name": "Unknown past 60 seconds",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "lookupExpired"
+      ],
+      "expected": "stillChecking",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.still-checking-then-found",
+      "name": "Still checking, then found",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "lookupExpired",
+        "found"
+      ],
+      "expected": "completed.openedAfterDelay",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.no-try-again-while-unknown",
+      "name": "No try again while unknown",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "retry"
+      ],
+      "expected": "unknown",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.no-edit-while-unknown",
+      "name": "No edit while unknown",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "timedOut",
+        "edit"
+      ],
+      "expected": "unknown",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.no-edit-while-submitting",
+      "name": "No edit while submitting",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "edit"
+      ],
+      "expected": "submitting",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.price-moved-0-18-pct",
+      "name": "Price moved 0.18%",
       "kind": "market",
       "events": [
         "review",
         "priceUpdated:187.34"
       ],
-      "expected": "priceMoved"
+      "expected": "priceMoved",
+      "nothingCharged": false
     },
     {
-      "name": "Price moved within tolerance",
+      "id": "order-flow.price-moved-exactly-0-10-pct",
+      "name": "Price moved exactly 0.10%",
+      "kind": "market",
+      "events": [
+        "review",
+        "priceUpdated:187.19701"
+      ],
+      "expected": "priceMoved",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.price-moved-under-0-10-pct",
+      "name": "Price moved under 0.10%",
       "kind": "market",
       "events": [
         "review",
         "priceUpdated:187.10"
       ],
-      "expected": "reviewing"
+      "expected": "reviewing",
+      "nothingCharged": false,
+      "expectedEntryPrice": "187.01"
     },
     {
+      "id": "order-flow.accept-new-price",
       "name": "Accept new price",
       "kind": "market",
       "events": [
@@ -1828,37 +5327,83 @@
         "acceptNewPrice"
       ],
       "expected": "reviewing",
+      "nothingCharged": false,
       "expectedEntryPrice": "187.34"
     },
     {
+      "id": "order-flow.confirm-is-ignored-until-the-new-price-is-accepted",
+      "name": "Confirm is ignored until the new price is accepted",
+      "kind": "market",
+      "events": [
+        "review",
+        "priceUpdated:187.34",
+        "confirm"
+      ],
+      "expected": "priceMoved",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.price-returns-within-the-threshold",
+      "name": "Price returns within the threshold",
+      "kind": "market",
+      "events": [
+        "review",
+        "priceUpdated:187.34",
+        "priceUpdated:187.05"
+      ],
+      "expected": "reviewing",
+      "nothingCharged": false,
+      "expectedEntryPrice": "187.01"
+    },
+    {
+      "id": "order-flow.limit-orders-ignore-price-moves",
       "name": "Limit orders ignore price moves",
       "kind": "limit",
       "events": [
         "review",
         "priceUpdated:200"
       ],
-      "expected": "reviewing"
+      "expected": "reviewing",
+      "nothingCharged": false
     },
     {
+      "id": "order-flow.confirm-while-editing-is-ignored",
       "name": "Confirm while editing is ignored",
       "kind": "market",
       "events": [
         "confirm"
       ],
-      "expected": "editing"
+      "expected": "editing",
+      "nothingCharged": false
     },
     {
+      "id": "order-flow.edit-from-review",
       "name": "Edit from review",
       "kind": "market",
       "events": [
         "review",
         "edit"
       ],
-      "expected": "editing"
+      "expected": "editing",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.edit-after-a-rejection",
+      "name": "Edit after a rejection",
+      "kind": "market",
+      "events": [
+        "review",
+        "confirm",
+        "rejected",
+        "edit"
+      ],
+      "expected": "editing",
+      "nothingCharged": false
     }
   ],
   "feed": {
     "splitMix64": {
+      "id": "feed.splitmix64",
       "seed": "42",
       "first": [
         "13679457532755275413",
@@ -1869,6 +5414,7 @@
       ]
     },
     "priceWalk": {
+      "id": "feed.price-walk",
       "seed": "7",
       "maxStepBasisPoints": 15,
       "markets": [

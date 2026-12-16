@@ -11,12 +11,12 @@ describe("demo data", () => {
     const rows = demoSnapshots().map((s) => [
       s.position.marketSymbol,
       Format.signedDollars(s.unrealisedPnL),
-      Format.price(s.liquidationPrice),
-      Format.distancePercent(s.risk.distanceToLiquidation),
+      Format.liquidationPrice(s.liquidationPrice, s.position.direction),
+      Format.riskPercent(s.risk.distanceToLiquidation),
     ]);
     expect(rows).toEqual([
-      ["SOL-USD", "+$8.85", "$146.83", "21.5%"],
-      ["ETH-USD", "+$20.45", "$4,207.54", "11.0%"],
+      ["SOL-USD", "+$8.85", "$146.84", "21.4%"],
+      ["ETH-USD", "+$20.45", "$4,207.53", "11.0%"],
       ["DOGE-USD", "−$107.69", "$0.2118", "4.3%"],
     ]);
     expect(Format.dollars(demoAccountSummary().equity)).toBe("$2,291.75");

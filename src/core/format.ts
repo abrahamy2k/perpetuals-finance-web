@@ -1,35 +1,53 @@
+import type { Decimal as DecimalValue } from "./decimal";
 import { Decimal, exact, rounded } from "./decimal";
+import type { Direction } from "./types";
 
 /**
- * One place that turns numbers into the text the interface shows.
- * A period as the decimal mark, a comma between thousands, the sign before the
- * currency symbol, a true minus sign and no sign on zero. Output never depends
- * on the device locale. Mirrors `NumberFormat` in the Swift core.
+ * One place that turns numbers into the text the interface shows (flows.md §3 and §7).
+ *
+ * Money and prices round half up. Two figures round toward danger instead: the
+ * liquidation price rounds toward the mark, and distance and buffer round down,
+ * so a rounded figure never reads safer than the exact one.
+ *
+ * The sign comes before the currency symbol, the minus is a true minus sign and
+ * zero has no sign. Separators follow the region passed in (US by default); the
+ * currency is always dollars with the $ symbol. Mirrors `NumberFormat` in the Swift core.
  */
 
 export const MINUS_SIGN = "−";
 
+/** The decimal mark and the thousands separator of a region. */
+export interface Separators {
+  readonly decimal: string;
+  readonly grouping: string;
+}
+
+export const US_SEPARATORS: Separators = { decimal: ".", grouping: "," };
+
 const ONE_TENTH = exact("0.1");
-const COMPACT_UNITS: ReadonlyArray<readonly [Decimal, string]> = [
+const HUNDRED = new Decimal(100);
+const COMPACT_UNITS: ReadonlyArray<readonly [DecimalValue, string]> = [
   [new Decimal("1e9"), "B"],
   [new Decimal("1e6"), "M"],
   [new Decimal("1e3"), "K"],
 ];
 
+type Rounding = typeof Decimal.ROUND_HALF_UP | typeof Decimal.ROUND_CEIL | typeof Decimal.ROUND_FLOOR;
+
 /** A dollar amount with two decimals: `$1,950.14`, `−$107.69`. */
-export function dollars(amount: Decimal): string {
+export function dollars(amount: DecimalValue, separators: Separators = US_SEPARATORS): string {
   const value = rounded(amount, 2);
-  return (value.isNegative() && !value.isZero() ? MINUS_SIGN : "") + "$" + fixed(value, 2);
+  return localise(minus(value) + "$" + fixed(value, 2), separators);
 }
 
 /** A gain or loss with its sign: `+$8.85`, `−$107.69`, `$0.00`. */
-export function signedDollars(amount: Decimal): string {
+export function signedDollars(amount: DecimalValue, separators: Separators = US_SEPARATORS): string {
   const value = rounded(amount, 2);
-  return sign(value) + "$" + fixed(value, 2);
+  return localise(sign(value) + "$" + fixed(value, 2), separators);
 }
 
 /** Decimals for a market price: 1 and above, two; 0.1 to under 1, four; under 0.1, six. */
-export function priceScale(price: Decimal): number {
+export function priceScale(price: DecimalValue): number {
   const magnitude = price.abs();
   if (magnitude.greaterThanOrEqualTo(1)) return 2;
   if (magnitude.greaterThanOrEqualTo(ONE_TENTH)) return 4;
@@ -37,58 +55,93 @@ export function priceScale(price: Decimal): number {
 }
 
 /** A market price, with decimals that follow its magnitude: `$187.01`, `$0.036704`. */
-export function price(value: Decimal): string {
-  return "$" + fixed(value, priceScale(value));
+export function price(value: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  return localise(priceText(value, Decimal.ROUND_HALF_UP), separators);
+}
+
+/**
+ * A liquidation price, rounded toward the mark at display precision: up for a long,
+ * down for a short. `146.832` reads `$146.84` on a long; `4,207.5375` reads `$4,207.53` on a short.
+ */
+export function liquidationPrice(
+  value: DecimalValue,
+  direction: Direction,
+  separators: Separators = US_SEPARATORS,
+): string {
+  return localise(priceText(value, direction === "long" ? Decimal.ROUND_CEIL : Decimal.ROUND_FLOOR), separators);
 }
 
 /** A market statistic shortened with K, M or B: `$5.93B`. Balances and results are never shortened. */
-export function compactDollars(amount: Decimal): string {
+export function compactDollars(amount: DecimalValue, separators: Separators = US_SEPARATORS): string {
   const magnitude = amount.abs();
   for (const [threshold, suffix] of COMPACT_UNITS) {
     if (magnitude.greaterThanOrEqualTo(threshold)) {
-      return "$" + fixed(magnitude.dividedBy(threshold), 2, false) + suffix;
+      return localise("$" + fixed(magnitude.dividedBy(threshold), 2, false) + suffix, separators);
     }
   }
-  return dollars(amount);
+  return dollars(amount, separators);
 }
 
 /** A change or a return, signed, two decimals: `+12.64%`, `−0.75%`, `0.00%`. */
-export function signedPercent(fraction: Decimal): string {
-  const value = rounded(fraction.times(100), 2);
-  return sign(value) + fixed(value, 2) + "%";
+export function signedPercent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  const value = rounded(fraction.times(HUNDRED), 2);
+  return localise(sign(value) + fixed(value, 2, false) + "%", separators);
 }
 
-/** A distance or a buffer, unsigned, one decimal: `19.5%`. */
-export function distancePercent(fraction: Decimal): string {
-  return fixed(rounded(fraction.times(100), 1), 1) + "%";
+/** An unsigned percentage with two decimals, as in a price move: `0.18%`. */
+export function percent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  return localise(fixed(rounded(fraction.times(HUNDRED), 2), 2, false) + "%", separators);
+}
+
+/**
+ * Distance to liquidation or buffer, rounded down: one decimal from 1%, two under 1%.
+ * `0.21482` reads `21.4%`; at 80X `0.0075` reads `0.75%`, never `0.8%`.
+ */
+export function riskPercent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  const value = fraction.times(HUNDRED);
+  const scale = value.greaterThanOrEqualTo(1) ? 1 : 2;
+  return localise(value.toDecimalPlaces(scale, Decimal.ROUND_FLOOR).toFixed(scale) + "%", separators);
+}
+
+/** Buffer left: a full buffer reads `100%`, anything else follows `riskPercent`. */
+export function bufferPercent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  return fraction.equals(1) ? "100%" : riskPercent(fraction, separators);
 }
 
 /** A funding rate, four decimals: `0.0041%`, `−0.0041%`. */
-export function fundingPercent(fraction: Decimal): string {
-  const value = rounded(fraction.times(100), 4);
-  return (value.isNegative() && !value.isZero() ? MINUS_SIGN : "") + fixed(value, 4) + "%";
+export function fundingPercent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  const value = rounded(fraction.times(HUNDRED), 4);
+  return localise(minus(value) + fixed(value, 4, false) + "%", separators);
 }
 
-/** Leverage as a whole number and a capital X: `5X`. */
+/** Leverage chosen at open, a whole number and a capital X: `5X`. */
 export function leverage(value: number): string {
   return `${value}X`;
 }
 
+/** Effective leverage after margin is added, up to one decimal: `8X`, `7.5X`. */
+export function effectiveLeverage(value: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  const text = rounded(value, 1).toFixed(1);
+  return localise((text.endsWith(".0") ? text.slice(0, -2) : text) + "X", separators);
+}
+
 /** A quantity of the asset with up to four decimals and its ticker: `1.8716 SOL`. */
-export function quantity(value: Decimal, asset: string): string {
+export function quantity(value: DecimalValue, asset: string, separators: Separators = US_SEPARATORS): string {
   let text = fixed(value, 4);
   if (text.includes(".")) {
     text = text.replace(/0+$/, "").replace(/\.$/, "");
   }
-  return `${text} ${asset}`;
+  return `${localise(text, separators)} ${asset}`;
+}
+
+/** Position of the meter marker as a percentage of the track, one decimal: `97.5%`. */
+export function meterMarker(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
+  return localise(fixed(rounded(fraction.times(HUNDRED), 1), 1, false) + "%", separators);
 }
 
 /** Digits of the absolute value at a fixed number of decimals, with optional thousands separators. */
-export function fixed(value: Decimal, scale: number, grouping = true): string {
-  const text = rounded(value.abs(), scale).toFixed(scale);
-  const [whole = "0", fraction] = text.split(".");
-  const integerPart = grouping ? grouped(whole) : whole;
-  return fraction === undefined ? integerPart : `${integerPart}.${fraction}`;
+export function fixed(value: DecimalValue, scale: number, grouping = true): string {
+  return fixedRounded(rounded(value.abs(), scale), scale, grouping);
 }
 
 /** Inserts a comma every three digits from the right: `1950` becomes `1,950`. */
@@ -96,7 +149,29 @@ export function grouped(digits: string): string {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 }
 
-function sign(value: Decimal): string {
+/** Replaces the US marks in formatted text with the region's: `$1,950.14` becomes `$1.950,14`. */
+export function localise(text: string, separators: Separators = US_SEPARATORS): string {
+  if (separators.decimal === "." && separators.grouping === ",") return text;
+  return text.replace(/[.,]/g, (mark) => (mark === "," ? separators.grouping : separators.decimal));
+}
+
+function priceText(value: DecimalValue, rounding: Rounding): string {
+  const scale = priceScale(value);
+  const result = value.toDecimalPlaces(scale, rounding);
+  return minus(result) + "$" + fixedRounded(result.abs(), scale, true);
+}
+
+function fixedRounded(value: DecimalValue, scale: number, grouping: boolean): string {
+  const [whole = "0", fraction] = value.toFixed(scale).split(".");
+  const integerPart = grouping ? grouped(whole) : whole;
+  return fraction === undefined ? integerPart : `${integerPart}.${fraction}`;
+}
+
+function minus(value: DecimalValue): string {
+  return value.isNegative() && !value.isZero() ? MINUS_SIGN : "";
+}
+
+function sign(value: DecimalValue): string {
   if (value.isZero()) return "";
   return value.isPositive() ? "+" : MINUS_SIGN;
 }
