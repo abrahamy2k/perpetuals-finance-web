@@ -43,6 +43,8 @@ describe("coin icons", () => {
   });
 
   it("matches the copy next to the native project when it is present", () => {
+    // The shared folder lives next to the native project; a checkout of this repository alone skips the check.
+    if (!existsSync(sharedDir("LICENSE"))) return;
     for (const name of ["LICENSE", "SOURCES.md", ...COIN_TICKERS.map((t) => `${t.toLowerCase()}.svg`)]) {
       const shared = sharedDir(name);
       const served = publicDir(`/coins/${name}`);
