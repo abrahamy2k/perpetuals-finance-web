@@ -47,6 +47,6 @@ describe("tokens", () => {
     expect(palette.ink950.hex).toBe("#020F1A");
     expect(palette.teal600.hex).toBe("#007A84");
     expect(palette.whiteA64.alpha).toBe(0.64);
-    expect(Object.keys(color)).toHaveLength(25);
+    expect(Object.keys(color)).toHaveLength(32);
   });
 });
