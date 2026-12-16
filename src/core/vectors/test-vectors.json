@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "72dedbb3c01e362ccae0530372b71667f6e512de27f106623c8b79f0877a45a6",
+    "specSha256": "a57ba2a07964428f706189a16ae042492d3f0ce3b2413931a8ad15e45f706fb2",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "a2387b0fbd4bd25d0b7ab9ec0a273b79634e2610fbad981515c275c4ff064f51",
-    "verifierResult": "163 of 163 checks passed.",
+    "verifierSha256": "6f10c9d7394114ddd5c4b834902daf48db453f158a0ba1f8cb04f0b102c633b7",
+    "verifierResult": "166 of 166 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 466,
+  "count": 472,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -1148,6 +1148,18 @@
         "input": "0.0999991",
         "expected": "$0.099999",
         "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-99996-short",
+        "input": "0.99996",
+        "expected": "$0.9999",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-0999996-short",
+        "input": "0.0999996",
+        "expected": "$0.099999",
+        "direction": "short"
       }
     ],
     "riskPercent": [
@@ -1415,6 +1427,11 @@
         "id": "format.compact.minus-999999",
         "input": "-999999",
         "expected": "−$1.00M"
+      },
+      {
+        "id": "format.compact.minus-999-995",
+        "input": "-999.995",
+        "expected": "−$1.00K"
       }
     ],
     "leverage": [
@@ -6314,6 +6331,24 @@
         "lastLeverage": null,
         "maxLeverage": 10,
         "expected": 3
+      },
+      {
+        "id": "live.remembered.last-none-max-2x",
+        "lastLeverage": null,
+        "maxLeverage": 2,
+        "expected": 2
+      },
+      {
+        "id": "live.remembered.last-25-max-2x",
+        "lastLeverage": 25,
+        "maxLeverage": 2,
+        "expected": 2
+      },
+      {
+        "id": "live.remembered.last-1-max-2x",
+        "lastLeverage": 1,
+        "maxLeverage": 2,
+        "expected": 1
       }
     ],
     "markets": [

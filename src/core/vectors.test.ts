@@ -23,7 +23,7 @@ import { liquidationDuringGap } from "./staleGap";
 import { liquidation } from "./liquidationModel";
 import type { Freshness } from "./live/stale";
 import { STALE_AFTER_MS, age, connectionLost, fresh, isStale, markArrived } from "./live/stale";
-import { LIVE_FEE_RATE, gainersAndLosers, listedMarkets, liveRules } from "./live/markets";
+import { LIVE_FEE_RATE, gainersAndLosers, listedMarkets, liveRules, rememberedLeverageUnder } from "./live/markets";
 import { parseMetaAndAssetCtxs } from "./live/venue";
 import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
@@ -721,8 +721,8 @@ describe("live mode", () => {
 
   for (const c of live.rememberedLeverage) {
     it(c.id, () => {
-      const clamped = c.lastLeverage === null ? undefined : Math.min(c.lastLeverage, c.maxLeverage);
-      expect(rememberedLeverage(clamped, liveRules(oneTier(c.maxLeverage)))).toBe(c.expected);
+      const last = c.lastLeverage === null ? undefined : c.lastLeverage;
+      expect(rememberedLeverageUnder(last, c.maxLeverage, liveRules(oneTier(c.maxLeverage)))).toBe(c.expected);
     });
   }
 

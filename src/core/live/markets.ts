@@ -129,7 +129,12 @@ export function gainersAndLosers(
  * Safe. The fallback is 3X, or the venue's maximum when that is lower, so it never exceeds the market.
  */
 export function liveRememberedLeverage(lastLeverage: number | undefined, market: LiveMarket): number {
-  const maximum = Math.max(market.maxLeverage, 1);
+  return rememberedLeverageUnder(lastLeverage, market.maxLeverage, market.rules);
+}
+
+/** The same rule for any maximum and rules: clamp, keep if Safe, else min(3X, maximum). */
+export function rememberedLeverageUnder(lastLeverage: number | undefined, maxLeverage: number, rules: TradingRules): number {
+  const maximum = Math.max(maxLeverage, 1);
   const clamped = lastLeverage === undefined ? undefined : Math.min(lastLeverage, maximum);
-  return Math.min(rememberedLeverage(clamped, market.rules), maximum);
+  return Math.min(rememberedLeverage(clamped, rules), maximum);
 }
