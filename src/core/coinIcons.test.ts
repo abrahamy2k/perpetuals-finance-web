@@ -2,14 +2,14 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { COIN_ICONS, COIN_TICKERS, coinIcon, coinMark } from "./coinIcons";
-import { DEMO_MARKETS } from "./demoData";
+import { SPEC_DEMO_MARKETS } from "./demoData";
 
 const publicDir = (path: string): string => fileURLToPath(new URL(`../../public${path}`, import.meta.url));
 const sharedDir = (name: string): string => fileURLToPath(new URL(`../../../shared/icons/${name}`, import.meta.url));
 
 describe("coin icons", () => {
   it("covers every market in the demo", () => {
-    for (const market of DEMO_MARKETS) {
+    for (const market of SPEC_DEMO_MARKETS) {
       expect(COIN_TICKERS, market.baseAsset).toContain(market.baseAsset);
     }
   });
@@ -37,7 +37,7 @@ describe("coin icons", () => {
   it("gives PENGU a neutral monogram and every other market its icon", () => {
     expect(coinMark("PENGU")).toEqual({ kind: "monogram", letter: "P" });
     expect(coinMark("BTC")).toEqual({ kind: "icon", icon: COIN_ICONS.BTC });
-    for (const market of DEMO_MARKETS) {
+    for (const market of SPEC_DEMO_MARKETS) {
       expect(coinMark(market.baseAsset).kind, market.baseAsset).toBe(market.baseAsset === "PENGU" ? "monogram" : "icon");
     }
   });

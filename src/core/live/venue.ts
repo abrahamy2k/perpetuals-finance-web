@@ -50,6 +50,8 @@ export interface VenueCandle {
 
 export type VenueSocketMessage =
   | { readonly kind: "subscribed"; readonly coin: string | undefined }
+  | { readonly kind: "pong" }
+  | { readonly kind: "error"; readonly message: string }
   | { readonly kind: "assetContext"; readonly coin: string; readonly context: VenueAssetContext | undefined }
   | { readonly kind: "other"; readonly channel: string };
 
@@ -195,6 +197,8 @@ export function parseSocketMessage(raw: string): VenueSocketMessage {
     const subscription = isObject(data) && isObject(data.subscription) ? data.subscription : undefined;
     return { kind: "subscribed", coin: typeof subscription?.coin === "string" ? subscription.coin : undefined };
   }
+  if (channel === "pong") return { kind: "pong" };
+  if (channel === "error") return { kind: "error", message: typeof data === "string" ? data : "" };
   if (channel === "activeAssetCtx") {
     if (!isObject(data)) throw new VenueFormatError("activeAssetCtx: no data");
     return {

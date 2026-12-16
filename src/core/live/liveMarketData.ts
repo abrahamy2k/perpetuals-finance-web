@@ -1,7 +1,19 @@
+import { liquidationPriceOf } from "../position";
+import type { GapCandle } from "../staleGap";
+import { liquidationDuringGap } from "../staleGap";
 import { reconnectDelay } from "./backoff";
+import { gapCandleRequest } from "./candles";
 import type { LiveMarket } from "./markets";
 import { listedMarkets, withContext } from "./markets";
-import type { FeedState, MarketData, MarketDataEvent, MarketDataListener, Scheduler } from "./marketData";
+import type {
+  FeedState,
+  MarketData,
+  MarketDataEvent,
+  MarketDataListener,
+  OpenPositions,
+  RestoredGap,
+  Scheduler,
+} from "./marketData";
 import { systemScheduler } from "./marketData";
 import type { Freshness } from "./stale";
 import { age, connectionLost, fresh, isStale, markArrived } from "./stale";
@@ -13,6 +25,7 @@ import {
   VenueFormatError,
   activeAssetCtxSubscription,
   metaAndAssetCtxsRequest,
+  parseCandles,
   parseMetaAndAssetCtxs,
   parseSocketMessage,
 } from "./venue";
@@ -72,11 +85,30 @@ export function browserTransport(): LiveTransport {
  */
 export const LIVENESS_WINDOW_MS = 2 * PING_EVERY_MS;
 
+/**
+ * The backoff starts again from 1 s only after a connection has held: it delivered a valid asset
+ * context and stayed open at least 30 s from when the socket opened. A socket that delivers one mark
+ * and drops keeps backing off.
+ */
+export const HEALTHY_AFTER_MS = 30_000;
+
+/** The gap's candles are waited for at most this long; then the check runs on the restored mark alone. */
+export const GAP_CANDLES_TIMEOUT_MS = 5_000;
+
 export interface LiveOptions {
   /** How often the snapshot refreshes while connected. */
   readonly refreshEveryMs?: number;
   /** How often freshness is checked. */
   readonly checkEveryMs?: number;
+  /** Open simulated positions of a market, for the gap check on Restored. */
+  readonly openPositions?: OpenPositions;
+}
+
+/** A market whose prices are back while its gap check waits for candles: it stays Stale until then. */
+interface PendingRestore {
+  readonly gap: RestoredGap;
+  latest: LiveMarket;
+  latestAt: number;
 }
 
 export class LiveMarketData implements MarketData {
@@ -94,8 +126,12 @@ export class LiveMarketData implements MarketData {
   private attempt = 0;
   /** Time of the last frame of any kind on the current socket; undefined while no socket is open. */
   private lastInboundAt: number | undefined;
-  /** True once the current connection has delivered a valid asset context: only then does the backoff reset. */
+  /** True once the current connection has delivered a valid asset context. */
   private healthy = false;
+  /** When the current socket opened; the backoff resets only if it held 30 s with real data. */
+  private openedAt: number | undefined;
+  private readonly pending = new Map<string, PendingRestore>();
+  private readonly openPositions: OpenPositions;
   /** Aborts the info requests of the current connection when it is stopped or replaced. */
   private requests = new AbortController();
   /** Bumped on every stop and reconnect, so late answers from an old connection are dropped. */
@@ -108,6 +144,7 @@ export class LiveMarketData implements MarketData {
   ) {
     this.refreshEveryMs = options.refreshEveryMs ?? 60_000;
     this.checkEveryMs = options.checkEveryMs ?? 1_000;
+    this.openPositions = options.openPositions ?? (() => []);
   }
 
   start(): void {
@@ -146,10 +183,14 @@ export class LiveMarketData implements MarketData {
     if (!this.loaded) return "loading";
     const freshness = this.freshness.get(symbol);
     if (freshness === undefined || !this.listed.has(symbol)) return "stale";
-    return isStale(freshness) ? "stale" : "live";
+    return isStale(freshness) || this.pending.has(symbol) ? "stale" : "live";
   }
 
   canWrite(symbol: string): boolean {
+    return this.state(symbol) === "live";
+  }
+
+  canFill(symbol: string): boolean {
     return this.state(symbol) === "live";
   }
 
@@ -195,6 +236,8 @@ export class LiveMarketData implements MarketData {
     this.requests.abort();
     this.requests = new AbortController();
     this.healthy = false;
+    this.openedAt = undefined;
+    this.pending.clear();
     this.emit({ type: "connection", state: "connecting" });
     const requestedAt = this.scheduler.now();
     this.transport
@@ -217,6 +260,7 @@ export class LiveMarketData implements MarketData {
       onOpen: () => {
         if (generation !== this.generation) return;
         this.lastInboundAt = this.scheduler.now();
+        this.openedAt = this.lastInboundAt;
         this.emit({ type: "connection", state: "open" });
         this.subscribeListed();
         this.scheduleRefresh(generation);
@@ -303,16 +347,16 @@ export class LiveMarketData implements MarketData {
       }
       throw error;
     }
+    if (message.kind === "error") {
+      this.emit({ type: "venueError", message: message.message });
+      return;
+    }
     if (message.kind !== "assetContext" || message.context === undefined) return;
     const market = this.listed.get(`${message.coin}-USD`);
     if (market === undefined) return;
     const updated = withContext(market, message.context);
     if (this.arrived(updated, this.scheduler.now(), false)) this.listed.set(updated.symbol, updated);
-    if (!this.healthy) {
-      // The connection proved itself with real data: only now does the backoff start again from 1 s.
-      this.healthy = true;
-      this.attempt = 0;
-    }
+    this.healthy = true;
   }
 
   /**
@@ -326,23 +370,83 @@ export class LiveMarketData implements MarketData {
       this.emit({ type: "price", market, at });
       return true;
     }
-    const { freshness, restoredFrom, accepted } = markArrived(before, at);
-    if (!accepted) return false;
-    this.freshness.set(market.symbol, freshness);
-    this.emit({ type: "price", market, at });
-    if (restoredFrom !== undefined) {
-      this.emit({
-        type: "restored",
-        market,
-        gap: { staleSince: restoredFrom, restoredAt: at, firstRestoredMark: market.price },
-      });
+    const waiting = this.pending.get(market.symbol);
+    if (waiting !== undefined) {
+      // The gap check is still running: keep the newest mark for when it ends, show nothing yet.
+      if (at >= waiting.latestAt) {
+        waiting.latest = market;
+        waiting.latestAt = at;
+      }
+      return false;
     }
-    return true;
+    if (at < before.lastMarkAt) return false;
+    if (before.staleSince === undefined) {
+      this.freshness.set(market.symbol, markArrived(before, at).freshness);
+      this.emit({ type: "price", market, at });
+      return true;
+    }
+    this.restore(market, at, { staleSince: before.staleSince, restoredAt: at, firstRestoredMark: market.price });
+    return false;
+  }
+
+  /**
+   * Prices are back after a gap. The gap check runs first (live-data.md §7): `restored`, then one
+   * `gapChecked` per open position, and only then the fresh price. A market with no open position
+   * needs no candles and is restored at once; one with positions waits for its candles (at most 5 s,
+   * then the restored mark alone decides) and stays Stale meanwhile. Other markets are never held.
+   */
+  private restore(market: LiveMarket, at: number, gap: RestoredGap): void {
+    const positions = this.openPositions(market.symbol);
+    if (positions.length === 0) {
+      this.finishRestore({ gap: { ...gap, candles: [] }, latest: market, latestAt: at }, []);
+      return;
+    }
+    const waiting: PendingRestore = { gap, latest: market, latestAt: at };
+    this.pending.set(market.symbol, waiting);
+    const generation = this.generation;
+    let done = false;
+    const finish = (candles: readonly GapCandle[]) => {
+      if (done || generation !== this.generation || this.pending.get(market.symbol) !== waiting) return;
+      done = true;
+      this.pending.delete(market.symbol);
+      this.finishRestore({ ...waiting, gap: { ...gap, candles } }, positions);
+    };
+    this.later(() => finish([]), GAP_CANDLES_TIMEOUT_MS);
+    this.transport
+      .postInfo(gapCandleRequest(market.baseAsset, gap), this.requests.signal)
+      .then((body) =>
+        finish(parseCandles(body).map(({ openTime, closeTime, high, low }) => ({ openTime, closeTime, high, low }))),
+      )
+      .catch(() => finish([]));
+  }
+
+  private finishRestore(restore: PendingRestore, positions: ReturnType<OpenPositions>): void {
+    const { gap, latest, latestAt } = restore;
+    const market = this.listed.get(latest.symbol) ?? latest;
+    this.emit({ type: "restored", market, gap });
+    for (const position of positions) {
+      const outcome = liquidationDuringGap(position.direction, liquidationPriceOf(position, market.rules), {
+        staleSince: gap.staleSince,
+        restoredAt: gap.restoredAt,
+        firstRestoredMark: gap.firstRestoredMark,
+        candles: gap.candles ?? [],
+      });
+      this.emit({ type: "gapChecked", positionId: position.id, symbol: market.symbol, outcome });
+    }
+    const updated = { ...market, price: latest.price, change24h: latest.change24h, stats: latest.stats };
+    this.listed.set(updated.symbol, updated);
+    this.freshness.set(updated.symbol, fresh(latestAt));
+    this.emit({ type: "price", market: updated, at: latestAt });
   }
 
   /** The connection is gone: every market Stale at once, then reconnect with backoff. */
   private lost(): void {
     if (!this.running) return;
+    const held = this.healthy && this.openedAt !== undefined && this.scheduler.now() - this.openedAt >= HEALTHY_AFTER_MS;
+    if (held) this.attempt = 0;
+    this.healthy = false;
+    this.openedAt = undefined;
+    this.pending.clear();
     this.generation += 1;
     this.requests.abort();
     this.lastInboundAt = undefined;

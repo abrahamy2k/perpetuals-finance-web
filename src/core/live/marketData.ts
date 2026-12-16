@@ -1,4 +1,6 @@
 import type { Decimal } from "../decimal";
+import type { GapCandle, GapOutcome } from "../staleGap";
+import type { Position } from "../types";
 import type { LiveMarket } from "./markets";
 
 /**
@@ -19,13 +21,22 @@ export interface RestoredGap {
   readonly staleSince: number;
   readonly restoredAt: number;
   readonly firstRestoredMark: Decimal;
+  /** The venue's candles over the gap, when they were read; empty when the request failed or timed out. */
+  readonly candles?: readonly GapCandle[] | undefined;
 }
+
+/** Open simulated positions of a market, for the gap check on Restored. */
+export type OpenPositions = (symbol: string) => readonly Position[];
 
 export type MarketDataEvent =
   | { readonly type: "markets"; readonly markets: readonly LiveMarket[] }
   | { readonly type: "price"; readonly market: LiveMarket; readonly at: number }
   | { readonly type: "stale"; readonly symbol: string; readonly since: number }
   | { readonly type: "restored"; readonly market: LiveMarket; readonly gap: RestoredGap }
+  /** The gap check for one open position, emitted after `restored` and before the market's fresh price. */
+  | { readonly type: "gapChecked"; readonly positionId: string; readonly symbol: string; readonly outcome: GapOutcome }
+  /** The venue answered with an error frame, for example a rejected subscription. */
+  | { readonly type: "venueError"; readonly message: string }
   | { readonly type: "connection"; readonly state: ConnectionState; readonly retryInMs?: number | undefined }
   | { readonly type: "error"; readonly message: string };
 
@@ -43,6 +54,8 @@ export interface MarketData {
   state(symbol: string): FeedState;
   /** False while the market's price is not live: no ticket, close, add margin, auto close edit or fill. */
   canWrite(symbol: string): boolean;
+  /** False while the market's price is not live: resting limit orders and auto close do not trigger. */
+  canFill(symbol: string): boolean;
 }
 
 /** Copy shown while writes are disabled in live mode (PM ruling, 16 Dec 2026). */

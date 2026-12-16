@@ -2,6 +2,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { exact } from "../decimal";
+import { DEMO_RULES } from "../demoData";
 import { snapshot } from "../position";
 import type { Position } from "../types";
 import activeFixture from "./fixtures/active-asset-ctx.json";
@@ -12,6 +13,8 @@ import {
   BACKOFF_CEILING_MS,
   DemoMarketData,
   LIVE_FEE_RATE,
+  GAP_CANDLES_TIMEOUT_MS,
+  HEALTHY_AFTER_MS,
   LIVENESS_WINDOW_MS,
   LiveMarketData,
   PING_EVERY_MS,
@@ -88,7 +91,12 @@ describe("venue parsing", () => {
     expect(btc.kind === "assetContext" && btc.context?.midPx).toBeUndefined();
     const broken = parseSocketMessage(frames[3] ?? "");
     expect(broken).toEqual({ kind: "assetContext", coin: "SOL", context: undefined });
-    expect(parseSocketMessage(JSON.stringify({ channel: "pong" }))).toEqual({ kind: "other", channel: "pong" });
+    expect(parseSocketMessage(JSON.stringify({ channel: "pong" }))).toEqual({ kind: "pong" });
+    expect(parseSocketMessage(JSON.stringify({ channel: "error", data: "Invalid subscription" }))).toEqual({
+      kind: "error",
+      message: "Invalid subscription",
+    });
+    expect(parseSocketMessage(JSON.stringify({ channel: "notices" }))).toEqual({ kind: "other", channel: "notices" });
   });
 
   it("reads candles with numeric times and decimal prices", () => {
@@ -246,6 +254,7 @@ describe("live market data", () => {
       staleSince: lastMark,
       restoredAt: scheduler.now(),
       firstRestoredMark: exact("187.34"),
+      candles: [],
     });
   });
 
@@ -269,7 +278,8 @@ describe("live market data", () => {
     expect(data.state("SOL-USD")).toBe("live");
     expect(events.filter((e) => e.type === "restored")).toHaveLength(5);
     transport.socket.handlers.onOpen();
-    transport.socket.handlers.onMessage(frames[1] ?? ""); // real data: the connection is healthy
+    transport.socket.handlers.onMessage(frames[1] ?? ""); // real data
+    scheduler.advance(HEALTHY_AFTER_MS); // and the connection held 30 s: the backoff starts again
     transport.socket.handlers.onClose();
     expect(events.at(-1)).toEqual({ type: "connection", state: "closed", retryInMs: 1_000 });
   });
@@ -396,6 +406,37 @@ describe("live market data", () => {
     expect(second.transport.signals.every((s) => s?.aborted === true)).toBe(true);
   });
 
+  it("keeps backing off when a connection delivers one mark and drops before 30 s (N3)", async () => {
+    const { scheduler, transport, data } = liveSession();
+    const delays: number[] = [];
+    data.subscribe((event) => {
+      if (event.type === "connection" && event.state === "closed" && event.retryInMs !== undefined) delays.push(event.retryInMs);
+    });
+    for (let cycle = 0; cycle < 6; cycle += 1) transport.answers.push(metaFixture.response);
+    data.start();
+    for (let cycle = 0; cycle < 6; cycle += 1) {
+      await settle();
+      transport.socket.handlers.onOpen();
+      transport.socket.handlers.onMessage(frames[1] ?? ""); // one valid mark
+      scheduler.advance(HEALTHY_AFTER_MS - 1_000);
+      transport.socket.handlers.onClose(); // drops before it held 30 s
+      scheduler.advance(delays.at(-1) ?? 0);
+    }
+    expect(delays).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 30_000]);
+    data.stop();
+  });
+
+  it("reports venue error frames", async () => {
+    const { transport, data, events } = liveSession();
+    transport.answers.push(metaFixture.response);
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    transport.socket.handlers.onMessage(JSON.stringify({ channel: "error", data: "Invalid subscription" }));
+    expect(events).toContainEqual({ type: "venueError", message: "Invalid subscription" });
+    data.stop();
+  });
+
   it("keeps a healthy socket when a periodic refresh fails (M1)", async () => {
     const { scheduler, transport, data, events } = liveSession();
     transport.answers.push(metaFixture.response, new Error("REST down"));
@@ -429,6 +470,113 @@ describe("live market data", () => {
   });
 });
 
+describe("restored prices wait for the gap check (N2)", () => {
+  const solLong: Position = {
+    id: "sol-long",
+    marketSymbol: "SOL-USD",
+    direction: "long",
+    leverage: 5,
+    margin: exact("70"),
+    size: exact("350"),
+    entryPrice: exact("187.01"),
+    autoClose: {},
+  };
+  const candleAt = (openTime: number, low: string) => ({
+    t: openTime, T: openTime + 59_999, s: "SOL", i: "1m", o: "187.0", c: "187.0", h: "188.0", l: low, v: "1.0", n: 1,
+  });
+
+  function session(positions: readonly Position[]) {
+    const scheduler = new ManualScheduler(T0);
+    const transport = new FakeTransport();
+    const data = new LiveMarketData(transport, scheduler, { openPositions: (symbol) => (symbol === "SOL-USD" ? positions : []) });
+    const events: MarketDataEvent[] = [];
+    data.subscribe((event) => events.push(event));
+    return { scheduler, transport, data, events };
+  }
+
+  async function staleSol(s: ReturnType<typeof session>) {
+    s.transport.answers.push(metaFixture.response);
+    s.data.start();
+    await settle();
+    s.transport.socket.handlers.onOpen();
+    s.transport.socket.handlers.onMessage(frames[1] ?? "");
+    const lastMark = s.scheduler.now();
+    s.scheduler.advance(20_000);
+    expect(s.data.state("SOL-USD")).toBe("stale");
+    s.events.length = 0;
+    return lastMark;
+  }
+
+  it("emits restored before the price when the market has no open position, without asking for candles", async () => {
+    const s = session([]);
+    await staleSol(s);
+    s.transport.socket.handlers.onMessage(frames[1] ?? "");
+    expect(s.events.map((e) => e.type)).toEqual(["restored", "price"]);
+    expect(s.transport.infoRequests).toHaveLength(1);
+    expect(s.data.state("SOL-USD")).toBe("live");
+  });
+
+  it("holds the market Stale until the candles answer, then emits restored, the gap check and only then the price", async () => {
+    const s = session([solLong]);
+    const lastMark = await staleSol(s);
+    let answer: (value: unknown) => void = () => undefined;
+    s.transport.answers.push(new Promise((resolve) => (answer = resolve)));
+    s.transport.socket.handlers.onMessage(frames[1] ?? "");
+    expect(s.events.filter((e) => e.type === "price")).toHaveLength(0);
+    expect(s.data.state("SOL-USD")).toBe("stale");
+    expect(s.data.canWrite("SOL-USD")).toBe(false);
+    expect(s.data.canFill("SOL-USD")).toBe(false);
+    expect(s.transport.infoRequests.at(-1)).toEqual({
+      type: "candleSnapshot",
+      req: { coin: "SOL", interval: "1m", startTime: lastMark, endTime: s.scheduler.now() },
+    });
+    s.scheduler.advance(1_000);
+    s.transport.socket.handlers.onMessage(frames[1] ?? ""); // a later mark while waiting: kept, not shown
+    expect(s.events.filter((e) => e.type === "price")).toHaveLength(0);
+    answer([candleAt(lastMark + 5_000, "150.00")]); // below the line (153.444...): liquidated in the gap
+    await settle();
+    expect(s.events.map((e) => e.type)).toEqual(["restored", "gapChecked", "price"]);
+    const checked = s.events[1];
+    expect(checked?.type === "gapChecked" && checked.outcome).toEqual({
+      liquidated: true,
+      price: snapshot(solLong, exact("187.34"), listedMarkets(venueSnapshot())[2]?.rules ?? DEMO_RULES).liquidationPrice,
+      at: lastMark + 5_000,
+      basis: "candle",
+    });
+    const price = s.events[2];
+    expect(price?.type === "price" && price.at).toBe(s.scheduler.now());
+    expect(s.data.state("SOL-USD")).toBe("live");
+  });
+
+  it("checks on the restored mark alone when the candles do not come within 5 s", async () => {
+    const s = session([solLong]);
+    await staleSol(s);
+    s.transport.answers.push(new Promise(() => undefined));
+    s.transport.socket.handlers.onMessage(frames[1] ?? "");
+    s.scheduler.advance(GAP_CANDLES_TIMEOUT_MS - 1);
+    expect(s.events).toHaveLength(0);
+    s.scheduler.advance(1);
+    expect(s.events.map((e) => e.type)).toEqual(["restored", "gapChecked", "price"]);
+    const checked = s.events[1];
+    expect(checked?.type === "gapChecked" && checked.outcome).toEqual({ liquidated: false });
+  });
+
+  it("drops a pending restore when the connection is lost, and restores from the original gap later", async () => {
+    const s = session([solLong]);
+    const lastMark = await staleSol(s);
+    s.transport.answers.push(new Promise(() => undefined));
+    s.transport.socket.handlers.onMessage(frames[1] ?? "");
+    s.transport.socket.handlers.onClose();
+    expect(s.events.some((e) => e.type === "restored")).toBe(false);
+    s.transport.answers.push(metaFixture.response, new Promise(() => undefined));
+    s.scheduler.advance(1_000);
+    await settle();
+    s.scheduler.advance(GAP_CANDLES_TIMEOUT_MS);
+    const restored = s.events.find((e) => e.type === "restored" && e.market.symbol === "SOL-USD");
+    expect(restored?.type === "restored" && restored.gap.staleSince).toBe(lastMark);
+  });
+});
+
 describe("demo market data", () => {
   it("walks the demo markets, never goes Stale and never touches the network", () => {
     const scheduler = new ManualScheduler(T0);
@@ -442,7 +590,20 @@ describe("demo market data", () => {
     expect(data.state("SOL-USD")).toBe("live");
     expect(data.canWrite("SOL-USD")).toBe(true);
     expect(data.market("PENGU-USD")?.mark).toEqual({ kind: "monogram", letter: "P" });
+    expect(data.canFill("SOL-USD")).toBe(true);
     data.stop();
+  });
+
+  it("starts from every §7 market and its fixtures, in the spec's order", () => {
+    const data = createMarketData({ source: "demo", seed: 7n }, new ManualScheduler(T0));
+    expect(data.markets().map((m) => m.baseAsset)).toEqual([
+      "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
+      "DOT", "BNB", "OM", "ARB", "SUSHI", "POLS", "RAY", "MINA", "RARI", "HIVE", "FUN",
+    ]);
+    expect(data.market("FUN-USD")?.price.toFixed()).toBe("0.00412");
+    expect(data.market("POLS-USD")?.change24h?.toFixed()).toBe("0.1745");
+    expect(data.market("SOL-USD")?.stats.volume24h?.toFixed()).toBe("5930000000");
+    expect(data.market("SOL-USD")?.rules).toBe(DEMO_RULES);
   });
 
   it("chooses live with an injected transport, never both", () => {

@@ -1,5 +1,5 @@
 import { coinMark, isCoinTicker } from "../coinIcons";
-import { DEMO_MARKETS, DEMO_RULES } from "../demoData";
+import { DEMO_RULES, DEMO_SOL_STATS, SPEC_DEMO_MARKETS } from "../demoData";
 import { DemoPriceWalk } from "../priceWalk";
 import type { Market } from "../types";
 import type { FeedState, MarketData, MarketDataListener, Scheduler } from "./marketData";
@@ -7,8 +7,8 @@ import { systemScheduler } from "./marketData";
 import type { LiveMarket } from "./markets";
 
 /**
- * Demo market data: the deterministic walk over the demo markets, for the case's scripted
- * scenarios. Never mixed with live prices: a session is either demo or live from the start.
+ * Demo market data: the deterministic walk over every market of the flows.md §7 demo dataset,
+ * starting from its fixtures, for the case's scripted scenarios. Same interface as `LiveMarketData`. Never mixed with live prices: a session is either demo or live from the start.
  * Demo data, not real prices. Prices never go Stale here, so writes are always allowed.
  */
 
@@ -24,7 +24,14 @@ function demoMarket(market: Market, order: number): LiveMarket {
     tiers: [],
     rules: DEMO_RULES,
     mark: coinMark(market.baseAsset),
-    stats: { fundingRatePerHour: undefined, openInterest: undefined, volume24h: undefined },
+    stats:
+      market.symbol === "SOL-USD"
+        ? {
+            fundingRatePerHour: DEMO_SOL_STATS.fundingRatePerHour,
+            openInterest: DEMO_SOL_STATS.openInterest,
+            volume24h: DEMO_SOL_STATS.volume24h,
+          }
+        : { fundingRatePerHour: undefined, openInterest: undefined, volume24h: undefined },
     order,
   };
 }
@@ -41,7 +48,7 @@ export class DemoMarketData implements MarketData {
     seed: bigint,
     private readonly scheduler: Scheduler = systemScheduler,
     private readonly stepEveryMs = 1_000,
-    markets: readonly Market[] = DEMO_MARKETS,
+    markets: readonly Market[] = SPEC_DEMO_MARKETS,
   ) {
     markets.forEach((market, order) => this.current.set(market.symbol, demoMarket(market, order)));
     this.walk = new DemoPriceWalk(markets, seed);
@@ -78,6 +85,10 @@ export class DemoMarketData implements MarketData {
   }
 
   canWrite(symbol: string): boolean {
+    return this.current.has(symbol);
+  }
+
+  canFill(symbol: string): boolean {
     return this.current.has(symbol);
   }
 
