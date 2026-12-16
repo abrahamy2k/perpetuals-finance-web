@@ -1,0 +1,24 @@
+import type { CoinMark as Mark } from "@/core/coinIcons";
+
+/**
+ * Coin mark on its plate (`color/surface/tint-strong-opaque`), as the Figma Coin component:
+ * the MIT web3icons mark from /coins, or the neutral monogram where no licensed mark exists.
+ */
+export function CoinMark({ mark, size }: { readonly mark: Mark; readonly size: 24 | 32 | 36 | 40 }) {
+  return (
+    <span
+      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-surface-tint-strong-opaque"
+      style={{ width: size, height: size }}
+      aria-hidden="true"
+    >
+      {mark.kind === "icon" ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static SVG from /public, no optimisation needed
+        <img src={mark.icon.src} alt="" width={size} height={size} className="block size-full" />
+      ) : (
+        <span className="type-wide-ticker text-text-primary" style={{ fontSize: size / 2 }}>
+          {mark.letter}
+        </span>
+      )}
+    </span>
+  );
+}

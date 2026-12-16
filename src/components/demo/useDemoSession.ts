@@ -1,0 +1,66 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import type { Decimal } from "@/core/decimal";
+import { ONE } from "@/core/decimal";
+import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
+import type { LiveMarket } from "@/core/live";
+import { createMarketData } from "@/core/live";
+import type { AccountSummary } from "@/core/position";
+import { accountSummary, snapshot } from "@/core/position";
+
+/** Seed of the scripted demo session: the same walk on every visit, in tests and in recordings. */
+export const DEMO_SEED = 7n;
+
+const OPENING: ReadonlyMap<string, Decimal> = new Map(SPEC_DEMO_MARKETS.map((m) => [m.symbol, m.price]));
+
+/**
+ * 24h change kept consistent with the walk: the §7 change applies to the opening price, and the
+ * walk's move since then compounds on it, so the figure never contradicts the price beside it.
+ */
+function walkedChange(market: LiveMarket): Decimal | undefined {
+  const opening = OPENING.get(market.symbol);
+  const base = SPEC_DEMO_MARKETS.find((m) => m.symbol === market.symbol)?.change24h;
+  if (opening === undefined || base === undefined || opening.isZero()) return market.change24h;
+  return ONE.plus(base).times(market.price.dividedBy(opening)).minus(ONE);
+}
+
+export interface DemoSession {
+  readonly markets: ReadonlyMap<string, LiveMarket>;
+  readonly account: AccountSummary;
+}
+
+/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. */
+export function useDemoSession(): DemoSession {
+  const [markets, setMarkets] = useState<ReadonlyMap<string, LiveMarket>>(() => {
+    const data = createMarketData({ source: "demo", seed: DEMO_SEED });
+    return new Map(data.markets().map((m) => [m.symbol, m]));
+  });
+
+  useEffect(() => {
+    const data = createMarketData({ source: "demo", seed: DEMO_SEED });
+    const stop = data.subscribe((event) => {
+      if (event.type !== "price") return;
+      setMarkets((current) => {
+        const next = new Map(current);
+        next.set(event.market.symbol, { ...event.market, change24h: walkedChange(event.market) });
+        return next;
+      });
+    });
+    data.start();
+    return () => {
+      stop();
+      data.stop();
+    };
+  }, []);
+
+  const account = useMemo(() => {
+    const snapshots = DEMO_POSITIONS.flatMap((position) => {
+      const mark = markets.get(position.marketSymbol)?.price;
+      return mark === undefined ? [] : [snapshot(position, mark, DEMO_RULES)];
+    });
+    return accountSummary(DEMO_AVAILABLE, snapshots);
+  }, [markets]);
+
+  return { markets, account };
+}
