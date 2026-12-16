@@ -53,7 +53,7 @@ Both cores are driven by one file of test vectors, `src/core/vectors/test-vector
 
 ### Coin icons
 
-`public/coins/` holds the market icons, verbatim SVGs from `@web3icons/core` 4.0.62 under the MIT licence, with `LICENSE` and `SOURCES.md` (origin and checksum of every file) beside them. `src/core/coinIcons.ts` maps each ticker in the spec to its file; a ticker with no openly licensed icon (PENGU) maps to `null` and is never drawn. `npm run icons:sync` refreshes the copy from the shared folder next to the native project, and a test fails if the two differ.
+`public/coins/` holds the market icons, verbatim SVGs from `@web3icons/core` 4.0.62 under the MIT licence, with `LICENSE` and `SOURCES.md` (origin and checksum of every file) beside them. `src/core/coinIcons.ts` maps each ticker in the spec to its file; a ticker with no openly licensed icon (PENGU) maps to `null`, is never drawn, and its market shows a neutral monogram token (`coinMark`). `npm run icons:sync` refreshes the copy from the shared folder next to the native project, and a test fails if the two differ.
 
 ## The Liquid Glass ladder
 

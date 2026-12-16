@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { COIN_ICONS, COIN_TICKERS, coinIcon } from "./coinIcons";
+import { COIN_ICONS, COIN_TICKERS, coinIcon, coinMark } from "./coinIcons";
 import { DEMO_MARKETS } from "./demoData";
 
 const publicDir = (path: string): string => fileURLToPath(new URL(`../../public${path}`, import.meta.url));
@@ -32,6 +32,14 @@ describe("coin icons", () => {
     expect(coinIcon("PENGU")).toBeUndefined();
     expect(coinIcon("SOL")?.src).toBe("/coins/sol.svg");
     expect(coinIcon("NOPE")).toBeUndefined();
+  });
+
+  it("gives PENGU a neutral monogram and every other market its icon", () => {
+    expect(coinMark("PENGU")).toEqual({ kind: "monogram", letter: "P" });
+    expect(coinMark("BTC")).toEqual({ kind: "icon", icon: COIN_ICONS.BTC });
+    for (const market of DEMO_MARKETS) {
+      expect(coinMark(market.baseAsset).kind, market.baseAsset).toBe(market.baseAsset === "PENGU" ? "monogram" : "icon");
+    }
   });
 
   it("matches the copy next to the native project when it is present", () => {
