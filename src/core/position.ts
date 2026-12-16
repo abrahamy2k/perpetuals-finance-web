@@ -1,4 +1,5 @@
 import { Decimal, ONE, ZERO, cents, exact } from "./decimal";
+import { liquidation } from "./liquidationModel";
 import * as TradingMath from "./math";
 import type { RiskAssessment, RiskReading } from "./risk";
 import { assessRisk } from "./risk";
@@ -19,26 +20,21 @@ export interface PositionSnapshot {
   readonly isLiquidated: boolean;
   /** `size ÷ margin`: the leverage at open until margin is added. */
   readonly effectiveLeverage: Decimal;
-  /** `M − mmr × S`: what the position can lose before liquidation. */
+  /** What the position can lose before liquidation: `M − mmr × S` under the demo rule. */
   readonly largestLoss: Decimal;
   /** Gap between entry and liquidation as a fraction of the mark: the entry tick on the full meter. */
   readonly entryGap: Decimal;
 }
 
 export function liquidationPriceOf(position: Position, rules: TradingRules): Decimal {
-  return TradingMath.liquidationPrice(
-    position.direction,
-    position.entryPrice,
-    position.margin,
-    position.size,
-    rules.maintenanceMarginRate,
-  );
+  return liquidation(rules, position.direction, position.entryPrice, position.margin, position.size).price;
 }
 
 export function snapshot(position: Position, markPrice: Decimal, rules: TradingRules): PositionSnapshot {
   const { direction, entryPrice, margin, size } = position;
   const quantity = TradingMath.quantity(size, entryPrice);
-  const liquidationPrice = liquidationPriceOf(position, rules);
+  const line = liquidation(rules, direction, entryPrice, margin, size);
+  const liquidationPrice = line.price;
   const pnl = TradingMath.unrealisedPnLForSize(direction, size, entryPrice, markPrice);
   const risk: RiskReading = {
     distanceToLiquidation: TradingMath.distanceToLiquidation(direction, markPrice, liquidationPrice),
@@ -55,7 +51,7 @@ export function snapshot(position: Position, markPrice: Decimal, rules: TradingR
     assessment: assessRisk(risk),
     isLiquidated: TradingMath.isLiquidated(direction, markPrice, liquidationPrice),
     effectiveLeverage: TradingMath.effectiveLeverage(size, margin),
-    largestLoss: TradingMath.largestLoss(margin, size, rules.maintenanceMarginRate),
+    largestLoss: line.largestLoss,
     entryGap: markPrice.greaterThan(0) ? entryPrice.minus(liquidationPrice).abs().dividedBy(markPrice) : ZERO,
   };
 }

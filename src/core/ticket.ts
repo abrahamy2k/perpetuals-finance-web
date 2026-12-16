@@ -1,3 +1,4 @@
+import { liquidation, moveToLiquidation } from "./liquidationModel";
 import type { Decimal } from "./decimal";
 import { ONE } from "./decimal";
 import * as TradingMath from "./math";
@@ -69,13 +70,7 @@ export function orderPreview(ticket: OrderTicket, amount: Decimal, rules: Tradin
   const entry = referencePrice(ticket);
   const { margin, size } = marginAndSize(amount, ticket.amountMode, ticket.leverage);
   const quantity = TradingMath.quantity(size, entry);
-  const liquidationPrice = TradingMath.liquidationPrice(
-    ticket.direction,
-    entry,
-    margin,
-    size,
-    rules.maintenanceMarginRate,
-  );
+  const liquidationPrice = liquidation(rules, ticket.direction, entry, margin, size).price;
   const distanceToLiquidation = TradingMath.distanceToLiquidation(ticket.direction, entry, liquidationPrice);
   const assessment = assessRisk({ distanceToLiquidation, bufferLeft: TradingMath.bufferLeft(ticket.direction, entry, entry, liquidationPrice) });
   const resultAt = (price: Decimal | undefined): Decimal | undefined =>
@@ -229,7 +224,7 @@ export function checkPositionAutoClose(
  */
 export function rememberedLeverage(lastLeverage: number | undefined, rules: TradingRules): number {
   if (lastLeverage === undefined || lastLeverage < 1) return DEFAULT_LEVERAGE;
-  const distance = TradingMath.moveToLiquidation(lastLeverage, rules.maintenanceMarginRate);
+  const distance = moveToLiquidation(rules, lastLeverage);
   return assessRisk({ distanceToLiquidation: distance, bufferLeft: ONE }).state === "safe"
     ? lastLeverage
     : DEFAULT_LEVERAGE;

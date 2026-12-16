@@ -31,14 +31,33 @@ export interface AutoClose {
   readonly stopLoss?: Decimal | undefined;
 }
 
+/** One margin tier of a venue market: from this notional (dollars), at most this leverage. */
+export interface MarginTier {
+  readonly lowerBound: Decimal;
+  readonly maxLeverage: number;
+}
+
+/**
+ * How the liquidation price is found.
+ * - `entryNotional` (demo, flows.md §7): maintenance is `maintenanceMarginRate` of the entry notional.
+ * - `venueIsolated` (live mode, flows.md §7 Live mode): the venue's isolated rule, maintenance on the
+ *   notional at the liquidation price, rate `1 ÷ (2 × maxLeverage)` of the matching tier, with the
+ *   tier's deduction so the maintenance margin is continuous in the position value.
+ */
+export type LiquidationModel =
+  | { readonly kind: "entryNotional" }
+  | { readonly kind: "venueIsolated"; readonly tiers: readonly MarginTier[] };
+
 /** The venue rules every calculation depends on. Demo assumptions until a real venue replaces them. */
 export interface TradingRules {
-  /** Maintenance margin as a share of the entry notional (the size). */
+  /** Maintenance margin as a share of the entry notional (the size). Used by the `entryNotional` model. */
   readonly maintenanceMarginRate: Decimal;
   /** Fee on the notional at each fill: the size on open, quantity times exit price on close. */
   readonly feeRate: Decimal;
   /** Smallest margin, in dollars. Applies in size mode and to what remains after a partial close. */
   readonly minimumMargin: Decimal;
+  /** Liquidation model. Absent means `entryNotional`, the demo rule. */
+  readonly liquidation?: LiquidationModel | undefined;
 }
 
 /** An open position with isolated margin. */
