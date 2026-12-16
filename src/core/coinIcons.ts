@@ -1,0 +1,43 @@
+/**
+ * Coin icons for the markets in flows.md §7, served from `public/coins/`.
+ *
+ * Every file is a verbatim copy from `@web3icons/core` 4.0.62 (MIT); the licence and the
+ * origin of each file are in `public/coins/LICENSE` and `public/coins/SOURCES.md`, copied
+ * from the shared folder by `npm run icons:sync`. A ticker with no openly licensed icon maps
+ * to `null`: it is never drawn or replaced by a made up mark.
+ */
+
+export const COIN_TICKERS = [
+  "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
+  "DOT", "BNB", "OM", "ARB", "SUSHI", "POLS", "RAY", "MINA", "RARI", "HIVE", "FUN",
+] as const;
+
+export type CoinTicker = (typeof COIN_TICKERS)[number];
+
+export interface CoinIcon {
+  /** Path the demo serves the SVG from, for example `/coins/btc.svg`. */
+  readonly src: string;
+  readonly licence: "MIT";
+  readonly source: "@web3icons/core@4.0.62";
+}
+
+/** Tickers no acceptable set covers. Listed, never drawn. */
+const MISSING: ReadonlySet<CoinTicker> = new Set<CoinTicker>(["PENGU"]);
+
+function icon(ticker: CoinTicker): CoinIcon | null {
+  if (MISSING.has(ticker)) return null;
+  return { src: `/coins/${ticker.toLowerCase()}.svg`, licence: "MIT", source: "@web3icons/core@4.0.62" };
+}
+
+export const COIN_ICONS: Readonly<Record<CoinTicker, CoinIcon | null>> = Object.fromEntries(
+  COIN_TICKERS.map((ticker) => [ticker, icon(ticker)]),
+) as Record<CoinTicker, CoinIcon | null>;
+
+export function isCoinTicker(value: string): value is CoinTicker {
+  return (COIN_TICKERS as readonly string[]).includes(value);
+}
+
+/** The icon for a market's base asset, or `undefined` when it has none. */
+export function coinIcon(baseAsset: string): CoinIcon | undefined {
+  return isCoinTicker(baseAsset) ? (COIN_ICONS[baseAsset] ?? undefined) : undefined;
+}

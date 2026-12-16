@@ -1,0 +1,82 @@
+# Coin icons: sources
+
+Market coin icons for the Swift and TypeScript apps. Every file is a verbatim copy of an SVG from one
+openly licensed package; none were drawn, redrawn or recoloured.
+
+## Package
+
+| Field | Value |
+|---|---|
+| Package | `@web3icons/core` |
+| Version | 4.0.62 |
+| Tarball | https://registry.npmjs.org/@web3icons/core/-/core-4.0.62.tgz |
+| Tarball SHA-1 (npm `dist.shasum`, checked) | `d3f7477475f6dbb952570811261b45a954905c65` |
+| Tarball integrity (npm) | `sha512-GjIFXVr941dd6LquI5BK3Sdof3rD1jtdsfCq5e6f4fE54/Qq4wyU2ZieT8VTkpSPGqInoOG6vkqCxUo5KNhFow==` |
+| Source repository | https://github.com/0xa3k5/web3icons |
+| Release tag | `@web3icons/core@4.0.62`, commit `fa69d7cacf4c819f988523b3190c255c422acbb5` (30 Nov 2026) |
+| Licence | MIT, "Copyright (c) 2024 0xa3k5" |
+| Retrieved | 16 Dec 2026 |
+
+**Licence file.** The npm tarball of 4.0.62 ships no licence file; its `package.json` declares `"license": "MIT"`.
+`LICENSE` in this folder is a byte for byte copy of `LICENCE` at the root of the repository at the release
+tag commit above (SHA-256 `fcbc59252ec73f93cb16242e7a10157747058b70d561a2cec650d8dc60778263`), the file
+that governs that release. MIT allows copying, modification and redistribution, including in a public
+repository, provided the copyright notice and permission notice travel with the files: keep `LICENSE`
+next to the icons wherever they are copied (web `public/coins/`, the iOS asset catalog folder).
+
+**Checked and not used.** `cryptocurrency-icons` 0.18.1 (CC0 1.0, `LICENSE.md` in the tarball) covers
+only 14 of the 22 markets and lacks PENGU, JUP, OM, ARB, POLS, MINA, RARI and HIVE; one set keeps one
+drawing style, so it was not mixed in.
+
+## Variant and edits
+
+- Variant: `branded` (transparent background, brand colours, `viewBox="0 0 24 24"` on every file). No
+  viewBox normalisation was needed.
+- Each file is the SVG string exported by the package's JavaScript module, written out unchanged (the
+  package's optimised build of `raw-svgs/` at the same commit). The `class="web3icons"` attribute is
+  kept. No trailing newline was added.
+- Checked: no `<script>`, no `foreignObject`, no external `href` in any file.
+- XRP is drawn in white only (`#fff`): it is made for dark surfaces, like the app. On a light surface
+  it needs the package's `background` variant.
+
+## Per file origin
+
+Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in this folder.
+
+| Ticker | File | Origin in the package | SHA-256 |
+|---|---|---|---|
+| BTC | `btc.svg` | `dist/svgs/tokens/branded/BTC.svg.js` | `fca712e21fb0a7520c447cb8be2b9d3c9f93913af9535a08637ddb26582fa3fb` |
+| ETH | `eth.svg` | `dist/svgs/tokens/branded/ETH.svg.js` | `0f717634cda210dc965a7bca57e593880612d8f48ab88daef69dc8416937162a` |
+| XRP | `xrp.svg` | `dist/svgs/tokens/branded/XRP.svg.js` | `4d43019d9b04b0bec29896576701d0ec8d589e1e102ed4b4981e5ed1a6bc0f1f` |
+| SOL | `sol.svg` | `dist/svgs/tokens/branded/SOL.svg.js` | `d318e87bda7a1504b42738719e27923eb320a23788db64b0f6444e960224f6e9` |
+| LTC | `ltc.svg` | `dist/svgs/tokens/branded/LTC.svg.js` | `bfcaa40907f5d128a6c30ad8afd887dc12a6608b7ff33dd7a21710ea5d0d1285` |
+| UNI | `uni.svg` | `dist/svgs/tokens/branded/UNI.svg.js` | `97aad306f276d3acbb3ab08d9f10b417291e6a388114f939f4c377cf4b90b850` |
+| ADA | `ada.svg` | `dist/svgs/tokens/branded/ADA.svg.js` | `c7bf422111603d3f86e8419184a306a8bcd936d416f822a1ce4dda2a194f5c74` |
+| TRX | `trx.svg` | `dist/svgs/tokens/branded/TRX.svg.js` | `bb1bf4de3c35af145f3bb71b99f80889c21fb66508a850121fab1a3a63c25a5d` |
+| DOGE | `doge.svg` | `dist/svgs/tokens/branded/DOGE.svg.js` | `cf1c6fd78b3894e2d2caf5b2a65ba2baaa4e0c4ba80ee56654a1bdba1591cdff` |
+| PENGU | none | missing | not in @web3icons/core 4.0.62 nor in cryptocurrency-icons 0.18.1; not drawn |
+| JUP | `jup.svg` | `dist/svgs/tokens/branded/JUP.svg.js` | `de5ffd99e1dc240ed401e8a8bbdbfa37dcda640cda3230319d0de05fc28e341d` |
+| DOT | `dot.svg` | `dist/svgs/tokens/branded/DOT.svg.js` | `d75ae829c28cd5012dcf9aa0849d7f3b3efe820994256517e7975adc0814030c` |
+| BNB | `bnb.svg` | `dist/svgs/tokens/branded/BNB.svg.js` | `d4234666d23d88a2bf98acc83f9f83a3dfa7e9cf15e053f470282795f6eebbda` |
+| OM | `om.svg` | `dist/svgs/tokens/branded/OM.svg.js` | `0006ba66daef350953f354127949d655a302aa0b8e935820790ccf6f2f943387` |
+| ARB | `arb.svg` | `dist/svgs/networks/branded/arbitrum-one.svg.js` | `8480f7abfc5cbecf40d7239543c6659e884fb598fd34a689c613dd08347465d7` |
+| SUSHI | `sushi.svg` | `dist/svgs/tokens/branded/SUSHI.svg.js` | `37a62371348bb3ed9746b45b96c29cfde24cee1cb7c12955af7141901d73b0b4` |
+| POLS | `pols.svg` | `dist/svgs/tokens/branded/POLS.svg.js` | `a304bfd505a6d91a25db2c38f502befa488b58456789ec346d817965d7a5573c` |
+| RAY | `ray.svg` | `dist/svgs/tokens/branded/RAY.svg.js` | `30750adca81764c355e1a87c86b78f8fffc0ce1c9772d33779df47290d9ebc77` |
+| MINA | `mina.svg` | `dist/svgs/tokens/branded/MINA.svg.js` | `1aad6890e83ac51cd3a60c6d76c24968d9c32bbe1a1616ae7d2aca29b1f2196e` |
+| RARI | `rari.svg` | `dist/svgs/tokens/branded/RARI.svg.js` | `10767a8a88d1675ae02a2e2ba00c48c132ec0078590c751a465f2e7fd6a87129` |
+| HIVE | `hive.svg` | `dist/svgs/tokens/branded/HIVE.svg.js` | `23561f38c9b0adf5d1c86be44a94ce1ab3c11c62aeb1061ca5178ab497f7324a` |
+| FUN | `fun.svg` | `dist/svgs/tokens/branded/FUN.svg.js` | `72c7f8aa5d166bf005138b2a56b3144408dc35e3a4a73db6619e8a37122b9d82` |
+
+## Identity checks (rendered and compared by eye)
+
+- **ARB: substituted.** The package's `tokens/branded/ARB` art is not Arbitrum: it shows an "AR BIT"
+  wordmark, although its metadata names Arbitrum. `arb.svg` is the package's Arbitrum network mark
+  (`networks/branded/arbitrum-one`), the same logo the ARB token uses. Same package, same licence.
+- **JUP.** The metadata entry is "Jupiter Project" with old ERC 20 addresses, but the art is Jupiter's
+  mark (the gradient rings of the Solana aggregator), which is the JUP-USD market. Kept; recheck if the
+  package changes it.
+- **OM.** The MANTRA art is the wordmark, not a symbol; it is hard to read at 24 to 32 pt. Kept as the
+  source draws it; the Design System lead decides whether OM rows can use it.
+- **PENGU: missing** from every acceptable set checked. Not drawn, not invented.
+- All other tickers match their market by name and mark.

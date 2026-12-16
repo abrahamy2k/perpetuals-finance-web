@@ -1,0 +1,45 @@
+import { existsSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { COIN_ICONS, COIN_TICKERS, coinIcon } from "./coinIcons";
+import { DEMO_MARKETS } from "./demoData";
+
+const publicDir = (path: string): string => fileURLToPath(new URL(`../../public${path}`, import.meta.url));
+const sharedDir = (name: string): string => fileURLToPath(new URL(`../../../shared/icons/${name}`, import.meta.url));
+
+describe("coin icons", () => {
+  it("covers every market in the demo", () => {
+    for (const market of DEMO_MARKETS) {
+      expect(COIN_TICKERS, market.baseAsset).toContain(market.baseAsset);
+    }
+  });
+
+  it("serves a file for every ticker that has an icon, with the licence next to it", () => {
+    for (const ticker of COIN_TICKERS) {
+      const icon = COIN_ICONS[ticker];
+      if (icon === null) continue;
+      const svg = readFileSync(publicDir(icon.src), "utf8");
+      expect(svg.startsWith("<svg"), ticker).toBe(true);
+      expect(svg, ticker).toContain('viewBox="0 0 24 24"');
+      expect(svg.toLowerCase(), ticker).not.toMatch(/<script|foreignobject|\shref=/);
+    }
+    expect(readFileSync(publicDir("/coins/LICENSE"), "utf8")).toContain("MIT License");
+    expect(existsSync(publicDir("/coins/SOURCES.md"))).toBe(true);
+  });
+
+  it("lists PENGU as missing instead of drawing it", () => {
+    expect(COIN_ICONS.PENGU).toBeNull();
+    expect(coinIcon("PENGU")).toBeUndefined();
+    expect(coinIcon("SOL")?.src).toBe("/coins/sol.svg");
+    expect(coinIcon("NOPE")).toBeUndefined();
+  });
+
+  it("matches the copy next to the native project when it is present", () => {
+    for (const name of ["LICENSE", "SOURCES.md", ...COIN_TICKERS.map((t) => `${t.toLowerCase()}.svg`)]) {
+      const shared = sharedDir(name);
+      const served = publicDir(`/coins/${name}`);
+      expect(existsSync(shared), name).toBe(existsSync(served));
+      if (existsSync(shared)) expect(readFileSync(served, "utf8"), name).toBe(readFileSync(shared, "utf8"));
+    }
+  });
+});
