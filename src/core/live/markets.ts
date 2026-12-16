@@ -124,8 +124,12 @@ export function gainersAndLosers(
   };
 }
 
-/** The remembered leverage in live mode: clamped to the venue's maximum, then kept only if it opens Safe. */
+/**
+ * The remembered leverage in live mode: clamped to the venue's maximum, then kept only if it opens
+ * Safe. The fallback is 3X, or the venue's maximum when that is lower, so it never exceeds the market.
+ */
 export function liveRememberedLeverage(lastLeverage: number | undefined, market: LiveMarket): number {
-  const clamped = lastLeverage === undefined ? undefined : Math.min(lastLeverage, market.maxLeverage);
-  return rememberedLeverage(clamped, market.rules);
+  const maximum = Math.max(market.maxLeverage, 1);
+  const clamped = lastLeverage === undefined ? undefined : Math.min(lastLeverage, maximum);
+  return Math.min(rememberedLeverage(clamped, market.rules), maximum);
 }

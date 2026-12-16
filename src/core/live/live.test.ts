@@ -13,6 +13,8 @@ import {
   DemoMarketData,
   LIVE_FEE_RATE,
   LiveMarketData,
+  PING_EVERY_MS,
+  PING_MESSAGE,
   PRICES_DELAYED,
   STALE_AFTER_MS,
   VenueFormatError,
@@ -24,6 +26,8 @@ import {
   high24h,
   listedMarkets,
   liveRememberedLeverage,
+  markArrived,
+  fresh,
   parseCandles,
   parseMetaAndAssetCtxs,
   parseSocketMessage,
@@ -145,6 +149,18 @@ describe("live markets", () => {
     expect(liveRememberedLeverage(80, btc)).toBe(3);
     expect(liveRememberedLeverage(undefined, doge)).toBe(3);
   });
+
+  it("falls back to the venue's maximum when it is below 3X", () => {
+    const body = [
+      { universe: [{ name: "HIVE", szDecimals: 0, maxLeverage: 2 }], marginTables: [] },
+      [{ markPx: "0.2410", prevDayPx: "0.2410" }],
+    ];
+    const [hive] = listedMarkets(parseMetaAndAssetCtxs(body));
+    if (hive === undefined) throw new Error("HIVE is listed in this body");
+    expect(liveRememberedLeverage(undefined, hive)).toBe(2);
+    expect(liveRememberedLeverage(25, hive)).toBe(2);
+    expect(liveRememberedLeverage(1, hive)).toBe(1);
+  });
 });
 
 describe("reconnect backoff", () => {
@@ -162,6 +178,15 @@ function liveSession() {
   data.subscribe((event) => events.push(event));
   return { scheduler, transport, data, events };
 }
+
+describe("out of order marks", () => {
+  it("drops a mark older than the last one and accepts one at the same time or later", () => {
+    const at = fresh(T0);
+    expect(markArrived(at, T0 - 1)).toEqual({ freshness: at, restoredFrom: undefined, accepted: false });
+    expect(markArrived(at, T0).accepted).toBe(true);
+    expect(markArrived(at, T0 + 1).freshness.lastMarkAt).toBe(T0 + 1);
+  });
+});
 
 describe("live market data", () => {
   it("loads the snapshot, then subscribes each listed market on one socket", async () => {
@@ -245,6 +270,44 @@ describe("live market data", () => {
     transport.socket.handlers.onOpen();
     transport.socket.handlers.onClose();
     expect(events.at(-1)).toEqual({ type: "connection", state: "closed", retryInMs: 1_000 });
+  });
+
+  it("sends a ping every 50 s so the venue does not close a quiet socket", async () => {
+    const { scheduler, transport, data } = liveSession();
+    transport.answers.push(metaFixture.response, metaFixture.response, metaFixture.response);
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    const pings = () => transport.socket.sent.filter((text) => text === PING_MESSAGE).length;
+    expect(PING_MESSAGE).toBe('{"method":"ping"}');
+    scheduler.advance(PING_EVERY_MS - 1);
+    expect(pings()).toBe(0);
+    scheduler.advance(1);
+    expect(pings()).toBe(1);
+    scheduler.advance(PING_EVERY_MS);
+    await settle();
+    expect(pings()).toBe(2);
+    transport.socket.handlers.onMessage(JSON.stringify({ channel: "pong" }));
+    expect(data.state("SOL-USD")).toBe("live");
+    data.stop();
+  });
+
+  it("never lets a snapshot requested earlier replace a newer socket price", async () => {
+    const { scheduler, transport, data } = liveSession();
+    let answer: (value: unknown) => void = () => undefined;
+    transport.answers.push(metaFixture.response, new Promise((resolve) => (answer = resolve)));
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    scheduler.advance(60_000); // refresh requested now, answer still in flight
+    scheduler.advance(1_000);
+    transport.socket.handlers.onMessage(frames[1] ?? ""); // SOL 187.34, newer than the request
+    answer(metaFixture.response); // carries SOL 187.01 from before
+    await settle();
+    expect(data.market("SOL-USD")?.price.toFixed()).toBe("187.34");
+    expect(data.market("BTC-USD")?.price.toFixed()).toBe("118142.72");
+    expect(data.state("SOL-USD")).toBe("live");
+    data.stop();
   });
 
   it("refreshes the snapshot once a minute while connected, and stops cleanly", async () => {

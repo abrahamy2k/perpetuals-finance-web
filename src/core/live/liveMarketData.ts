@@ -8,6 +8,8 @@ import { age, connectionLost, fresh, isStale, markArrived } from "./stale";
 import {
   VENUE_INFO_URL,
   VENUE_SOCKET_URL,
+  PING_EVERY_MS,
+  PING_MESSAGE,
   VenueFormatError,
   activeAssetCtxSubscription,
   metaAndAssetCtxsRequest,
@@ -167,11 +169,12 @@ export class LiveMarketData implements MarketData {
   private connect(): void {
     const generation = ++this.generation;
     this.emit({ type: "connection", state: "connecting" });
+    const requestedAt = this.scheduler.now();
     this.transport
       .postInfo(metaAndAssetCtxsRequest())
       .then((body) => {
         if (generation !== this.generation) return;
-        this.applySnapshot(body);
+        this.applySnapshot(body, requestedAt);
         this.openSocket(generation);
       })
       .catch((error: unknown) => {
@@ -190,6 +193,7 @@ export class LiveMarketData implements MarketData {
         this.emit({ type: "connection", state: "open" });
         this.subscribeListed();
         this.scheduleRefresh(generation);
+        this.schedulePing(generation);
       },
       onMessage: (text) => {
         if (generation === this.generation) this.receive(text);
@@ -200,14 +204,24 @@ export class LiveMarketData implements MarketData {
     });
   }
 
+  /** Heartbeat every 50 s: the venue closes a socket after 60 s without a message. */
+  private schedulePing(generation: number): void {
+    this.later(() => {
+      if (!this.running || generation !== this.generation) return;
+      this.socket?.send(PING_MESSAGE);
+      this.schedulePing(generation);
+    }, PING_EVERY_MS);
+  }
+
   private scheduleRefresh(generation: number): void {
     this.later(() => {
       if (!this.running || generation !== this.generation) return;
+      const requestedAt = this.scheduler.now();
       this.transport
         .postInfo(metaAndAssetCtxsRequest())
         .then((body) => {
           if (generation !== this.generation) return;
-          this.applySnapshot(body);
+          this.applySnapshot(body, requestedAt);
           this.subscribeListed();
         })
         .catch((error: unknown) => {
@@ -229,15 +243,21 @@ export class LiveMarketData implements MarketData {
     }
   }
 
-  private applySnapshot(body: unknown): void {
-    const now = this.scheduler.now();
+  /**
+   * A snapshot is stamped with the time it was requested, so a price it carries never replaces a
+   * newer one from the socket that arrived while the request was in flight.
+   */
+  private applySnapshot(body: unknown, requestedAt: number): void {
     const markets = listedMarkets(parseMetaAndAssetCtxs(body));
     const symbols = new Set(markets.map((market) => market.symbol));
     for (const symbol of [...this.listed.keys()]) if (!symbols.has(symbol)) this.listed.delete(symbol);
     for (const market of markets) {
       const known = this.listed.get(market.symbol);
       this.listed.set(market.symbol, market);
-      this.arrived(market, now, known === undefined);
+      if (!this.arrived(market, requestedAt, known === undefined) && known !== undefined) {
+        // Older than the price shown: keep the newer price and figures, take the venue's rules.
+        this.listed.set(market.symbol, { ...market, price: known.price, change24h: known.change24h, stats: known.stats });
+      }
     }
     this.loaded = true;
     this.emit({ type: "markets", markets: this.markets() });
@@ -258,19 +278,22 @@ export class LiveMarketData implements MarketData {
     const market = this.listed.get(`${message.coin}-USD`);
     if (market === undefined) return;
     const updated = withContext(market, message.context);
-    this.listed.set(updated.symbol, updated);
-    this.arrived(updated, this.scheduler.now(), false);
+    if (this.arrived(updated, this.scheduler.now(), false)) this.listed.set(updated.symbol, updated);
   }
 
-  /** A valid mark for a market: fresh again, and the end of a gap if it was Stale. */
-  private arrived(market: LiveMarket, at: number, first: boolean): void {
+  /**
+   * A valid mark for a market: fresh again, and the end of a gap if it was Stale. Returns false,
+   * changing nothing, for a mark older than the last one.
+   */
+  private arrived(market: LiveMarket, at: number, first: boolean): boolean {
     const before = this.freshness.get(market.symbol);
     if (first || before === undefined) {
       this.freshness.set(market.symbol, fresh(at));
       this.emit({ type: "price", market, at });
-      return;
+      return true;
     }
-    const { freshness, restoredFrom } = markArrived(before, at);
+    const { freshness, restoredFrom, accepted } = markArrived(before, at);
+    if (!accepted) return false;
     this.freshness.set(market.symbol, freshness);
     this.emit({ type: "price", market, at });
     if (restoredFrom !== undefined) {
@@ -280,6 +303,7 @@ export class LiveMarketData implements MarketData {
         gap: { staleSince: restoredFrom, restoredAt: at, firstRestoredMark: market.price },
       });
     }
+    return true;
   }
 
   /** The connection is gone: every market Stale at once, then reconnect with backoff. */

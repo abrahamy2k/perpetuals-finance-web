@@ -209,6 +209,10 @@ export function parseSocketMessage(raw: string): VenueSocketMessage {
 /** Request bodies, read only. */
 export const metaAndAssetCtxsRequest = (): { type: "metaAndAssetCtxs" } => ({ type: "metaAndAssetCtxs" });
 
+/** Heartbeat: the venue closes a socket that has received no message for 60 s; it answers `{"channel":"pong"}`. */
+export const PING_MESSAGE = JSON.stringify({ method: "ping" });
+export const PING_EVERY_MS = 50_000;
+
 export const activeAssetCtxSubscription = (coin: string): string =>
   JSON.stringify({ method: "subscribe", subscription: { type: "activeAssetCtx", coin } });
 

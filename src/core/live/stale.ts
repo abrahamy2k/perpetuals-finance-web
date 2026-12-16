@@ -26,9 +26,17 @@ export function age(freshness: Freshness, now: number): Freshness {
   return { ...freshness, staleSince: freshness.lastMarkAt };
 }
 
-/** A valid mark arrives. `restoredFrom` is the start of the gap when it ends one. */
-export function markArrived(freshness: Freshness, at: number): { freshness: Freshness; restoredFrom: number | undefined } {
-  return { freshness: fresh(at), restoredFrom: freshness.staleSince };
+/**
+ * A valid mark arrives. `restoredFrom` is the start of the gap when it ends one. A mark older than
+ * the last one (a snapshot requested before a newer socket mark) is dropped: `accepted` is false
+ * and nothing changes.
+ */
+export function markArrived(
+  freshness: Freshness,
+  at: number,
+): { freshness: Freshness; restoredFrom: number | undefined; accepted: boolean } {
+  if (at < freshness.lastMarkAt) return { freshness, restoredFrom: undefined, accepted: false };
+  return { freshness: fresh(at), restoredFrom: freshness.staleSince, accepted: true };
 }
 
 /** The socket closed: every market is Stale from its last mark at once, with no 10 s wait. */
