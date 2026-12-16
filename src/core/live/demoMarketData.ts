@@ -1,0 +1,98 @@
+import { coinMark, isCoinTicker } from "../coinIcons";
+import { DEMO_MARKETS, DEMO_RULES } from "../demoData";
+import { DemoPriceWalk } from "../priceWalk";
+import type { Market } from "../types";
+import type { FeedState, MarketData, MarketDataListener, Scheduler } from "./marketData";
+import { systemScheduler } from "./marketData";
+import type { LiveMarket } from "./markets";
+
+/**
+ * Demo market data: the deterministic walk over the demo markets, for the case's scripted
+ * scenarios. Never mixed with live prices: a session is either demo or live from the start.
+ * Demo data, not real prices. Prices never go Stale here, so writes are always allowed.
+ */
+
+function demoMarket(market: Market, order: number): LiveMarket {
+  if (!isCoinTicker(market.baseAsset)) throw new Error(`No coin for ${market.baseAsset}`);
+  return {
+    symbol: market.symbol,
+    baseAsset: market.baseAsset,
+    name: market.name,
+    price: market.price,
+    change24h: market.change24h,
+    maxLeverage: market.maxLeverage,
+    tiers: [],
+    rules: DEMO_RULES,
+    mark: coinMark(market.baseAsset),
+    stats: { fundingRatePerHour: undefined, openInterest: undefined, volume24h: undefined },
+    order,
+  };
+}
+
+export class DemoMarketData implements MarketData {
+  readonly source = "demo" as const;
+  private readonly listeners = new Set<MarketDataListener>();
+  private readonly current = new Map<string, LiveMarket>();
+  private readonly walk: DemoPriceWalk;
+  private timer: unknown;
+  private running = false;
+
+  constructor(
+    seed: bigint,
+    private readonly scheduler: Scheduler = systemScheduler,
+    private readonly stepEveryMs = 1_000,
+    markets: readonly Market[] = DEMO_MARKETS,
+  ) {
+    markets.forEach((market, order) => this.current.set(market.symbol, demoMarket(market, order)));
+    this.walk = new DemoPriceWalk(markets, seed);
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    for (const listener of this.listeners) listener({ type: "markets", markets: this.markets() });
+    this.schedule();
+  }
+
+  stop(): void {
+    this.running = false;
+    if (this.timer !== undefined) this.scheduler.clearTimeout(this.timer);
+    this.timer = undefined;
+  }
+
+  subscribe(listener: MarketDataListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  markets(): readonly LiveMarket[] {
+    return [...this.current.values()].sort((a, b) => a.order - b.order);
+  }
+
+  market(symbol: string): LiveMarket | undefined {
+    return this.current.get(symbol);
+  }
+
+  state(symbol: string): FeedState {
+    return this.current.has(symbol) ? "live" : "stale";
+  }
+
+  canWrite(symbol: string): boolean {
+    return this.current.has(symbol);
+  }
+
+  private schedule(): void {
+    this.timer = this.scheduler.setTimeout(() => {
+      if (!this.running) return;
+      const at = this.scheduler.now();
+      for (const tick of this.walk.next()) {
+        const market = this.current.get(tick.symbol);
+        if (market === undefined) continue;
+        const moved = { ...market, price: tick.price };
+        this.current.set(tick.symbol, moved);
+        for (const listener of this.listeners) listener({ type: "price", market: moved, at });
+      }
+      this.schedule();
+    }, this.stepEveryMs);
+  }
+}

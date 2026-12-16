@@ -1,0 +1,65 @@
+{
+  "provenance": {
+    "derivedFrom": "Hyperliquid public docs (hyperliquid.gitbook.io): for-developers/api/info-endpoint, info-endpoint/perpetuals, websocket, websocket/subscriptions; read 16 Dec 2026.",
+    "kind": "doc derived",
+    "note": "Shapes and field types follow the public docs. Every value is illustrative, not venue data: the venue host was not reachable when this was written. Replace with a response recorded by web/scripts/probe-hyperliquid.mjs once the host is allowed. The docs give the data type WsActiveAssetCtx {coin, ctx} and say data messages are tagged with the subscription type; the channel name \"activeAssetCtx\" is inferred from that. The last message carries an invalid markPx on purpose.",
+    "describes": "WebSocket messages on wss://api.hyperliquid.xyz/ws after {\"method\":\"subscribe\",\"subscription\":{\"type\":\"activeAssetCtx\",\"coin\":\"SOL\"}}."
+  },
+  "messages": [
+    {
+      "channel": "subscriptionResponse",
+      "data": {
+        "method": "subscribe",
+        "subscription": {
+          "type": "activeAssetCtx",
+          "coin": "SOL"
+        }
+      }
+    },
+    {
+      "channel": "activeAssetCtx",
+      "data": {
+        "coin": "SOL",
+        "ctx": {
+          "dayNtlVlm": "5931000000.0",
+          "prevDayPx": "188.42",
+          "markPx": "187.34",
+          "midPx": "187.335",
+          "funding": "0.000041",
+          "openInterest": "5720100.0",
+          "oraclePx": "187.33"
+        }
+      }
+    },
+    {
+      "channel": "activeAssetCtx",
+      "data": {
+        "coin": "BTC",
+        "ctx": {
+          "dayNtlVlm": "4300100000.0",
+          "prevDayPx": "116834.0",
+          "markPx": "118150.0",
+          "midPx": null,
+          "funding": "0.0000125",
+          "openInterest": "29000.7",
+          "oraclePx": "118149.0"
+        }
+      }
+    },
+    {
+      "channel": "activeAssetCtx",
+      "data": {
+        "coin": "SOL",
+        "ctx": {
+          "dayNtlVlm": "5931000000.0",
+          "prevDayPx": "188.42",
+          "markPx": "not a number",
+          "midPx": null,
+          "funding": "0.000041",
+          "openInterest": "5720100.0",
+          "oraclePx": "187.33"
+        }
+      }
+    }
+  ]
+}

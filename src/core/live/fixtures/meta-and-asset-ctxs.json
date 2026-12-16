@@ -1,0 +1,256 @@
+{
+  "provenance": {
+    "derivedFrom": "Hyperliquid public docs (hyperliquid.gitbook.io): for-developers/api/info-endpoint, info-endpoint/perpetuals, websocket, websocket/subscriptions; read 16 Dec 2026.",
+    "kind": "doc derived",
+    "note": "Shapes and field types follow the public docs. Every value is illustrative, not venue data: the venue host was not reachable when this was written. Replace with a response recorded by web/scripts/probe-hyperliquid.mjs once the host is allowed. Includes a delisted entry (LOOM, as in the docs' example), a k-prefixed name and a market outside the app's list.",
+    "describes": "POST /info {\"type\":\"metaAndAssetCtxs\"}: [meta, assetCtxs], one context per universe entry in the same order."
+  },
+  "request": {
+    "type": "metaAndAssetCtxs"
+  },
+  "response": [
+    {
+      "universe": [
+        {
+          "name": "BTC",
+          "szDecimals": 5,
+          "maxLeverage": 40,
+          "marginTableId": 56
+        },
+        {
+          "name": "ETH",
+          "szDecimals": 4,
+          "maxLeverage": 25,
+          "marginTableId": 25
+        },
+        {
+          "name": "SOL",
+          "szDecimals": 2,
+          "maxLeverage": 20,
+          "marginTableId": 20
+        },
+        {
+          "name": "DOGE",
+          "szDecimals": 0,
+          "maxLeverage": 10,
+          "marginTableId": 10
+        },
+        {
+          "name": "LOOM",
+          "szDecimals": 1,
+          "maxLeverage": 3,
+          "marginTableId": 3,
+          "isDelisted": true
+        },
+        {
+          "name": "ARB",
+          "szDecimals": 1,
+          "maxLeverage": 10,
+          "marginTableId": 10
+        },
+        {
+          "name": "kPENGU",
+          "szDecimals": 0,
+          "maxLeverage": 5,
+          "marginTableId": 5
+        },
+        {
+          "name": "HYPE",
+          "szDecimals": 2,
+          "maxLeverage": 10,
+          "marginTableId": 10
+        }
+      ],
+      "marginTables": [
+        [
+          3,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 3
+              }
+            ]
+          }
+        ],
+        [
+          5,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 5
+              }
+            ]
+          }
+        ],
+        [
+          10,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 10
+              }
+            ]
+          }
+        ],
+        [
+          20,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 20
+              }
+            ]
+          }
+        ],
+        [
+          25,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 25
+              }
+            ]
+          }
+        ],
+        [
+          56,
+          {
+            "description": "",
+            "marginTiers": [
+              {
+                "lowerBound": "0.0",
+                "maxLeverage": 40
+              },
+              {
+                "lowerBound": "150000000.0",
+                "maxLeverage": 20
+              }
+            ]
+          }
+        ]
+      ],
+      "collateralToken": 0
+    },
+    [
+      {
+        "funding": "0.0000125",
+        "openInterest": "29000.5",
+        "prevDayPx": "116834.0",
+        "dayNtlVlm": "4300000000.0",
+        "premium": "0.0001",
+        "oraclePx": "118142.72",
+        "markPx": "118142.72",
+        "midPx": "118142.72",
+        "impactPxs": [
+          "118142.72",
+          "118142.72"
+        ]
+      },
+      {
+        "funding": "-0.000041",
+        "openInterest": "610000.2",
+        "prevDayPx": "3756.31",
+        "dayNtlVlm": "2100000000.0",
+        "premium": "0.0001",
+        "oraclePx": "3790.12",
+        "markPx": "3790.12",
+        "midPx": "3790.12",
+        "impactPxs": [
+          "3790.12",
+          "3790.12"
+        ]
+      },
+      {
+        "funding": "0.000041",
+        "openInterest": "5720000.0",
+        "prevDayPx": "188.42",
+        "dayNtlVlm": "5930000000.0",
+        "premium": "0.0001",
+        "oraclePx": "187.01",
+        "markPx": "187.01",
+        "midPx": "187.01",
+        "impactPxs": [
+          "187.01",
+          "187.01"
+        ]
+      },
+      {
+        "funding": "0.0000125",
+        "openInterest": "310000000",
+        "prevDayPx": "0.22209",
+        "dayNtlVlm": "185000000.0",
+        "premium": "0.0001",
+        "oraclePx": "0.2214",
+        "markPx": "0.2214",
+        "midPx": "0.2214",
+        "impactPxs": [
+          "0.2214",
+          "0.2214"
+        ]
+      },
+      {
+        "funding": "0.0",
+        "openInterest": "0.0",
+        "prevDayPx": "0.05",
+        "dayNtlVlm": "0.0",
+        "premium": null,
+        "oraclePx": "0.05",
+        "markPx": "0.05",
+        "midPx": null,
+        "impactPxs": null
+      },
+      {
+        "funding": "0.0000125",
+        "openInterest": "120000000",
+        "prevDayPx": "0.4698",
+        "dayNtlVlm": "90000000.0",
+        "premium": "0.0001",
+        "oraclePx": "0.48",
+        "markPx": "0.48",
+        "midPx": "0.48",
+        "impactPxs": [
+          "0.48",
+          "0.48"
+        ]
+      },
+      {
+        "funding": "0.0000125",
+        "openInterest": "900000",
+        "prevDayPx": "35.92",
+        "dayNtlVlm": "40000000.0",
+        "premium": "0.0001",
+        "oraclePx": "36.704",
+        "markPx": "36.704",
+        "midPx": "36.704",
+        "impactPxs": [
+          "36.704",
+          "36.704"
+        ]
+      },
+      {
+        "funding": "0.0000125",
+        "openInterest": "15000000",
+        "prevDayPx": "42.00",
+        "dayNtlVlm": "700000000.0",
+        "premium": "0.0001",
+        "oraclePx": "44.10",
+        "markPx": "44.10",
+        "midPx": "44.10",
+        "impactPxs": [
+          "44.10",
+          "44.10"
+        ]
+      }
+    ]
+  ]
+}

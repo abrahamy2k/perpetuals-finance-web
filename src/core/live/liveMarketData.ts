@@ -1,0 +1,304 @@
+import { reconnectDelay } from "./backoff";
+import type { LiveMarket } from "./markets";
+import { listedMarkets, withContext } from "./markets";
+import type { FeedState, MarketData, MarketDataEvent, MarketDataListener, Scheduler } from "./marketData";
+import { systemScheduler } from "./marketData";
+import type { Freshness } from "./stale";
+import { age, connectionLost, fresh, isStale, markArrived } from "./stale";
+import {
+  VENUE_INFO_URL,
+  VENUE_SOCKET_URL,
+  VenueFormatError,
+  activeAssetCtxSubscription,
+  metaAndAssetCtxsRequest,
+  parseMetaAndAssetCtxs,
+  parseSocketMessage,
+} from "./venue";
+
+/**
+ * Live market data (live-data.md §2 and §7): a `metaAndAssetCtxs` snapshot on start, on every
+ * reconnect and once a minute; one WebSocket with an `activeAssetCtx` subscription per listed
+ * market. Read only, no key. Nothing here signs a request, places an order or reads an account.
+ */
+
+export interface SocketHandlers {
+  onOpen(): void;
+  onMessage(text: string): void;
+  onClose(): void;
+}
+
+export interface SocketConnection {
+  send(text: string): void;
+  close(): void;
+}
+
+/** Network access, injected: the browser's fetch and WebSocket in the app, fakes in tests. */
+export interface LiveTransport {
+  postInfo(body: unknown): Promise<unknown>;
+  openSocket(url: string, handlers: SocketHandlers): SocketConnection;
+}
+
+export function browserTransport(): LiveTransport {
+  return {
+    async postInfo(body) {
+      const response = await fetch(VENUE_INFO_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      if (!response.ok) throw new Error(`The venue answered ${response.status}`);
+      return (await response.json()) as unknown;
+    },
+    openSocket(url, handlers) {
+      const socket = new WebSocket(url);
+      socket.addEventListener("open", () => handlers.onOpen());
+      socket.addEventListener("message", (event: MessageEvent<unknown>) => {
+        if (typeof event.data === "string") handlers.onMessage(event.data);
+      });
+      socket.addEventListener("close", () => handlers.onClose());
+      socket.addEventListener("error", () => socket.close());
+      return { send: (text) => socket.send(text), close: () => socket.close() };
+    },
+  };
+}
+
+export interface LiveOptions {
+  /** How often the snapshot refreshes while connected. */
+  readonly refreshEveryMs?: number;
+  /** How often freshness is checked. */
+  readonly checkEveryMs?: number;
+}
+
+export class LiveMarketData implements MarketData {
+  readonly source = "live" as const;
+  private readonly listeners = new Set<MarketDataListener>();
+  private readonly listed = new Map<string, LiveMarket>();
+  private readonly freshness = new Map<string, Freshness>();
+  private readonly subscribed = new Set<string>();
+  private readonly refreshEveryMs: number;
+  private readonly checkEveryMs: number;
+  private socket: SocketConnection | undefined;
+  private timers: unknown[] = [];
+  private running = false;
+  private loaded = false;
+  private attempt = 0;
+  /** Bumped on every stop and reconnect, so late answers from an old connection are dropped. */
+  private generation = 0;
+
+  constructor(
+    private readonly transport: LiveTransport,
+    private readonly scheduler: Scheduler = systemScheduler,
+    options: LiveOptions = {},
+  ) {
+    this.refreshEveryMs = options.refreshEveryMs ?? 60_000;
+    this.checkEveryMs = options.checkEveryMs ?? 1_000;
+  }
+
+  start(): void {
+    if (this.running) return;
+    this.running = true;
+    this.connect();
+    this.scheduleCheck();
+  }
+
+  stop(): void {
+    this.running = false;
+    this.generation += 1;
+    for (const timer of this.timers) this.scheduler.clearTimeout(timer);
+    this.timers = [];
+    const socket = this.socket;
+    this.socket = undefined;
+    socket?.close();
+  }
+
+  subscribe(listener: MarketDataListener): () => void {
+    this.listeners.add(listener);
+    return () => this.listeners.delete(listener);
+  }
+
+  markets(): readonly LiveMarket[] {
+    return [...this.listed.values()].sort((a, b) => a.order - b.order);
+  }
+
+  market(symbol: string): LiveMarket | undefined {
+    return this.listed.get(symbol);
+  }
+
+  state(symbol: string): FeedState {
+    if (!this.loaded) return "loading";
+    const freshness = this.freshness.get(symbol);
+    if (freshness === undefined || !this.listed.has(symbol)) return "stale";
+    return isStale(freshness) ? "stale" : "live";
+  }
+
+  canWrite(symbol: string): boolean {
+    return this.state(symbol) === "live";
+  }
+
+  private emit(event: MarketDataEvent): void {
+    for (const listener of this.listeners) listener(event);
+  }
+
+  private later(task: () => void, delayMs: number): void {
+    const handle = this.scheduler.setTimeout(() => {
+      this.timers = this.timers.filter((timer) => timer !== handle);
+      task();
+    }, delayMs);
+    this.timers.push(handle);
+  }
+
+  private scheduleCheck(): void {
+    this.later(() => {
+      if (!this.running) return;
+      this.ageAll();
+      this.scheduleCheck();
+    }, this.checkEveryMs);
+  }
+
+  private ageAll(): void {
+    const now = this.scheduler.now();
+    for (const [symbol, before] of this.freshness) {
+      const after = age(before, now);
+      this.freshness.set(symbol, after);
+      if (!isStale(before) && after.staleSince !== undefined) this.emit({ type: "stale", symbol, since: after.staleSince });
+    }
+  }
+
+  private connect(): void {
+    const generation = ++this.generation;
+    this.emit({ type: "connection", state: "connecting" });
+    this.transport
+      .postInfo(metaAndAssetCtxsRequest())
+      .then((body) => {
+        if (generation !== this.generation) return;
+        this.applySnapshot(body);
+        this.openSocket(generation);
+      })
+      .catch((error: unknown) => {
+        if (generation !== this.generation) return;
+        this.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });
+        this.lost();
+      });
+  }
+
+  private openSocket(generation: number): void {
+    this.subscribed.clear();
+    this.socket = this.transport.openSocket(VENUE_SOCKET_URL, {
+      onOpen: () => {
+        if (generation !== this.generation) return;
+        this.attempt = 0;
+        this.emit({ type: "connection", state: "open" });
+        this.subscribeListed();
+        this.scheduleRefresh(generation);
+      },
+      onMessage: (text) => {
+        if (generation === this.generation) this.receive(text);
+      },
+      onClose: () => {
+        if (generation === this.generation) this.lost();
+      },
+    });
+  }
+
+  private scheduleRefresh(generation: number): void {
+    this.later(() => {
+      if (!this.running || generation !== this.generation) return;
+      this.transport
+        .postInfo(metaAndAssetCtxsRequest())
+        .then((body) => {
+          if (generation !== this.generation) return;
+          this.applySnapshot(body);
+          this.subscribeListed();
+        })
+        .catch((error: unknown) => {
+          if (generation === this.generation) {
+            this.emit({ type: "error", message: error instanceof Error ? error.message : String(error) });
+          }
+        })
+        .finally(() => {
+          if (generation === this.generation) this.scheduleRefresh(generation);
+        });
+    }, this.refreshEveryMs);
+  }
+
+  private subscribeListed(): void {
+    for (const market of this.markets()) {
+      if (this.subscribed.has(market.baseAsset)) continue;
+      this.socket?.send(activeAssetCtxSubscription(market.baseAsset));
+      this.subscribed.add(market.baseAsset);
+    }
+  }
+
+  private applySnapshot(body: unknown): void {
+    const now = this.scheduler.now();
+    const markets = listedMarkets(parseMetaAndAssetCtxs(body));
+    const symbols = new Set(markets.map((market) => market.symbol));
+    for (const symbol of [...this.listed.keys()]) if (!symbols.has(symbol)) this.listed.delete(symbol);
+    for (const market of markets) {
+      const known = this.listed.get(market.symbol);
+      this.listed.set(market.symbol, market);
+      this.arrived(market, now, known === undefined);
+    }
+    this.loaded = true;
+    this.emit({ type: "markets", markets: this.markets() });
+  }
+
+  private receive(text: string): void {
+    let message;
+    try {
+      message = parseSocketMessage(text);
+    } catch (error) {
+      if (error instanceof VenueFormatError) {
+        this.emit({ type: "error", message: error.message });
+        return;
+      }
+      throw error;
+    }
+    if (message.kind !== "assetContext" || message.context === undefined) return;
+    const market = this.listed.get(`${message.coin}-USD`);
+    if (market === undefined) return;
+    const updated = withContext(market, message.context);
+    this.listed.set(updated.symbol, updated);
+    this.arrived(updated, this.scheduler.now(), false);
+  }
+
+  /** A valid mark for a market: fresh again, and the end of a gap if it was Stale. */
+  private arrived(market: LiveMarket, at: number, first: boolean): void {
+    const before = this.freshness.get(market.symbol);
+    if (first || before === undefined) {
+      this.freshness.set(market.symbol, fresh(at));
+      this.emit({ type: "price", market, at });
+      return;
+    }
+    const { freshness, restoredFrom } = markArrived(before, at);
+    this.freshness.set(market.symbol, freshness);
+    this.emit({ type: "price", market, at });
+    if (restoredFrom !== undefined) {
+      this.emit({
+        type: "restored",
+        market,
+        gap: { staleSince: restoredFrom, restoredAt: at, firstRestoredMark: market.price },
+      });
+    }
+  }
+
+  /** The connection is gone: every market Stale at once, then reconnect with backoff. */
+  private lost(): void {
+    if (!this.running) return;
+    this.generation += 1;
+    const socket = this.socket;
+    this.socket = undefined;
+    socket?.close();
+    for (const [symbol, before] of this.freshness) {
+      const after = connectionLost(before);
+      this.freshness.set(symbol, after);
+      if (!isStale(before) && after.staleSince !== undefined) this.emit({ type: "stale", symbol, since: after.staleSince });
+    }
+    this.attempt += 1;
+    const delay = reconnectDelay(this.attempt);
+    this.emit({ type: "connection", state: "closed", retryInMs: delay });
+    this.later(() => {
+      if (this.running) this.connect();
+    }, delay);
+  }
+}

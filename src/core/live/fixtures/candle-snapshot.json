@@ -1,0 +1,79 @@
+{
+  "provenance": {
+    "derivedFrom": "Hyperliquid public docs (hyperliquid.gitbook.io): for-developers/api/info-endpoint, info-endpoint/perpetuals, websocket, websocket/subscriptions; read 16 Dec 2026.",
+    "kind": "doc derived",
+    "note": "Shapes and field types follow the public docs. Every value is illustrative, not venue data: the venue host was not reachable when this was written. Replace with a response recorded by web/scripts/probe-hyperliquid.mjs once the host is allowed. The docs show fields t, T, s, i, o, c, h, l, v, n without defining them; read here as open time, close time, coin, interval, open, close, high, low, volume, trade count.",
+    "describes": "POST /info {\"type\":\"candleSnapshot\",\"req\":{\"coin\",\"interval\",\"startTime\",\"endTime\"}}: an array of candles."
+  },
+  "request": {
+    "type": "candleSnapshot",
+    "req": {
+      "coin": "SOL",
+      "interval": "1m",
+      "startTime": 1797516000000,
+      "endTime": 1797516300000
+    }
+  },
+  "response": [
+    {
+      "t": 1797516000000,
+      "T": 1797516059999,
+      "s": "SOL",
+      "i": "1m",
+      "o": "187.50",
+      "c": "187.00",
+      "h": "188.10",
+      "l": "187.20",
+      "v": "1520.4",
+      "n": 310
+    },
+    {
+      "t": 1797516060000,
+      "T": 1797516119999,
+      "s": "SOL",
+      "i": "1m",
+      "o": "187.50",
+      "c": "187.00",
+      "h": "188.10",
+      "l": "186.90",
+      "v": "1520.4",
+      "n": 310
+    },
+    {
+      "t": 1797516120000,
+      "T": 1797516179999,
+      "s": "SOL",
+      "i": "1m",
+      "o": "187.50",
+      "c": "187.00",
+      "h": "188.10",
+      "l": "186.10",
+      "v": "1520.4",
+      "n": 310
+    },
+    {
+      "t": 1797516180000,
+      "T": 1797516239999,
+      "s": "SOL",
+      "i": "1m",
+      "o": "187.50",
+      "c": "187.00",
+      "h": "188.10",
+      "l": "185.40",
+      "v": "1520.4",
+      "n": 310
+    },
+    {
+      "t": 1797516240000,
+      "T": 1797516299999,
+      "s": "SOL",
+      "i": "1m",
+      "o": "187.50",
+      "c": "187.00",
+      "h": "188.10",
+      "l": "186.30",
+      "v": "1520.4",
+      "n": 310
+    }
+  ]
+}
