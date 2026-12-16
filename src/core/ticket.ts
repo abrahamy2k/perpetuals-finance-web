@@ -1,21 +1,42 @@
 import type { Decimal } from "./decimal";
+import { ONE } from "./decimal";
 import * as TradingMath from "./math";
+import type { PositionSnapshot } from "./position";
+import type { RiskAssessment } from "./risk";
+import { assessRisk } from "./risk";
 import type { AutoClose, Direction, Market, OrderKind, TradingRules } from "./types";
+
+/** Leverage a ticket opens at when the remembered one would not open Safe (flows.md §3). */
+export const DEFAULT_LEVERAGE = 3;
+
+/** Which field was typed last. It holds when leverage changes; the other is derived. */
+export type AmountMode = "margin" | "size";
 
 /** The order being built on the trade screen, before it is valid or confirmed. */
 export interface OrderTicket {
   readonly market: Market;
   readonly direction: Direction;
   readonly kind: OrderKind;
-  /** What the user puts in. `undefined` while nothing is typed. */
-  readonly margin?: Decimal | undefined;
+  /** What the user typed, read as margin or size by `amountMode`. `undefined` while nothing is typed. */
+  readonly amount?: Decimal | undefined;
+  readonly amountMode: AmountMode;
   readonly leverage: number;
   readonly autoClose: AutoClose;
 }
 
-/** Price the position would open at: the market price, or the limit price. */
-export function entryPrice(ticket: OrderTicket): Decimal {
+/**
+ * Reference price of a ticket: the mark for a market order, the limit price for a limit order.
+ * The position opens at it, and take profit and stop loss are validated against it.
+ */
+export function referencePrice(ticket: OrderTicket): Decimal {
   return ticket.kind.type === "limit" ? ticket.kind.price : ticket.market.price;
+}
+
+/** Margin and size for a typed amount: `S = M × L` in margin mode, `M = S ÷ L` in size mode. */
+export function marginAndSize(amount: Decimal, mode: AmountMode, leverage: number): { margin: Decimal; size: Decimal } {
+  return mode === "margin"
+    ? { margin: amount, size: TradingMath.size(amount, leverage) }
+    : { margin: TradingMath.marginForSize(amount, leverage), size: amount };
 }
 
 /** Every figure the ticket and the review sheet show for an order. Values are exact. */
@@ -29,19 +50,24 @@ export interface OrderPreview {
   readonly quantity: Decimal;
   readonly entryPrice: Decimal;
   readonly liquidationPrice: Decimal;
-  /** Gap between the entry price and the liquidation price, as a fraction of the entry price. */
+  /** Gap between the entry and the liquidation price, as a fraction of the entry: `1/L − mmr`. */
   readonly distanceToLiquidation: Decimal;
+  /** A new position has a full buffer, so its state comes from the distance floor. */
+  readonly assessment: RiskAssessment;
+  /** Shown on the ticket when the position would open in Caution or Danger. Never a modal. */
+  readonly highLeverageNotice: boolean;
+  /** Fee on the size at the opening fill. */
   readonly fee: Decimal;
   readonly autoClose: AutoClose;
   /** Dollar result if the take profit is reached, before fees. */
   readonly takeProfitResult?: Decimal | undefined;
-  /** Dollar result if the stop loss is reached, before fees. Negative. */
+  /** Dollar result if the stop loss is reached, before fees. */
   readonly stopLossResult?: Decimal | undefined;
 }
 
-export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: TradingRules): OrderPreview {
-  const entry = entryPrice(ticket);
-  const size = TradingMath.size(margin, ticket.leverage);
+export function orderPreview(ticket: OrderTicket, amount: Decimal, rules: TradingRules): OrderPreview {
+  const entry = referencePrice(ticket);
+  const { margin, size } = marginAndSize(amount, ticket.amountMode, ticket.leverage);
   const quantity = TradingMath.quantity(size, entry);
   const liquidationPrice = TradingMath.liquidationPrice(
     ticket.direction,
@@ -50,8 +76,10 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
     size,
     rules.maintenanceMarginRate,
   );
+  const distanceToLiquidation = TradingMath.distanceToLiquidation(ticket.direction, entry, liquidationPrice);
+  const assessment = assessRisk({ distanceToLiquidation, bufferLeft: TradingMath.bufferLeft(ticket.direction, entry, entry, liquidationPrice) });
   const resultAt = (price: Decimal | undefined): Decimal | undefined =>
-    price === undefined ? undefined : TradingMath.unrealisedPnL(ticket.direction, quantity, entry, price);
+    price === undefined ? undefined : TradingMath.unrealisedPnLForSize(ticket.direction, size, entry, price);
 
   return {
     marketSymbol: ticket.market.symbol,
@@ -63,7 +91,9 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
     quantity,
     entryPrice: entry,
     liquidationPrice,
-    distanceToLiquidation: TradingMath.distanceToLiquidation(ticket.direction, entry, liquidationPrice),
+    distanceToLiquidation,
+    assessment,
+    highLeverageNotice: assessment.state !== "safe",
     fee: TradingMath.fee(size, rules.feeRate),
     autoClose: ticket.autoClose,
     takeProfitResult: resultAt(ticket.autoClose.takeProfit),
@@ -71,18 +101,25 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
   };
 }
 
-/** A reason the ticket cannot be reviewed yet. Each carries the figure its message needs. */
+/** A reason a ticket or an auto close edit cannot go ahead. Each carries the figure its message needs. */
 export type TicketIssue =
   | { readonly type: "aboveAvailable"; readonly available: Decimal }
   | { readonly type: "belowMinimum"; readonly minimumMargin: Decimal }
   | { readonly type: "leverageOutOfRange"; readonly maximum: number }
   | { readonly type: "limitPriceMissing" }
-  /** The take profit is not on the profitable side of the entry price. */
-  | { readonly type: "takeProfitWrongSide"; readonly entryPrice: Decimal }
-  /** The stop loss is not on the losing side of the entry price. */
-  | { readonly type: "stopLossWrongSide"; readonly entryPrice: Decimal }
+  /** The take profit is not beyond the reference price on the profitable side. */
+  | { readonly type: "takeProfitWrongSide"; readonly referencePrice: Decimal }
+  /** The stop loss is not between the reference price and the liquidation price: it would close at once. */
+  | { readonly type: "stopLossWrongSide"; readonly referencePrice: Decimal }
   /** The position would be liquidated before the stop loss is reached. */
   | { readonly type: "stopLossBeyondLiquidation"; readonly liquidationPrice: Decimal };
+
+/** Allowed, with a notice: what the order does to the money, before fees. */
+export type AutoCloseNotice =
+  /** A stop loss past the entry on the profitable side keeps about this much. */
+  | { readonly type: "stopLossKeepsProfit"; readonly amount: Decimal }
+  /** A take profit short of the entry closes at about this loss (negative). */
+  | { readonly type: "takeProfitAtLoss"; readonly amount: Decimal };
 
 export type TicketState =
   /** Nothing typed yet. */
@@ -92,8 +129,8 @@ export type TicketState =
   | { readonly type: "invalid"; readonly preview?: OrderPreview | undefined; readonly issues: readonly TicketIssue[] };
 
 export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: TradingRules): TicketState {
-  const margin = ticket.margin;
-  if (margin === undefined || margin.lessThanOrEqualTo(0)) return { type: "empty" };
+  const amount = ticket.amount;
+  if (amount === undefined || amount.lessThanOrEqualTo(0)) return { type: "empty" };
 
   if (ticket.kind.type === "limit" && ticket.kind.price.lessThanOrEqualTo(0)) {
     return { type: "invalid", issues: [{ type: "limitPriceMissing" }] };
@@ -102,42 +139,98 @@ export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: T
     return { type: "invalid", issues: [{ type: "leverageOutOfRange", maximum: ticket.market.maxLeverage }] };
   }
 
-  const preview = orderPreview(ticket, margin, rules);
+  const preview = orderPreview(ticket, amount, rules);
   const issues: TicketIssue[] = [];
-  if (margin.greaterThan(available)) {
+  if (preview.margin.greaterThan(available)) {
     issues.push({ type: "aboveAvailable", available });
   }
-  if (margin.lessThan(rules.minimumMargin)) {
+  if (preview.margin.lessThan(rules.minimumMargin)) {
     issues.push({ type: "belowMinimum", minimumMargin: rules.minimumMargin });
   }
-  issues.push(...autoCloseIssues(preview));
+  issues.push(
+    ...checkAutoClose({
+      direction: preview.direction,
+      referencePrice: preview.entryPrice,
+      liquidationPrice: preview.liquidationPrice,
+      autoClose: preview.autoClose,
+    }).issues,
+  );
 
   return issues.length === 0 ? { type: "valid", preview } : { type: "invalid", preview, issues };
 }
 
+export interface AutoCloseCheck {
+  readonly direction: Direction;
+  /** Mark for an open position or a market ticket, limit price for a limit ticket. Never the entry. */
+  readonly referencePrice: Decimal;
+  readonly liquidationPrice: Decimal;
+  readonly autoClose: AutoClose;
+  /** Entry and size, for the notices on an open position. */
+  readonly entryPrice?: Decimal | undefined;
+  readonly size?: Decimal | undefined;
+}
+
 /**
- * Checks take profit and stop loss against the entry and liquidation prices.
- * A stop loss is valid only between the entry price and the liquidation price.
+ * Take profit and stop loss rules (flows.md §6). Long: Liq < SL < reference, TP > reference.
+ * Short: reference < SL < Liq, TP < reference. A valid order past the entry gets a notice.
  */
-export function autoCloseIssues(preview: OrderPreview): TicketIssue[] {
+export function checkAutoClose(check: AutoCloseCheck): { issues: TicketIssue[]; notices: AutoCloseNotice[] } {
+  const { direction, referencePrice, liquidationPrice, autoClose } = check;
+  const isLong = direction === "long";
+  const { takeProfit, stopLoss } = autoClose;
   const issues: TicketIssue[] = [];
-  const entry = preview.entryPrice;
-  const liquidation = preview.liquidationPrice;
-  const isLong = preview.direction === "long";
-  const { takeProfit, stopLoss } = preview.autoClose;
 
   if (takeProfit !== undefined) {
-    const isProfitable = isLong ? takeProfit.greaterThan(entry) : takeProfit.lessThan(entry);
-    if (!isProfitable) issues.push({ type: "takeProfitWrongSide", entryPrice: entry });
+    const beyond = isLong ? takeProfit.greaterThan(referencePrice) : takeProfit.lessThan(referencePrice);
+    if (!beyond) issues.push({ type: "takeProfitWrongSide", referencePrice });
   }
   if (stopLoss !== undefined) {
-    const isLosingSide = isLong ? stopLoss.lessThan(entry) : stopLoss.greaterThan(entry);
-    const isBeforeLiquidation = isLong ? stopLoss.greaterThan(liquidation) : stopLoss.lessThan(liquidation);
-    if (!isLosingSide) {
-      issues.push({ type: "stopLossWrongSide", entryPrice: entry });
-    } else if (!isBeforeLiquidation) {
-      issues.push({ type: "stopLossBeyondLiquidation", liquidationPrice: liquidation });
+    const onLosingSide = isLong ? stopLoss.lessThan(referencePrice) : stopLoss.greaterThan(referencePrice);
+    const beforeLiquidation = isLong ? stopLoss.greaterThan(liquidationPrice) : stopLoss.lessThan(liquidationPrice);
+    if (!onLosingSide) {
+      issues.push({ type: "stopLossWrongSide", referencePrice });
+    } else if (!beforeLiquidation) {
+      issues.push({ type: "stopLossBeyondLiquidation", liquidationPrice });
     }
   }
-  return issues;
+
+  const notices: AutoCloseNotice[] = [];
+  const { entryPrice, size } = check;
+  if (issues.length === 0 && entryPrice !== undefined && size !== undefined) {
+    const resultAt = (price: Decimal) => TradingMath.unrealisedPnLForSize(direction, size, entryPrice, price);
+    if (stopLoss !== undefined && (isLong ? stopLoss.greaterThan(entryPrice) : stopLoss.lessThan(entryPrice))) {
+      notices.push({ type: "stopLossKeepsProfit", amount: resultAt(stopLoss) });
+    }
+    if (takeProfit !== undefined && (isLong ? takeProfit.lessThan(entryPrice) : takeProfit.greaterThan(entryPrice))) {
+      notices.push({ type: "takeProfitAtLoss", amount: resultAt(takeProfit) });
+    }
+  }
+  return { issues, notices };
+}
+
+/** Auto close on an open position: validated against the mark and the position's liquidation price. */
+export function checkPositionAutoClose(
+  snapshot: PositionSnapshot,
+  autoClose: AutoClose,
+): { issues: TicketIssue[]; notices: AutoCloseNotice[] } {
+  return checkAutoClose({
+    direction: snapshot.position.direction,
+    referencePrice: snapshot.markPrice,
+    liquidationPrice: snapshot.liquidationPrice,
+    autoClose,
+    entryPrice: snapshot.position.entryPrice,
+    size: snapshot.position.size,
+  });
+}
+
+/**
+ * Leverage a new ticket opens at: the last leverage used on the market if it opens Safe
+ * (18X or below under the demo rules), otherwise 3X.
+ */
+export function rememberedLeverage(lastLeverage: number | undefined, rules: TradingRules): number {
+  if (lastLeverage === undefined || lastLeverage < 1) return DEFAULT_LEVERAGE;
+  const distance = TradingMath.moveToLiquidation(lastLeverage, rules.maintenanceMarginRate);
+  return assessRisk({ distanceToLiquidation: distance, bufferLeft: ONE }).state === "safe"
+    ? lastLeverage
+    : DEFAULT_LEVERAGE;
 }

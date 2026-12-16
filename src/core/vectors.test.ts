@@ -11,7 +11,9 @@ import { DemoPriceWalk } from "./priceWalk";
 import type { RiskState } from "./risk";
 import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } from "./risk";
 import { SeededGenerator } from "./seededGenerator";
-import type { Direction, Position, TradingRules } from "./types";
+import type { OrderTicket, TicketIssue } from "./ticket";
+import { checkPositionAutoClose, evaluateTicket, orderPreview, rememberedLeverage } from "./ticket";
+import type { AutoClose, Direction, Market, OrderKind, Position, TradingRules } from "./types";
 import vectors from "./vectors/test-vectors.json";
 
 /**
@@ -37,6 +39,24 @@ const rules: TradingRules = {
   minimumMargin: d(vectors.rules.minimumMargin),
 };
 const mmr = rules.maintenanceMarginRate;
+
+function autoClose(raw: { takeProfit?: string; stopLoss?: string } | undefined): AutoClose {
+  return {
+    takeProfit: raw?.takeProfit === undefined ? undefined : d(raw.takeProfit),
+    stopLoss: raw?.stopLoss === undefined ? undefined : d(raw.stopLoss),
+  };
+}
+
+function orderKind(raw: { type: string; price?: string }): OrderKind {
+  return raw.type === "limit" ? { type: "limit", price: d(raw.price ?? "0") } : { type: "market" };
+}
+
+function testMarket(symbol: string, price: string, maxLeverage = 80): Market {
+  const base = symbol.split("-")[0] ?? symbol;
+  return { symbol, baseAsset: base, name: base, price: d(price), change24h: d("0"), maxLeverage };
+}
+
+const at8 = (value: Decimal | string): string => rounded(typeof value === "string" ? d(value) : value, 8).toFixed(8);
 
 function definedPosition(id: string, override: { margin?: string } = {}): Position {
   const raw = vectors.positionDefinitions.find((p) => p.id === id);
@@ -311,6 +331,140 @@ describe("account", () => {
     expect(Format.dollars(summary.equity)).toBe(a.expected.equity.display);
     expect(summary.equity.equals(d(a.expected.equity.value))).toBe(true);
   });
+});
+
+function issueValue(issue: TicketIssue): string | undefined {
+  switch (issue.type) {
+    case "aboveAvailable":
+      return at8(issue.available);
+    case "belowMinimum":
+      return at8(issue.minimumMargin);
+    case "leverageOutOfRange":
+      return String(issue.maximum);
+    case "limitPriceMissing":
+      return undefined;
+    case "takeProfitWrongSide":
+    case "stopLossWrongSide":
+      return at8(issue.referencePrice);
+    case "stopLossBeyondLiquidation":
+      return at8(issue.liquidationPrice);
+  }
+}
+
+const expectedIssues = (issues: ReadonlyArray<{ type: string; value?: string }>) =>
+  issues.map((i) => ({ type: i.type, value: i.value === undefined ? undefined : i.type === "leverageOutOfRange" ? i.value : at8(i.value) }));
+
+describe("ticket", () => {
+  for (const c of vectors.ticket.validation) {
+    it(c.id, () => {
+      const ticket: OrderTicket = {
+        market: testMarket(c.market, c.marketPrice, c.maxLeverage),
+        direction: direction(c.direction),
+        kind: orderKind(c.kind),
+        amount: c.amount === null ? undefined : d(c.amount),
+        amountMode: c.amountMode === "size" ? "size" : "margin",
+        leverage: c.leverage,
+        autoClose: autoClose(c.autoClose),
+      };
+      const result = evaluateTicket(ticket, d(c.available), rules);
+      expect(result.type).toBe(c.expected.state);
+      const issues = result.type === "invalid" ? result.issues : [];
+      expect(issues.map((i) => ({ type: i.type, value: issueValue(i) }))).toEqual(expectedIssues(c.expected.issues));
+      const preview = result.type === "empty" ? undefined : result.preview;
+      if ("margin" in c.expected && "size" in c.expected && preview) {
+        expectScaled(preview.margin, String(c.expected.margin), 8, "margin");
+        expectScaled(preview.size, String(c.expected.size), 8, "size");
+      }
+    });
+  }
+
+  for (const c of vectors.ticket.previews) {
+    it(c.id, () => {
+      const ticket: OrderTicket = {
+        market: testMarket(c.market, c.marketPrice),
+        direction: direction(c.direction),
+        kind: orderKind(c.kind),
+        amount: d(c.amount),
+        amountMode: c.amountMode === "size" ? "size" : "margin",
+        leverage: c.leverage,
+        autoClose: autoClose(c.autoClose),
+      };
+      const p = orderPreview(ticket, d(c.amount), rules);
+      const e = c.expected;
+      const asset = c.market.split("-")[0] ?? "";
+      const pairs: Array<[string, Decimal | undefined, { value: string; display: string } | undefined, (v: Decimal) => string]> = [
+        ["margin", p.margin, e.margin, (v) => Format.dollars(v)],
+        ["size", p.size, e.size, (v) => Format.dollars(v)],
+        ["quantity", p.quantity, e.quantity, (v) => Format.quantity(v, asset)],
+        ["entryPrice", p.entryPrice, e.entryPrice, (v) => Format.price(v)],
+        ["liquidationPrice", p.liquidationPrice, e.liquidationPrice, (v) => Format.liquidationPrice(v, p.direction)],
+        ["distance", p.distanceToLiquidation, e.distanceToLiquidation, (v) => Format.riskPercent(v)],
+        ["fee", p.fee, e.fee, (v) => Format.dollars(v)],
+        ["takeProfitResult", p.takeProfitResult, "takeProfitResult" in e ? e.takeProfitResult : undefined, (v) => Format.signedDollars(v)],
+        ["stopLossResult", p.stopLossResult, "stopLossResult" in e ? e.stopLossResult : undefined, (v) => Format.signedDollars(v)],
+      ];
+      for (const [key, actual, expected, formatter] of pairs) {
+        if (expected === undefined) {
+          expect(actual, key).toBeUndefined();
+          continue;
+        }
+        if (actual === undefined) throw new Error(`${key} missing`);
+        expectScaled(actual, expected.value, 8, key);
+        expect(formatter(actual), key).toBe(expected.display);
+      }
+      expect({ ...p.assessment, reason: p.assessment.reason ?? null }).toEqual({
+        state: e.state,
+        reason: e.reason,
+        byBuffer: e.byBuffer,
+        byDistance: e.byDistance,
+      });
+      expect(p.highLeverageNotice).toBe(e.highLeverageNotice);
+      expect(Format.meterMarker(meterPosition(p.distanceToLiquidation).fraction)).toBe(e.meter.display);
+    });
+  }
+
+  for (const c of vectors.ticket.rememberedLeverage) {
+    it(c.id, () => expect(rememberedLeverage(c.lastLeverage ?? undefined, rules)).toBe(c.expected));
+  }
+});
+
+describe("auto close on an open position", () => {
+  for (const c of vectors.autoClose) {
+    it(c.id, () => {
+      const s = snapshot(definedPosition(c.positionId), d(c.markPrice), rules);
+      const result = checkPositionAutoClose(s, autoClose(c.autoClose));
+      expect(result.issues.map((i) => ({ type: i.type, value: issueValue(i) }))).toEqual(expectedIssues(c.expected.issues));
+      expect(
+        result.notices.map((n) => ({ type: n.type, value: at8(n.amount), display: Format.signedDollars(n.amount) })),
+      ).toEqual(c.expected.notices.map((n) => ({ ...n, value: at8(n.value) })));
+    });
+  }
+});
+
+describe("price moved on review", () => {
+  for (const c of vectors.priceMoved) {
+    it(c.id, () => {
+      const move = TradingMath.priceMove(d(c.reviewedPrice), d(c.currentPrice));
+      expectScaled(move, c.expected.move.value, 8, "move");
+      expect(Format.percent(move)).toBe(c.expected.move.display);
+      expect(move.greaterThanOrEqualTo(d(vectors.rules.priceMovedThreshold))).toBe(c.expected.moved);
+      const at = (side: Direction) =>
+        orderPreview(
+          {
+            market: testMarket("SOL-USD", c.currentPrice),
+            direction: side,
+            kind: { type: "market" },
+            amountMode: "margin",
+            leverage: c.leverage,
+            autoClose: {},
+          },
+          d(c.margin),
+          rules,
+        );
+      expect(Format.liquidationPrice(at("long").liquidationPrice, "long")).toBe(c.expected.liquidationLong);
+      expect(Format.liquidationPrice(at("short").liquidationPrice, "short")).toBe(c.expected.liquidationShort);
+    });
+  }
 });
 
 describe("feed", () => {
