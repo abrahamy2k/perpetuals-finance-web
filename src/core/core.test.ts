@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as AmountInput from "./amountInput";
-import { exact } from "./decimal";
+import { exact, rounded } from "./decimal";
 import { demoAccountSummary, demoSnapshots, DEMO_MARKETS } from "./demoData";
 import * as Format from "./format";
 import { DemoPriceWalk } from "./priceWalk";
@@ -40,15 +40,46 @@ describe("risk rule", () => {
   });
 });
 
+describe("band and unit chosen after rounding", () => {
+  it("gives a price that rounds into the band above that band's decimals", () => {
+    expect(Format.price(exact("0.99999"))).toBe("$1.00");
+    expect(Format.price(exact("0.999949"))).toBe("$0.9999");
+    expect(Format.price(exact("0.0999996"))).toBe("$0.1000");
+    expect(Format.priceScale(exact("-0.99999"))).toBe(2);
+  });
+
+  it("moves a compact amount that rounds to 1000 of a unit to the next unit", () => {
+    expect(Format.compactDollars(exact("999999"))).toBe("$1.00M");
+    expect(Format.compactDollars(exact("999994"))).toBe("$999.99K");
+    expect(Format.compactDollars(exact("999995000"))).toBe("$1.00B");
+    expect(Format.compactDollars(exact("999999999999"))).toBe("$1000.00B");
+  });
+});
+
 describe("price walk", () => {
-  it("keeps every price positive and at its display scale", () => {
+  it("keeps every price positive and equal to the price shown", () => {
     const walk = new DemoPriceWalk(DEMO_MARKETS, 3n);
     for (let step = 0; step < 400; step += 1) {
       for (const tick of walk.next()) {
         expect(tick.price.greaterThan(0)).toBe(true);
-        expect(tick.price.decimalPlaces()).toBeLessThanOrEqual(6);
+        expect(tick.price.equals(rounded(tick.price, Format.priceScale(tick.price)))).toBe(true);
       }
     }
+  });
+
+  it("rounds each new price at the decimals of that new price", () => {
+    const markets = [
+      { symbol: "UNIT-USD", price: exact("1.00") },
+      { symbol: "TENTH-USD", price: exact("0.1000") },
+    ];
+    const walk = new DemoPriceWalk(markets, 4n);
+    const steps = Array.from({ length: 4 }, () => walk.next().map((t) => Format.price(t.price)));
+    expect(steps).toEqual([
+      ["$1.00", "$0.099910"],
+      ["$1.00", "$0.099890"],
+      ["$0.9992", "$0.1000"],
+      ["$1.00", "$0.1001"],
+    ]);
   });
 
   it("differs between seeds", () => {

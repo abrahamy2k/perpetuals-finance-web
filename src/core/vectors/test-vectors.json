@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "2134240cbd767169511b0edcb6c46a16dec245859629c312415e880971b60a62",
+    "specSha256": "08e265878471f066b1281bfa14aede4478561e11f72f8957335b7ac8996fdb06",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "70d718a3f56558307594dbf1b78ec3b0d930a49b842d00553f7ea6c854fdb1d8",
-    "verifierResult": "161 of 161 checks passed.",
+    "verifierSha256": "9d9d8e3304f1ed3bfbcd5d670dceaf235fb0f5d54a058eb36cd61e99eaab656e",
+    "verifierResult": "163 of 163 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 383,
+  "count": 395,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -1006,6 +1006,26 @@
         "id": "format.price.1234-5",
         "input": "1234.5",
         "expected": "$1,234.50"
+      },
+      {
+        "id": "format.price.0-99999",
+        "input": "0.99999",
+        "expected": "$1.00"
+      },
+      {
+        "id": "format.price.0-99995",
+        "input": "0.99995",
+        "expected": "$1.00"
+      },
+      {
+        "id": "format.price.0-999949",
+        "input": "0.999949",
+        "expected": "$0.9999"
+      },
+      {
+        "id": "format.price.0-0999996",
+        "input": "0.0999996",
+        "expected": "$0.1000"
       }
     ],
     "liquidationPrice": [
@@ -1326,6 +1346,21 @@
         "id": "format.compact.812-52",
         "input": "812.52",
         "expected": "$812.52"
+      },
+      {
+        "id": "format.compact.999999",
+        "input": "999999",
+        "expected": "$1.00M"
+      },
+      {
+        "id": "format.compact.999994",
+        "input": "999994",
+        "expected": "$999.99K"
+      },
+      {
+        "id": "format.compact.999995000",
+        "input": "999995000",
+        "expected": "$1.00B"
       }
     ],
     "leverage": [
@@ -1444,6 +1479,26 @@
       {
         "id": "format.price-scale.minus-2",
         "input": "-2",
+        "expected": 2
+      },
+      {
+        "id": "format.price-scale.0-99999",
+        "input": "0.99999",
+        "expected": 2
+      },
+      {
+        "id": "format.price-scale.0-999949",
+        "input": "0.999949",
+        "expected": 4
+      },
+      {
+        "id": "format.price-scale.0-0999996",
+        "input": "0.0999996",
+        "expected": 4
+      },
+      {
+        "id": "format.price-scale.minus-0-99999",
+        "input": "-0.99999",
         "expected": 2
       }
     ],
@@ -5633,6 +5688,71 @@
             "symbol": "PENGU-USD",
             "price": "0.036631",
             "sequence": 5
+          }
+        ]
+      ]
+    },
+    "priceWalkAcrossBands": {
+      "id": "feed.price-walk-across-bands",
+      "seed": "4",
+      "maxStepBasisPoints": 15,
+      "markets": [
+        {
+          "symbol": "UNIT-USD",
+          "price": "1.00"
+        },
+        {
+          "symbol": "TENTH-USD",
+          "price": "0.1000"
+        }
+      ],
+      "steps": [
+        [
+          {
+            "symbol": "UNIT-USD",
+            "price": "1.00",
+            "sequence": 1
+          },
+          {
+            "symbol": "TENTH-USD",
+            "price": "0.099910",
+            "sequence": 1
+          }
+        ],
+        [
+          {
+            "symbol": "UNIT-USD",
+            "price": "1.00",
+            "sequence": 2
+          },
+          {
+            "symbol": "TENTH-USD",
+            "price": "0.099890",
+            "sequence": 2
+          }
+        ],
+        [
+          {
+            "symbol": "UNIT-USD",
+            "price": "0.9992",
+            "sequence": 3
+          },
+          {
+            "symbol": "TENTH-USD",
+            "price": "0.1000",
+            "sequence": 3
+          }
+        ],
+        [
+          {
+            "symbol": "UNIT-USD",
+            "price": "1.00",
+            "sequence": 4
+          },
+          {
+            "symbol": "TENTH-USD",
+            "price": "0.1001",
+            "sequence": 4
           }
         ]
       ]

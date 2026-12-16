@@ -39,10 +39,12 @@ export class DemoPriceWalk {
     const span = BigInt(2 * this.maxStepBasisPoints + 1);
     return this.prices.map((entry) => {
       const basisPoints = Number(this.generator.next() % span) - this.maxStepBasisPoints;
-      const scale = priceScale(entry.price);
+      const exactPrice = entry.price.times(ONE.plus(whole(basisPoints).dividedBy(BASIS_POINTS)));
+      // Decimals follow the new price, so a price can cross a band and the stored price
+      // always equals the one shown: 1.00 down 8 basis points is 0.9992, not 1.00.
+      const scale = priceScale(exactPrice);
       const smallestPrice = new Decimal(1).dividedBy(new Decimal(10).pow(scale));
-      const moved = rounded(entry.price.times(ONE.plus(whole(basisPoints).dividedBy(BASIS_POINTS))), scale);
-      entry.price = max(moved, smallestPrice);
+      entry.price = max(rounded(exactPrice, scale), smallestPrice);
       return { symbol: entry.symbol, price: entry.price, sequence: this.sequence };
     });
   }

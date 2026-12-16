@@ -633,17 +633,19 @@ describe("feed", () => {
     expect(values).toEqual(vectors.feed.splitMix64.first);
   });
 
-  it(vectors.feed.priceWalk.id, () => {
-    const walk = vectors.feed.priceWalk;
-    const markets = walk.markets.map((m) => ({ symbol: m.symbol, price: d(m.price) }));
-    const demo = new DemoPriceWalk(markets, BigInt(walk.seed), walk.maxStepBasisPoints);
-    for (const expected of walk.steps) {
-      const ticks = demo.next();
-      expect(ticks.map((t) => ({ symbol: t.symbol, price: t.price.toFixed(), sequence: t.sequence }))).toEqual(
-        expected.map((t) => ({ ...t, price: exact(t.price).toFixed() })),
-      );
-    }
-  });
+  // The second walk starts on the $1 and $0.1 band edges and crosses each one and back.
+  for (const walk of [vectors.feed.priceWalk, vectors.feed.priceWalkAcrossBands]) {
+    it(walk.id, () => {
+      const markets = walk.markets.map((m) => ({ symbol: m.symbol, price: d(m.price) }));
+      const demo = new DemoPriceWalk(markets, BigInt(walk.seed), walk.maxStepBasisPoints);
+      for (const expected of walk.steps) {
+        const ticks = demo.next();
+        expect(ticks.map((t) => ({ symbol: t.symbol, price: t.price.toFixed(), sequence: t.sequence }))).toEqual(
+          expected.map((t) => ({ ...t, price: exact(t.price).toFixed() })),
+        );
+      }
+    });
+  }
 });
 
 describe("coverage", () => {
