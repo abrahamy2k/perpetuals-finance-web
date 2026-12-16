@@ -4,7 +4,7 @@ import { exact } from "./decimal";
 import { demoAccountSummary, demoSnapshots, DEMO_MARKETS } from "./demoData";
 import * as Format from "./format";
 import { DemoPriceWalk } from "./priceWalk";
-import { BUFFER_POLICY, DISTANCE_POLICY, riskLevel, riskPolicy, sortedByRisk } from "./risk";
+import { RISK_RULE, assessRisk, sortedByRisk } from "./risk";
 
 describe("demo data", () => {
   it("agrees with the demo dataset in flows.md", () => {
@@ -22,24 +22,21 @@ describe("demo data", () => {
     expect(Format.dollars(demoAccountSummary().equity)).toBe("$2,291.75");
   });
 
-  it("orders positions by the injected risk measure", () => {
-    const byDistance = sortedByRisk(demoSnapshots(), DISTANCE_POLICY).map((s) => s.position.id);
-    const byBuffer = sortedByRisk(demoSnapshots(), BUFFER_POLICY).map((s) => s.position.id);
-    expect(byDistance).toEqual(["demo-doge-long", "demo-eth-short", "demo-sol-long"]);
-    expect(byBuffer[0]).toBe("demo-doge-long");
+  it("orders positions riskiest first: state, then distance", () => {
+    expect(sortedByRisk(demoSnapshots()).map((s) => s.position.id)).toEqual([
+      "demo-doge-long",
+      "demo-eth-short",
+      "demo-sol-long",
+    ]);
   });
 });
 
-describe("risk policy", () => {
-  it("refuses a danger threshold above the caution threshold", () => {
-    expect(() => riskPolicy("bufferLeft", exact("0.2"), exact("0.5"))).toThrow();
-  });
-
-  it("accepts custom thresholds", () => {
-    const policy = riskPolicy("distanceToLiquidation", exact("0.2"), exact("0.05"));
-    const reading = (distance: string) => ({ distanceToLiquidation: exact(distance), bufferLeft: exact("1") });
-    expect(riskLevel(policy, reading("0.15"))).toBe("caution");
-    expect(riskLevel(policy, reading("0.04"))).toBe("danger");
+describe("risk rule", () => {
+  it("accepts other thresholds", () => {
+    const wider = { ...RISK_RULE, distanceCautionBelow: exact("0.10") };
+    const reading = { distanceToLiquidation: exact("0.08"), bufferLeft: exact("1") };
+    expect(assessRisk(reading).state).toBe("safe");
+    expect(assessRisk(reading, wider).state).toBe("caution");
   });
 });
 
