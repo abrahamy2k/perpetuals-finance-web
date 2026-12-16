@@ -36,17 +36,19 @@ export interface SocketConnection {
 
 /** Network access, injected: the browser's fetch and WebSocket in the app, fakes in tests. */
 export interface LiveTransport {
-  postInfo(body: unknown): Promise<unknown>;
+  /** POST /info. The signal aborts the request when the session stops or the connection is replaced. */
+  postInfo(body: unknown, signal?: AbortSignal): Promise<unknown>;
   openSocket(url: string, handlers: SocketHandlers): SocketConnection;
 }
 
 export function browserTransport(): LiveTransport {
   return {
-    async postInfo(body) {
+    async postInfo(body, signal) {
       const response = await fetch(VENUE_INFO_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        ...(signal === undefined ? {} : { signal }),
       });
       if (!response.ok) throw new Error(`The venue answered ${response.status}`);
       return (await response.json()) as unknown;
@@ -63,6 +65,12 @@ export function browserTransport(): LiveTransport {
     },
   };
 }
+
+/**
+ * A socket that has delivered nothing, not even a pong, for twice the ping interval is dead:
+ * it is closed and replaced (a half open connection can keep accepting sends).
+ */
+export const LIVENESS_WINDOW_MS = 2 * PING_EVERY_MS;
 
 export interface LiveOptions {
   /** How often the snapshot refreshes while connected. */
@@ -84,6 +92,12 @@ export class LiveMarketData implements MarketData {
   private running = false;
   private loaded = false;
   private attempt = 0;
+  /** Time of the last frame of any kind on the current socket; undefined while no socket is open. */
+  private lastInboundAt: number | undefined;
+  /** True once the current connection has delivered a valid asset context: only then does the backoff reset. */
+  private healthy = false;
+  /** Aborts the info requests of the current connection when it is stopped or replaced. */
+  private requests = new AbortController();
   /** Bumped on every stop and reconnect, so late answers from an old connection are dropped. */
   private generation = 0;
 
@@ -106,6 +120,8 @@ export class LiveMarketData implements MarketData {
   stop(): void {
     this.running = false;
     this.generation += 1;
+    this.requests.abort();
+    this.lastInboundAt = undefined;
     for (const timer of this.timers) this.scheduler.clearTimeout(timer);
     this.timers = [];
     const socket = this.socket;
@@ -153,8 +169,16 @@ export class LiveMarketData implements MarketData {
     this.later(() => {
       if (!this.running) return;
       this.ageAll();
+      this.checkLiveness();
       this.scheduleCheck();
     }, this.checkEveryMs);
+  }
+
+  private checkLiveness(): void {
+    if (this.socket === undefined || this.lastInboundAt === undefined) return;
+    if (this.scheduler.now() - this.lastInboundAt < LIVENESS_WINDOW_MS) return;
+    this.emit({ type: "error", message: "No message from the venue within the liveness window: reconnecting" });
+    this.lost();
   }
 
   private ageAll(): void {
@@ -168,10 +192,13 @@ export class LiveMarketData implements MarketData {
 
   private connect(): void {
     const generation = ++this.generation;
+    this.requests.abort();
+    this.requests = new AbortController();
+    this.healthy = false;
     this.emit({ type: "connection", state: "connecting" });
     const requestedAt = this.scheduler.now();
     this.transport
-      .postInfo(metaAndAssetCtxsRequest())
+      .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
       .then((body) => {
         if (generation !== this.generation) return;
         this.applySnapshot(body, requestedAt);
@@ -189,14 +216,16 @@ export class LiveMarketData implements MarketData {
     this.socket = this.transport.openSocket(VENUE_SOCKET_URL, {
       onOpen: () => {
         if (generation !== this.generation) return;
-        this.attempt = 0;
+        this.lastInboundAt = this.scheduler.now();
         this.emit({ type: "connection", state: "open" });
         this.subscribeListed();
         this.scheduleRefresh(generation);
         this.schedulePing(generation);
       },
       onMessage: (text) => {
-        if (generation === this.generation) this.receive(text);
+        if (generation !== this.generation) return;
+        this.lastInboundAt = this.scheduler.now();
+        this.receive(text);
       },
       onClose: () => {
         if (generation === this.generation) this.lost();
@@ -218,7 +247,7 @@ export class LiveMarketData implements MarketData {
       if (!this.running || generation !== this.generation) return;
       const requestedAt = this.scheduler.now();
       this.transport
-        .postInfo(metaAndAssetCtxsRequest())
+        .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
         .then((body) => {
           if (generation !== this.generation) return;
           this.applySnapshot(body, requestedAt);
@@ -279,6 +308,11 @@ export class LiveMarketData implements MarketData {
     if (market === undefined) return;
     const updated = withContext(market, message.context);
     if (this.arrived(updated, this.scheduler.now(), false)) this.listed.set(updated.symbol, updated);
+    if (!this.healthy) {
+      // The connection proved itself with real data: only now does the backoff start again from 1 s.
+      this.healthy = true;
+      this.attempt = 0;
+    }
   }
 
   /**
@@ -310,6 +344,8 @@ export class LiveMarketData implements MarketData {
   private lost(): void {
     if (!this.running) return;
     this.generation += 1;
+    this.requests.abort();
+    this.lastInboundAt = undefined;
     const socket = this.socket;
     this.socket = undefined;
     socket?.close();

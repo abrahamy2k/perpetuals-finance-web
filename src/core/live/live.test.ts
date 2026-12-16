@@ -12,6 +12,7 @@ import {
   BACKOFF_CEILING_MS,
   DemoMarketData,
   LIVE_FEE_RATE,
+  LIVENESS_WINDOW_MS,
   LiveMarketData,
   PING_EVERY_MS,
   PING_MESSAGE,
@@ -268,6 +269,7 @@ describe("live market data", () => {
     expect(data.state("SOL-USD")).toBe("live");
     expect(events.filter((e) => e.type === "restored")).toHaveLength(5);
     transport.socket.handlers.onOpen();
+    transport.socket.handlers.onMessage(frames[1] ?? ""); // real data: the connection is healthy
     transport.socket.handlers.onClose();
     expect(events.at(-1)).toEqual({ type: "connection", state: "closed", retryInMs: 1_000 });
   });
@@ -280,14 +282,20 @@ describe("live market data", () => {
     transport.socket.handlers.onOpen();
     const pings = () => transport.socket.sent.filter((text) => text === PING_MESSAGE).length;
     expect(PING_MESSAGE).toBe('{"method":"ping"}');
-    scheduler.advance(PING_EVERY_MS - 1);
+    const run = async (ms: number) => {
+      for (let elapsed = 0; elapsed < ms; elapsed += 5_000) {
+        scheduler.advance(Math.min(5_000, ms - elapsed));
+        transport.socket.handlers.onMessage(frames[1] ?? "");
+        await settle();
+      }
+    };
+    await run(PING_EVERY_MS - 5_000);
     expect(pings()).toBe(0);
-    scheduler.advance(1);
+    await run(5_000);
     expect(pings()).toBe(1);
-    scheduler.advance(PING_EVERY_MS);
-    await settle();
+    await run(PING_EVERY_MS);
     expect(pings()).toBe(2);
-    transport.socket.handlers.onMessage(JSON.stringify({ channel: "pong" }));
+    expect(transport.sockets).toHaveLength(1);
     expect(data.state("SOL-USD")).toBe("live");
     data.stop();
   });
@@ -307,6 +315,100 @@ describe("live market data", () => {
     expect(data.market("SOL-USD")?.price.toFixed()).toBe("187.34");
     expect(data.market("BTC-USD")?.price.toFixed()).toBe("118142.72");
     expect(data.state("SOL-USD")).toBe("live");
+    data.stop();
+  });
+
+  it("backs off 1, 2, 4, 8, 16, then 30 s against a socket that opens and closes at once (B1)", async () => {
+    const { scheduler, transport, data, events } = liveSession();
+    const delays: number[] = [];
+    data.subscribe((event) => {
+      if (event.type === "connection" && event.state === "closed" && event.retryInMs !== undefined) delays.push(event.retryInMs);
+    });
+    for (let cycle = 0; cycle < 7; cycle += 1) transport.answers.push(metaFixture.response);
+    data.start();
+    for (let cycle = 0; cycle < 7; cycle += 1) {
+      await settle();
+      transport.socket.handlers.onOpen();
+      transport.socket.handlers.onMessage(frames[0] ?? ""); // a subscription answer is not data
+      transport.socket.handlers.onClose();
+      scheduler.advance(delays.at(-1) ?? 0);
+    }
+    expect(delays).toEqual([1_000, 2_000, 4_000, 8_000, 16_000, 30_000, 30_000]);
+    expect(events.some((e) => e.type === "error")).toBe(false);
+    data.stop();
+  });
+
+  it("replaces a socket that has been silent for twice the ping interval (B2)", async () => {
+    const { scheduler, transport, data, events } = liveSession();
+    transport.answers.push(metaFixture.response, new Error("refresh failed"), metaFixture.response);
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    const first = transport.socket;
+    scheduler.advance(LIVENESS_WINDOW_MS - 1_000);
+    await settle();
+    expect(first.closed).toBe(false);
+    expect(first.sent.filter((text) => text === PING_MESSAGE)).toHaveLength(1);
+    scheduler.advance(1_000);
+    await settle();
+    expect(first.closed).toBe(true);
+    expect(events).toContainEqual({ type: "connection", state: "closed", retryInMs: 1_000 });
+    scheduler.advance(1_000);
+    await settle();
+    expect(transport.sockets).toHaveLength(2);
+    data.stop();
+  });
+
+  it("counts a pong as a sign of life", async () => {
+    const { scheduler, transport, data } = liveSession();
+    transport.answers.push(metaFixture.response, metaFixture.response, metaFixture.response);
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    for (let step = 0; step < 4; step += 1) {
+      scheduler.advance(PING_EVERY_MS);
+      transport.socket.handlers.onMessage(JSON.stringify({ channel: "pong" }));
+      await settle();
+    }
+    expect(transport.sockets).toHaveLength(1);
+    expect(transport.socket.closed).toBe(false);
+    data.stop();
+  });
+
+  it("aborts the snapshot request in flight and closes the socket when stopped (B3)", async () => {
+    const { transport, data } = liveSession();
+    transport.answers.push(new Promise(() => undefined));
+    data.start();
+    const signal = transport.signals[0];
+    expect(signal?.aborted).toBe(false);
+    data.stop();
+    expect(signal?.aborted).toBe(true);
+    await settle();
+    expect(transport.sockets).toHaveLength(0);
+
+    const second = liveSession();
+    second.transport.answers.push(metaFixture.response);
+    second.data.start();
+    await settle();
+    second.transport.socket.handlers.onOpen();
+    second.data.stop();
+    expect(second.transport.socket.closed).toBe(true);
+    expect(second.transport.signals.every((s) => s?.aborted === true)).toBe(true);
+  });
+
+  it("keeps a healthy socket when a periodic refresh fails (M1)", async () => {
+    const { scheduler, transport, data, events } = liveSession();
+    transport.answers.push(metaFixture.response, new Error("REST down"));
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    transport.socket.handlers.onMessage(frames[1] ?? "");
+    scheduler.advance(60_000);
+    await settle();
+    expect(events).toContainEqual({ type: "error", message: "REST down" });
+    expect(transport.socket.closed).toBe(false);
+    expect(transport.sockets).toHaveLength(1);
+    expect(events.filter((e) => e.type === "connection" && e.state === "closed")).toHaveLength(0);
     data.stop();
   });
 

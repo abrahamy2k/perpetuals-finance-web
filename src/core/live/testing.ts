@@ -45,11 +45,20 @@ export class FakeTransport implements LiveTransport {
   readonly answers: Array<unknown | Error> = [];
   readonly sockets: Array<{ handlers: SocketHandlers; sent: string[]; closed: boolean }> = [];
 
-  postInfo(body: unknown): Promise<unknown> {
+  readonly signals: Array<AbortSignal | undefined> = [];
+
+  postInfo(body: unknown, signal?: AbortSignal): Promise<unknown> {
     this.infoRequests.push(body);
+    this.signals.push(signal);
     const answer = this.answers.shift();
     if (answer === undefined) return Promise.reject(new Error("No scripted answer"));
-    return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer);
+    if (answer instanceof Error) return Promise.reject(answer);
+    if (signal === undefined) return Promise.resolve(answer);
+    return new Promise((resolve, reject) => {
+      if (signal.aborted) reject(new Error("aborted"));
+      signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true });
+      Promise.resolve(answer).then(resolve, reject);
+    });
   }
 
   openSocket(_url: string, handlers: SocketHandlers): SocketConnection {
