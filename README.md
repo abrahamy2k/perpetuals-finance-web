@@ -51,6 +51,10 @@ The risk state is one rule: the worse of the buffer reading and a distance floor
 
 Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (405 cases, each with a stable id). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
+### Coin icons
+
+`public/coins/` holds the market icons, verbatim SVGs from `@web3icons/core` 4.0.62 under the MIT licence, with `LICENSE` and `SOURCES.md` (origin and checksum of every file) beside them. `src/core/coinIcons.ts` maps each ticker in the spec to its file; a ticker with no openly licensed icon (PENGU) maps to `null` and is never drawn. `npm run icons:sync` refreshes the copy from the shared folder next to the native project, and a test fails if the two differ.
+
 ## The Liquid Glass ladder
 
 Each rung is a complete material. A surface that cannot use a rung drops to the next one, and the lab says why.
