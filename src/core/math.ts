@@ -2,55 +2,70 @@ import { Decimal, ONE, ZERO, whole } from "./decimal";
 import type { Direction } from "./types";
 
 /**
- * The formulas behind every figure on screen. Isolated margin, linear contracts.
- * Ratios are fractions everywhere: 0.195 means 19.5 percent. Results are exact;
- * rounding belongs to formatting. Mirrors `TradingMath` in the Swift core.
+ * The formulas behind every figure on screen (flows.md §3 and §7). Isolated margin,
+ * linear contracts, maintenance margin on the entry notional. Ratios are fractions
+ * everywhere: 0.195 means 19.5 percent. Results are exact; rounding belongs to
+ * formatting. Mirrors `TradingMath` in the Swift core.
  */
 
-/** Position size in dollars: margin times leverage. */
+/** Position size in dollars: `S = M × L`. */
 export function size(margin: Decimal, leverage: number): Decimal {
   return margin.times(whole(leverage));
 }
 
-/** Quantity of the underlying asset: size divided by price. */
+/** Margin when the size was typed last: `M = S ÷ L`. */
+export function marginForSize(positionSize: Decimal, leverage: number): Decimal {
+  if (leverage <= 0) return ZERO;
+  return positionSize.dividedBy(whole(leverage));
+}
+
+/** Quantity of the underlying asset: `Q = S ÷ P`. */
 export function quantity(positionSize: Decimal, price: Decimal): Decimal {
   if (price.lessThanOrEqualTo(0)) return ZERO;
   return positionSize.dividedBy(price);
 }
 
 /**
- * Adverse price move, as a fraction of the entry price, that liquidates a new position.
- * At 25X with a 0.5 percent maintenance margin this is 3.5 percent.
+ * Price at which the position closes and its margin is lost. Fees are left out.
+ * Long: `P × (1 − M/S + mmr)`. Short: `P × (1 + M/S − mmr)`.
+ * Margin and size are separate inputs because adding margin moves the line and leaves the size.
  */
+export function liquidationPrice(
+  direction: Direction,
+  entryPrice: Decimal,
+  margin: Decimal,
+  positionSize: Decimal,
+  maintenanceMarginRate: Decimal,
+): Decimal {
+  if (positionSize.lessThanOrEqualTo(0)) return ZERO;
+  const move = margin.dividedBy(positionSize).minus(maintenanceMarginRate);
+  return direction === "long" ? entryPrice.times(ONE.minus(move)) : entryPrice.times(ONE.plus(move));
+}
+
+/** Adverse move, as a fraction of the entry price, that liquidates a new position: `1/L − mmr`. */
 export function moveToLiquidation(leverage: number, maintenanceMarginRate: Decimal): Decimal {
   if (leverage <= 0) return ZERO;
   return ONE.dividedBy(whole(leverage)).minus(maintenanceMarginRate);
 }
 
-/**
- * Price at which the position is closed and its margin lost.
- * Long: `entry × (1 − 1/leverage + mmr)`. Short: `entry × (1 + 1/leverage − mmr)`.
- * Fees are left out of the liquidation price.
- */
-export function liquidationPrice(
-  direction: Direction,
-  entryPrice: Decimal,
-  leverage: number,
-  maintenanceMarginRate: Decimal,
-): Decimal {
-  const move = moveToLiquidation(leverage, maintenanceMarginRate);
-  return direction === "long" ? entryPrice.times(ONE.minus(move)) : entryPrice.times(ONE.plus(move));
+export function unrealisedPnL(direction: Direction, units: Decimal, entryPrice: Decimal, markPrice: Decimal): Decimal {
+  return direction === "long" ? units.times(markPrice.minus(entryPrice)) : units.times(entryPrice.minus(markPrice));
 }
 
-export function unrealisedPnL(
+/**
+ * Unrealised PnL from the size: `S × (K − P) ÷ P` for a long, `S × (P − K) ÷ P` for a short.
+ * Equal to `Q × (K − P)`, but multiplying before dividing keeps exact results exact:
+ * SOL from 182.40 to 153.90 loses exactly $54.6875, a return of exactly −78.125%.
+ */
+export function unrealisedPnLForSize(
   direction: Direction,
-  units: Decimal,
+  positionSize: Decimal,
   entryPrice: Decimal,
   markPrice: Decimal,
 ): Decimal {
-  return direction === "long"
-    ? units.times(markPrice.minus(entryPrice))
-    : units.times(entryPrice.minus(markPrice));
+  if (entryPrice.lessThanOrEqualTo(0)) return ZERO;
+  const move = direction === "long" ? markPrice.minus(entryPrice) : entryPrice.minus(markPrice);
+  return positionSize.times(move).dividedBy(entryPrice);
 }
 
 /** PnL divided by margin. */
@@ -60,60 +75,60 @@ export function returnOnMargin(pnl: Decimal, margin: Decimal): Decimal {
 }
 
 /**
- * Price at which a position reaches a given return on margin.
+ * Price at which a position reaches a return on margin: long `P × (1 + r/L)`, short `P × (1 − r/L)`.
  * A take profit of plus 50 percent is `0.5`; a stop loss of minus 25 percent is `-0.25`.
  */
-export function priceForReturnOnMargin(
-  target: Decimal,
-  direction: Direction,
-  entryPrice: Decimal,
-  leverage: number,
-): Decimal {
+export function priceForReturnOnMargin(target: Decimal, direction: Direction, entryPrice: Decimal, leverage: number): Decimal {
   if (leverage <= 0) return entryPrice;
   const move = target.dividedBy(whole(leverage));
   return direction === "long" ? entryPrice.times(ONE.plus(move)) : entryPrice.times(ONE.minus(move));
 }
 
 /** Return on margin when the price reaches `price`. Inverse of `priceForReturnOnMargin`. */
-export function returnOnMarginAtPrice(
-  price: Decimal,
-  direction: Direction,
-  entryPrice: Decimal,
-  leverage: number,
-): Decimal {
+export function returnOnMarginAtPrice(price: Decimal, direction: Direction, entryPrice: Decimal, leverage: number): Decimal {
   if (entryPrice.lessThanOrEqualTo(0)) return ZERO;
-  const move = price.dividedBy(entryPrice).minus(ONE);
-  const result = move.times(whole(leverage));
+  const result = price.dividedBy(entryPrice).minus(ONE).times(whole(leverage));
   return direction === "long" ? result : result.negated();
 }
 
-/** Largest share of the margin that can be lost before liquidation: `1 − mmr × leverage`. */
-export function largestLossShare(leverage: number, maintenanceMarginRate: Decimal): Decimal {
-  return ONE.minus(maintenanceMarginRate.times(whole(leverage)));
+/** Largest loss before liquidation: `M − mmr × S`. */
+export function largestLoss(margin: Decimal, positionSize: Decimal, maintenanceMarginRate: Decimal): Decimal {
+  return margin.minus(maintenanceMarginRate.times(positionSize));
 }
 
-/** Share of the loss allowance not yet used. 1 while the position is in profit, never below 0. */
-export function bufferLeft(
-  pnl: Decimal,
-  margin: Decimal,
-  leverage: number,
-  maintenanceMarginRate: Decimal,
-): Decimal {
-  if (pnl.greaterThanOrEqualTo(0)) return ONE;
-  const allowance = largestLossShare(leverage, maintenanceMarginRate).times(margin);
-  if (allowance.lessThanOrEqualTo(0)) return ZERO;
-  return Decimal.max(ZERO, ONE.minus(pnl.negated().dividedBy(allowance)));
+/** True while the mark is at or beyond the entry on the profitable side. */
+export function isInProfit(direction: Direction, entryPrice: Decimal, markPrice: Decimal): boolean {
+  return direction === "long" ? markPrice.greaterThanOrEqualTo(entryPrice) : markPrice.lessThanOrEqualTo(entryPrice);
 }
 
-/** Gap between the mark price and the liquidation price, as a fraction of the mark price. */
-export function distanceToLiquidation(markPrice: Decimal, liquidation: Decimal): Decimal {
-  if (markPrice.lessThanOrEqualTo(0)) return ZERO;
+/** True once the mark reaches or crosses the liquidation price. */
+export function isLiquidated(direction: Direction, markPrice: Decimal, liquidation: Decimal): boolean {
+  return direction === "long" ? markPrice.lessThanOrEqualTo(liquidation) : markPrice.greaterThanOrEqualTo(liquidation);
+}
+
+/**
+ * Gap between the mark and the liquidation price, as a fraction of the mark: `|K − Liq| ÷ K`.
+ * Zero at or beyond the line, so a liquidated position never reads as far from it.
+ */
+export function distanceToLiquidation(direction: Direction, markPrice: Decimal, liquidation: Decimal): Decimal {
+  if (markPrice.lessThanOrEqualTo(0) || isLiquidated(direction, markPrice, liquidation)) return ZERO;
   return markPrice.minus(liquidation).abs().dividedBy(markPrice);
 }
 
-/** Fee on a trade of the given size. */
-export function fee(positionSize: Decimal, rate: Decimal): Decimal {
-  return positionSize.times(rate);
+/**
+ * Share of the loss allowance not yet used: `|K − Liq| ÷ |P − Liq|`, capped at 1 while in profit,
+ * zero at or beyond the line.
+ */
+export function bufferLeft(direction: Direction, entryPrice: Decimal, markPrice: Decimal, liquidation: Decimal): Decimal {
+  if (isInProfit(direction, entryPrice, markPrice)) return ONE;
+  const allowance = entryPrice.minus(liquidation).abs();
+  if (allowance.isZero() || isLiquidated(direction, markPrice, liquidation)) return ZERO;
+  return Decimal.min(ONE, markPrice.minus(liquidation).abs().dividedBy(allowance));
+}
+
+/** Fee on a fill: `f × notional`. The notional is the size on open, quantity times exit price on close. */
+export function fee(notional: Decimal, rate: Decimal): Decimal {
+  return notional.times(rate);
 }
 
 /**
@@ -125,10 +140,7 @@ export function fundingPerHour(direction: Direction, positionSize: Decimal, rate
   return direction === "long" ? amount.negated() : amount;
 }
 
-/**
- * Result of a closed trade after the opening and closing fees.
- * The closing fee is charged on the size at the exit price.
- */
+/** Result of a closed trade after both fees: the size on open, quantity times exit price on close. */
 export function realisedPnL(
   direction: Direction,
   margin: Decimal,
@@ -140,6 +152,22 @@ export function realisedPnL(
   const openSize = size(margin, leverage);
   const units = quantity(openSize, entryPrice);
   const gross = unrealisedPnL(direction, units, entryPrice, exitPrice);
-  const fees = fee(openSize, feeRate).plus(fee(units.times(exitPrice), feeRate));
-  return gross.minus(fees);
+  return gross.minus(fee(openSize, feeRate)).minus(fee(units.times(exitPrice), feeRate));
+}
+
+/** Leverage once margin has been added: `S ÷ M'`. */
+export function effectiveLeverage(positionSize: Decimal, margin: Decimal): Decimal {
+  if (margin.lessThanOrEqualTo(0)) return ZERO;
+  return positionSize.dividedBy(margin);
+}
+
+/** Relative move between the price a review opened with and the current one. */
+export function priceMove(reviewedPrice: Decimal, currentPrice: Decimal): Decimal {
+  if (reviewedPrice.lessThanOrEqualTo(0)) return ZERO;
+  return currentPrice.minus(reviewedPrice).abs().dividedBy(reviewedPrice);
+}
+
+/** Worst fill an order accepts, from the accepted price: above it for a long, below for a short. */
+export function slippageLimit(direction: Direction, acceptedPrice: Decimal, tolerance: Decimal): Decimal {
+  return direction === "long" ? acceptedPrice.times(ONE.plus(tolerance)) : acceptedPrice.times(ONE.minus(tolerance));
 }

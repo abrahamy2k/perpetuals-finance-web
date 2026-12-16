@@ -1,53 +1,63 @@
 import type { Decimal } from "./decimal";
 import { ZERO, cents } from "./decimal";
 import * as TradingMath from "./math";
-import type { RiskReading } from "./risk";
+import type { RiskAssessment, RiskReading } from "./risk";
+import { assessRisk } from "./risk";
 import type { Position, TradingRules } from "./types";
 
 /** A position valued at one mark price. Values are exact; rounding happens at display. */
 export interface PositionSnapshot {
   readonly position: Position;
   readonly markPrice: Decimal;
-  readonly size: Decimal;
   readonly quantity: Decimal;
   readonly liquidationPrice: Decimal;
   readonly unrealisedPnL: Decimal;
   /** Unrealised PnL divided by margin, as a fraction. */
   readonly returnOnMargin: Decimal;
   readonly risk: RiskReading;
+  /** The state read fresh. Price driven updates go through `nextRiskState` for the band. */
+  readonly assessment: RiskAssessment;
   readonly isLiquidated: boolean;
+  /** `size ÷ margin`: the leverage at open until margin is added. */
+  readonly effectiveLeverage: Decimal;
+  /** `M − mmr × S`: what the position can lose before liquidation. */
+  readonly largestLoss: Decimal;
+  /** Gap between entry and liquidation as a fraction of the mark: the entry tick on the full meter. */
+  readonly entryGap: Decimal;
 }
 
-export function positionSize(position: Position): Decimal {
-  return TradingMath.size(position.margin, position.leverage);
+export function liquidationPriceOf(position: Position, rules: TradingRules): Decimal {
+  return TradingMath.liquidationPrice(
+    position.direction,
+    position.entryPrice,
+    position.margin,
+    position.size,
+    rules.maintenanceMarginRate,
+  );
 }
 
 export function snapshot(position: Position, markPrice: Decimal, rules: TradingRules): PositionSnapshot {
-  const size = positionSize(position);
-  const quantity = TradingMath.quantity(size, position.entryPrice);
-  const liquidationPrice = TradingMath.liquidationPrice(
-    position.direction,
-    position.entryPrice,
-    position.leverage,
-    rules.maintenanceMarginRate,
-  );
-  const pnl = TradingMath.unrealisedPnL(position.direction, quantity, position.entryPrice, markPrice);
+  const { direction, entryPrice, margin, size } = position;
+  const quantity = TradingMath.quantity(size, entryPrice);
+  const liquidationPrice = liquidationPriceOf(position, rules);
+  const pnl = TradingMath.unrealisedPnLForSize(direction, size, entryPrice, markPrice);
+  const risk: RiskReading = {
+    distanceToLiquidation: TradingMath.distanceToLiquidation(direction, markPrice, liquidationPrice),
+    bufferLeft: TradingMath.bufferLeft(direction, entryPrice, markPrice, liquidationPrice),
+  };
   return {
     position,
     markPrice,
-    size,
     quantity,
     liquidationPrice,
     unrealisedPnL: pnl,
-    returnOnMargin: TradingMath.returnOnMargin(pnl, position.margin),
-    risk: {
-      distanceToLiquidation: TradingMath.distanceToLiquidation(markPrice, liquidationPrice),
-      bufferLeft: TradingMath.bufferLeft(pnl, position.margin, position.leverage, rules.maintenanceMarginRate),
-    },
-    isLiquidated:
-      position.direction === "long"
-        ? markPrice.lessThanOrEqualTo(liquidationPrice)
-        : markPrice.greaterThanOrEqualTo(liquidationPrice),
+    returnOnMargin: TradingMath.returnOnMargin(pnl, margin),
+    risk,
+    assessment: assessRisk(risk),
+    isLiquidated: TradingMath.isLiquidated(direction, markPrice, liquidationPrice),
+    effectiveLeverage: TradingMath.effectiveLeverage(size, margin),
+    largestLoss: TradingMath.largestLoss(margin, size, rules.maintenanceMarginRate),
+    entryGap: markPrice.greaterThan(0) ? entryPrice.minus(liquidationPrice).abs().dividedBy(markPrice) : ZERO,
   };
 }
 
@@ -59,8 +69,8 @@ export interface AccountSummary {
 }
 
 /**
- * Each position's PnL is settled to the cent before it is added, so the total
- * always equals the sum of the rows the user can see.
+ * Totals add the displayed row values: each position's PnL is settled to the cent
+ * before it is added, so the column always adds up (flows.md §7).
  */
 export function accountSummary(available: Decimal, snapshots: readonly PositionSnapshot[]): AccountSummary {
   let margin = ZERO;

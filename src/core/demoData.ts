@@ -10,11 +10,11 @@ import type { Market, MarketStats, Position, TradingRules } from "./types";
  */
 export const DEMO_LABEL = "Demo data";
 
-/** Demo assumptions: 0.5 percent maintenance margin, 0.05 percent taker fee, 10 dollar minimum. */
+/** Demo assumptions (flows.md §7): 0.5 percent maintenance margin, 0.05 percent fee at each fill, $10 minimum margin. */
 export const DEMO_RULES: TradingRules = {
   maintenanceMarginRate: exact("0.005"),
-  takerFeeRate: exact("0.0005"),
-  minimumPositionSize: whole(10),
+  feeRate: exact("0.0005"),
+  minimumMargin: whole(10),
 };
 
 export const DEMO_AVAILABLE = exact("1950.14");
@@ -49,6 +49,9 @@ export const DEMO_SOL_STATS: MarketStats = {
   fundingRatePerHour: exact("0.000041"),
 };
 
+/** ETH-USD funding per hour: negative, so shorts pay (flows.md §0). */
+export const DEMO_ETH_FUNDING_RATE_PER_HOUR = exact("-0.000041");
+
 export const DEMO_POSITIONS: readonly Position[] = [
   {
     id: "demo-sol-long",
@@ -56,6 +59,7 @@ export const DEMO_POSITIONS: readonly Position[] = [
     direction: "long",
     leverage: 5,
     margin: whole(70),
+    size: whole(350),
     entryPrice: exact("182.40"),
     autoClose: { takeProfit: exact("200.64"), stopLoss: exact("173.28") },
   },
@@ -65,6 +69,7 @@ export const DEMO_POSITIONS: readonly Position[] = [
     direction: "short",
     leverage: 10,
     margin: whole(150),
+    size: whole(1500),
     entryPrice: exact("3842.50"),
     autoClose: {},
   },
@@ -74,7 +79,35 @@ export const DEMO_POSITIONS: readonly Position[] = [
     direction: "long",
     leverage: 10,
     margin: whole(200),
+    size: whole(2000),
     entryPrice: exact("0.2340"),
+    autoClose: {},
+  },
+];
+
+/**
+ * Brand book frame 05 pair (flows.md §7): risk and outcome side by side, a losing
+ * position that is Safe and a winning one in Danger. Not part of the demo account.
+ */
+export const DEMO_FRAME_PAIR: readonly Position[] = [
+  {
+    id: "frame-ada-long",
+    marketSymbol: "ADA-USD",
+    direction: "long",
+    leverage: 3,
+    margin: whole(100),
+    size: whole(300),
+    entryPrice: exact("0.8400"),
+    autoClose: {},
+  },
+  {
+    id: "frame-btc-long",
+    marketSymbol: "BTC-USD",
+    direction: "long",
+    leverage: 80,
+    margin: whole(50),
+    size: whole(4000),
+    entryPrice: exact("117000"),
     autoClose: {},
   },
 ];

@@ -2,12 +2,16 @@ import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Decimal } from "./decimal";
-import { exact } from "./decimal";
+import { exact, rounded } from "./decimal";
 import * as Format from "./format";
 import type { Separators } from "./format";
+import * as TradingMath from "./math";
+import { accountSummary, snapshot } from "./position";
 import { DemoPriceWalk } from "./priceWalk";
+import type { RiskState } from "./risk";
+import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } from "./risk";
 import { SeededGenerator } from "./seededGenerator";
-import type { Direction } from "./types";
+import type { Direction, Position, TradingRules } from "./types";
 import vectors from "./vectors/test-vectors.json";
 
 /**
@@ -19,6 +23,38 @@ import vectors from "./vectors/test-vectors.json";
 const d = (text: unknown): Decimal => exact(String(text));
 const direction = (value: unknown): Direction => (value === "short" ? "short" : "long");
 const separators = (name: string): Separators => vectors.separators[name as keyof typeof vectors.separators];
+const state = (value: string | null): RiskState | undefined =>
+  value === "safe" || value === "caution" || value === "danger" ? value : undefined;
+
+/** Rounds the exact result to the vector's scale and compares the decimal text. */
+function expectScaled(actual: Decimal, expected: string, scale: number, label: string): void {
+  expect(rounded(actual, scale).toFixed(scale), label).toBe(exact(expected).toFixed(scale));
+}
+
+const rules: TradingRules = {
+  maintenanceMarginRate: d(vectors.rules.maintenanceMarginRate),
+  feeRate: d(vectors.rules.feeRate),
+  minimumMargin: d(vectors.rules.minimumMargin),
+};
+const mmr = rules.maintenanceMarginRate;
+
+function definedPosition(id: string, override: { margin?: string } = {}): Position {
+  const raw = vectors.positionDefinitions.find((p) => p.id === id);
+  if (!raw) throw new Error(`No position ${id}`);
+  return {
+    id: raw.id,
+    marketSymbol: raw.marketSymbol,
+    direction: direction(raw.direction),
+    leverage: raw.leverage,
+    margin: d(override.margin ?? raw.margin),
+    size: d(raw.size),
+    entryPrice: d(raw.entryPrice),
+    autoClose: {
+      takeProfit: "takeProfit" in raw.autoClose ? d(raw.autoClose.takeProfit) : undefined,
+      stopLoss: "stopLoss" in raw.autoClose ? d(raw.autoClose.stopLoss) : undefined,
+    },
+  };
+}
 
 describe("shared vectors file", () => {
   it("matches the copy next to the native project when it is present", () => {
@@ -90,6 +126,190 @@ describe("format", () => {
         expect(formatter(d(c.input), extra, Format.US_SEPARATORS)).toBe(c.expectedUS);
       });
     }
+  });
+});
+
+type NumericCase = { id: string; expected: string; scale: number } & Record<string, unknown>;
+
+function eachNumeric(cases: readonly NumericCase[], compute: (c: NumericCase) => Decimal): void {
+  for (const c of cases) it(c.id, () => expectScaled(compute(c), c.expected, c.scale, c.id));
+}
+
+describe("math", () => {
+  const m = vectors.math;
+  const int = (value: unknown): number => Number(value);
+  describe("size", () => eachNumeric(m.size, (c) => TradingMath.size(d(c.margin), int(c.leverage))));
+  describe("marginFromSize", () =>
+    eachNumeric(m.marginFromSize, (c) => TradingMath.marginForSize(d(c.size), int(c.leverage))));
+  describe("quantity", () => eachNumeric(m.quantity, (c) => TradingMath.quantity(d(c.size), d(c.price))));
+  describe("liquidationPrice", () =>
+    eachNumeric(m.liquidationPrice, (c) =>
+      TradingMath.liquidationPrice(direction(c.direction), d(c.entryPrice), d(c.margin), d(c.size), d(c.maintenanceMarginRate)),
+    ));
+  describe("distanceToLiquidation", () =>
+    eachNumeric(m.distanceToLiquidation, (c) =>
+      TradingMath.distanceToLiquidation(direction(c.direction), d(c.markPrice), d(c.liquidationPrice)),
+    ));
+  describe("bufferLeft", () =>
+    eachNumeric(m.bufferLeft, (c) =>
+      TradingMath.bufferLeft(direction(c.direction), d(c.entryPrice), d(c.markPrice), d(c.liquidationPrice)),
+    ));
+  describe("unrealisedPnL", () =>
+    eachNumeric(m.unrealisedPnL, (c) =>
+      TradingMath.unrealisedPnL(direction(c.direction), d(c.quantity), d(c.entryPrice), d(c.markPrice)),
+    ));
+  describe("returnOnMargin", () => eachNumeric(m.returnOnMargin, (c) => TradingMath.returnOnMargin(d(c.pnl), d(c.margin))));
+  describe("priceForReturnOnMargin", () =>
+    eachNumeric(m.priceForReturnOnMargin, (c) =>
+      TradingMath.priceForReturnOnMargin(d(c.target), direction(c.direction), d(c.entryPrice), int(c.leverage)),
+    ));
+  describe("returnOnMarginAtPrice", () =>
+    eachNumeric(m.returnOnMarginAtPrice, (c) =>
+      TradingMath.returnOnMarginAtPrice(d(c.price), direction(c.direction), d(c.entryPrice), int(c.leverage)),
+    ));
+  describe("largestLoss", () => eachNumeric(m.largestLoss, (c) => TradingMath.largestLoss(d(c.margin), d(c.size), mmr)));
+  describe("fee", () => eachNumeric(m.fee, (c) => TradingMath.fee(d(c.notional), d(c.rate))));
+  describe("fundingPerHour", () =>
+    eachNumeric(m.fundingPerHour, (c) => TradingMath.fundingPerHour(direction(c.direction), d(c.size), d(c.ratePerHour))));
+  describe("realisedPnL", () =>
+    eachNumeric(m.realisedPnL, (c) =>
+      TradingMath.realisedPnL(direction(c.direction), d(c.margin), int(c.leverage), d(c.entryPrice), d(c.exitPrice), d(c.feeRate)),
+    ));
+  describe("effectiveLeverage", () =>
+    eachNumeric(m.effectiveLeverage, (c) => TradingMath.effectiveLeverage(d(c.size), d(c.margin))));
+  describe("priceMove", () => eachNumeric(m.priceMove, (c) => TradingMath.priceMove(d(c.reviewedPrice), d(c.currentPrice))));
+  describe("slippageLimit", () =>
+    eachNumeric(m.slippageLimit, (c) => TradingMath.slippageLimit(direction(c.direction), d(c.acceptedPrice), d(c.tolerance))));
+});
+
+describe("risk", () => {
+  const r = vectors.risk;
+
+  it("uses the thresholds of the spec", () => {
+    expect(RISK_RULE.bufferSafeAbove.equals(d(r.thresholds.buffer.safeAbove))).toBe(true);
+    expect(RISK_RULE.bufferDangerBelow.equals(d(r.thresholds.buffer.dangerBelow))).toBe(true);
+    expect(RISK_RULE.distanceCautionBelow.equals(d(r.thresholds.distance.cautionBelow))).toBe(true);
+    expect(RISK_RULE.distanceDangerBelow.equals(d(r.thresholds.distance.dangerBelow))).toBe(true);
+    expect(RISK_RULE.bufferBand.equals(d(r.thresholds.band.buffer))).toBe(true);
+    expect(RISK_RULE.distanceBand.equals(d(r.thresholds.band.distance))).toBe(true);
+  });
+
+  for (const c of r.assessments) {
+    it(c.id, () => {
+      const a = assessRisk({ distanceToLiquidation: d(c.distance), bufferLeft: d(c.buffer) });
+      expect({ ...a, reason: a.reason ?? null }).toEqual(c.expected);
+    });
+  }
+
+  for (const c of r.freshTicket) {
+    it(c.id, () => {
+      const distance = TradingMath.moveToLiquidation(c.leverage, mmr);
+      const a = assessRisk({ distanceToLiquidation: distance, bufferLeft: d(1) });
+      const meter = meterPosition(distance);
+      expectScaled(distance, c.expected.distance.value, 8, "distance");
+      expect(Format.riskPercent(distance)).toBe(c.expected.distance.display);
+      expect(a.state).toBe(c.expected.state);
+      expect(a.reason ?? null).toBe(c.expected.reason);
+      expectScaled(meter.fraction, c.expected.meter.marker, 8, "marker");
+      expect(meter.pinned).toBe(c.expected.meter.pinned);
+      expect(Format.meterMarker(meter.fraction)).toBe(c.expected.meter.display);
+      expect(a.state !== "safe").toBe(c.expected.highLeverageNotice);
+    });
+  }
+
+  it(r.freshStates.id, () => {
+    const states = r.freshStates.expected.map((_, index) =>
+      assessRisk({ distanceToLiquidation: TradingMath.moveToLiquidation(index + 1, mmr), bufferLeft: d(1) }).state,
+    );
+    expect(states).toEqual(r.freshStates.expected);
+  });
+
+  for (const c of r.bandSteps) {
+    it(c.id, () => {
+      const reading = { distanceToLiquidation: d(c.distance), bufferLeft: d(c.buffer) };
+      expect(nextRiskState(state(c.previous), reading)).toBe(c.expected);
+    });
+  }
+
+  for (const c of vectors.format.meterMarker) {
+    it(c.id, () => {
+      const meter = meterPosition(d(c.input));
+      expect(Format.meterMarker(meter.fraction)).toBe(c.expected);
+      expect(meter.pinned).toBe(c.pinned);
+    });
+  }
+
+  for (const sequence of r.hysteresis) {
+    it(sequence.id, () => {
+      let previous: RiskState | undefined;
+      for (const step of sequence.steps) {
+        const position = definedPosition(sequence.positionId, "position" in step ? step.position : {});
+        const s = snapshot(position, d(step.mark), rules);
+        const recompute = "recompute" in step && step.recompute;
+        const next = nextRiskState(recompute ? undefined : previous, s.risk);
+        const label = `${sequence.id} at ${step.mark}`;
+        expect(next, label).toBe(step.expected.state);
+        expect(s.assessment.state, label).toBe(step.expected.fresh);
+        expect(riskTransition(previous, next) ?? null, label).toEqual(step.expected.transition);
+        expect(Format.riskPercent(s.risk.distanceToLiquidation), label).toBe(step.expected.distance);
+        expect(Format.bufferPercent(s.risk.bufferLeft), label).toBe(step.expected.buffer);
+        previous = next;
+      }
+    });
+  }
+});
+
+describe("positions", () => {
+  for (const c of vectors.positions) {
+    it(c.id, () => {
+      const position = definedPosition(c.positionId);
+      const s = snapshot(position, d(c.markPrice), rules);
+      const e = c.expected;
+      const asset = position.marketSymbol.split("-")[0] ?? "";
+      const pairs: Array<[Decimal, { value: string; display: string }, string]> = [
+        [s.quantity, e.quantity, Format.quantity(s.quantity, asset)],
+        [s.liquidationPrice, e.liquidationPrice, Format.liquidationPrice(s.liquidationPrice, position.direction)],
+        [s.unrealisedPnL, e.unrealisedPnL, Format.signedDollars(s.unrealisedPnL)],
+        [s.returnOnMargin, e.returnOnMargin, Format.signedPercent(s.returnOnMargin)],
+        [s.risk.distanceToLiquidation, e.distanceToLiquidation, Format.riskPercent(s.risk.distanceToLiquidation)],
+        [s.risk.bufferLeft, e.bufferLeft, Format.bufferPercent(s.risk.bufferLeft)],
+        [s.effectiveLeverage, e.effectiveLeverage, Format.effectiveLeverage(s.effectiveLeverage)],
+        [s.largestLoss, e.largestLoss, Format.dollars(s.largestLoss)],
+      ];
+      for (const [actual, expected, shown] of pairs) {
+        expectScaled(actual, expected.value, 8, `${c.id} ${expected.display}`);
+        expect(shown).toBe(expected.display);
+      }
+      expect(position.direction === "long" ? "below" : "above").toBe(e.distanceToLiquidation.side);
+      expect(s.isLiquidated).toBe(e.isLiquidated);
+      expect({ ...s.assessment, reason: s.assessment.reason ?? null }).toEqual({
+        state: e.state,
+        reason: e.reason,
+        byBuffer: e.byBuffer,
+        byDistance: e.byDistance,
+      });
+      const meter = meterPosition(s.risk.distanceToLiquidation);
+      expectScaled(meter.fraction, e.meter.marker, 8, "marker");
+      expect(meter.pinned).toBe(e.meter.pinned);
+      expect(Format.meterMarker(meter.fraction)).toBe(e.meter.display);
+      expectScaled(meterPosition(s.entryGap).fraction, e.meter.entryTick, 8, "entry tick");
+    });
+  }
+});
+
+describe("account", () => {
+  const a = vectors.account;
+  it(a.id, () => {
+    const snapshots = a.positionIds.map((id) => {
+      const raw = vectors.positions.find((p) => p.positionId === id);
+      if (!raw) throw new Error(`Missing position ${id}`);
+      return snapshot(definedPosition(id), d(raw.markPrice), rules);
+    });
+    const summary = accountSummary(d(a.available), snapshots);
+    expect(Format.dollars(summary.marginInPositions)).toBe(a.expected.marginInPositions.display);
+    expect(Format.signedDollars(summary.unrealisedPnL)).toBe(a.expected.unrealisedPnL.display);
+    expect(Format.dollars(summary.equity)).toBe(a.expected.equity.display);
+    expect(summary.equity.equals(d(a.expected.equity.value))).toBe(true);
   });
 });
 

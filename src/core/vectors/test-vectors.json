@@ -39,6 +39,61 @@
       "grouping": "."
     }
   },
+  "positionDefinitions": [
+    {
+      "id": "demo-sol-long",
+      "marketSymbol": "SOL-USD",
+      "direction": "long",
+      "leverage": 5,
+      "margin": "70",
+      "size": "350",
+      "entryPrice": "182.40",
+      "autoClose": {
+        "takeProfit": "200.64",
+        "stopLoss": "173.28"
+      }
+    },
+    {
+      "id": "demo-eth-short",
+      "marketSymbol": "ETH-USD",
+      "direction": "short",
+      "leverage": 10,
+      "margin": "150",
+      "size": "1500",
+      "entryPrice": "3842.50",
+      "autoClose": {}
+    },
+    {
+      "id": "demo-doge-long",
+      "marketSymbol": "DOGE-USD",
+      "direction": "long",
+      "leverage": 10,
+      "margin": "200",
+      "size": "2000",
+      "entryPrice": "0.2340",
+      "autoClose": {}
+    },
+    {
+      "id": "frame-ada-long",
+      "marketSymbol": "ADA-USD",
+      "direction": "long",
+      "leverage": 3,
+      "margin": "100",
+      "size": "300",
+      "entryPrice": "0.8400",
+      "autoClose": {}
+    },
+    {
+      "id": "frame-btc-long",
+      "marketSymbol": "BTC-USD",
+      "direction": "long",
+      "leverage": 80,
+      "margin": "50",
+      "size": "4000",
+      "entryPrice": "117000",
+      "autoClose": {}
+    }
+  ],
   "math": {
     "size": [
       {
@@ -291,6 +346,7 @@
       {
         "id": "math.distance.sol-ticket-5x",
         "name": "SOL ticket 5X",
+        "direction": "long",
         "markPrice": "187.01",
         "liquidationPrice": "150.543050000000000000000000000000",
         "expected": "0.19500000",
@@ -299,6 +355,7 @@
       {
         "id": "math.distance.sol-position",
         "name": "SOL position",
+        "direction": "long",
         "markPrice": "187.01",
         "liquidationPrice": "146.832000000000000000000000000000",
         "expected": "0.21484413",
@@ -307,6 +364,7 @@
       {
         "id": "math.distance.eth-position",
         "name": "ETH position",
+        "direction": "short",
         "markPrice": "3790.12",
         "liquidationPrice": "4207.537500000000000000000000000000",
         "expected": "0.11013306",
@@ -315,6 +373,7 @@
       {
         "id": "math.distance.doge-position",
         "name": "DOGE position",
+        "direction": "long",
         "markPrice": "0.2214",
         "liquidationPrice": "0.211770000000000000000000000000",
         "expected": "0.04349593",
@@ -323,6 +382,7 @@
       {
         "id": "math.distance.sol-danger-scenario",
         "name": "SOL danger scenario",
+        "direction": "long",
         "markPrice": "150.80",
         "liquidationPrice": "146.832000000000000000000000000000",
         "expected": "0.02631300",
@@ -331,6 +391,7 @@
       {
         "id": "math.distance.doge-after-adding-50",
         "name": "DOGE after adding $50",
+        "direction": "long",
         "markPrice": "0.2214",
         "liquidationPrice": "0.205920000000000000000000000000",
         "expected": "0.06991870",
@@ -339,6 +400,7 @@
       {
         "id": "math.distance.ada-frame-pair",
         "name": "ADA frame pair",
+        "direction": "long",
         "markPrice": "0.8204",
         "liquidationPrice": "0.564200000000000000000000000000",
         "expected": "0.31228669",
@@ -347,6 +409,7 @@
       {
         "id": "math.distance.eth-short-in-a-loss",
         "name": "ETH short in a loss",
+        "direction": "short",
         "markPrice": "4100.00",
         "liquidationPrice": "4207.537500000000000000000000000000",
         "expected": "0.02622866",
@@ -2504,18 +2567,9 @@
   },
   "positions": [
     {
-      "id": "demo-sol-long",
+      "id": "positions.demo-sol-long-at-187-01",
       "name": "demo-sol-long",
-      "marketSymbol": "SOL-USD",
-      "direction": "long",
-      "leverage": 5,
-      "margin": "70",
-      "size": "350",
-      "entryPrice": "182.40",
-      "autoClose": {
-        "takeProfit": "200.64",
-        "stopLoss": "173.28"
-      },
+      "positionId": "demo-sol-long",
       "markPrice": "187.01",
       "expected": {
         "quantity": {
@@ -2565,15 +2619,9 @@
       }
     },
     {
-      "id": "demo-eth-short",
+      "id": "positions.demo-eth-short-at-3790-12",
       "name": "demo-eth-short",
-      "marketSymbol": "ETH-USD",
-      "direction": "short",
-      "leverage": 10,
-      "margin": "150",
-      "size": "1500",
-      "entryPrice": "3842.50",
-      "autoClose": {},
+      "positionId": "demo-eth-short",
       "markPrice": "3790.12",
       "expected": {
         "quantity": {
@@ -2623,15 +2671,9 @@
       }
     },
     {
-      "id": "demo-doge-long",
+      "id": "positions.demo-doge-long-at-0-2214",
       "name": "demo-doge-long",
-      "marketSymbol": "DOGE-USD",
-      "direction": "long",
-      "leverage": 10,
-      "margin": "200",
-      "size": "2000",
-      "entryPrice": "0.2340",
-      "autoClose": {},
+      "positionId": "demo-doge-long",
       "markPrice": "0.2214",
       "expected": {
         "quantity": {
@@ -2681,15 +2723,9 @@
       }
     },
     {
-      "id": "frame-ada-long",
+      "id": "positions.frame-ada-long-at-0-8204",
       "name": "frame-ada-long",
-      "marketSymbol": "ADA-USD",
-      "direction": "long",
-      "leverage": 3,
-      "margin": "100",
-      "size": "300",
-      "entryPrice": "0.8400",
-      "autoClose": {},
+      "positionId": "frame-ada-long",
       "markPrice": "0.8204",
       "expected": {
         "quantity": {
@@ -2739,15 +2775,9 @@
       }
     },
     {
-      "id": "frame-btc-long",
+      "id": "positions.frame-btc-long-at-118142-72",
       "name": "frame-btc-long",
-      "marketSymbol": "BTC-USD",
-      "direction": "long",
-      "leverage": 80,
-      "margin": "50",
-      "size": "4000",
-      "entryPrice": "117000",
-      "autoClose": {},
+      "positionId": "frame-btc-long",
       "markPrice": "118142.72",
       "expected": {
         "quantity": {
@@ -2797,18 +2827,9 @@
       }
     },
     {
-      "id": "demo-sol-long",
+      "id": "positions.sol-danger-scenario",
       "name": "SOL danger scenario",
-      "marketSymbol": "SOL-USD",
-      "direction": "long",
-      "leverage": 5,
-      "margin": "70",
-      "size": "350",
-      "entryPrice": "182.40",
-      "autoClose": {
-        "takeProfit": "200.64",
-        "stopLoss": "173.28"
-      },
+      "positionId": "demo-sol-long",
       "markPrice": "150.80",
       "expected": {
         "quantity": {
@@ -2858,18 +2879,9 @@
       }
     },
     {
-      "id": "demo-sol-long",
+      "id": "positions.sol-enters-danger-by-buffer",
       "name": "SOL enters Danger by buffer",
-      "marketSymbol": "SOL-USD",
-      "direction": "long",
-      "leverage": 5,
-      "margin": "70",
-      "size": "350",
-      "entryPrice": "182.40",
-      "autoClose": {
-        "takeProfit": "200.64",
-        "stopLoss": "173.28"
-      },
+      "positionId": "demo-sol-long",
       "markPrice": "153.90",
       "expected": {
         "quantity": {
@@ -2919,15 +2931,9 @@
       }
     },
     {
-      "id": "demo-doge-long",
+      "id": "positions.doge-enters-caution-by-distance",
       "name": "DOGE enters Caution by distance",
-      "marketSymbol": "DOGE-USD",
-      "direction": "long",
-      "leverage": 10,
-      "margin": "200",
-      "size": "2000",
-      "entryPrice": "0.2340",
-      "autoClose": {},
+      "positionId": "demo-doge-long",
       "markPrice": "0.2229",
       "expected": {
         "quantity": {
@@ -2977,15 +2983,9 @@
       }
     },
     {
-      "id": "demo-doge-long",
+      "id": "positions.doge-while-you-were-away",
       "name": "DOGE while you were away",
-      "marketSymbol": "DOGE-USD",
-      "direction": "long",
-      "leverage": 10,
-      "margin": "200",
-      "size": "2000",
-      "entryPrice": "0.2340",
-      "autoClose": {},
+      "positionId": "demo-doge-long",
       "markPrice": "0.2157",
       "expected": {
         "quantity": {
@@ -3035,18 +3035,9 @@
       }
     },
     {
-      "id": "demo-sol-long",
+      "id": "positions.sol-exactly-at-its-liquidation-price",
       "name": "SOL exactly at its liquidation price",
-      "marketSymbol": "SOL-USD",
-      "direction": "long",
-      "leverage": 5,
-      "margin": "70",
-      "size": "350",
-      "entryPrice": "182.40",
-      "autoClose": {
-        "takeProfit": "200.64",
-        "stopLoss": "173.28"
-      },
+      "positionId": "demo-sol-long",
       "markPrice": "146.832000",
       "expected": {
         "quantity": {

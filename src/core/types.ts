@@ -31,14 +31,14 @@ export interface AutoClose {
   readonly stopLoss?: Decimal | undefined;
 }
 
-/** The venue rules every calculation depends on. */
+/** The venue rules every calculation depends on. Demo assumptions until a real venue replaces them. */
 export interface TradingRules {
-  /** Share of the position size that must remain as margin before liquidation. */
+  /** Maintenance margin as a share of the entry notional (the size). */
   readonly maintenanceMarginRate: Decimal;
-  /** Fee charged on the position size when opening and when closing. */
-  readonly takerFeeRate: Decimal;
-  /** Smallest position size that can be opened, in dollars. */
-  readonly minimumPositionSize: Decimal;
+  /** Fee on the notional at each fill: the size on open, quantity times exit price on close. */
+  readonly feeRate: Decimal;
+  /** Smallest margin, in dollars. Applies in size mode and to what remains after a partial close. */
+  readonly minimumMargin: Decimal;
 }
 
 /** An open position with isolated margin. */
@@ -46,8 +46,11 @@ export interface Position {
   readonly id: string;
   readonly marketSymbol: string;
   readonly direction: Direction;
+  /** Leverage chosen at open. After margin is added the effective leverage is `size ÷ margin`. */
   readonly leverage: number;
   readonly margin: Decimal;
+  /** Entry notional in dollars. Fixed for the life of the position; a partial close scales it. */
+  readonly size: Decimal;
   readonly entryPrice: Decimal;
   readonly autoClose: AutoClose;
 }

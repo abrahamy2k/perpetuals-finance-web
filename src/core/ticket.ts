@@ -46,7 +46,8 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
   const liquidationPrice = TradingMath.liquidationPrice(
     ticket.direction,
     entry,
-    ticket.leverage,
+    margin,
+    size,
     rules.maintenanceMarginRate,
   );
   const resultAt = (price: Decimal | undefined): Decimal | undefined =>
@@ -62,8 +63,8 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
     quantity,
     entryPrice: entry,
     liquidationPrice,
-    distanceToLiquidation: TradingMath.distanceToLiquidation(entry, liquidationPrice),
-    fee: TradingMath.fee(size, rules.takerFeeRate),
+    distanceToLiquidation: TradingMath.distanceToLiquidation(ticket.direction, entry, liquidationPrice),
+    fee: TradingMath.fee(size, rules.feeRate),
     autoClose: ticket.autoClose,
     takeProfitResult: resultAt(ticket.autoClose.takeProfit),
     stopLossResult: resultAt(ticket.autoClose.stopLoss),
@@ -73,7 +74,7 @@ export function orderPreview(ticket: OrderTicket, margin: Decimal, rules: Tradin
 /** A reason the ticket cannot be reviewed yet. Each carries the figure its message needs. */
 export type TicketIssue =
   | { readonly type: "aboveAvailable"; readonly available: Decimal }
-  | { readonly type: "belowMinimum"; readonly minimumPositionSize: Decimal }
+  | { readonly type: "belowMinimum"; readonly minimumMargin: Decimal }
   | { readonly type: "leverageOutOfRange"; readonly maximum: number }
   | { readonly type: "limitPriceMissing" }
   /** The take profit is not on the profitable side of the entry price. */
@@ -106,8 +107,8 @@ export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: T
   if (margin.greaterThan(available)) {
     issues.push({ type: "aboveAvailable", available });
   }
-  if (preview.size.lessThan(rules.minimumPositionSize)) {
-    issues.push({ type: "belowMinimum", minimumPositionSize: rules.minimumPositionSize });
+  if (margin.lessThan(rules.minimumMargin)) {
+    issues.push({ type: "belowMinimum", minimumMargin: rules.minimumMargin });
   }
   issues.push(...autoCloseIssues(preview));
 
