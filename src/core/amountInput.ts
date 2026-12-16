@@ -1,6 +1,7 @@
 import type { Decimal } from "./decimal";
 import { exact } from "./decimal";
-import { grouped } from "./format";
+import type { Separators } from "./format";
+import { US_SEPARATORS, grouped, localise } from "./format";
 
 /**
  * The amount being typed on the keypad, as a small immutable state machine.
@@ -38,11 +39,14 @@ export function value(state: AmountInputState): Decimal | undefined {
   return exact(state.text.endsWith(".") ? `${state.text}0` : state.text);
 }
 
-/** The amount as typed, with a dollar sign and thousands separators: `$0`, `$70.5`, `$1,950.14`. */
-export function display(state: AmountInputState): string {
+/**
+ * The amount as typed, with a dollar sign and the region's separators: `$0`, `$70.5`,
+ * `$1,950.14` in the US, `$1.950,14` where the comma is the decimal mark.
+ */
+export function display(state: AmountInputState, separators: Separators = US_SEPARATORS): string {
   if (state.text === "") return "$0";
   const [whole = "", fraction] = state.text.split(".");
-  return fraction === undefined ? `$${grouped(whole)}` : `$${grouped(whole)}.${fraction}`;
+  return localise(fraction === undefined ? `$${grouped(whole)}` : `$${grouped(whole)}.${fraction}`, separators);
 }
 
 export function press(state: AmountInputState, key: AmountKey): AmountInputResult {
@@ -57,57 +61,46 @@ export function press(state: AmountInputState, key: AmountKey): AmountInputResul
 }
 
 /**
- * Replaces the amount with pasted text such as `$1,950.14`, `70,5` or `1 950`.
- * Leaves the amount untouched and reports a refusal when the text is not a valid amount.
+ * Replaces the amount with pasted text, read with the region's separators (flows.md §7):
+ * `$1,950.14` in the US, `1.950,14` where the comma is the decimal mark. Spaces and the
+ * dollar sign are ignored. Leaves the amount untouched and reports a refusal when the text
+ * is not an amount in that region.
  */
-export function paste(state: AmountInputState, pasted: string): AmountInputResult {
-  const canonical = canonicalText(pasted);
-  if (canonical === undefined) return refuse(state);
-  const [whole = "", fraction] = canonical.split(".");
-  if (whole.length > state.maxIntegerDigits) return refuse(state);
-  if (fraction !== undefined && fraction.length > state.maxFractionDigits) return refuse(state);
-  return accept(state, canonical);
+export function paste(state: AmountInputState, pasted: string, separators: Separators = US_SEPARATORS): AmountInputResult {
+  const canonical = parseAmount(pasted, separators, state.maxIntegerDigits, state.maxFractionDigits);
+  return canonical === undefined ? refuse(state) : accept(state, canonical);
 }
 
 /**
- * Reduces pasted text to digits and one period, or `undefined` when it cannot be read as an amount.
- * A period is always the decimal mark. A comma is the decimal mark too (`70,5`), except where it
- * can only be a thousands separator: when a period follows it (`1,950.14`), when it repeats
- * (`1,950,000`), or when exactly three digits follow and one to three precede it (`1,950`).
+ * Canonical text (digits and at most one period) for a pasted amount, or `undefined`.
+ * At most one decimal mark; grouping marks only before it, in groups of three after a
+ * first group of one to three digits that does not start with zero.
  */
-export function canonicalText(pasted: string): string | undefined {
+export function parseAmount(
+  pasted: string,
+  separators: Separators = US_SEPARATORS,
+  maxIntegerDigits = 7,
+  maxFractionDigits = 2,
+): string | undefined {
+  const { decimal, grouping } = separators;
   const stripped = [...pasted].filter((c) => !/\s/u.test(c) && c !== "$").join("");
-  if (stripped === "" || !/^[0-9.,]+$/.test(stripped) || !/[0-9]/.test(stripped)) return undefined;
+  if (stripped === "" || ![...stripped].every((c) => /[0-9]/.test(c) || c === decimal || c === grouping)) return undefined;
+  if (!/[0-9]/.test(stripped) || countOf(stripped, decimal) > 1) return undefined;
 
-  const periods = countOf(stripped, ".");
-  const commas = countOf(stripped, ",");
-  if (periods > 1) return undefined;
-
-  let decimalMark: "." | "," | undefined;
-  if (periods === 1) {
-    if (stripped.slice(stripped.indexOf(".")).includes(",")) return undefined;
-    decimalMark = ".";
-  } else if (commas === 1) {
-    const comma = stripped.indexOf(",");
-    const before = stripped.slice(0, comma);
-    const digitsAfter = stripped.length - comma - 1;
-    const isThousands = digitsAfter === 3 && before.length >= 1 && before.length <= 3 && !before.startsWith("0");
-    decimalMark = isThousands ? undefined : ",";
-  }
-
-  let whole = "";
-  let fraction = "";
-  let inFraction = false;
-  for (const character of stripped) {
-    if (character === decimalMark) {
-      inFraction = true;
-    } else if (/[0-9]/.test(character)) {
-      if (inFraction) fraction += character;
-      else whole += character;
+  const mark = stripped.indexOf(decimal);
+  let whole = mark < 0 ? stripped : stripped.slice(0, mark);
+  const fraction = mark < 0 ? undefined : stripped.slice(mark + 1);
+  if (fraction?.includes(grouping)) return undefined;
+  if (whole.includes(grouping)) {
+    const [first = "", ...rest] = whole.split(grouping);
+    if (first.length < 1 || first.length > 3 || first.startsWith("0") || rest.some((group) => group.length !== 3)) {
+      return undefined;
     }
+    whole = first + rest.join("");
   }
   whole = whole.replace(/^0+/, "") || "0";
-  return decimalMark === undefined ? whole : `${whole}.${fraction}`;
+  if (whole.length > maxIntegerDigits || (fraction?.length ?? 0) > maxFractionDigits) return undefined;
+  return fraction === undefined ? whole : `${whole}.${fraction}`;
 }
 
 function appendDigit(state: AmountInputState, digit: number): AmountInputResult {

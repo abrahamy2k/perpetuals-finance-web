@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { Decimal } from "./decimal";
 import { exact, rounded } from "./decimal";
+import * as AmountInput from "./amountInput";
+import type { AmountKey } from "./amountInput";
 import * as Format from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
@@ -580,6 +582,31 @@ describe("order flow", () => {
     const limit = vectors.math.slippageLimit.find((c) => c.direction === "long");
     expectScaled(flow.limitPrice, limit?.expected ?? "", 8, "limit");
   });
+});
+
+describe("amount input", () => {
+  const { limits } = vectors.amountInput;
+  const toKey = (key: string): AmountKey =>
+    key === "." ? { type: "decimalSeparator" } : key === "delete" ? { type: "delete" } : { type: "digit", digit: Number(key) };
+
+  for (const c of vectors.amountInput.keys) {
+    it(c.id, () => {
+      let input = AmountInput.amountInput(limits.maxIntegerDigits, limits.maxFractionDigits);
+      for (const key of c.keys) input = AmountInput.press(input, toKey(key)).state;
+      expect(input.text).toBe(c.expectedText);
+      expect(AmountInput.display(input)).toBe(c.expectedDisplay);
+      expect(AmountInput.display(input, separators("commaDecimal"))).toBe(c.expectedDisplayCommaDecimal);
+    });
+  }
+
+  for (const c of vectors.amountInput.paste) {
+    it(`${c.id}: "${c.input}"`, () => {
+      const initial = AmountInput.amountInput(limits.maxIntegerDigits, limits.maxFractionDigits);
+      const result = AmountInput.paste(initial, c.input, separators(c.separators));
+      expect(result.accepted).toBe(c.expectedText !== null);
+      expect(result.state.text).toBe(c.expectedText ?? "");
+    });
+  }
 });
 
 describe("feed", () => {
