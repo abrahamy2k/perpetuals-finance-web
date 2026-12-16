@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Decimal } from "./decimal";
 import { exact, rounded } from "./decimal";
 import * as AmountInput from "./amountInput";
@@ -79,6 +79,23 @@ function definedPosition(id: string, override: { margin?: string } = {}): Positi
       stopLoss: "stopLoss" in raw.autoClose ? d(raw.autoClose.stopLoss) : undefined,
     },
   };
+}
+
+/** Ids of the vectors that have a test. Every test name starts with its vector id. */
+const exercised = new Set<string>();
+beforeEach(({ task }) => {
+  exercised.add(task.name.split(/[: ]/)[0] ?? "");
+});
+
+function vectorIds(node: unknown, found: string[] = []): string[] {
+  if (Array.isArray(node)) {
+    for (const item of node) vectorIds(item, found);
+  } else if (node !== null && typeof node === "object") {
+    const id = (node as { id?: unknown }).id;
+    if (typeof id === "string" && id.includes(".")) found.push(id);
+    for (const value of Object.values(node)) vectorIds(value, found);
+  }
+  return found;
 }
 
 describe("shared vectors file", () => {
@@ -626,5 +643,14 @@ describe("feed", () => {
         expected.map((t) => ({ ...t, price: exact(t.price).toFixed() })),
       );
     }
+  });
+});
+
+describe("coverage", () => {
+  it("every vector in the file has a test, and the count matches", () => {
+    const ids = vectorIds(vectors);
+    expect(ids.length).toBe(vectors.count);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids.filter((id) => !exercised.has(id))).toEqual([]);
   });
 });
