@@ -4,7 +4,7 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "2a0c94fdd9c578089f6eeb7277ecc069468846c1acc382c4c264db3378ab8fb2",
+    "specSha256": "72dedbb3c01e362ccae0530372b71667f6e512de27f106623c8b79f0877a45a6",
     "verifier": "out/verify_numbers.py",
     "verifierSha256": "a2387b0fbd4bd25d0b7ab9ec0a273b79634e2610fbad981515c275c4ff064f51",
     "verifierResult": "163 of 163 checks passed.",
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 456,
+  "count": 466,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -6049,6 +6049,220 @@
           "liquidationPrice": "0.00000000",
           "display": null,
           "largestLoss": "350.00000000"
+        }
+      }
+    ],
+    "tiers": [
+      {
+        "id": "live.tiers.two-step-deductions",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "1000",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": [
+          {
+            "maxLeverage": 10,
+            "rate": "0.05000000",
+            "deduction": "0.00"
+          },
+          {
+            "maxLeverage": 5,
+            "rate": "0.10000000",
+            "deduction": "50.00"
+          }
+        ]
+      },
+      {
+        "id": "live.tiers.btc-shape-deductions",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "expected": [
+          {
+            "maxLeverage": 40,
+            "rate": "0.01250000",
+            "deduction": "0.00"
+          },
+          {
+            "maxLeverage": 20,
+            "rate": "0.02500000",
+            "deduction": "1875000.00"
+          }
+        ]
+      },
+      {
+        "id": "live.tiers.btc-shape-maintenance-at-149999999-99",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "positionValue": "149999999.99",
+        "expected": "1875000.00"
+      },
+      {
+        "id": "live.tiers.btc-shape-maintenance-at-150000000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "positionValue": "150000000",
+        "expected": "1875000.00"
+      },
+      {
+        "id": "live.tiers.btc-shape-maintenance-at-200000000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "positionValue": "200000000",
+        "expected": "3125000.00"
+      }
+    ],
+    "tieredLiquidation": [
+      {
+        "id": "live.tiered-liquidation.small-position-stays-in-the-first-tier",
+        "direction": "long",
+        "entryPrice": "187.01",
+        "margin": "70",
+        "size": "350",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "1000",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "liquidationPrice": "157.48210526",
+          "display": "$157.49",
+          "tierMaxLeverage": 10,
+          "largestLoss": "55.26315789"
+        }
+      },
+      {
+        "id": "live.tiered-liquidation.long-lands-in-the-second-tier",
+        "direction": "long",
+        "entryPrice": "100",
+        "margin": "1000",
+        "size": "2000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "1000",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "liquidationPrice": "52.77777778",
+          "display": "$52.78",
+          "tierMaxLeverage": 5,
+          "largestLoss": "944.44444444"
+        }
+      },
+      {
+        "id": "live.tiered-liquidation.short-lands-in-the-second-tier",
+        "direction": "short",
+        "entryPrice": "100",
+        "margin": "1000",
+        "size": "2000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "1000",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "liquidationPrice": "138.63636364",
+          "display": "$138.63",
+          "tierMaxLeverage": 5,
+          "largestLoss": "772.72727273"
+        }
+      },
+      {
+        "id": "live.tiered-liquidation.btc-long-past-150m-lands-in-the-second-tier",
+        "direction": "long",
+        "entryPrice": "118142.72",
+        "margin": "30000000",
+        "size": "200000000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "expected": {
+          "liquidationPrice": "101860.22974359",
+          "display": "$101,860.23",
+          "tierMaxLeverage": 20,
+          "largestLoss": "27564102.56410256"
+        }
+      },
+      {
+        "id": "live.tiered-liquidation.btc-short-past-150m-lands-in-the-second-tier",
+        "direction": "short",
+        "entryPrice": "118142.72",
+        "margin": "30000000",
+        "size": "200000000",
+        "tiers": [
+          {
+            "lowerBound": "0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000",
+            "maxLeverage": 20
+          }
+        ],
+        "expected": {
+          "liquidationPrice": "133630.94243902",
+          "display": "$133,630.94",
+          "tierMaxLeverage": 20,
+          "largestLoss": "26219512.19512195"
         }
       }
     ],

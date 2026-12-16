@@ -27,7 +27,7 @@ import { LIVE_FEE_RATE, gainersAndLosers, listedMarkets, liveRules } from "./liv
 import { parseMetaAndAssetCtxs } from "./live/venue";
 import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
-import { maintenanceRate } from "./venueMargin";
+import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
 import vectors from "./vectors/test-vectors.json";
 
 /**
@@ -674,6 +674,39 @@ describe("live mode", () => {
       if (c.expected.display !== null) {
         expect(Format.liquidationPrice(line.price, direction(c.direction))).toBe(c.expected.display);
       }
+    });
+  }
+
+  const tiersOf = (rows: ReadonlyArray<{ lowerBound: string; maxLeverage: number }>): MarginTier[] =>
+    rows.map((row) => ({ lowerBound: d(row.lowerBound), maxLeverage: row.maxLeverage }));
+
+  for (const c of live.tiers) {
+    it(c.id, () => {
+      const priced = pricedTiers(tiersOf(c.tiers));
+      if (typeof c.expected === "string") {
+        expectScaled(maintenanceMargin(priced, d(c.positionValue)), c.expected, 2, c.id);
+      } else {
+        expect(priced.map((tier) => tier.maxLeverage)).toEqual(c.expected.map((row) => row.maxLeverage));
+        c.expected.forEach((row, index) => {
+          const tier = priced[index];
+          if (tier === undefined) throw new Error(`tier ${index}`);
+          expectScaled(tier.rate, row.rate, 8, "rate");
+          expectScaled(tier.deduction, row.deduction, 2, "deduction");
+        });
+      }
+    });
+  }
+
+  for (const c of live.tieredLiquidation) {
+    it(c.id, () => {
+      const tiers = tiersOf(c.tiers);
+      const side = direction(c.direction);
+      const line = liquidation(liveRules(tiers), side, d(c.entryPrice), d(c.margin), d(c.size));
+      expectScaled(line.price, c.expected.liquidationPrice, 8, "liquidation price");
+      expectScaled(line.largestLoss, c.expected.largestLoss, 8, "largest loss");
+      expect(Format.liquidationPrice(line.price, side)).toBe(c.expected.display);
+      const venue = venueLiquidation(side, d(c.entryPrice), d(c.margin), d(c.size), pricedTiers(tiers));
+      expect(venue.tier.maxLeverage).toBe(c.expected.tierMaxLeverage);
     });
   }
 
