@@ -369,6 +369,25 @@ describe("live market data", () => {
     data.stop();
   });
 
+  it("replaces a silent socket exactly 100 s after its last frame, not on the next tick", async () => {
+    const scheduler = new ManualScheduler(T0);
+    const transport = new FakeTransport();
+    // A slow freshness tick, so only the deadline timer can catch the silence on time.
+    const data = new LiveMarketData(transport, scheduler, { checkEveryMs: 7_000 });
+    transport.answers.push(metaFixture.response, metaFixture.response);
+    data.start();
+    await settle();
+    transport.socket.handlers.onOpen();
+    scheduler.advance(30_500);
+    transport.socket.handlers.onMessage(JSON.stringify({ channel: "pong" })); // last frame at +30.5 s
+    const first = transport.socket;
+    scheduler.advance(LIVENESS_WINDOW_MS - 1);
+    expect(first.closed).toBe(false);
+    scheduler.advance(1);
+    expect(first.closed).toBe(true);
+    data.stop();
+  });
+
   it("counts a pong as a sign of life", async () => {
     const { scheduler, transport, data } = liveSession();
     transport.answers.push(metaFixture.response, metaFixture.response, metaFixture.response);
