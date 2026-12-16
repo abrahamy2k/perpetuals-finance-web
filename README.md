@@ -12,7 +12,7 @@ All prices, balances and results are demo data.
 | --- | --- |
 | Stack: Next.js 16, React 19, TypeScript strict, Tailwind 4, ESLint, Vitest | In place |
 | Design tokens from the Figma variables, self hosted Archivo with both axes | In place |
-| Trading core, ported from the Swift core and tested against shared vectors | In place |
+| Trading core to the product spec (version 2), tested against the vectors shared with the Swift core | In place |
 | Liquid Glass material study at `/lab/glass` | In place |
 | Embedding in Webflow: `frame-ancestors`, height messages, embed mode | In place |
 | Product screens | Waiting for the design review to pass. Nothing here pre-empts screen design |
@@ -45,11 +45,11 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 node scripts/audit-
 
 ## Shared trading core
 
-`src/core/` is a line by line port of the Swift `TradingCore`: size, quantity, liquidation price, PnL, return on margin, take profit and stop loss prices, buffer left, distance to liquidation, fees, funding, number formatting, the keypad amount input, ticket validation, the order flow state machine and the seeded demo price walk. Money uses decimal arithmetic (decimal.js at 38 significant digits, halves away from zero), never binary floating point.
+`src/core/` holds the logic the native app and this demo share: size, quantity, liquidation price from margin and size, PnL, return on margin, take profit and stop loss, distance to liquidation and buffer, fees at each fill, funding, closing part of a position, adding margin, number formatting, the keypad amount input, ticket validation, the order flow state machine and the seeded demo price walk. Money uses decimal arithmetic (decimal.js at 38 significant digits, halves away from zero), never binary floating point.
 
-Risk is read two ways, distance to liquidation and buffer left, and the measure and its thresholds are injected (`RiskPolicy`), because the product decision is still open.
+The risk state is one rule: the worse of the buffer reading and a distance floor, so a position is never Safe within 5% of its liquidation price. Price driven changes go through a hysteresis band, so a mark wobbling on a threshold does not flicker the state or repeat an alert. Displayed figures round toward danger: the liquidation price toward the mark, distance and buffer down. Every formatter takes the region's decimal and grouping marks.
 
-Both cores are driven by the same file of test vectors, `src/core/vectors/test-vectors.json`. Its expected values are computed independently of either core from the formulas and worked examples in the product spec. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
+Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (383 cases, each with a stable id). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
 ## The Liquid Glass ladder
 
