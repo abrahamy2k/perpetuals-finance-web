@@ -210,16 +210,26 @@ export class LiveMarketData implements MarketData {
     this.later(() => {
       if (!this.running) return;
       this.ageAll();
-      this.checkLiveness();
       this.scheduleCheck();
     }, this.checkEveryMs);
   }
 
-  private checkLiveness(): void {
-    if (this.socket === undefined || this.lastInboundAt === undefined) return;
-    if (this.scheduler.now() - this.lastInboundAt < LIVENESS_WINDOW_MS) return;
-    this.emit({ type: "error", message: "No message from the venue within the liveness window: reconnecting" });
-    this.lost();
+  /**
+   * Liveness as a deadline: the socket is replaced exactly 100 s after its last frame. The timer
+   * sleeps until the deadline and, if a frame moved it meanwhile, sleeps again until the new one.
+   */
+  private armLiveness(generation: number): void {
+    const last = this.lastInboundAt;
+    if (last === undefined) return;
+    this.later(() => {
+      if (!this.running || generation !== this.generation || this.lastInboundAt === undefined) return;
+      if (this.scheduler.now() - this.lastInboundAt < LIVENESS_WINDOW_MS) {
+        this.armLiveness(generation);
+        return;
+      }
+      this.emit({ type: "error", message: "No message from the venue within the liveness window: reconnecting" });
+      this.lost();
+    }, Math.max(last + LIVENESS_WINDOW_MS - this.scheduler.now(), 0));
   }
 
   private ageAll(): void {
@@ -265,6 +275,7 @@ export class LiveMarketData implements MarketData {
         this.subscribeListed();
         this.scheduleRefresh(generation);
         this.schedulePing(generation);
+        this.armLiveness(generation);
       },
       onMessage: (text) => {
         if (generation !== this.generation) return;
