@@ -4,7 +4,8 @@
  * Every file is a verbatim copy from `@web3icons/core` 4.0.62 (MIT); the licence and the
  * origin of each file are in `public/coins/LICENSE` and `public/coins/SOURCES.md`, copied
  * from the shared folder by `npm run icons:sync`. A ticker with no openly licensed icon maps
- * to `null`: it is never drawn or replaced by a made up mark.
+ * to `null`: it is never drawn or replaced by a made up mark. Its market shows a neutral
+ * monogram token instead (`coinMark`), its initial in the system's neutral circle.
  */
 
 export const COIN_TICKERS = [
@@ -40,4 +41,15 @@ export function isCoinTicker(value: string): value is CoinTicker {
 /** The icon for a market's base asset, or `undefined` when it has none. */
 export function coinIcon(baseAsset: string): CoinIcon | undefined {
   return isCoinTicker(baseAsset) ? (COIN_ICONS[baseAsset] ?? undefined) : undefined;
+}
+
+/** What a market row draws: the licensed icon, or a neutral monogram with the ticker's initial. */
+export type CoinMark =
+  | { readonly kind: "icon"; readonly icon: CoinIcon }
+  | { readonly kind: "monogram"; readonly letter: string };
+
+export function coinMark(baseAsset: string): CoinMark {
+  const found = coinIcon(baseAsset);
+  if (found !== undefined) return { kind: "icon", icon: found };
+  return { kind: "monogram", letter: baseAsset.slice(0, 1).toUpperCase() };
 }
