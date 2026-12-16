@@ -4,9 +4,9 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "08e265878471f066b1281bfa14aede4478561e11f72f8957335b7ac8996fdb06",
+    "specSha256": "7cfb705fc41f8c3802306207bf5e0aa54449b6d4ddd91fb139a4c1a261e4725b",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "9d9d8e3304f1ed3bfbcd5d670dceaf235fb0f5d54a058eb36cd61e99eaab656e",
+    "verifierSha256": "08b69d560defb44d21b6792d008ab90b86fa7b60235833035d1939b3162f588f",
     "verifierResult": "163 of 163 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 395,
+  "count": 405,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -1124,6 +1124,30 @@
         "input": "0.0366999",
         "expected": "$0.036699",
         "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-99994-long",
+        "input": "0.99994",
+        "expected": "$1.00",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.0-99994-short",
+        "input": "0.99994",
+        "expected": "$0.9999",
+        "direction": "short"
+      },
+      {
+        "id": "format.liquidation.0-0999991-long",
+        "input": "0.0999991",
+        "expected": "$0.1000",
+        "direction": "long"
+      },
+      {
+        "id": "format.liquidation.0-0999991-short",
+        "input": "0.0999991",
+        "expected": "$0.099999",
+        "direction": "short"
       }
     ],
     "riskPercent": [
@@ -1361,6 +1385,36 @@
         "id": "format.compact.999995000",
         "input": "999995000",
         "expected": "$1.00B"
+      },
+      {
+        "id": "format.compact.999-995",
+        "input": "999.995",
+        "expected": "$1.00K"
+      },
+      {
+        "id": "format.compact.999-994",
+        "input": "999.994",
+        "expected": "$999.99"
+      },
+      {
+        "id": "format.compact.999999999999",
+        "input": "999999999999",
+        "expected": "$1.00T"
+      },
+      {
+        "id": "format.compact.5930000000000",
+        "input": "5930000000000",
+        "expected": "$5.93T"
+      },
+      {
+        "id": "format.compact.minus-42500000",
+        "input": "-42500000",
+        "expected": "−$42.50M"
+      },
+      {
+        "id": "format.compact.minus-999999",
+        "input": "-999999",
+        "expected": "−$1.00M"
       }
     ],
     "leverage": [

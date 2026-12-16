@@ -27,11 +27,12 @@ export const US_SEPARATORS: Separators = { decimal: ".", grouping: "," };
 const ONE_TENTH = exact("0.1");
 const HUNDRED = new Decimal(100);
 const THOUSAND = new Decimal(1000);
-/** Smallest unit first; B is the largest. */
+/** Smallest unit first; T is the largest. */
 const COMPACT_UNITS: ReadonlyArray<readonly [DecimalValue, string]> = [
   [new Decimal("1e3"), "K"],
   [new Decimal("1e6"), "M"],
   [new Decimal("1e9"), "B"],
+  [new Decimal("1e12"), "T"],
 ];
 
 type Rounding = typeof Decimal.ROUND_HALF_UP | typeof Decimal.ROUND_CEIL | typeof Decimal.ROUND_FLOOR;
@@ -50,14 +51,15 @@ export function signedDollars(amount: DecimalValue, separators: Separators = US_
 
 /**
  * Decimals for a market price: 1 and above, two; 0.1 to under 1, four; under 0.1, six.
- * The band is chosen after rounding: a price whose rounded value reaches the band above
- * takes that band's decimals, so 0.99999 reads `$1.00`, never `$1.0000`.
+ * The band is chosen after the rounding used to display the price: a price whose rounded
+ * value reaches the band above takes that band's decimals, so 0.99999 reads `$1.00`, never
+ * `$1.0000`, and a long liquidation price of 0.99994 rounded up reads `$1.00`.
  */
-export function priceScale(price: DecimalValue): number {
+export function priceScale(price: DecimalValue, rounding: Rounding = Decimal.ROUND_HALF_UP): number {
   const magnitude = price.abs();
   let scale = magnitude.greaterThanOrEqualTo(1) ? 2 : magnitude.greaterThanOrEqualTo(ONE_TENTH) ? 4 : 6;
-  if (scale === 6 && rounded(magnitude, 6).greaterThanOrEqualTo(ONE_TENTH)) scale = 4;
-  if (scale === 4 && rounded(magnitude, 4).greaterThanOrEqualTo(1)) scale = 2;
+  if (scale === 6 && price.toDecimalPlaces(6, rounding).abs().greaterThanOrEqualTo(ONE_TENTH)) scale = 4;
+  if (scale === 4 && price.toDecimalPlaces(4, rounding).abs().greaterThanOrEqualTo(1)) scale = 2;
   return scale;
 }
 
@@ -79,19 +81,21 @@ export function liquidationPrice(
 }
 
 /**
- * A market statistic shortened with K, M or B: `$5.93B`. Balances and results are never shortened.
- * The unit is chosen after rounding: 999,999 rounds to 1000.00K, so it reads `$1.00M`.
+ * A market statistic shortened with K, M, B or T: `$5.93B`. Balances and results are never shortened.
+ * The unit is chosen after rounding: 999.995 rounds to $1,000.00, so it reads `$1.00K`; 999,999
+ * rounds to 1000.00K, so it reads `$1.00M`. A negative amount keeps its sign: `−$42.50M`.
  */
 export function compactDollars(amount: DecimalValue, separators: Separators = US_SEPARATORS): string {
   const magnitude = amount.abs();
   let index = COMPACT_UNITS.findLastIndex(([threshold]) => magnitude.greaterThanOrEqualTo(threshold));
+  if (index < 0 && rounded(magnitude, 2).greaterThanOrEqualTo(unitAt(0)[0])) index = 0;
   if (index < 0) return dollars(amount, separators);
   let scaled = rounded(magnitude.dividedBy(unitAt(index)[0]), 2);
   if (scaled.greaterThanOrEqualTo(THOUSAND) && index + 1 < COMPACT_UNITS.length) {
     index += 1;
     scaled = rounded(magnitude.dividedBy(unitAt(index)[0]), 2);
   }
-  return localise("$" + fixed(scaled, 2, false) + unitAt(index)[1], separators);
+  return localise(minus(amount) + "$" + fixed(scaled, 2, false) + unitAt(index)[1], separators);
 }
 
 function unitAt(index: number): readonly [DecimalValue, string] {
@@ -174,7 +178,7 @@ export function localise(text: string, separators: Separators = US_SEPARATORS): 
 }
 
 function priceText(value: DecimalValue, rounding: Rounding): string {
-  const scale = priceScale(value);
+  const scale = priceScale(value, rounding);
   const result = value.toDecimalPlaces(scale, rounding);
   return minus(result) + "$" + fixedRounded(result.abs(), scale, true);
 }

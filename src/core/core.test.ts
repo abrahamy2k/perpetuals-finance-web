@@ -52,7 +52,19 @@ describe("band and unit chosen after rounding", () => {
     expect(Format.compactDollars(exact("999999"))).toBe("$1.00M");
     expect(Format.compactDollars(exact("999994"))).toBe("$999.99K");
     expect(Format.compactDollars(exact("999995000"))).toBe("$1.00B");
-    expect(Format.compactDollars(exact("999999999999"))).toBe("$1000.00B");
+    expect(Format.compactDollars(exact("999999999999"))).toBe("$1.00T");
+  });
+
+  it("switches to K from $1,000 after rounding and keeps the sign of a negative amount", () => {
+    expect(Format.compactDollars(exact("999.995"))).toBe("$1.00K");
+    expect(Format.compactDollars(exact("999.994"))).toBe("$999.99");
+    expect(Format.compactDollars(exact("-999999"))).toBe("−$1.00M");
+  });
+
+  it("takes the liquidation price band from the rounding toward the mark", () => {
+    expect(Format.liquidationPrice(exact("0.99994"), "long")).toBe("$1.00");
+    expect(Format.liquidationPrice(exact("0.99994"), "short")).toBe("$0.9999");
+    expect(Format.liquidationPrice(exact("0.0999991"), "long")).toBe("$0.1000");
   });
 });
 
