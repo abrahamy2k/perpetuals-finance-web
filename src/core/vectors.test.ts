@@ -6,7 +6,8 @@ import { exact, rounded } from "./decimal";
 import * as Format from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
-import { accountSummary, snapshot } from "./position";
+import { accountSummary, addMargin, canClose, closeEstimate, snapshot } from "./position";
+import type { AddMarginIssue } from "./position";
 import { DemoPriceWalk } from "./priceWalk";
 import type { RiskState } from "./risk";
 import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } from "./risk";
@@ -425,6 +426,69 @@ describe("ticket", () => {
 
   for (const c of vectors.ticket.rememberedLeverage) {
     it(c.id, () => expect(rememberedLeverage(c.lastLeverage ?? undefined, rules)).toBe(c.expected));
+  }
+});
+
+describe("close", () => {
+  for (const c of vectors.close.estimates) {
+    it(c.id, () => {
+      const s = snapshot(definedPosition(c.positionId), d(c.markPrice), rules);
+      const estimate = closeEstimate(s, d(c.share), rules);
+      const e = c.expected;
+      const pairs: Array<[Decimal, { value: string; display: string }, string]> = [
+        [estimate.grossPnL, e.grossPnL, Format.signedDollars(estimate.grossPnL)],
+        [estimate.fee, e.fee, Format.dollars(estimate.fee)],
+        [estimate.netPnL, e.netPnL, Format.signedDollars(estimate.netPnL)],
+        [estimate.returnedToAvailable, e.returnedToAvailable, Format.dollars(estimate.returnedToAvailable)],
+        [estimate.liquidationPrice, e.liquidationPrice, Format.liquidationPrice(estimate.liquidationPrice, s.position.direction)],
+      ];
+      for (const [actual, expected, shown] of pairs) {
+        expectScaled(actual, expected.value, 8, expected.display);
+        expect(shown).toBe(expected.display);
+      }
+      expectScaled(estimate.remaining.margin, e.remaining.margin, 8, "margin");
+      expectScaled(estimate.remaining.size, e.remaining.size, 8, "size");
+      expectScaled(estimate.remaining.quantity, e.remaining.quantity, 8, "quantity");
+    });
+  }
+
+  for (const c of vectors.close.chips) {
+    it(c.id, () => {
+      const allowed = Object.fromEntries(Object.keys(c.expected).map((share) => [share, canClose(d(c.margin), d(share), rules)]));
+      expect(allowed).toEqual(c.expected);
+    });
+  }
+});
+
+describe("add margin", () => {
+  const issueValue = (issue: AddMarginIssue) =>
+    issue.type === "aboveAvailable" ? at8(issue.available) : at8(issue.maximum);
+
+  for (const c of vectors.addMargin) {
+    it(c.id, () => {
+      const result = addMargin(definedPosition(c.positionId), d(c.amount), d(c.available), d(c.markPrice), rules);
+      expect(result.type).toBe(c.expected.state);
+      if (result.type === "empty" || !("margin" in c.expected)) return;
+      expect(result.issues.map((i) => ({ type: i.type, value: issueValue(i) }))).toEqual(
+        c.expected.issues.map((i) => ({ type: i.type, value: at8(i.value) })),
+      );
+      expect(result.position.margin.equals(d(c.expected.margin))).toBe(true);
+      if (!("before" in c.expected) || !("after" in c.expected)) return;
+      for (const [label, s, e] of [
+        ["before", result.before, c.expected.before],
+        ["after", result.after, c.expected.after],
+      ] as const) {
+        expectScaled(s.liquidationPrice, e.liquidationPrice.value, 8, `${label} liquidation`);
+        expect(Format.liquidationPrice(s.liquidationPrice, s.position.direction)).toBe(e.liquidationPrice.display);
+        expectScaled(s.risk.distanceToLiquidation, e.distanceToLiquidation.value, 8, `${label} distance`);
+        expect(Format.riskPercent(s.risk.distanceToLiquidation)).toBe(e.distanceToLiquidation.display);
+        expectScaled(s.risk.bufferLeft, e.bufferLeft.value, 8, `${label} buffer`);
+        expect(Format.bufferPercent(s.risk.bufferLeft)).toBe(e.bufferLeft.display);
+        expect(s.assessment.state).toBe(e.state);
+      }
+      expectScaled(result.after.effectiveLeverage, c.expected.after.effectiveLeverage.value, 8, "effective leverage");
+      expect(Format.effectiveLeverage(result.after.effectiveLeverage)).toBe(c.expected.after.effectiveLeverage.display);
+    });
   }
 });
 

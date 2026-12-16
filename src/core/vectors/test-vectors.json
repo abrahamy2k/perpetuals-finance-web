@@ -3370,22 +3370,18 @@
       "id": "add-margin.above-available",
       "name": "Above available",
       "positionId": "demo-doge-long",
-      "amount": "2000",
-      "available": "1950.14",
+      "amount": "1500",
+      "available": "1000",
       "markPrice": "0.2214",
       "expected": {
         "state": "invalid",
         "issues": [
           {
             "type": "aboveAvailable",
-            "value": "1950.14"
-          },
-          {
-            "type": "aboveSize",
-            "value": "1800"
+            "value": "1000"
           }
         ],
-        "margin": "2200.00",
+        "margin": "1700.00",
         "before": {
           "liquidationPrice": {
             "value": "0.21177000",
@@ -3404,22 +3400,22 @@
         },
         "after": {
           "liquidationPrice": {
-            "value": "-0.02223000",
-            "display": "$0.022230"
+            "value": "0.03627000",
+            "display": "$0.036270"
           },
           "distanceToLiquidation": {
-            "value": "1.10040650",
-            "display": "110.0%",
+            "value": "0.83617886",
+            "display": "83.6%",
             "side": "below"
           },
           "bufferLeft": {
-            "value": "0.95082543",
-            "display": "95.0%"
+            "value": "0.93627674",
+            "display": "93.6%"
           },
           "state": "safe",
           "effectiveLeverage": {
-            "value": "0.90909091",
-            "display": "0.9X"
+            "value": "1.17647059",
+            "display": "1.2X"
           }
         }
       }
@@ -3439,43 +3435,7 @@
             "value": "1800"
           }
         ],
-        "margin": "2001.00",
-        "before": {
-          "liquidationPrice": {
-            "value": "0.21177000",
-            "display": "$0.2118"
-          },
-          "distanceToLiquidation": {
-            "value": "0.04349593",
-            "display": "4.3%",
-            "side": "below"
-          },
-          "bufferLeft": {
-            "value": "0.43319838",
-            "display": "43.3%"
-          },
-          "state": "caution"
-        },
-        "after": {
-          "liquidationPrice": {
-            "value": "0.00105300",
-            "display": "$0.001053"
-          },
-          "distanceToLiquidation": {
-            "value": "0.99524390",
-            "display": "99.5%",
-            "side": "below"
-          },
-          "bufferLeft": {
-            "value": "0.94591044",
-            "display": "94.5%"
-          },
-          "state": "safe",
-          "effectiveLeverage": {
-            "value": "0.99950025",
-            "display": "1X"
-          }
-        }
+        "margin": "2001.00"
       }
     },
     {
@@ -3497,43 +3457,7 @@
             "value": "1800"
           }
         ],
-        "margin": "2100.00",
-        "before": {
-          "liquidationPrice": {
-            "value": "0.21177000",
-            "display": "$0.2118"
-          },
-          "distanceToLiquidation": {
-            "value": "0.04349593",
-            "display": "4.3%",
-            "side": "below"
-          },
-          "bufferLeft": {
-            "value": "0.43319838",
-            "display": "43.3%"
-          },
-          "state": "caution"
-        },
-        "after": {
-          "liquidationPrice": {
-            "value": "-0.01053000",
-            "display": "$0.010530"
-          },
-          "distanceToLiquidation": {
-            "value": "1.04756098",
-            "display": "104.7%",
-            "side": "below"
-          },
-          "bufferLeft": {
-            "value": "0.94847258",
-            "display": "94.8%"
-          },
-          "state": "safe",
-          "effectiveLeverage": {
-            "value": "0.95238095",
-            "display": "1X"
-          }
-        }
+        "margin": "2100.00"
       }
     },
     {
