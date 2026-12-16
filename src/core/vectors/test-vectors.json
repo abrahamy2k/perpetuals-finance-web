@@ -4,7 +4,7 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "c391c439f624cdce8e4719a3e8931b84320223e000d1419c40c86d3b1047de05",
+    "specSha256": "2a0c94fdd9c578089f6eeb7277ecc069468846c1acc382c4c264db3378ab8fb2",
     "verifier": "out/verify_numbers.py",
     "verifierSha256": "a2387b0fbd4bd25d0b7ab9ec0a273b79634e2610fbad981515c275c4ff064f51",
     "verifierResult": "163 of 163 checks passed.",
