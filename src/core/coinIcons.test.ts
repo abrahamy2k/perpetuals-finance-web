@@ -34,10 +34,9 @@ describe("coin icons", () => {
     expect(coinIcon("NOPE")).toBeUndefined();
   });
 
-  it("gives the unlicensed tickers a neutral monogram and every other market its icon", () => {
-    const missing = new Set(["PENGU", "SKY", "PUMP"]);
+  it("gives PENGU a neutral monogram and every other market its icon", () => {
+    const missing = new Set(["PENGU"]);
     expect(coinMark("PENGU")).toEqual({ kind: "monogram", letter: "P" });
-    expect(coinMark("SKY")).toEqual({ kind: "monogram", letter: "S" });
     expect(coinMark("BTC")).toEqual({ kind: "icon", icon: COIN_ICONS.BTC });
     for (const market of SPEC_DEMO_MARKETS) {
       expect(coinMark(market.baseAsset).kind, market.baseAsset).toBe(missing.has(market.baseAsset) ? "monogram" : "icon");
@@ -46,6 +45,17 @@ describe("coin icons", () => {
 
   it("serves RENDER from the package's RNDR art", () => {
     expect(coinIcon("RENDER")?.src).toBe("/coins/rndr.svg");
+  });
+
+  it("draws every Top gainer and loser with its licensed icon, and drops SKY and PUMP", () => {
+    for (const ticker of ["SUI", "RAY", "NEAR", "RENDER", "HIVE", "TIA"]) {
+      expect(coinMark(ticker).kind, ticker).toBe("icon");
+    }
+    expect(coinIcon("SUI")?.src).toBe("/coins/sui.svg");
+    expect(coinIcon("NEAR")?.src).toBe("/coins/near.svg");
+    expect(coinIcon("TIA")?.src).toBe("/coins/tia.svg");
+    expect(COIN_TICKERS).not.toContain("SKY");
+    expect(COIN_TICKERS).not.toContain("PUMP");
   });
 
   it("matches the copy next to the native project when it is present", () => {

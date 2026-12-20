@@ -37,9 +37,9 @@ describe("home", () => {
     expect(onOpenMarket).toHaveBeenCalledWith("DOT-USD");
   });
 
-  it("lists DOT, RAY and SKY as top gainers and RENDER, HIVE and PUMP as top losers", () => {
+  it("lists SUI, RAY and NEAR as top gainers and RENDER, HIVE and TIA as top losers", () => {
     const { gainers, losers } = gainersAndLosers([...markets.values()]);
-    expect(gainers.map((m) => m.baseAsset)).toEqual(["DOT", "RAY", "SKY"]);
-    expect(losers.map((m) => m.baseAsset)).toEqual(["RENDER", "HIVE", "PUMP"]);
+    expect(gainers.map((m) => m.baseAsset)).toEqual(["SUI", "RAY", "NEAR"]);
+    expect(losers.map((m) => m.baseAsset)).toEqual(["RENDER", "HIVE", "TIA"]);
   });
 });

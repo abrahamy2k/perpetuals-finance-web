@@ -22,7 +22,7 @@ const NAMES: Readonly<Record<CoinTicker, string>> = {
   BTC: "Bitcoin", ETH: "Ethereum", XRP: "XRP", SOL: "Solana", LTC: "Litecoin", UNI: "Uniswap",
   ADA: "Cardano", TRX: "Tron", DOGE: "Dogecoin", PENGU: "Pudgy Penguins", JUP: "Jupiter",
   DOT: "Polkadot", BNB: "BNB", OM: "MANTRA", ARB: "Arbitrum", SUSHI: "Sushi",
-  RAY: "Raydium", SKY: "Sky", RENDER: "Render", HIVE: "Hive", PUMP: "Pump.fun",
+  SUI: "Sui", RAY: "Raydium", NEAR: "NEAR Protocol", RENDER: "Render", HIVE: "Hive", TIA: "Celestia",
 };
 
 export interface LiveMarketStats {

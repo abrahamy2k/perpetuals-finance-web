@@ -10,7 +10,7 @@
 
 export const COIN_TICKERS = [
   "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-  "DOT", "BNB", "OM", "ARB", "SUSHI", "RAY", "SKY", "RENDER", "HIVE", "PUMP",
+  "DOT", "BNB", "OM", "ARB", "SUSHI", "SUI", "RAY", "NEAR", "RENDER", "HIVE", "TIA",
 ] as const;
 
 export type CoinTicker = (typeof COIN_TICKERS)[number];
@@ -23,7 +23,7 @@ export interface CoinIcon {
 }
 
 /** Tickers no acceptable set covers. Listed, never drawn. */
-const MISSING: ReadonlySet<CoinTicker> = new Set<CoinTicker>(["PENGU", "SKY", "PUMP"]);
+const MISSING: ReadonlySet<CoinTicker> = new Set<CoinTicker>(["PENGU"]);
 
 /** Tickers whose file in the package carries an older name. */
 const FILE_NAME: Partial<Record<CoinTicker, string>> = { RENDER: "rndr" };

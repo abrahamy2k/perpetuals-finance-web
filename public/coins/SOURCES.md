@@ -62,16 +62,25 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 | ARB | `arb.svg` | `dist/svgs/networks/branded/arbitrum-one.svg.js` | `8480f7abfc5cbecf40d7239543c6659e884fb598fd34a689c613dd08347465d7` |
 | SUSHI | `sushi.svg` | `dist/svgs/tokens/branded/SUSHI.svg.js` | `37a62371348bb3ed9746b45b96c29cfde24cee1cb7c12955af7141901d73b0b4` |
 | RAY | `ray.svg` | `dist/svgs/tokens/branded/RAY.svg.js` | `30750adca81764c355e1a87c86b78f8fffc0ce1c9772d33779df47290d9ebc77` |
-| SKY | none | missing | not in @web3icons/core 4.0.62 (latest); shown as the neutral monogram, not drawn |
 | RENDER | `rndr.svg` | `dist/svgs/tokens/branded/RNDR.svg.js` | `60871b015ae22c8fe2e8d04e9f05edefb54ddbb37d81b16fe61dd023a971f70c` |
 | HIVE | `hive.svg` | `dist/svgs/tokens/branded/HIVE.svg.js` | `23561f38c9b0adf5d1c86be44a94ce1ab3c11c62aeb1061ca5178ab497f7324a` |
-| PUMP | none | missing | not in @web3icons/core 4.0.62 (latest); shown as the neutral monogram, not drawn |
+| SUI | `sui.svg` | `dist/svgs/tokens/branded/SUI.svg.js` | `b6096f9fbb54441a73aecca45cf65d4e70b8f7bd193593fbe9843fba9348c1df` |
+| NEAR | `near.svg` | `dist/svgs/tokens/branded/NEAR.svg.js` | `fc4ef9351264e49cc14becdc183953cacf8c742a857688f754e119d9c850ea70` |
+| TIA | `tia.svg` | `dist/svgs/tokens/branded/TIA.svg.js` | `32f9f0d589ee3c48e020ff186e8e39b1c217308a8d3bed91ed1c09c3a311cdb5` |
 
 ## Market changes, 20 Dec 2026
 
 Abraham replaced five markets: POLS by DOT (already listed, now a top gainer), MINA by SKY, RARI by RENDER,
 FUN by PUMP, and HIVE kept. RENDER uses the package's `RNDR` art, the Render token's earlier ticker.
 `pols.svg`, `mina.svg`, `rari.svg` and `fun.svg` are no longer used; they are kept, unchanged, in `archive/` with the same licence.
+
+## Market changes, 20 Dec 2026 (later the same day)
+
+Abraham ruled that a market with no openly licensed coin mark is replaced by another real ticker, never shown
+as a letter monogram. SKY and PUMP had no mark and are removed: SUI and NEAR join the top gainers, TIA the top
+losers, and DOT returns to its earlier figure. No SKY or PUMP file was ever added, so nothing is archived for them.
+`sui.svg`, `near.svg` and `tia.svg` were extracted from the same tarball (SHA-1 checked again, `d3f74774…`) with
+the same method; re-extracting `RNDR.svg.js` that way reproduces the `rndr.svg` hash above.
 
 ## Identity checks (rendered and compared by eye)
 
@@ -84,4 +93,6 @@ FUN by PUMP, and HIVE kept. RENDER uses the package's `RNDR` art, the Render tok
 - **OM.** The MANTRA art is the wordmark, not a symbol; it is hard to read at 24 to 32 pt. Kept as the
   source draws it; the Design System lead decides whether OM rows can use it.
 - **PENGU: missing** from every acceptable set checked. Not drawn, not invented.
+- **SUI, NEAR, TIA.** Rendered on the app's dark surface and compared by eye: Sui's water drop, NEAR's N mark
+  and Celestia's orbit mark, each matching its project's own logo and market.
 - All other tickers match their market by name and mark.
