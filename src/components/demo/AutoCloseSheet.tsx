@@ -183,9 +183,9 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
                     }`}
                   />
                 </div>
-                <p id={`${side}-note`} aria-live="polite" className="type-wide-caption -mt-8 text-right text-text-secondary empty:hidden">
+                <p id={`${side}-note`} aria-live="polite" className="type-caption-default -mt-8 text-right text-text-muted empty:hidden">
                   {error ? (
-                    <span className="text-text-primary">{error}</span>
+                    <span className="text-text-secondary">{error}</span>
                   ) : result ? (
                     <>
                       {ret} · {result}

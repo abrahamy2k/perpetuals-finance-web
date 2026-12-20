@@ -1,6 +1,6 @@
 import type { Decimal } from "./decimal";
 import { exact, rounded } from "./decimal";
-import { dollars, liquidationPrice, price, priceScale, signedPercent } from "./format";
+import { liquidationPrice, price, priceScale, signedDollars, signedPercent } from "./format";
 import * as TradingMath from "./math";
 import type { TicketIssue } from "./ticket";
 import type { Direction } from "./types";
@@ -45,11 +45,11 @@ export function returnText(value: Decimal): string {
   return signedPercent(value);
 }
 
-/** "Gain $35.00 before fees" or "Lose $17.50 before fees" at a price, once the size is known. */
+/** "+$35.00 before fees" or "−$17.50 before fees" at a price, once the size is known. */
 export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefined {
   if (basis.size === undefined || basis.size.isZero()) return undefined;
   const pnl = TradingMath.unrealisedPnLForSize(basis.direction, basis.size, returnBase(basis), value);
-  return `${pnl.isNegative() ? "Lose" : "Gain"} ${dollars(pnl.abs())} before fees`;
+  return `${signedDollars(pnl)} before fees`;
 }
 
 /**
@@ -58,17 +58,16 @@ export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefi
  */
 export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, at: Decimal, isLimit = false): string | undefined {
   const long = basis.direction === "long";
-  const side = long ? "long" : "short";
-  const reference = `${isLimit ? "the limit price" : "the current price"}, ${price(basis.referencePrice)}`;
+  const reference = `${isLimit ? "the limit price" : "the price"}, ${price(basis.referencePrice)}`;
   switch (issue.type) {
     case "stopLossBeyondLiquidation": {
       const liq = liquidationPrice(issue.liquidationPrice, basis.direction);
-      return `This position is liquidated at ${liq}, before this stop loss. Set it ${long ? "above" : "below"} ${liq}.`;
+      return `Liquidation comes first, at ${liq}. Set it ${long ? "above" : "below"}.`;
     }
     case "stopLossWrongSide":
-      return `A stop loss on a ${side} must be ${long ? "below" : "above"} ${reference}. At ${price(at)} it would close at once.`;
+      return `Stop loss must be ${long ? "below" : "above"} ${reference}.`;
     case "takeProfitWrongSide":
-      return `A take profit on a ${side} must be ${long ? "above" : "below"} ${reference}.`;
+      return `Take profit must be ${long ? "above" : "below"} ${reference}.`;
     default:
       return undefined;
   }

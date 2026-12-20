@@ -19,8 +19,8 @@ describe("auto close form (flows.md §6 and §8)", () => {
     const sl = priceForReturn(exact("-0.25"), sol);
     expect(price(tp)).toBe("$205.71");
     expect(price(sl)).toBe("$177.66");
-    expect(resultAt(tp, sol)).toBe("Gain $35.00 before fees");
-    expect(resultAt(sl, sol)).toBe("Lose $17.50 before fees");
+    expect(resultAt(tp, sol)).toBe("+$35.00 before fees");
+    expect(resultAt(sl, sol)).toBe("−$17.50 before fees");
     expect(returnText(returnForPrice(exact("145"), sol))).toBe("−112.32%");
   });
 
@@ -37,21 +37,21 @@ describe("auto close form (flows.md §6 and §8)", () => {
   it("explains each rule with the figures it needs", () => {
     const beyond = checkAutoClose({ ...sol, autoClose: { stopLoss: exact("145") } }).issues[0];
     expect(beyond && autoCloseMessage(beyond, sol, exact("145"))).toBe(
-      "This position is liquidated at $150.55, before this stop loss. Set it above $150.55.",
+      "Liquidation comes first, at $150.55. Set it above.",
     );
     const wrong = checkAutoClose({ ...sol, autoClose: { stopLoss: exact("190") } }).issues[0];
     expect(wrong && autoCloseMessage(wrong, sol, exact("190"))).toBe(
-      "A stop loss on a long must be below the current price, $187.01. At $190.00 it would close at once.",
+      "Stop loss must be below the price, $187.01.",
     );
     const tp = checkAutoClose({ ...sol, autoClose: { takeProfit: exact("180") } }).issues[0];
-    expect(tp && autoCloseMessage(tp, sol, exact("180"))).toBe("A take profit on a long must be above the current price, $187.01.");
+    expect(tp && autoCloseMessage(tp, sol, exact("180"))).toBe("Take profit must be above the price, $187.01.");
     const short: AutoCloseBasis = { ...sol, direction: "short", liquidationPrice: exact("223.47695") };
     const shortBeyond = checkAutoClose({ ...short, autoClose: { stopLoss: exact("230") } }).issues[0];
     expect(shortBeyond && autoCloseMessage(shortBeyond, short, exact("230"))).toBe(
-      "This position is liquidated at $223.47, before this stop loss. Set it below $223.47.",
+      "Liquidation comes first, at $223.47. Set it below.",
     );
     expect(tp && autoCloseMessage(tp, { ...sol, referencePrice: exact("180") }, exact("170"), true)).toBe(
-      "A take profit on a long must be above the limit price, $180.00.",
+      "Take profit must be above the limit price, $180.00.",
     );
   });
 });
