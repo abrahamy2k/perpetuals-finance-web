@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import type { PointerEvent } from "react";
 import { useEffect, useRef, useState } from "react";
 
 export interface Reward {
@@ -14,22 +13,9 @@ export interface Reward {
   readonly flip: boolean;
 }
 
-/** Moves the card's specular light toward the pointer, so the glass reads as a lit surface. */
-function followLight(event: PointerEvent<HTMLElement>) {
-  if (event.pointerType !== "mouse") return;
-  const box = event.currentTarget.getBoundingClientRect();
-  event.currentTarget.style.setProperty("--light-x", `${((event.clientX - box.left) / box.width) * 100}%`);
-  event.currentTarget.style.setProperty("--light-y", `${((event.clientY - box.top) / box.height) * 100}%`);
-}
-
-function resetLight(event: PointerEvent<HTMLElement>) {
-  event.currentTarget.style.removeProperty("--light-x");
-  event.currentTarget.style.removeProperty("--light-y");
-}
-
 /**
- * Your rewards as a snapping carousel: one card centred, its neighbours recede (scroll driven, so it
- * tracks the finger exactly), and the dots below say where you are and jump to a card.
+ * Your rewards as a snapping carousel of the Figma reward cards: the centred card at full size, its
+ * neighbours recede slightly (scroll driven), and the dots below say where you are and jump to a card.
  */
 export function RewardsCarousel({ rewards, onOpen }: { readonly rewards: readonly Reward[]; readonly onOpen: (symbol: string) => void }) {
   const rail = useRef<HTMLDivElement>(null);
@@ -66,7 +52,7 @@ export function RewardsCarousel({ rewards, onOpen }: { readonly rewards: readonl
         tabIndex={0}
         className="demo-rail demo-carousel overflow-x-auto focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-accent"
       >
-        <ul className="flex w-max items-center gap-12 py-8">
+        <ul className="flex h-[107px] w-max items-center gap-12">
           {rewards.map((reward, index) => (
             <li
               key={reward.label}
@@ -78,20 +64,16 @@ export function RewardsCarousel({ rewards, onOpen }: { readonly rewards: readonl
               <button
                 type="button"
                 onClick={() => onOpen(reward.symbol)}
-                onPointerMove={followLight}
-                onPointerLeave={resetLight}
-                className="demo-glass-card demo-glass-lit flex h-[120px] w-full items-center gap-12 rounded-[24px] py-8 pr-20 pl-12 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                className="demo-glass-card flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
               >
-                <span className="demo-carousel-art shrink-0">
-                  <Image
-                    src={reward.art}
-                    alt=""
-                    width={Math.round(reward.width * 1.33)}
-                    height={Math.round(reward.height * 1.33)}
-                    className={reward.flip ? "-scale-x-100" : undefined}
-                    style={{ width: reward.width * 1.33, height: reward.height * 1.33, objectFit: "cover" }}
-                  />
-                </span>
+                <Image
+                  src={reward.art}
+                  alt=""
+                  width={Math.round(reward.width)}
+                  height={reward.height}
+                  className={reward.flip ? "-scale-x-100" : undefined}
+                  style={{ width: reward.width, height: reward.height, objectFit: "cover" }}
+                />
                 <span className="flex flex-col gap-8">
                   <span className="type-wide-card-title text-text-primary">{reward.amount}</span>
                   <span className="type-wide-caption text-text-secondary">{reward.label}</span>
