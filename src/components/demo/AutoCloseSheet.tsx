@@ -151,7 +151,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
       <section className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24">
         <SheetHeader id="auto-close-title" title="Auto close" onClose={onClose} />
         <div className="demo-ticket-rows flex flex-col rounded-[20px] px-16">
-          {sections.map(({ side, title, chips }) => {
+          {sections.map(({ side, title }) => {
             const values = side === "takeProfit" ? tp : sl;
             const error = errors[side];
             const result = values.price && !error ? resultAt(values.price, basis) : undefined;
@@ -159,7 +159,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
             const isActive = active.startsWith(side);
             const ret = fieldText(side, "return");
             return (
-              <div key={side} className="flex flex-col gap-12 py-12">
+              <div key={side} className="flex flex-col gap-12 py-8">
                 <div className="flex items-center justify-between gap-12">
                   <label htmlFor={id} className="type-wide-label text-text-primary">
                     {title}
@@ -170,7 +170,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
                     inputMode="none"
                     autoComplete="off"
                     value={fieldText(side, "price")}
-                    placeholder="Off"
+                    placeholder="$0.00"
                     onChange={() => undefined}
                     onFocus={() => setActive(`${side}.price`)}
                     onClick={() => setActive(`${side}.price`)}
@@ -178,12 +178,12 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
                     onPaste={(event) => onFieldPaste(`${side}.price`, event)}
                     aria-invalid={Boolean(error)}
                     aria-describedby={`${side}-note`}
-                    className={`type-wide-label h-40 w-[148px] rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
-                      isActive ? "demo-field-input outline-2 outline-brand-accent" : "bg-transparent"
+                    className={`demo-field-input type-wide-label h-40 w-[148px] rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
+                      isActive ? "outline-2 outline-brand-accent" : ""
                     }`}
                   />
                 </div>
-                <p id={`${side}-note`} aria-live="polite" className="type-wide-caption -mt-8 min-h-16 text-right text-text-secondary">
+                <p id={`${side}-note`} aria-live="polite" className="type-wide-caption -mt-8 text-right text-text-secondary empty:hidden">
                   {error ? (
                     <span className="text-text-primary">{error}</span>
                   ) : result ? (
@@ -192,28 +192,33 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
                     </>
                   ) : null}
                 </p>
-                {isActive ? (
-                  <div role="group" aria-label={`${title} return`} className="flex justify-end gap-8">
-                    {chips.map((target) => {
-                      const selected = inputs[side].source === "return" && values.ret?.equals(target) === true;
-                      return (
-                        <button
-                          key={target.toString()}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => chip(side, target)}
-                          className={`type-label-chip h-32 min-w-[52px] rounded-full px-12 ${selected ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
-                        >
-                          {returnText(target).replace(".00", "")}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ) : null}
               </div>
             );
           })}
         </div>
+        {(() => {
+          const side: Side = active.startsWith("stopLoss") ? "stopLoss" : "takeProfit";
+          const section = sections.find((item) => item.side === side) ?? sections[0];
+          const values = side === "takeProfit" ? tp : sl;
+          return (
+            <div role="group" aria-label={`${section?.title ?? ""} return`} className="-mt-4 flex gap-8">
+              {section?.chips.map((target) => {
+                const selected = inputs[side].source === "return" && values.ret?.equals(target) === true;
+                return (
+                  <button
+                    key={`${side}-${target.toString()}`}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => chip(side, target)}
+                    className={`type-label-chip h-36 flex-1 rounded-full px-12 ${selected ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
+                  >
+                    {returnText(target).replace(".00", "")}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })()}
         {stale ? <StaleWrites /> : null}
         <div className="flex gap-12">
           {editing ? (
