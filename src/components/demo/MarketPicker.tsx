@@ -60,7 +60,7 @@ function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="demo-sheet demo-glass-card mx-auto flex h-[calc(100dvh-56px)] max-h-[818px] w-full max-w-[402px] flex-col gap-16 overflow-hidden rounded-t-[38px] px-16 pt-16">
+      <section className="demo-sheet demo-glass-card mx-auto flex max-h-[min(calc(100dvh-56px),818px)] w-full max-w-[402px] flex-col gap-16 overflow-hidden rounded-t-[38px] px-16 pt-16">
         <SheetHeader id="picker-title" title="New trade" onClose={onClose} />
         <label className="demo-field-input flex h-44 shrink-0 items-center gap-8 rounded-full px-16 focus-within:outline-2 focus-within:outline-brand-accent">
           <Glyph icon="/app/icons/ui/search.svg" size={18} className="text-text-secondary" />
@@ -75,7 +75,7 @@ function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps
             className="type-body-default h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
           />
         </label>
-        <div className="-mx-16 flex-1 overflow-y-auto px-16 pt-8 pb-32">
+        <div className="-mx-16 min-h-0 overflow-y-auto px-16 pt-8 pb-24">
           {searching ? (
             results.length > 0 ? (
               <MarketList title="Results" id="picker-results" markets={results} onPick={onPick} />
