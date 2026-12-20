@@ -71,7 +71,7 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 
 Abraham replaced five markets: POLS by DOT (already listed, now a top gainer), MINA by SKY, RARI by RENDER,
 FUN by PUMP, and HIVE kept. RENDER uses the package's `RNDR` art, the Render token's earlier ticker.
-`pols.svg`, `mina.svg`, `rari.svg` and `fun.svg` are no longer referenced.
+`pols.svg`, `mina.svg`, `rari.svg` and `fun.svg` are no longer used; they are kept, unchanged, in `archive/` with the same licence.
 
 ## Identity checks (rendered and compared by eye)
 

@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "278aa198755de14a33bce3ea919de7bed3d1b463f74041ed34cdb64e010b596f",
+    "specSha256": "726e4e281d137b75aac47984beafae182804169259f481bf9c33309bd8c0b630",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "ff191afe03825916661b25050210c2cd1b1ab7378cb8e68fa8809516975da94f",
-    "verifierResult": "171 of 171 checks passed.",
+    "verifierSha256": "ca5e388c5602afa87790acd61713e06fa7745004250f72d450c73d7057d0b82d",
+    "verifierResult": "176 of 176 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 472,
+  "count": 473,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -3237,6 +3237,191 @@
       }
     }
   },
+  "demoAccount": [
+    {
+      "id": "demo-account.a-scripted-visit",
+      "note": "Starts from the demo account (available $1,950.14 and the three demo positions). Fees, results and returns settle to cents before they touch available. Opened and filled positions use the ids given.",
+      "start": {
+        "available": "1950.14",
+        "positionIds": [
+          "demo-sol-long",
+          "demo-eth-short",
+          "demo-doge-long"
+        ]
+      },
+      "steps": [
+        {
+          "op": "open",
+          "positionId": "opened-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "187.01",
+          "expected": {
+            "available": "1879.96",
+            "availableDisplay": "$1,879.96",
+            "positions": 4,
+            "orders": 0,
+            "feeCharged": "0.18"
+          }
+        },
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "1809.96",
+            "availableDisplay": "$1,809.96",
+            "positions": 4,
+            "orders": 1
+          }
+        },
+        {
+          "op": "placeLimit",
+          "orderId": "order-2",
+          "marketSymbol": "ETH-USD",
+          "direction": "short",
+          "margin": "50",
+          "leverage": 10,
+          "limitPrice": "3900.00",
+          "expected": {
+            "available": "1759.96",
+            "availableDisplay": "$1,759.96",
+            "positions": 4,
+            "orders": 2
+          }
+        },
+        {
+          "op": "cancelLimit",
+          "orderId": "order-2",
+          "expected": {
+            "available": "1809.96",
+            "availableDisplay": "$1,809.96",
+            "positions": 4,
+            "orders": 1
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "179.90"
+          },
+          "newPositionIds": [
+            "filled-1"
+          ],
+          "expected": {
+            "available": "1809.78",
+            "availableDisplay": "$1,809.78",
+            "positions": 5,
+            "orders": 0,
+            "filled": [
+              "order-1"
+            ],
+            "ended": []
+          }
+        },
+        {
+          "op": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "expected": {
+            "available": "1849.11",
+            "availableDisplay": "$1,849.11",
+            "positions": 5,
+            "orders": 0,
+            "returned": "39.33",
+            "netPnL": "4.33"
+          }
+        },
+        {
+          "op": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "50",
+          "expected": {
+            "available": "1799.11",
+            "availableDisplay": "$1,799.11",
+            "positions": 5,
+            "orders": 0,
+            "margin": "250.00"
+          }
+        },
+        {
+          "op": "credit",
+          "amount": "500",
+          "expected": {
+            "available": "2299.11",
+            "availableDisplay": "$2,299.11",
+            "positions": 5,
+            "orders": 0
+          }
+        },
+        {
+          "op": "debit",
+          "amount": "251",
+          "note": "Send $250.00 plus the $1.00 network fee",
+          "expected": {
+            "available": "2048.11",
+            "availableDisplay": "$2,048.11",
+            "positions": 5,
+            "orders": 0
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "200.70"
+          },
+          "newPositionIds": [],
+          "expected": {
+            "available": "2100.51",
+            "availableDisplay": "$2,100.51",
+            "positions": 4,
+            "orders": 0,
+            "filled": [],
+            "ended": [
+              {
+                "positionId": "demo-sol-long",
+                "kind": "takeProfit",
+                "price": "200.64",
+                "result": "17.40",
+                "returned": "52.40"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "DOGE-USD": "0.2050"
+          },
+          "newPositionIds": [],
+          "expected": {
+            "available": "2100.51",
+            "availableDisplay": "$2,100.51",
+            "positions": 3,
+            "orders": 0,
+            "filled": [],
+            "ended": [
+              {
+                "positionId": "demo-doge-long",
+                "kind": "liquidated",
+                "price": "0.20592000",
+                "priceDisplay": "$0.2060",
+                "result": "-250.00",
+                "returned": "0.00"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "close": {
     "estimates": [
       {

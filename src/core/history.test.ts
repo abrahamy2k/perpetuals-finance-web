@@ -6,7 +6,7 @@ describe("history (flows.md §7)", () => {
   const now = 1_000_000_000_000;
   it("seeds the demo account's past with relative times", () => {
     const rows = seededHistory(now);
-    expect(rows.map((r) => r.title)).toEqual(["Opened long", "Funding", "Opened short", "Closed long", "Stop loss · short", "Add funds"]);
+    expect(rows.map((r) => r.title)).toEqual(["Opened long", "Opened short", "Closed long", "Stop loss · short", "Funding", "Add funds"]);
     expect(rows.find((r) => r.id === "h-xrp")?.value).toBe("+$34.28");
     expect(rows.find((r) => r.id === "h-trx")?.value).toBe("−$5.64");
   });

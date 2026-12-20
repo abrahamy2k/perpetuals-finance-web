@@ -26,7 +26,7 @@ export interface HistoryEntry {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** The demo account's past, relative to when the visit starts. */
+/** The demo account's past, relative to when the visit starts, in the order of flows.md §7 and Figma 1507:2637. */
 export function seededHistory(now: number): HistoryEntry[] {
   return [
     {
@@ -39,16 +39,6 @@ export function seededHistory(now: number): HistoryEntry[] {
       asset: "SOL",
       at: now - 2 * HOUR,
       cash: { title: "Opened SOL long", detail: "Margin to position", value: "−$70.00", note: "From available" },
-    },
-    {
-      id: "h-funding",
-      title: "Funding",
-      detail: "ETH-USD",
-      value: signedDollars(exact("-0.06")),
-      tone: "loss",
-      note: "On $1,500.00",
-      asset: "ETH",
-      at: now - 3 * HOUR,
     },
     {
       id: "h-eth",
@@ -81,6 +71,16 @@ export function seededHistory(now: number): HistoryEntry[] {
       note: "After fees",
       asset: "TRX",
       at: now - 3 * DAY,
+    },
+    {
+      id: "h-funding",
+      title: "Funding",
+      detail: "ETH-USD",
+      value: signedDollars(exact("-0.06")),
+      tone: "loss",
+      note: "On $1,500.00",
+      asset: "ETH",
+      at: now - HOUR,
     },
     {
       id: "h-funds",

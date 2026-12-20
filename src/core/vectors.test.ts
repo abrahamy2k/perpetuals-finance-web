@@ -6,6 +6,7 @@ import { exact, rounded } from "./decimal";
 import * as AmountInput from "./amountInput";
 import type { AmountKey } from "./amountInput";
 import * as Format from "./format";
+import { dollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, canClose, closeEstimate, snapshot } from "./position";
@@ -29,6 +30,8 @@ import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
 import vectors from "./vectors/test-vectors.json";
+import type { DemoAccount } from "./account";
+import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit } from "./account";
 
 /**
  * Drives the TypeScript core from the vectors shared with the Swift core.
@@ -785,6 +788,62 @@ describe("live mode", () => {
     it(c.id, () => {
       const candles = c.candles.map((k) => ({ openTime: k.openTime, closeTime: k.closeTime, open: d(k.low), close: d(k.low), low: d(k.low), high: d(k.high) }));
       expect(high24h(candles, c.now)?.toFixed()).toBe(exact(c.expected).toFixed());
+    });
+  }
+});
+
+describe("demoAccount", () => {
+  for (const scenario of vectors.demoAccount) {
+    it(`${scenario.id}: every step settles in cents`, () => {
+      let account: DemoAccount = {
+        available: d(scenario.start.available),
+        positions: scenario.start.positionIds.map((id) => definedPosition(id)),
+        orders: [],
+      };
+      const preview = (raw: { marketSymbol: string; direction: string; margin: string; leverage: number; entryPrice?: string; limitPrice?: string }) => {
+        const price = raw.limitPrice ?? raw.entryPrice ?? "0";
+        const ticket: OrderTicket = {
+          market: testMarket(raw.marketSymbol, price),
+          direction: direction(raw.direction),
+          kind: raw.limitPrice ? { type: "limit", price: d(raw.limitPrice) } : { type: "market" },
+          amountMode: "margin",
+          leverage: raw.leverage,
+          autoClose: {},
+        };
+        return orderPreview(ticket, d(raw.margin), rules);
+      };
+      for (const [index, step] of scenario.steps.entries()) {
+        const raw = step as Record<string, unknown> & { op: string; expected: Record<string, unknown> };
+        if (raw.op === "open") account = openPosition(account, preview(raw as never), String(raw.positionId));
+        else if (raw.op === "placeLimit") account = placeLimit(account, preview(raw as never), String(raw.orderId));
+        else if (raw.op === "cancelLimit") account = cancelLimit(account, String(raw.orderId));
+        else if (raw.op === "close") account = closePosition(account, String(raw.positionId), d(String(raw.share)), d(String(raw.markPrice)), rules)?.account ?? account;
+        else if (raw.op === "addMargin") account = addMarginTo(account, String(raw.positionId), d(String(raw.amount)));
+        else if (raw.op === "credit") account = credit(account, d(String(raw.amount)));
+        else if (raw.op === "debit") account = debit(account, d(String(raw.amount)));
+        else if (raw.op === "marks") {
+          const ids = [...(raw.newPositionIds as string[])];
+          const marks = new Map(Object.entries(raw.marks as Record<string, string>).map(([k, v]) => [k, d(v)] as const));
+          const result = applyMarks(account, marks, rules, () => ids.shift() ?? "unexpected");
+          account = result.account;
+          expect(result.events.filled.map((f) => f.order.id), `step ${index}`).toEqual(raw.expected.filled);
+          const ended = (raw.expected.ended as Array<{ positionId: string; kind: string; price: string; result: string; returned: string }>).map((e) => ({
+            positionId: e.positionId,
+            kind: e.kind,
+            price: at8(e.price),
+            result: d(e.result).toFixed(2),
+            returned: d(e.returned).toFixed(2),
+          }));
+          expect(
+            result.events.endings.map((e) => ({ positionId: e.positionId, kind: e.kind, price: at8(e.price), result: e.result.toFixed(2), returned: e.returned.toFixed(2) })),
+            `step ${index}`,
+          ).toEqual(ended);
+        } else throw new Error(`Unknown step ${raw.op}`);
+        expect(account.available.toFixed(2), `step ${index} ${raw.op}`).toBe(raw.expected.available);
+        expect(dollars(account.available)).toBe(raw.expected.availableDisplay);
+        expect(account.positions.length, `step ${index}`).toBe(raw.expected.positions);
+        expect(account.orders.length, `step ${index}`).toBe(raw.expected.orders);
+      }
     });
   }
 });
