@@ -48,3 +48,11 @@ export function inRange(points: readonly PricePoint[], range: ChartRange, now: n
   if (firstInside < 0) return points.slice(-2);
   return points.slice(Math.max(0, firstInside - 1));
 }
+
+/** Appends a point and drops what fell out of the 24 hour window, so a long visit stays the same size. */
+export function appendPoint(points: readonly PricePoint[], point: PricePoint): PricePoint[] {
+  const from = point.t - DAY_MINUTES * MINUTE;
+  let first = 0;
+  while (first < points.length - 1 && (points[first + 1]?.t ?? 0) <= from) first += 1;
+  return [...points.slice(first), point];
+}

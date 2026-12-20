@@ -110,6 +110,8 @@ export function TicketScreen({
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [mode, setMode] = useState<AmountMode>("margin");
   const [choosingLeverage, setChoosingLeverage] = useState(false);
+  // While the Leverage sheet is open the ticket follows its ruler; Done keeps it, closing restores the chosen one.
+  const [draftLeverage, setDraftLeverage] = useState<number | undefined>(undefined);
   const [reviewing, setReviewing] = useState(false);
   const [settingAutoClose, setSettingAutoClose] = useState(false);
   const [autoClose, setAutoClose] = useState<AutoClose>({});
@@ -117,6 +119,7 @@ export function TicketScreen({
   const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, 6));
   const [target, setTarget] = useState<"amount" | "limit">("amount");
 
+  const shownLeverage = draftLeverage ?? leverage;
   const typedValue = AmountInput.value(amount);
   const ticket: OrderTicket = {
     market: asMarket(market),
@@ -124,7 +127,7 @@ export function TicketScreen({
     kind: isLimit ? { type: "limit", price: AmountInput.value(limitPrice) ?? ZERO } : { type: "market" },
     amount: typedValue,
     amountMode: mode,
-    leverage,
+    leverage: shownLeverage,
     autoClose,
   };
   const state = evaluateTicket(ticket, available, market.rules);
@@ -139,7 +142,7 @@ export function TicketScreen({
     autoCloseIssue && basisPreview
       ? autoCloseMessage(
           autoCloseIssue,
-          { direction, referencePrice: reference, leverage, liquidationPrice: basisPreview.liquidationPrice },
+          { direction, referencePrice: reference, leverage: shownLeverage, liquidationPrice: basisPreview.liquidationPrice },
           (autoCloseIssue.type === "takeProfitWrongSide" ? autoClose.takeProfit : autoClose.stopLoss) ?? ZERO,
           isLimit,
         )
@@ -147,13 +150,13 @@ export function TicketScreen({
   const note = noteFor(issues, preview, direction, autoCloseNote);
   const aboveAvailable = issues.some((issue) => issue.type === "aboveAvailable");
   const figures =
-    typedValue === undefined || typedValue.isZero() ? { margin: ZERO, size: ZERO } : marginAndSize(typedValue, mode, leverage);
+    typedValue === undefined || typedValue.isZero() ? { margin: ZERO, size: ZERO } : marginAndSize(typedValue, mode, shownLeverage);
   const side = direction === "long" ? "Long" : "Short";
 
   function figuresMargin(): Decimal {
     const typedNow = AmountInput.value(amount);
     if (typedNow === undefined || typedNow.isZero()) return market.rules.minimumMargin;
-    return marginAndSize(typedNow, mode, leverage).margin;
+    return marginAndSize(typedNow, mode, shownLeverage).margin;
   }
 
   function chooseKind(limit: boolean) {
@@ -210,7 +213,6 @@ export function TicketScreen({
             className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-4 whitespace-nowrap text-text-secondary hover:text-text-primary"
           >
             {side} · {price(market.price)}
-            <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={12} />
           </button>
         </div>
         <div
@@ -307,10 +309,10 @@ export function TicketScreen({
                 <button
                   type="button"
                   onClick={() => setChoosingLeverage(true)}
-                  aria-label={`Leverage ${leverage}X, change`}
+                  aria-label={`Leverage ${shownLeverage}X, change`}
                   className="type-wide-label flex min-h-44 items-center gap-8 text-text-primary"
                 >
-                  {leverage}X{preview && preview.assessment.state === "danger" ? <DangerGlyph /> : null}
+                  {shownLeverage}X{preview && preview.assessment.state === "danger" ? <DangerGlyph /> : null}
                   <Glyph icon="/app/icons/ui/chevron-down.svg" size={18} />
                 </button>
               </dd>
@@ -384,11 +386,15 @@ export function TicketScreen({
         sizeLabel={(l) =>
           typedValue === undefined || typedValue.isZero() ? dollars(ZERO) : dollars(marginAndSize(typedValue, mode, l).size)
         }
+        onChange={setDraftLeverage}
         onDone={(next) => {
           setLeverage(next);
           onLeverageChosen(next);
         }}
-        onClose={() => setChoosingLeverage(false)}
+        onClose={() => {
+          setDraftLeverage(undefined);
+          setChoosingLeverage(false);
+        }}
       />
       <AutoCloseSheet
         open={settingAutoClose}
@@ -397,7 +403,7 @@ export function TicketScreen({
         basis={{
           direction,
           referencePrice: reference,
-          leverage,
+          leverage: shownLeverage,
           liquidationPrice: basisPreview?.liquidationPrice ?? reference,
           size: figures.size.isZero() ? undefined : figures.size,
         }}
@@ -416,6 +422,7 @@ export function TicketScreen({
         onOpened={onOpened}
         onDone={onDone}
         onView={onView}
+        stale={stale}
         onClose={() => setReviewing(false)}
       />
     </div>

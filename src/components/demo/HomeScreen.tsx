@@ -108,7 +108,7 @@ export interface HomeScreenProps {
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
   /** The riskiest position in Danger, if any: one compact line under the actions (flows.md §2). */
-  readonly danger?: { readonly text: string; readonly onAddMargin: () => void } | undefined;
+  readonly danger?: { readonly ticker: string; readonly distance: string; readonly onAddMargin: () => void } | undefined;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
@@ -177,18 +177,20 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
         </ul>
 
         {danger ? (
-          <p
+          <div
             role="status"
-            className="demo-note -mt-16 flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-12 rounded-[16px] py-4 pr-4 pl-16"
+            className="flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16"
           >
-            <span className="type-wide-label flex items-center gap-8 whitespace-nowrap text-text-primary">
-              <DangerGlyph />
-              {danger.text}
-            </span>
+            <p className="flex min-w-0 items-center gap-8 text-[14px] leading-[18px] tracking-[0.15px] whitespace-nowrap text-text-primary">
+              <DangerGlyph className="shrink-0" />
+              <span>
+                <span className="font-semibold tracking-[0.1px]">{danger.ticker}</span> {danger.distance} to liquidation
+              </span>
+            </p>
             <button type="button" onClick={danger.onAddMargin} className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft">
               Add margin
             </button>
-          </p>
+          </div>
         ) : null}
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">

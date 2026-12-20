@@ -19,6 +19,11 @@ const VIBRATION_MS: Record<LeverageHaptic, number> = { selection: 6, impactLight
 
 const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
 
+/** Reduce Motion from the system, or from the embedding page through `data-motion="reduce"` on the shell. */
+function reducedMotion(): boolean {
+  return window.matchMedia(REDUCE_MOTION).matches || document.querySelector('[data-motion="reduce"]') !== null;
+}
+
 function subscribeReduceMotion(onChange: () => void): () => void {
   const query = window.matchMedia(REDUCE_MOTION);
   query.addEventListener("change", onChange);
@@ -26,11 +31,7 @@ function subscribeReduceMotion(onChange: () => void): () => void {
 }
 
 function useReduceMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeReduceMotion,
-    () => window.matchMedia(REDUCE_MOTION).matches,
-    () => false,
-  );
+  return useSyncExternalStore(subscribeReduceMotion, reducedMotion, () => false);
 }
 
 export interface LeverageSheetProps {
@@ -41,6 +42,8 @@ export interface LeverageSheetProps {
   /** The size line when it is not margin × leverage: a size typed on the ticket holds, and nothing typed reads $0.00. */
   readonly sizeLabel?: ((leverage: number) => string) | undefined;
   readonly onDone: (leverage: number) => void;
+  /** Every detent, so the ticket behind the sheet updates live (motion.md §12). */
+  readonly onChange?: ((leverage: number) => void) | undefined;
   readonly onClose: () => void;
 }
 
@@ -48,7 +51,7 @@ export interface LeverageSheetProps {
  * T2, Abraham's leverage sheet (design-system.md §14.4 and §14.5, motion.md §12 rev 5.5). One
  * fitted height, 588 px, in every state; the reading card is the only warning.
  */
-export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onClose }: LeverageSheetProps) {
+export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onChange, onClose }: LeverageSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -71,6 +74,7 @@ export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLa
           margin={margin}
           rules={rules}
           sizeLabel={sizeLabel}
+          onChange={onChange}
           onDone={(leverage) => {
             onDone(leverage);
             dialog.current?.close();
@@ -88,6 +92,7 @@ function LeveragePanel({
   rules,
   sizeLabel,
   onDone,
+  onChange,
   onClose,
 }: Omit<LeverageSheetProps, "open" | "rules"> & { readonly rules: TradingRules }) {
   const max = ticket.market.maxLeverage;
@@ -109,14 +114,14 @@ function LeveragePanel({
     const instance = new RulerEngine(root, {
       max,
       initial,
-      reduceMotion: window.matchMedia(REDUCE_MOTION).matches,
+      reduceMotion: reducedMotion(),
       onDetent: (next: number, source: DetentSource) => {
         const now = performance.now();
         const before = readings[previous.current.leverage - 1];
         const after = readings[next - 1];
         const gap = now - previous.current.time;
         // Only the leverage value rolls, and only at a readable detent rate. Everything else replaces.
-        const rolls = source !== "glide" && gap >= FLICK_GAP_MS && !window.matchMedia(REDUCE_MOTION).matches;
+        const rolls = source !== "glide" && gap >= FLICK_GAP_MS && !reducedMotion();
         setRoll(rolls ? { key: now, direction: next > previous.current.leverage ? 1 : -1 } : null);
         if (before && after && userActed.current && (source !== "glide" || before.state !== after.state)) {
           try {
@@ -127,6 +132,7 @@ function LeveragePanel({
         }
         previous.current = { leverage: next, time: now };
         setLeverage(next);
+        onChange?.(next);
       },
     });
     engine.current = instance;
@@ -296,9 +302,9 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
           {riskWord(state)}
         </span>
         <span className="flex items-baseline gap-8">
-          <span className="relative h-24 w-[69px] overflow-hidden">
+          <span className="inline-block w-[69px] overflow-hidden text-right">
             <span
-              className="demo-distance-figure absolute top-0 right-0 text-[20px] leading-[24px] whitespace-nowrap"
+              className="demo-distance-figure text-[20px] leading-[24px] whitespace-nowrap"
               style={{ fontVariationSettings: FIGURE_AXES[reading.state] }}
             >
               {reading.distance}

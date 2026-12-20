@@ -2,16 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Decimal } from "@/core/decimal";
-import { ONE } from "@/core/decimal";
+import { ONE, exact } from "@/core/decimal";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
 import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
 import type { AccountSummary, PositionSnapshot } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
 import type { Position } from "@/core/types";
-import type { FeedMode } from "./feedMode";
+import type { FeedMode, ScriptedMove } from "./feedMode";
 import type { PricePoint } from "./priceHistory";
-import { backfill } from "./priceHistory";
+import { appendPoint, backfill } from "./priceHistory";
 
 /** Seed of the scripted demo session: the same walk on every visit, in tests and in recordings. */
 export const DEMO_SEED = 7n;
@@ -63,6 +63,7 @@ export function useDemoSession(
   available: Decimal = DEMO_AVAILABLE,
   positions: readonly Position[] = DEMO_POSITIONS,
   feed: FeedMode = "live",
+  move?: ScriptedMove,
 ): DemoSession {
   const [mode, setMode] = useState<FeedMode>(feed);
   const [started] = useState(() => Date.now());
@@ -87,8 +88,24 @@ export function useDemoSession(
     return () => window.clearInterval(timer);
   }, []);
 
+  // Frozen: no walk. A scripted move, if any, lands once, as a Price moved capture needs.
   useEffect(() => {
-    if (mode === "error") return undefined;
+    if (mode !== "frozen" || !move) return undefined;
+    const timer = window.setTimeout(() => {
+      const at = Date.now();
+      setMarkets((current) => {
+        const market = current.get(move.symbol);
+        if (!market) return current;
+        const moved = { ...market, price: exact(move.price) };
+        return new Map(current).set(move.symbol, { ...moved, change24h: walkedChange(moved) });
+      });
+      setHistory((current) => new Map(current).set(move.symbol, appendPoint(current.get(move.symbol) ?? [], { t: at, p: Number(move.price) })));
+    }, move.afterMs);
+    return () => window.clearTimeout(timer);
+  }, [mode, move]);
+
+  useEffect(() => {
+    if (mode === "error" || mode === "frozen") return undefined;
     const data = createMarketData({ source: "demo", seed: DEMO_SEED, stepEveryMs: DEMO_STEP_MS });
     let steps = 0;
     const stop = data.subscribe((event) => {
@@ -99,7 +116,7 @@ export function useDemoSession(
       const market = { ...event.market, change24h: walkedChange(event.market) };
       setMarkets((current) => new Map(current).set(market.symbol, market));
       setLastUpdate((current) => new Map(current).set(market.symbol, at));
-      setHistory((current) => new Map(current).set(market.symbol, [...(current.get(market.symbol) ?? []), { t: at, p: market.price.toNumber() }]));
+      setHistory((current) => new Map(current).set(market.symbol, appendPoint(current.get(market.symbol) ?? [], { t: at, p: market.price.toNumber() })));
     });
     data.start();
     return () => {
@@ -119,6 +136,7 @@ export function useDemoSession(
   const account = useMemo(() => accountSummary(available, snapshots), [available, snapshots]);
 
   const isStale = (symbol: string) => {
+    if (mode === "frozen") return false;
     const at = lastUpdate.get(symbol);
     return at === undefined || now - at > STALE_AFTER_MS;
   };

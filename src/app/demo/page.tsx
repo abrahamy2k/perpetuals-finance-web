@@ -3,7 +3,7 @@ import { DemoApp } from "@/components/demo/DemoApp";
 import { isAddFundsOutcome } from "@/core/addFunds";
 import { isSendOutcome } from "@/core/send";
 import { isVenueAnswer, isWriteAnswer } from "@/core/orderAnswer";
-import { isFeedMode } from "@/components/demo/feedMode";
+import { isFeedMode, parseMove } from "@/components/demo/feedMode";
 
 export const metadata: Metadata = {
   title: "Live demo",
@@ -22,5 +22,8 @@ export default async function DemoPage({ searchParams }: { readonly searchParams
   const close = typeof params.close === "string" && isWriteAnswer(params.close) ? params.close : "done";
   const margin = typeof params.margin === "string" && isWriteAnswer(params.margin) ? params.margin : "done";
   const feed = typeof params.feed === "string" && isFeedMode(params.feed) ? params.feed : "live";
-  return <DemoApp glass={glass} sendOutcome={send} addFundsOutcome={add} orderAnswer={order} closeAnswer={close} marginAnswer={margin} feed={feed} />;
+  const motion = params.motion === "reduce" ? "reduce" : "auto";
+  const contrast = params.contrast === "more" ? "more" : "auto";
+  const move = typeof params.move === "string" ? parseMove(params.move) : undefined;
+  return <DemoApp move={move} glass={glass} motion={motion} contrast={contrast} sendOutcome={send} addFundsOutcome={add} orderAnswer={order} closeAnswer={close} marginAnswer={margin} feed={feed} />;
 }

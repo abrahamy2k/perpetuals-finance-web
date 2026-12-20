@@ -10,7 +10,7 @@ import type { OrderPreview } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { DistanceCard } from "./DistanceMeter";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 
 const ANSWER_MS = 1200;
 const LOOKUP_MS = 3000;
@@ -26,6 +26,8 @@ export interface ReviewSheetProps {
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: () => void;
   readonly onView: (outcome: OrderOutcome) => void;
+  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
@@ -38,7 +40,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
   );
 }
 
-function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose }: ReviewSheetProps & { readonly preview: OrderPreview }) {
+function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose, stale = false }: ReviewSheetProps & { readonly preview: OrderPreview }) {
   const [state, dispatch] = useReducer(
     (current: OrderFlowState, event: OrderFlowEvent) => reduceOrderFlow(current, event),
     preview,
@@ -149,7 +151,8 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
         <p className="type-wide-caption text-text-primary">
           You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
         </p>
-        <PrimaryButton disabled={button.disabled} busy={busy} onClick={button.onClick}>
+        {stale && !busy ? <StaleWrites /> : null}
+        <PrimaryButton disabled={button.disabled || (stale && !busy)} busy={busy} onClick={button.onClick}>
           {button.label}
         </PrimaryButton>
         {state.type === "unknown" || state.type === "stillChecking" ? (

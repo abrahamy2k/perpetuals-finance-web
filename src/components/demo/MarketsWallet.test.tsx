@@ -47,13 +47,13 @@ describe("wallet (W1)", () => {
     const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, markets.get(p.marketSymbol)?.price ?? exact("1"), DEMO_RULES));
     const now = 1_700_000_000_000;
     const { rerender } = render(
-      <WalletScreen account={accountSummary(DEMO_AVAILABLE, snapshots)} history={seededHistory(now)} now={now} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
+      <WalletScreen account={accountSummary(DEMO_AVAILABLE, snapshots)} history={seededHistory(now)} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
     );
     expect(screen.getByText("$420.00")).toBeTruthy();
     expect(screen.getByText("Margin and result returned")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false);
     rerender(
-      <WalletScreen account={accountSummary(exact("0"), [])} history={[]} now={now} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
+      <WalletScreen account={accountSummary(exact("0"), [])} history={[]} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
     );
     expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true);
     expect(screen.getByText("Add USDC to start trading.")).toBeTruthy();

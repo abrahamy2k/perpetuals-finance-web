@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
-import { ZERO } from "@/core/decimal";
+import { cents } from "@/core/decimal";
+import type { DemoAccount } from "@/core/account";
+import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit, setAutoClose } from "@/core/account";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, DEMO_SOL_STATS } from "@/core/demoData";
 import { dollars, leverage, price, riskPercent, signedDollars } from "@/core/format";
 import { sortedByRisk } from "@/core/risk";
@@ -16,7 +18,7 @@ import type { SendOutcome } from "@/core/send";
 import { shortAddress } from "@/core/send";
 import type { OrderPreview } from "@/core/ticket";
 import { rememberedLeverage } from "@/core/ticket";
-import type { AutoClose, Position } from "@/core/types";
+import type { AutoClose } from "@/core/types";
 import { AddFundsSheet } from "./AddFundsSheet";
 import { AddMarginSheet } from "./AddMarginSheet";
 import { AutoCloseSheet } from "./AutoCloseSheet";
@@ -29,13 +31,11 @@ import { MarketPicker } from "./MarketPicker";
 import { MarketsScreen } from "./MarketsScreen";
 import type { ClosedSummary } from "./PositionDetail";
 import { PositionDetail } from "./PositionDetail";
-import type { LimitOrder } from "./PositionsScreen";
 import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
-import type { FeedMode } from "./useDemoSession";
+import type { FeedMode, ScriptedMove } from "./feedMode";
 import { useDemoSession } from "./useDemoSession";
-import { checkTrigger } from "@/core/triggers";
 import { WalletScreen } from "./WalletScreen";
 
 type Screen =
@@ -69,19 +69,20 @@ export interface DemoRootProps {
   readonly closeAnswer: WriteAnswer;
   readonly marginAnswer: WriteAnswer;
   readonly feed: FeedMode;
+  readonly move?: ScriptedMove | undefined;
 }
 
 /**
  * The demo app once the notice is read: one account (available, positions, limit orders, history),
  * the screens and the sheets over them. Everything is simulated on the scripted prices.
  */
-export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, feed }: DemoRootProps) {
-  const [available, setAvailable] = useState<Decimal>(DEMO_AVAILABLE);
-  const [positions, setPositions] = useState<readonly Position[]>(DEMO_POSITIONS);
-  const [orders, setOrders] = useState<readonly LimitOrder[]>([]);
+export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, feed, move }: DemoRootProps) {
+  // The account (available, positions, resting limits) changes only through the core (src/core/account.ts).
+  const [demo, setDemo] = useState<DemoAccount>({ available: DEMO_AVAILABLE, positions: DEMO_POSITIONS, orders: [] });
+  const { available, positions, orders } = demo;
   const [history, setHistory] = useState<readonly HistoryEntry[]>(() => seededHistory(Date.now()));
   const [closed, setClosed] = useState<ReadonlyMap<string, ClosedSummary>>(new Map());
-  const session = useDemoSession(available, positions, feed);
+  const session = useDemoSession(available, positions, feed, move);
   const { markets, account, snapshots } = session;
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [sheet, setSheet] = useState<Sheet>("none");
@@ -97,27 +98,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   });
   const [lastLeverage, setLastLeverage] = useState<ReadonlyMap<string, number>>(OPENING_LEVERAGE);
 
-
   function record(entry: Omit<HistoryEntry, "id" | "at">) {
     const { id, at } = stamp("event");
     setHistory((current) => [{ ...entry, id, at }, ...current]);
   }
 
-  function addPosition(preview: OrderPreview, title: string): string {
-    const { id } = stamp("opened");
-    setPositions((current) => [
-      ...current,
-      {
-        id,
-        marketSymbol: preview.marketSymbol,
-        direction: preview.direction,
-        leverage: preview.leverage,
-        margin: preview.margin,
-        size: preview.size,
-        entryPrice: preview.entryPrice,
-        autoClose: preview.autoClose,
-      },
-    ]);
+  function recordOpened(preview: OrderPreview, title: string) {
     record({
       title,
       detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
@@ -132,90 +118,52 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         note: "From available",
       },
     });
-    return id;
   }
 
-  // A limit order fills when the mark reaches its price: long at or below, short at or above. The margin
-  // was reserved at placing; the fee is charged at the fill.
-  useEffect(() => {
-    const due = orders.filter((order) => {
-      const mark = markets.get(order.preview.marketSymbol)?.price;
-      if (!mark) return false;
-      return order.preview.direction === "long"
-        ? mark.lessThanOrEqualTo(order.preview.entryPrice)
-        : mark.greaterThanOrEqualTo(order.preview.entryPrice);
-    });
-    if (due.length === 0) return;
-    // The fill is an outside event (the scripted price), so state follows it here.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setOrders((current) => current.filter((order) => !due.includes(order)));
-    for (const order of due) {
-      setAvailable((current) => current.minus(order.preview.fee));
-      addPosition(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [markets]);
-
-  // Auto close and liquidation trigger on the mark (flows.md §3 and §6). A liquidation loses the
-  // position's margin and nothing else; a triggered stop loss or take profit fills at its own price.
+  // New marks: limits fill (fee charged then) and positions trigger (liquidation, then stop loss and take
+  // profit), all in the core. A Stale market is skipped: nothing fills or triggers on an old price.
   useEffect(() => {
     if (session.feedError) return;
-    const fired = positions.flatMap((position) => {
-      if (session.isStale(position.marketSymbol)) return [];
-      const mark = markets.get(position.marketSymbol)?.price;
-      const trigger = mark ? checkTrigger(position, mark, DEMO_RULES) : undefined;
-      return trigger ? [{ position, trigger }] : [];
-    });
-    if (fired.length === 0) return;
-    const ids = new Set(fired.map((f) => f.position.id));
-    // The trigger is an outside event (the scripted price), so state follows it here.
+    const marks = new Map([...markets.values()].filter((m) => !session.isStale(m.symbol)).map((m) => [m.symbol, m.price] as const));
+    const { account: next, events } = applyMarks(demo, marks, DEMO_RULES, () => stamp("opened").id);
+    if (events.filled.length === 0 && events.endings.length === 0) return;
+    // The fill or trigger is an outside event (the scripted price), so state follows it here.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPositions((current) => current.filter((p) => !ids.has(p.id)));
-    for (const { position, trigger } of fired) {
+    setDemo(next);
+    for (const { order } of events.filled) recordOpened(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`);
+    for (const ending of events.endings) {
+      const { position } = ending;
       const side = sideWord(position.direction);
       const detail = `${position.marketSymbol} ${leverage(position.leverage)}`;
-      if (trigger.type === "liquidated") {
-        setClosed((current) =>
-          new Map(current).set(position.id, {
-            marketSymbol: position.marketSymbol,
-            direction: position.direction,
-            kind: "liquidated",
-            result: position.margin.negated(),
-            returned: ZERO,
-            price: trigger.price,
-            margin: position.margin,
-          }),
-        );
+      setClosed((current) =>
+        new Map(current).set(position.id, {
+          marketSymbol: position.marketSymbol,
+          direction: position.direction,
+          kind: ending.kind,
+          result: ending.result,
+          returned: ending.returned,
+          price: ending.price,
+          margin: position.margin,
+        }),
+      );
+      if (ending.kind === "liquidated") {
         record({
           title: `Liquidated · ${side}`,
           detail,
-          value: signedDollars(position.margin.negated()),
+          value: signedDollars(ending.result),
           tone: "loss",
           note: "Margin lost",
           asset: assetOf(position.marketSymbol),
         });
       } else {
-        const { estimate } = trigger;
-        setAvailable((current) => current.plus(estimate.returnedToAvailable));
-        setClosed((current) =>
-          new Map(current).set(position.id, {
-            marketSymbol: position.marketSymbol,
-            direction: position.direction,
-            kind: trigger.type,
-            result: estimate.netPnL,
-            returned: estimate.returnedToAvailable,
-            price: trigger.price,
-            margin: position.margin,
-          }),
-        );
         record({
-          title: `${trigger.type === "takeProfit" ? "Take profit" : "Stop loss"} · ${side}`,
+          title: `${ending.kind === "takeProfit" ? "Take profit" : "Stop loss"} · ${side}`,
           detail,
-          value: signedDollars(estimate.netPnL),
-          tone: estimate.netPnL.isNegative() ? "loss" : "gain",
+          value: signedDollars(ending.result),
+          tone: ending.result.isNegative() ? "loss" : "gain",
           note: "After fees",
           asset: assetOf(position.marketSymbol),
-          cash: { title: "Margin and result returned", detail, value: cashAmount(estimate.returnedToAvailable), note: "After fees" },
+          cash: { title: "Margin and result returned", detail, value: cashAmount(ending.returned), note: "After fees" },
         });
       }
     }
@@ -253,9 +201,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   function onOrderOpened(outcome: OrderOutcome) {
     const { preview } = outcome;
     if (outcome.type === "limitOrderPlaced") {
-      setAvailable((current) => current.minus(preview.margin));
-      const { id, at } = stamp("order");
-      setOrders((current) => [...current, { id, preview, placedAt: at }]);
+      setDemo((current) => placeLimit(current, preview, stamp("order").id));
       record({
         title: `Limit ${sideWord(preview.direction)} placed`,
         detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
@@ -273,15 +219,16 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       setLastOpened(undefined);
       return;
     }
-    setAvailable((current) => current.minus(preview.margin).minus(preview.fee));
-    setLastOpened(addPosition(preview, `Opened ${sideWord(preview.direction)}`));
+    const { id } = stamp("opened");
+    setDemo((current) => openPosition(current, preview, id));
+    recordOpened(preview, `Opened ${sideWord(preview.direction)}`);
+    setLastOpened(id);
   }
 
   function cancelOrder(id: string) {
     const order = orders.find((o) => o.id === id);
     if (!order) return;
-    setOrders((current) => current.filter((o) => o.id !== id));
-    setAvailable((current) => current.plus(order.preview.margin));
+    setDemo((current) => cancelLimit(current, id));
     record({
       title: `Limit ${sideWord(order.preview.direction)} cancelled`,
       detail: `${order.preview.marketSymbol} ${leverage(order.preview.leverage)}`,
@@ -297,40 +244,39 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   const detail = detailId ? snapshots.find((s) => s.position.id === detailId) : undefined;
   const detailMarket = detail ? markets.get(detail.position.marketSymbol) : undefined;
 
-  function onClosed(estimate: CloseEstimate) {
+  function onClosed(sheetEstimate: CloseEstimate) {
     if (!detail) return;
     const { position } = detail;
     setSheet("none");
-    setAvailable((current) => current.plus(estimate.returnedToAvailable));
-    const all = estimate.share.greaterThanOrEqualTo(1);
-    setPositions((current) =>
-      all
-        ? current.filter((p) => p.id !== position.id)
-        : current.map((p) => (p.id === position.id ? { ...p, margin: estimate.remaining.margin, size: estimate.remaining.size } : p)),
-    );
-    if (all) {
+    const done = closePosition(demo, position.id, sheetEstimate.share, detail.markPrice, DEMO_RULES);
+    if (!done) return;
+    const { estimate, ending } = done;
+    setDemo(done.account);
+    const all = ending !== undefined;
+    if (ending) {
       setClosed((current) =>
         new Map(current).set(position.id, {
           marketSymbol: position.marketSymbol,
           direction: position.direction,
           kind: "closed",
-          result: estimate.netPnL,
-          returned: estimate.returnedToAvailable,
+          result: ending.result,
+          returned: ending.returned,
           margin: position.margin,
         }),
       );
     }
+    const returned = cents(position.margin.times(estimate.share).plus(estimate.netPnL));
     record({
       title: all ? `Closed ${sideWord(position.direction)}` : `Closed part · ${sideWord(position.direction)}`,
       detail: `${position.marketSymbol} ${leverage(position.leverage)}`,
-      value: signedDollars(estimate.netPnL),
+      value: signedDollars(cents(estimate.netPnL)),
       tone: estimate.netPnL.isZero() ? "neutral" : estimate.netPnL.isPositive() ? "gain" : "loss",
       note: "After fees",
       asset: assetOf(position.marketSymbol),
       cash: {
         title: "Margin and result returned",
         detail: `${position.marketSymbol} ${leverage(position.leverage)}`,
-        value: cashAmount(estimate.returnedToAvailable),
+        value: cashAmount(returned),
         note: "After fees",
       },
     });
@@ -340,8 +286,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     if (!detail) return;
     const { position } = detail;
     setSheet("none");
-    setAvailable((current) => current.minus(amount));
-    setPositions((current) => current.map((p) => (p.id === position.id ? { ...p, margin: p.margin.plus(amount) } : p)));
+    setDemo((current) => addMarginTo(current, position.id, amount));
     record({
       title: "Added margin",
       detail: `${position.marketSymbol} ${leverage(position.leverage)}`,
@@ -357,7 +302,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     if (!detail) return;
     const id = detail.position.id;
     setSheet("none");
-    setPositions((current) => current.map((p) => (p.id === id ? { ...p, autoClose } : p)));
+    setDemo((current) => setAutoClose(current, id, autoClose));
   }
 
   const ticketMarket = screen.name === "ticket" ? markets.get(screen.symbol) : undefined;
@@ -368,7 +313,8 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   const homeDanger =
     riskiest && riskiest.assessment.state === "danger"
       ? {
-          text: `${assetOf(riskiest.position.marketSymbol)} ${riskPercent(riskiest.risk.distanceToLiquidation)} to liquidation`,
+          ticker: assetOf(riskiest.position.marketSymbol),
+          distance: riskPercent(riskiest.risk.distanceToLiquidation),
           onAddMargin: () => {
             go({ name: "position", id: riskiest.position.id });
             setSheet("addMargin");
@@ -471,7 +417,6 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       <WalletScreen
         account={account}
         history={history}
-        now={session.now}
         onAddFunds={() => setSheet("addFunds")}
         onSend={() => setSheet("send")}
         onTab={onTab}
@@ -504,9 +449,10 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         available={available}
         outcome={forced.send ? sendOutcome : "sent"}
         onNotSent={() => setForced((f) => ({ ...f, send: false }))}
+        stale={session.feedError || [...markets.keys()].some((symbol) => session.isStale(symbol))}
         onClose={closeSheet}
         onSent={(total, address) => {
-          setAvailable((current) => current.minus(total));
+          setDemo((current) => debit(current, total));
           const value = cashAmount(total.negated());
           const detail = `To ${shortAddress(address)}`;
           record({
@@ -526,7 +472,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         outcome={forced.add ? addFundsOutcome : "added"}
         onFailed={() => setForced((f) => ({ ...f, add: false }))}
         onAdded={(amount) => {
-          setAvailable((current) => current.plus(amount));
+          setDemo((current) => credit(current, amount));
           const value = cashAmount(amount);
           record({
             title: "Add funds",
@@ -549,6 +495,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
             answer={forced.close ? closeAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, close: false }))}
             onClosed={onClosed}
+            stale={session.isStale(detail.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AddMarginSheet
@@ -559,6 +506,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
             answer={forced.margin ? marginAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
             onAdded={onMarginAdded}
+            stale={session.isStale(detail.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AutoCloseSheet
@@ -574,6 +522,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
               entryPrice: detail.position.entryPrice,
             }}
             onSet={onPositionAutoClose}
+            stale={session.isStale(detail.position.marketSymbol)}
             onClose={closeSheet}
           />
         </>

@@ -107,6 +107,11 @@ describe("order ticket (T1)", () => {
     type("70");
     fireEvent.click(screen.getByRole("button", { name: "Leverage 5X, change" }));
     fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
+    // The ticket behind the sheet follows the ruler before Done (motion.md §12).
+    const behind = document.querySelector("main#main");
+    expect(behind?.textContent).toContain("3.5% to liquidation");
+    expect(behind?.textContent).toContain("$180.47");
+    expect(behind?.textContent).toContain("25X");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onLeverageChosen).toHaveBeenCalledWith(25);
     expect(note()).toBe("At 25X, a 3.5% drop closes this position.");
@@ -118,6 +123,16 @@ describe("order ticket (T1)", () => {
     fireEvent.click(screen.getByRole("button", { name: /^Size \$350\.00/ }));
     expect(screen.getByRole("button", { name: /^Margin \$70\.00/ })).toBeTruthy();
     expect(screen.getAllByText("$350").length).toBeGreaterThan(0);
+  });
+
+  it("restores the chosen leverage when the sheet closes without Done", () => {
+    setupTicket();
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: "Leverage 5X, change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
+    expect(screen.getByRole("button", { name: "Leverage 25X, change", hidden: true })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close" }));
+    expect(screen.getByRole("button", { name: "Leverage 5X, change" })).toBeTruthy();
   });
 
   it("switches direction from the toolbar", () => {

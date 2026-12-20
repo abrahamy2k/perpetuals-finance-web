@@ -11,7 +11,7 @@ import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 import { useWrite } from "./useWrite";
 
 const SHARE_WORDS: Record<string, string> = { "0.25": "A quarter", "0.5": "Half", "0.75": "Three quarters", "1": "All" };
@@ -24,6 +24,8 @@ export interface CloseSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onClosed: (estimate: CloseEstimate) => void;
+  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
@@ -36,7 +38,7 @@ export function CloseSheet(props: CloseSheetProps) {
   );
 }
 
-function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClose }: CloseSheetProps) {
+function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClose, stale = false }: CloseSheetProps) {
   const size = snapshot.position.size;
   const margin = snapshot.position.margin;
   const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times("0.5")), 2, false) }));
@@ -121,7 +123,8 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClos
           <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
         </dl>
         {note ? <InlineNote>{note}</InlineNote> : null}
-        <PrimaryButton disabled={!valid || busy} busy={busy} onClick={write.submit}>
+        {stale && !busy ? <StaleWrites /> : null}
+        <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
           {write.phase === "submitting"
             ? "Closing…"
             : write.phase === "unknown"

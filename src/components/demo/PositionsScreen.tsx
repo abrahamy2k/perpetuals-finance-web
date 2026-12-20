@@ -6,23 +6,18 @@ import { relativeTime } from "@/core/history";
 import { coinMark } from "@/core/coinIcons";
 import type { AccountSummary, PositionSnapshot } from "@/core/position";
 import { sortedByRisk } from "@/core/risk";
-import type { OrderPreview } from "@/core/ticket";
+import type { RestingOrder } from "@/core/account";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { StateWord } from "./DistanceMeter";
 import { StaleNote } from "./StaleNote";
 
-export interface LimitOrder {
-  readonly id: string;
-  readonly preview: OrderPreview;
-  readonly placedAt: number;
-}
 
 export interface PositionsScreenProps {
   readonly snapshots: readonly PositionSnapshot[];
   readonly account: AccountSummary;
-  readonly orders: readonly LimitOrder[];
+  readonly orders: readonly RestingOrder[];
   readonly history: readonly HistoryEntry[];
   readonly now: number;
   readonly onOpenPosition: (id: string) => void;
@@ -136,12 +131,18 @@ function PositionRow({ snapshot, onOpen }: { readonly snapshot: PositionSnapshot
           <span className={`type-wide-caption whitespace-nowrap ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </span>
       </span>
-      <span className="flex w-full flex-wrap items-baseline gap-x-12 gap-y-4">
+      <span className="flex w-full items-baseline gap-6 whitespace-nowrap">
         <span className="type-wide-label text-text-primary">
-          {riskPercent(snapshot.risk.distanceToLiquidation)} <span className="type-wide-caption text-text-secondary">to liquidation</span>
+          {riskPercent(snapshot.risk.distanceToLiquidation)} <span className="type-caption-default text-text-secondary">to liquidation</span>
         </span>
-        <span className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}</span>
-        {state !== "safe" ? <StateWord state={state} /> : null}
+        <span className="type-caption-default text-text-secondary">
+          Liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}
+        </span>
+        {state !== "safe" ? (
+          <span className="type-caption-default ml-auto">
+            <StateWord state={state} />
+          </span>
+        ) : null}
       </span>
     </button>
   );
@@ -153,20 +154,20 @@ export function HistoryList({ entries, now }: { readonly entries: readonly Histo
     <ul className="flex flex-col gap-16">
       {entries.map((entry) => (
         <li key={entry.id} className="flex items-center justify-between gap-12">
-          <span className="flex items-center gap-12">
+          <span className="flex min-w-0 flex-1 items-center gap-12">
             {entry.asset ? (
               <CoinMark mark={coinMark(entry.asset)} size={36} />
             ) : (
               <span aria-hidden="true" className="size-36 shrink-0 rounded-full bg-surface-tint-strong-opaque" />
             )}
-            <span className="flex flex-col">
-              <span className="type-wide-label text-text-primary">{entry.title}</span>
-              <span className="type-wide-caption text-text-secondary">
+            <span className="flex min-w-0 flex-col">
+              <span className="type-wide-label truncate text-text-primary">{entry.title}</span>
+              <span className="type-wide-caption truncate text-text-secondary">
                 {entry.detail} · {relativeTime(entry.at, now)}
               </span>
             </span>
           </span>
-          <span className="flex flex-col items-end">
+          <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
             <span
               className={`type-wide-label ${entry.tone === "gain" ? "text-text-gain" : entry.tone === "loss" ? "text-text-loss" : "text-text-primary"}`}
             >

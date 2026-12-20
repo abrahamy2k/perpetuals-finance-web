@@ -20,7 +20,7 @@ import { fixed, price } from "@/core/format";
 import { checkAutoClose } from "@/core/ticket";
 import type { AutoClose } from "@/core/types";
 import { Keypad, keypadKey } from "./Keypad";
-import { PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 
 type Side = "takeProfit" | "stopLoss";
 type Field = `${Side}.${"price" | "return"}`;
@@ -45,6 +45,8 @@ export interface AutoCloseSheetProps {
   readonly isLimit: boolean;
   readonly current: AutoClose;
   readonly onSet: (autoClose: AutoClose) => void;
+  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
@@ -57,7 +59,7 @@ export function AutoCloseSheet(props: AutoCloseSheetProps) {
   );
 }
 
-function AutoCloseBody({ basis, isLimit, current, onSet, onClose }: AutoCloseSheetProps) {
+function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false }: AutoCloseSheetProps) {
   const editing = current.takeProfit !== undefined || current.stopLoss !== undefined;
   const [inputs, setInputs] = useState<Record<Side, SideInput>>({
     takeProfit: fromPrice(current.takeProfit),
@@ -121,7 +123,10 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose }: AutoCloseShe
   }
 
   function chip(side: Side, target: Decimal) {
-    setInputs((now) => ({ ...now, [side]: { source: "return", text: { ...returnInput(), text: fixed(target.abs().times(HUNDRED), 0, false) } } }));
+    setInputs((now) => ({
+      ...now,
+      [side]: { source: "return", text: { ...returnInput(), text: fixed(target.abs().times(HUNDRED), 0, false) } },
+    }));
     setActive(`${side}.return`);
   }
 
@@ -217,14 +222,20 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose }: AutoCloseShe
             </fieldset>
           );
         })}
+        {stale ? <StaleWrites /> : null}
         <div className="flex gap-12">
           {editing ? (
-            <button type="button" onClick={() => onSet({})} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
+            <button
+              type="button"
+              disabled={stale}
+              onClick={() => onSet({})}
+              className="disabled:text-text-muted demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary"
+            >
               Remove
             </button>
           ) : null}
           <div className="flex-1">
-            <PrimaryButton disabled={empty || issues.length > 0} onClick={() => onSet(autoClose)}>
+            <PrimaryButton disabled={empty || issues.length > 0 || stale} onClick={() => onSet(autoClose)}>
               Set
             </PrimaryButton>
           </div>

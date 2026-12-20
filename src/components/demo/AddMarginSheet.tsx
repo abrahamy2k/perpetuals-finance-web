@@ -13,7 +13,7 @@ import { addMargin } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { MeterTrack, StateWord } from "./DistanceMeter";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 import { useWrite } from "./useWrite";
 
 export interface AddMarginSheetProps {
@@ -24,6 +24,8 @@ export interface AddMarginSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onAdded: (amount: Decimal) => void;
+  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
@@ -36,7 +38,7 @@ export function AddMarginSheet(props: AddMarginSheetProps) {
   );
 }
 
-function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded, onClose }: AddMarginSheetProps) {
+function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded, onClose, stale = false }: AddMarginSheetProps) {
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const typed = AmountInput.value(amount);
   const state = typed === undefined ? ({ type: "empty" } as const) : addMargin(snapshot.position, typed, available, snapshot.markPrice, rules);
@@ -113,7 +115,8 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
           </div>
         ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
-        <PrimaryButton disabled={!valid || busy} busy={busy} onClick={write.submit}>
+        {stale && !busy ? <StaleWrites /> : null}
+        <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
           {write.phase === "submitting"
             ? `Adding ${label}…`
             : write.phase === "unknown"

@@ -4,7 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import { DemoRoot } from "./DemoRoot";
-import type { FeedMode } from "./useDemoSession";
+import type { FeedMode, ScriptedMove } from "./feedMode";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
 const ACKNOWLEDGED = "perpetuals-demo-notice";
@@ -44,6 +44,9 @@ export function DemoApp({
   closeAnswer = "done",
   marginAnswer = "done",
   feed = "live",
+  motion = "auto",
+  contrast = "auto",
+  move,
 }: {
   readonly glass: "auto" | "solid";
   readonly sendOutcome?: SendOutcome;
@@ -52,12 +55,21 @@ export function DemoApp({
   readonly closeAnswer?: WriteAnswer;
   readonly marginAnswer?: WriteAnswer;
   readonly feed?: FeedMode;
+  /** Passed by an embedding page that knows the reader's setting (webflow-plan §C). */
+  readonly motion?: "auto" | "reduce";
+  readonly contrast?: "auto" | "more";
+  readonly move?: ScriptedMove | undefined;
 }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
   return (
-    <div data-glass={glass} className="min-h-dvh bg-bg-canvas">
+    <div
+      data-glass={glass}
+      data-motion={motion === "reduce" ? "reduce" : undefined}
+      data-contrast={contrast === "more" ? "more" : undefined}
+      className="min-h-dvh bg-bg-canvas"
+    >
       {seen ? (
-        <DemoRoot sendOutcome={sendOutcome} addFundsOutcome={addFundsOutcome} orderAnswer={orderAnswer} closeAnswer={closeAnswer} marginAnswer={marginAnswer} feed={feed} />
+        <DemoRoot sendOutcome={sendOutcome} addFundsOutcome={addFundsOutcome} orderAnswer={orderAnswer} closeAnswer={closeAnswer} marginAnswer={marginAnswer} feed={feed} move={move} />
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
           <h1 className="type-brand-button text-text-primary">Perpetuals Finance, web demo</h1>

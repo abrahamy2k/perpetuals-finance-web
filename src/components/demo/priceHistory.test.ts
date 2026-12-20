@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backfill, inRange } from "./priceHistory";
+import { appendPoint, backfill, inRange } from "./priceHistory";
 
 describe("demo price history", () => {
   const now = 1_700_000_000_000;
@@ -21,5 +21,13 @@ describe("demo price history", () => {
   it("keeps the range and its left anchor", () => {
     expect(inRange(points, "1h", now)).toHaveLength(62);
     expect(inRange(points, "1d", now)).toHaveLength(1441);
+  });
+
+  it("stays one day long however long the visit runs", () => {
+    let kept = points;
+    for (let k = 1; k <= 3000; k += 1) kept = appendPoint(kept, { t: now + k * 3_000, p: 187 });
+    expect(kept.at(-1)?.t).toBe(now + 9_000_000);
+    expect((kept.at(-1)?.t ?? 0) - (kept[1]?.t ?? 0)).toBeLessThanOrEqual(1440 * 60_000);
+    expect(kept.length).toBeLessThan(1441 + 3000);
   });
 });

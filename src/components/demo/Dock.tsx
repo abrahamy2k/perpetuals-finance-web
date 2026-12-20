@@ -9,13 +9,9 @@ const TABS = [
 
 export type Tab = (typeof TABS)[number]["key"];
 
-/** Tabs whose screens exist in this build. The others show but are not operable. */
-const BUILT: readonly Tab[] = ["home", "markets", "positions", "wallet"];
-
 /**
  * Abraham's glass dock (Figma Dock 1572:2631): four tabs in a glass pill and the + button for a new
  * trade. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
- * Tabs whose screens are not built yet in this build are shown but not operable.
  */
 export function Dock({
   selected,
@@ -32,7 +28,6 @@ export function Dock({
       <ul className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;
-          const isBuilt = BUILT.includes(tab.key);
           return (
             <li key={tab.key} className="relative flex h-64 min-w-0 flex-1">
               {isSelected ? (
@@ -41,26 +36,16 @@ export function Dock({
                   className="absolute top-[calc(50%-8px)] left-1/2 h-44 w-56 -translate-x-1/2 -translate-y-1/2 rounded-[22px] bg-brand-accent opacity-[0.28] blur-[7px]"
                 />
               ) : null}
-              {isBuilt ? (
-                <button
-                  type="button"
-                  onClick={() => onTab(tab.key)}
-                  aria-current={isSelected ? "page" : undefined}
-                  className={`relative flex size-full flex-col items-center justify-center gap-4 rounded-full ${
-                    isSelected ? "text-brand-accent-soft" : "text-text-secondary-strong"
-                  }`}
-                >
-                  <TabFace icon={tab.icon} label={tab.label} />
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled
-                  className="relative flex size-full flex-col items-center justify-center gap-4 rounded-full text-text-secondary-strong"
-                >
-                  <TabFace icon={tab.icon} label={tab.label} />
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => onTab(tab.key)}
+                aria-current={isSelected ? "page" : undefined}
+                className={`relative flex size-full flex-col items-center justify-center gap-4 rounded-full ${
+                  isSelected ? "text-brand-accent-soft" : "text-text-secondary-strong"
+                }`}
+              >
+                <TabFace icon={tab.icon} label={tab.label} />
+              </button>
             </li>
           );
         })}

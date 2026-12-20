@@ -101,13 +101,24 @@ export function InlineNote({ children, tone = "neutral" }: { readonly children: 
   );
 }
 
-export function DangerGlyph() {
+export function DangerGlyph({ className = "mt-2 shrink-0" }: { readonly className?: string }) {
   return (
-    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" className="mt-2 shrink-0">
+    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true" className={className}>
       <path d="M8 1.6l7 12.4H1z" fill="var(--color-risk-danger)" />
       <path d="M8 6v4" stroke="var(--color-bg-canvas)" strokeWidth={1.6} strokeLinecap="round" />
       <circle cx={8} cy={12} r={0.9} fill="var(--color-bg-canvas)" />
     </svg>
+  );
+}
+
+export const STALE_WRITES = "Prices delayed. Trading resumes when prices update.";
+
+/** Under a sheet's primary while the market is Stale. */
+export function StaleWrites() {
+  return (
+    <p role="status" className="type-wide-caption text-center text-text-secondary">
+      {STALE_WRITES}
+    </p>
   );
 }
 

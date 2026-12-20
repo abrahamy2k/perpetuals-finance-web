@@ -21,7 +21,7 @@ import {
 } from "@/core/send";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton } from "./Sheet";
+import { InlineNote, PrimaryButton, StaleWrites } from "./Sheet";
 
 type Step = "amount" | "address" | "review" | "sending" | SendOutcome;
 
@@ -34,6 +34,8 @@ export interface SendSheetProps {
   readonly available: Decimal;
   /** The answer the simulated network gives the first time. A retry always goes through. */
   readonly outcome: SendOutcome;
+  /** Prices are delayed: the send itself is disabled until they update (live-data.md §7). */
+  readonly stale?: boolean | undefined;
   readonly onClose: () => void;
   readonly onSent: (total: Decimal, address: string) => void;
   /** Told when a send does not go through, so a forced outcome is used once per visit. */
@@ -41,7 +43,7 @@ export interface SendSheetProps {
 }
 
 /** Send USDC, flow I: amount, address, review, then one of four outcomes (Figma, Screens / Trade). */
-export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent }: SendSheetProps) {
+export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, stale }: SendSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -58,12 +60,12 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
       onClose={onClose}
       className="demo-dialog m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-text-primary"
     >
-      {open ? <SendFlow available={available} outcome={outcome} onClose={() => dialog.current?.close()} onSent={onSent} onNotSent={onNotSent} /> : null}
+      {open ? <SendFlow available={available} outcome={outcome} onClose={() => dialog.current?.close()} onSent={onSent} onNotSent={onNotSent} stale={stale} /> : null}
     </dialog>
   );
 }
 
-function SendFlow({ available, outcome, onClose, onSent, onNotSent }: Omit<SendSheetProps, "open">) {
+function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = false }: Omit<SendSheetProps, "open">) {
   const [step, setStep] = useState<Step>("amount");
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [address, setAddress] = useState("");
@@ -270,8 +272,9 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent }: Omit<SendS
               <Row term="Total" detail={dollars(review.total)} />
             </dl>
             <p className="type-wide-caption text-center text-text-secondary">Sends cannot be reversed. Tap the address to see it in full.</p>
+            {stale && step !== "sending" ? <StaleWrites /> : null}
             <PrimaryButton
-              disabled={step === "sending"}
+              disabled={step === "sending" || stale}
               busy={step === "sending"}
               onClick={() => setStep("sending")}
             >
