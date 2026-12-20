@@ -64,7 +64,7 @@ function Mover({ market, onOpen }: { readonly market: LiveMarket; readonly onOpe
         onClick={onOpen}
         className="flex items-center gap-8 rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
       >
-        <CoinMark mark={market.mark} size={36} />
+        <CoinMark mark={market.mark} size={32} />
         <span className="flex flex-col">
           <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
           <Change value={market.change24h} />
@@ -199,7 +199,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
         <div className="flex w-full flex-col gap-48">
           <section aria-labelledby="gainers-title" className="flex flex-col gap-20">
             <SectionTitle id="gainers-title">Top gainers</SectionTitle>
-            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-16 px-16 min-[402px]:justify-start min-[402px]:gap-x-32">
+            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12 min-[402px]:justify-start min-[402px]:gap-x-32">
               {gainers.map((market) => (
                 <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
@@ -207,7 +207,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
           </section>
           <section aria-labelledby="losers-title" className="flex flex-col gap-20">
             <SectionTitle id="losers-title">Top losers</SectionTitle>
-            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-16 px-16 min-[402px]:justify-start min-[402px]:gap-x-32">
+            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12 min-[402px]:justify-start min-[402px]:gap-x-32">
               {losers.map((market) => (
                 <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
