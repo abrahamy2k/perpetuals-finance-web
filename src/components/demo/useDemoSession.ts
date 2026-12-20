@@ -13,6 +13,13 @@ import type { Position } from "@/core/types";
 /** Seed of the scripted demo session: the same walk on every visit, in tests and in recordings. */
 export const DEMO_SEED = 7n;
 
+/**
+ * The web demo steps the walk every 3 s (PM ruling, 20 Dec 2026). The shared step (up to 15 basis
+ * points) stays as it is; at 1 s a 0.10% drift arrived within seconds, so most reviews opened on
+ * "Accept new price". At 3 s a normal review passes and a long wait still asks.
+ */
+export const DEMO_STEP_MS = 3_000;
+
 const NONE: readonly Position[] = [];
 
 const OPENING: ReadonlyMap<string, Decimal> = new Map(SPEC_DEMO_MARKETS.map((m) => [m.symbol, m.price]));
@@ -41,7 +48,7 @@ export function useDemoSession(available: Decimal = DEMO_AVAILABLE, opened: read
   });
 
   useEffect(() => {
-    const data = createMarketData({ source: "demo", seed: DEMO_SEED });
+    const data = createMarketData({ source: "demo", seed: DEMO_SEED, stepEveryMs: DEMO_STEP_MS });
     const stop = data.subscribe((event) => {
       if (event.type !== "price") return;
       setMarkets((current) => {

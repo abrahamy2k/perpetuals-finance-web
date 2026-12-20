@@ -740,3 +740,8 @@
 [aria-checked="true"] > .demo-switch-track > .demo-switch-thumb {
   transform: translateX(20px);
 }
+
+/* §14.6: the card and the sheet top grow together over the 240 ms step; nothing below the card moves. */
+.demo-leverage-grow {
+  transition: height 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
+}

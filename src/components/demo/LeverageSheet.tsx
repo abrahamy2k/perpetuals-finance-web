@@ -11,6 +11,7 @@ import type { OrderTicket } from "@/core/ticket";
 import type { TradingRules } from "@/core/types";
 import { Glyph } from "./Glyph";
 import type { DetentSource } from "./rulerEngine";
+import { cardHeight, sheetHeight } from "./leverageLayout";
 import { FLICK_GAP_MS, RulerEngine } from "./rulerEngine";
 
 /** Android Chrome vibrates; iOS Safari has no vibration API, so the haptics there are silent. */
@@ -159,7 +160,10 @@ function LeveragePanel({
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="demo-leverage demo-sheet demo-glass-card mx-auto mb-8 flex h-[588px] w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col rounded-[38px] px-16 pb-24">
+      <section
+        className="demo-leverage demo-sheet demo-glass-card demo-leverage-grow mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col overflow-hidden rounded-[38px] px-16 pb-24"
+        style={{ height: sheetHeight(reading.state) }}
+      >
         <header className="relative flex h-64 shrink-0 items-center justify-center">
           <button
             type="button"
@@ -204,7 +208,7 @@ function LeveragePanel({
             onPointerUp={(event) => engine.current?.up(event.timeStamp)}
             onPointerCancel={(event) => engine.current?.up(event.timeStamp)}
             onKeyDown={onKeyDown}
-            className="demo-ruler relative -mx-16 mt-16 h-[132px] cursor-grab touch-none select-none active:cursor-grabbing"
+            className="demo-ruler relative -mx-16 mt-4 h-[132px] cursor-grab touch-none select-none active:cursor-grabbing"
           >
             <div className="demo-ruler-bars absolute inset-0" aria-hidden="true">
               {readings.map((r) => (
@@ -285,7 +289,7 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
   const reason = state === "safe" ? "" : state === "caution" ? "Under 5% from liquidation." : "Under 2% from liquidation.";
 
   return (
-    <div className="h-[132px] overflow-hidden rounded-[16px] bg-bg-raised px-16 py-12">
+    <div className="demo-leverage-grow shrink-0 overflow-hidden rounded-[16px] bg-bg-raised px-16 py-12" style={{ height: cardHeight(reading.state) }}>
       <div className="flex h-24 items-center justify-between">
         <span key={`word-${swap}`} className={`${swap > 0 && !reduceMotion ? "demo-state-swap " : ""}flex items-center gap-6 type-body-strong ${danger ? "text-[var(--color-risk-danger)]" : "text-text-secondary"}`}>
           {danger ? <DangerTriangle /> : null}

@@ -83,3 +83,15 @@ describe("ruler physics", () => {
     expect(neighbourWeight(STEP_PX * 0.75)).toBeCloseTo(0.5, 6);
   });
 });
+
+describe("sheet geometry (design-system.md §14.6)", () => {
+  it("is 548 at Safe and 576 with a warning, and the ruler never moves", async () => {
+    const { sheetHeight, rulerTopFromBottom, cardHeight } = await import("./leverageLayout");
+    expect(sheetHeight("safe")).toBe(548);
+    expect(sheetHeight("caution")).toBe(576);
+    expect(sheetHeight("danger")).toBe(576);
+    expect(cardHeight("safe")).toBe(104);
+    // On an 874 px screen the ruler top sits at 578 in every state.
+    for (const state of ["safe", "caution", "danger"] as const) expect(874 - rulerTopFromBottom(state)).toBe(578);
+  });
+});
