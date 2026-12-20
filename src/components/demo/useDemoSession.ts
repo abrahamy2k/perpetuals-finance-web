@@ -6,7 +6,7 @@ import { ONE } from "@/core/decimal";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
 import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
-import type { AccountSummary } from "@/core/position";
+import type { AccountSummary, PositionSnapshot } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
 import type { Position } from "@/core/types";
 
@@ -19,8 +19,6 @@ export const DEMO_SEED = 7n;
  * "Accept new price". At 3 s a normal review passes and a long wait still asks.
  */
 export const DEMO_STEP_MS = 3_000;
-
-const NONE: readonly Position[] = [];
 
 const OPENING: ReadonlyMap<string, Decimal> = new Map(SPEC_DEMO_MARKETS.map((m) => [m.symbol, m.price]));
 
@@ -38,10 +36,12 @@ function walkedChange(market: LiveMarket): Decimal | undefined {
 export interface DemoSession {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   readonly account: AccountSummary;
+  /** Every open position valued at its market's current mark. */
+  readonly snapshots: readonly PositionSnapshot[];
 }
 
-/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through; `opened` holds positions opened in this visit. */
-export function useDemoSession(available: Decimal = DEMO_AVAILABLE, opened: readonly Position[] = NONE): DemoSession {
+/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through; `positions` is the account as it stands in this visit. */
+export function useDemoSession(available: Decimal = DEMO_AVAILABLE, positions: readonly Position[] = DEMO_POSITIONS): DemoSession {
   const [markets, setMarkets] = useState<ReadonlyMap<string, LiveMarket>>(() => {
     const data = createMarketData({ source: "demo", seed: DEMO_SEED });
     return new Map(data.markets().map((m) => [m.symbol, m]));
@@ -64,13 +64,15 @@ export function useDemoSession(available: Decimal = DEMO_AVAILABLE, opened: read
     };
   }, []);
 
-  const account = useMemo(() => {
-    const snapshots = [...DEMO_POSITIONS, ...opened].flatMap((position) => {
-      const mark = markets.get(position.marketSymbol)?.price;
-      return mark === undefined ? [] : [snapshot(position, mark, DEMO_RULES)];
-    });
-    return accountSummary(available, snapshots);
-  }, [markets, available, opened]);
+  const snapshots = useMemo(
+    () =>
+      positions.flatMap((position) => {
+        const mark = markets.get(position.marketSymbol)?.price;
+        return mark === undefined ? [] : [snapshot(position, mark, DEMO_RULES)];
+      }),
+    [markets, positions],
+  );
+  const account = useMemo(() => accountSummary(available, snapshots), [available, snapshots]);
 
-  return { markets, account };
+  return { markets, account, snapshots };
 }

@@ -24,6 +24,12 @@ describe("auto close form (flows.md §6 and §8)", () => {
     expect(returnText(returnForPrice(exact("145"), sol))).toBe("−112.32%");
   });
 
+  it("measures an open position's returns from its entry: $200.64 is +50% on the SOL long", () => {
+    const position: AutoCloseBasis = { ...sol, entryPrice: exact("182.40") };
+    expect(price(priceForReturn(exact("0.5"), position))).toBe("$200.64");
+    expect(price(priceForReturn(exact("-0.25"), position))).toBe("$173.28");
+  });
+
   it("waits for the size before showing a dollar result", () => {
     expect(resultAt(exact("200"), { ...sol, size: undefined })).toBeUndefined();
   });

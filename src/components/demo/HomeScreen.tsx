@@ -8,6 +8,7 @@ import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
 import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
+import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
@@ -89,10 +90,11 @@ export interface HomeScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   readonly account: AccountSummary;
   readonly onAction: (action: HomeAction) => void;
+  readonly onTab: (tab: Tab) => void;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction }: HomeScreenProps) {
+export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
@@ -220,7 +222,7 @@ export function HomeScreen({ markets, account, onAction }: HomeScreenProps) {
         </section>
       </main>
 
-      <Dock selected="home" built={["home"]} onNewTrade={() => onAction("trade")} />
+      <Dock selected="home" onTab={onTab} onNewTrade={() => onAction("trade")} />
     </div>
   );
 }

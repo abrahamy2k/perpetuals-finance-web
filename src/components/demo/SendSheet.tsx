@@ -35,7 +35,7 @@ export interface SendSheetProps {
   /** The answer the simulated network gives the first time. A retry always goes through. */
   readonly outcome: SendOutcome;
   readonly onClose: () => void;
-  readonly onSent: (total: Decimal) => void;
+  readonly onSent: (total: Decimal, address: string) => void;
   /** Told when a send does not go through, so a forced outcome is used once per visit. */
   readonly onNotSent?: (() => void) | undefined;
 }
@@ -81,7 +81,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent }: Omit<SendS
     if (step !== "sending") return;
     const timer = window.setTimeout(() => {
       const result = attempt === 0 ? outcome : "sent";
-      if (result === "sent" && review) onSent(review.total);
+      if (result === "sent" && review) onSent(review.total, normaliseAddress(address));
       else onNotSent?.();
       setStep(result);
     }, SENDING_MS);

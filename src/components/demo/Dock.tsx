@@ -7,7 +7,10 @@ const TABS = [
   { key: "wallet", label: "Wallet", icon: "/app/icons/ui/wallet.svg" },
 ] as const;
 
-type Tab = (typeof TABS)[number]["key"];
+export type Tab = (typeof TABS)[number]["key"];
+
+/** Tabs whose screens exist in this build. The others show but are not operable. */
+const BUILT: readonly Tab[] = ["home", "positions"];
 
 /**
  * Abraham's glass dock (Figma Dock 1572:2631): four tabs in a glass pill and the + button for a new
@@ -16,11 +19,11 @@ type Tab = (typeof TABS)[number]["key"];
  */
 export function Dock({
   selected,
-  built,
+  onTab,
   onNewTrade,
 }: {
   readonly selected: Tab;
-  readonly built: readonly Tab[];
+  readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
 }) {
   return (
@@ -29,7 +32,7 @@ export function Dock({
       <ul className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;
-          const isBuilt = built.includes(tab.key);
+          const isBuilt = BUILT.includes(tab.key);
           return (
             <li key={tab.key} className="relative flex h-64 min-w-0 flex-1">
               {isSelected ? (
@@ -39,15 +42,16 @@ export function Dock({
                 />
               ) : null}
               {isBuilt ? (
-                <a
-                  href="/demo"
+                <button
+                  type="button"
+                  onClick={() => onTab(tab.key)}
                   aria-current={isSelected ? "page" : undefined}
                   className={`relative flex size-full flex-col items-center justify-center gap-4 rounded-full ${
                     isSelected ? "text-brand-accent-soft" : "text-text-secondary-strong"
                   }`}
                 >
                   <TabFace icon={tab.icon} label={tab.label} />
-                </a>
+                </button>
               ) : (
                 <button
                   type="button"

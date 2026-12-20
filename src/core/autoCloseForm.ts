@@ -21,16 +21,23 @@ export interface AutoCloseBasis {
   readonly liquidationPrice: Decimal;
   /** Unknown until an amount is typed; the dollar results wait for it. */
   readonly size?: Decimal | undefined;
+  /**
+   * An open position's entry: returns and results are measured from it, while the rules check the mark.
+   * A ticket leaves it out, since its entry is the reference price.
+   */
+  readonly entryPrice?: Decimal | undefined;
 }
+
+const returnBase = (basis: AutoCloseBasis): Decimal => basis.entryPrice ?? basis.referencePrice;
 
 /** The price for a return, at the decimals the price shows: +50% at 5X on $187.01 is $205.71. */
 export function priceForReturn(target: Decimal, basis: AutoCloseBasis): Decimal {
-  const exactPrice = TradingMath.priceForReturnOnMargin(target, basis.direction, basis.referencePrice, basis.leverage);
+  const exactPrice = TradingMath.priceForReturnOnMargin(target, basis.direction, returnBase(basis), basis.leverage);
   return rounded(exactPrice, priceScale(exactPrice));
 }
 
 export function returnForPrice(value: Decimal, basis: AutoCloseBasis): Decimal {
-  return TradingMath.returnOnMarginAtPrice(value, basis.direction, basis.referencePrice, basis.leverage);
+  return TradingMath.returnOnMarginAtPrice(value, basis.direction, returnBase(basis), basis.leverage);
 }
 
 /** `+50%`, `−25%`, `−112.32%`: the return as the field shows it. */
@@ -41,7 +48,7 @@ export function returnText(value: Decimal): string {
 /** "Gain $35.00 before fees" or "Lose $17.50 before fees" at a price, once the size is known. */
 export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefined {
   if (basis.size === undefined || basis.size.isZero()) return undefined;
-  const pnl = TradingMath.unrealisedPnLForSize(basis.direction, basis.size, basis.referencePrice, value);
+  const pnl = TradingMath.unrealisedPnLForSize(basis.direction, basis.size, returnBase(basis), value);
   return `${pnl.isNegative() ? "Lose" : "Gain"} ${dollars(pnl.abs())} before fees`;
 }
 

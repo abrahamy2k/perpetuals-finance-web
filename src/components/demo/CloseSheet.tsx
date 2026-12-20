@@ -1,0 +1,149 @@
+"use client";
+
+import type { KeyboardEvent } from "react";
+import { useState } from "react";
+import * as AmountInput from "@/core/amountInput";
+import type { AmountKey } from "@/core/amountInput";
+import { ONE, ZERO, cents } from "@/core/decimal";
+import { dollars, fixed, liquidationPrice, signedDollars } from "@/core/format";
+import type { WriteAnswer } from "@/core/orderAnswer";
+import type { CloseEstimate, PositionSnapshot } from "@/core/position";
+import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
+import type { TradingRules } from "@/core/types";
+import { Keypad, keypadKeyFromEvent } from "./Keypad";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { useWrite } from "./useWrite";
+
+const SHARE_WORDS: Record<string, string> = { "0.25": "A quarter", "0.5": "Half", "0.75": "Three quarters", "1": "All" };
+
+export interface CloseSheetProps {
+  readonly open: boolean;
+  readonly snapshot: PositionSnapshot;
+  readonly base: string;
+  readonly rules: TradingRules;
+  readonly answer: WriteAnswer;
+  readonly onAnswered: () => void;
+  readonly onClosed: (estimate: CloseEstimate) => void;
+  readonly onClose: () => void;
+}
+
+/** P3 Close (Figma 1508:3038): a share by chip or a size on the keypad, the result after fees, then close. */
+export function CloseSheet(props: CloseSheetProps) {
+  return (
+    <SheetDialog open={props.open} labelledBy="close-title" onClose={props.onClose}>
+      <CloseBody {...props} />
+    </SheetDialog>
+  );
+}
+
+function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClose }: CloseSheetProps) {
+  const size = snapshot.position.size;
+  const margin = snapshot.position.margin;
+  const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times("0.5")), 2, false) }));
+  const typed = AmountInput.value(amount) ?? ZERO;
+  const share = size.isZero() ? ZERO : typed.dividedBy(size);
+  const overSize = typed.greaterThan(size);
+  const tooSmallLeft = !overSize && typed.greaterThan(0) && !canClose(margin, share, rules);
+  const valid = typed.greaterThan(0) && !overSize && !tooSmallLeft;
+  const estimate = closeEstimate(snapshot, overSize ? ONE : share, rules);
+  // The estimate is re-read when the close completes, so the result uses the mark at that moment.
+  const write = useWrite(answer, () => onClosed(closeEstimate(snapshot, share, rules)), onAnswered);
+  const busy = write.phase === "submitting" || write.phase === "unknown";
+  const percentText = `${fixed(share.times(100).toDecimalPlaces(0, 4), 0, false)}%`;
+  const word = SHARE_WORDS[share.toString()];
+
+  function press(key: AmountKey) {
+    setAmount((current) => AmountInput.press(current, key).state);
+    if (write.phase === "rejected") write.reset();
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
+    const key = keypadKeyFromEvent(event);
+    if (!key || busy) return;
+    event.preventDefault();
+    press(key);
+  }
+
+  const smallestShare = CLOSE_SHARES.find((s) => canClose(margin, s, rules));
+  const minimumNote =
+    smallestShare && !smallestShare.equals(CLOSE_SHARES[0] ?? ONE)
+      ? `Closing ${fixed((CLOSE_SHARES[0] ?? ONE).times(100), 0, false)}% leaves less than ${dollars(rules.minimumMargin)}.`
+      : undefined;
+
+  let note: string | undefined;
+  if (write.phase === "rejected") note = `Not closed. Your position is unchanged. ${base} moved more than 0.5% before it filled.`;
+  else if (write.phase === "unknown") note = "We could not confirm this close. It may have gone through. Checking your position.";
+  else if (overSize) note = `You can close up to ${dollars(size)}, the whole position.`;
+  else if (tooSmallLeft) note = `What stays open must keep at least ${dollars(rules.minimumMargin)} of margin. Close all of it or less.`;
+  else if (minimumNote) note = minimumNote;
+
+  const result = estimate.netPnL;
+  const resultText = signedDollars(result);
+
+  return (
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <section
+        onKeyDown={onKeyDown}
+        className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
+      >
+        <SheetHeader id="close-title" title="Close" onClose={onClose} />
+        <div className="flex flex-col items-center gap-4 pt-8">
+          <output aria-live="polite" className="type-wide-balance text-text-primary">
+            {AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount)}
+          </output>
+          <p className="type-wide-caption text-text-secondary">
+            {word && !overSize ? `${word} of the ${dollars(size)} size` : `Of the ${dollars(size)} size`}
+          </p>
+        </div>
+        <div role="group" aria-label="Share to close" className="flex justify-between gap-8">
+          {CLOSE_SHARES.map((option) => {
+            const allowed = canClose(margin, option, rules);
+            const selected = option.equals(share);
+            return (
+              <button
+                key={option.toString()}
+                type="button"
+                aria-pressed={selected}
+                disabled={!allowed || busy}
+                onClick={() => setAmount((current) => ({ ...current, text: fixed(cents(size.times(option)), 2, false) }))}
+                className={`type-label-chip h-36 flex-1 rounded-full disabled:opacity-40 ${selected ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
+              >
+                {fixed(option.times(100), 0, false)}%
+              </button>
+            );
+          })}
+        </div>
+        <dl className="flex flex-col gap-12 rounded-[16px] bg-bg-raised px-16 py-16">
+          <Row term="Result after fees" detail={resultText} tone={result.isZero() ? undefined : result.isPositive() ? "gain" : "loss"} />
+          <Row term="Fee" detail={dollars(estimate.fee)} />
+          <Row term="Back to available" detail={dollars(estimate.returnedToAvailable)} />
+          {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
+          <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
+        </dl>
+        {note ? <InlineNote>{note}</InlineNote> : null}
+        <PrimaryButton disabled={!valid || busy} busy={busy} onClick={write.submit}>
+          {write.phase === "submitting"
+            ? "Closing…"
+            : write.phase === "unknown"
+              ? "Checking…"
+              : write.phase === "rejected"
+                ? "Try again"
+                : `Close ${percentText} · about ${resultText} after fees`}
+        </PrimaryButton>
+        <Keypad onPress={(key) => !busy && press(key)} />
+      </section>
+    </div>
+  );
+}
+
+function Row({ term, detail, tone }: { readonly term: string; readonly detail: string; readonly tone?: "gain" | "loss" | undefined }) {
+  return (
+    <div className="flex items-center justify-between gap-16">
+      <dt className="type-wide-label text-text-secondary">{term}</dt>
+      <dd className={`type-wide-label text-right ${tone === "gain" ? "text-text-gain" : tone === "loss" ? "text-text-loss" : "text-text-primary"}`}>
+        {detail}
+      </dd>
+    </div>
+  );
+}
+

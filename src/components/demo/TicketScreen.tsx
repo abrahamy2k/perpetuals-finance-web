@@ -34,6 +34,8 @@ export interface TicketScreenProps {
   readonly onAnswered: (answer: VenueAnswer) => void;
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: () => void;
+  /** From the result: View position, or View order for a placed limit. */
+  readonly onView: (outcome: OrderOutcome) => void;
 }
 
 function asMarket(market: LiveMarket): Market {
@@ -98,6 +100,7 @@ export function TicketScreen({
   onAnswered,
   onOpened,
   onDone,
+  onView,
 }: TicketScreenProps) {
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
@@ -408,6 +411,7 @@ export function TicketScreen({
         onAnswered={onAnswered}
         onOpened={onOpened}
         onDone={onDone}
+        onView={onView}
         onClose={() => setReviewing(false)}
       />
     </div>

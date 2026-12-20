@@ -1,0 +1,102 @@
+import type { Decimal } from "@/core/decimal";
+import { liquidationPrice, riskPercent } from "@/core/format";
+import { riskWord } from "@/core/leverage";
+import type { RiskState } from "@/core/risk";
+import { meterPosition } from "@/core/risk";
+import type { Direction } from "@/core/types";
+import { DangerGlyph } from "./Sheet";
+
+/**
+ * The Distance meter track (flows.md §3): the line at the left, ticks at 2% and 5%, the fill and the
+ * marker at the distance, over 0 to 20% of the mark. Optional: the entry tick (an open position) and a
+ * hollow marker where the position was before an edit (Add margin).
+ */
+export function MeterTrack({
+  distance,
+  state,
+  entryGap,
+  before,
+}: {
+  readonly distance: Decimal;
+  readonly state: RiskState;
+  readonly entryGap?: Decimal | undefined;
+  readonly before?: Decimal | undefined;
+}) {
+  const danger = state === "danger";
+  const at = (gap: Decimal) => meterPosition(gap).fraction.toNumber();
+  const fraction = at(distance);
+  return (
+    <div className="relative h-20" aria-hidden="true">
+      <i className="absolute inset-x-0 top-[9.5px] h-px bg-risk-track" />
+      <i className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
+      <i className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
+      <i
+        className="absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
+        style={{ transform: `scaleX(${fraction})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
+      />
+      {entryGap ? <i className="absolute top-[4px] h-12 w-px bg-text-secondary" style={{ left: `calc(2px + (100% - 2px) * ${at(entryGap)})` }} /> : null}
+      <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
+      {before ? (
+        <i
+          className="absolute top-[6px] -ml-[4px] size-8 rounded-full border-[1.5px] border-risk-danger bg-bg-raised"
+          style={{ left: `calc(2px + (100% - 2px) * ${at(before)})` }}
+        />
+      ) : null}
+      <i
+        className="absolute top-[7px] -ml-[3px] size-6 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-raised)]"
+        style={{ left: `calc(2px + (100% - 2px) * ${fraction})` }}
+      />
+    </div>
+  );
+}
+
+/** The state word, with the triangle and heat colour only for Danger; Caution is the grey word. */
+export function StateWord({ state }: { readonly state: RiskState }) {
+  const danger = state === "danger";
+  return (
+    <span className={`type-body-strong flex items-center gap-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
+      {danger ? <DangerGlyph /> : null}
+      {riskWord(state)}
+    </span>
+  );
+}
+
+/** Figure, state, track and liquidation price on an opaque raised card (Distance meter Full). */
+export function DistanceCard({
+  distance,
+  state,
+  liquidation,
+  direction,
+  header,
+  entryGap,
+  reason,
+}: {
+  readonly distance: Decimal;
+  readonly state: RiskState;
+  readonly liquidation: Decimal;
+  readonly direction: Direction;
+  readonly header?: { readonly label: string; readonly value: string } | undefined;
+  readonly entryGap?: Decimal | undefined;
+  readonly reason?: string | undefined;
+}) {
+  return (
+    <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
+      {header ? (
+        <div className="flex items-center justify-between">
+          <span className="type-wide-label text-text-secondary">{header.label}</span>
+          <span className="type-wide-label text-text-primary">{header.value}</span>
+        </div>
+      ) : null}
+      <div className="flex items-center justify-between">
+        <StateWord state={state} />
+        <span className="flex items-baseline gap-8">
+          <span className="text-[20px] leading-[24px] tabular-nums">{riskPercent(distance)}</span>
+          <span className="type-body-default text-text-secondary">to liquidation</span>
+        </span>
+      </div>
+      <MeterTrack distance={distance} state={state} entryGap={entryGap} />
+      <p className="type-body-default text-text-secondary">Liquidation at {liquidationPrice(liquidation, direction)}</p>
+      {reason ? <p className="type-body-default text-text-secondary">{reason}</p> : null}
+    </div>
+  );
+}

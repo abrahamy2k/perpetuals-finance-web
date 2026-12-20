@@ -2,16 +2,15 @@
 
 import { useEffect, useReducer, useRef } from "react";
 import { dollars, liquidationPrice, price, riskPercent } from "@/core/format";
-import { riskWord } from "@/core/leverage";
 import type { LiveMarket } from "@/core/live";
 import type { OrderFlowEvent, OrderFlowState, OrderOutcome } from "@/core/orderFlow";
 import { reduceOrderFlow } from "@/core/orderFlow";
-import { meterPosition } from "@/core/risk";
 import type { VenueAnswer } from "@/core/orderAnswer";
 import type { OrderPreview } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
-import { DangerGlyph, InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { DistanceCard } from "./DistanceMeter";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
 
 const ANSWER_MS = 1200;
 const LOOKUP_MS = 3000;
@@ -26,6 +25,7 @@ export interface ReviewSheetProps {
   readonly onAnswered: (answer: VenueAnswer) => void;
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: () => void;
+  readonly onView: (outcome: OrderOutcome) => void;
   readonly onClose: () => void;
 }
 
@@ -38,7 +38,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
   );
 }
 
-function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onClose }: ReviewSheetProps & { readonly preview: OrderPreview }) {
+function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose }: ReviewSheetProps & { readonly preview: OrderPreview }) {
   const [state, dispatch] = useReducer(
     (current: OrderFlowState, event: OrderFlowEvent) => reduceOrderFlow(current, event),
     preview,
@@ -77,7 +77,7 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [completed]);
 
-  if (completed) return <Result outcome={completed} onDone={onDone} />;
+  if (completed) return <Result outcome={completed} onDone={onDone} onView={() => onView(completed)} />;
   if (state.type === "editing" || state.type === "completed") return null;
 
   const shown = state.type === "priceMoved" ? state.current : state.preview;
@@ -132,7 +132,13 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
           <Row term="Size" detail={dollars(shown.size)} />
           <Row term="Fee" detail={dollars(shown.fee)} />
         </dl>
-        <DistanceCard market={market} preview={shown} />
+        <DistanceCard
+          distance={shown.distanceToLiquidation}
+          state={shown.assessment.state}
+          liquidation={shown.liquidationPrice}
+          direction={shown.direction}
+          header={{ label: shown.kind.type === "limit" ? "Limit price" : `${market.symbol} price`, value: price(shown.entryPrice) }}
+        />
         {shown.autoClose.takeProfit || shown.autoClose.stopLoss ? (
           <dl className="flex flex-col gap-12">
             {shown.autoClose.takeProfit ? <Row term="Take profit" detail={price(shown.autoClose.takeProfit)} /> : null}
@@ -154,46 +160,6 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
   );
 }
 
-/** Distance meter Full on an opaque raised card: the price, state, distance, track and liquidation price. */
-function DistanceCard({ market, preview }: { readonly market: LiveMarket; readonly preview: OrderPreview }) {
-  const state = preview.assessment.state;
-  const danger = state === "danger";
-  const fraction = meterPosition(preview.distanceToLiquidation).fraction.toNumber();
-  return (
-    <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
-      <div className="flex items-center justify-between">
-        <span className="type-wide-label text-text-secondary">{preview.kind.type === "limit" ? "Limit price" : `${market.symbol} price`}</span>
-        <span className="type-wide-label text-text-primary">{price(preview.entryPrice)}</span>
-      </div>
-      <div className="flex items-center justify-between">
-        <span className={`type-body-strong flex items-center gap-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
-          {danger ? <DangerGlyph /> : null}
-          {riskWord(state)}
-        </span>
-        <span className="flex items-baseline gap-8">
-          <span className="text-[20px] leading-[24px] tabular-nums">{riskPercent(preview.distanceToLiquidation)}</span>
-          <span className="type-body-default text-text-secondary">to liquidation</span>
-        </span>
-      </div>
-      <div className="relative h-20" aria-hidden="true">
-        <i className="absolute inset-x-0 top-[9.5px] h-px bg-risk-track" />
-        <i className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
-        <i className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
-        <i
-          className="absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
-          style={{ transform: `scaleX(${fraction})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
-        />
-        <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
-        <i
-          className="absolute top-[7px] -ml-[3px] size-6 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-raised)]"
-          style={{ left: `calc(2px + (100% - 2px) * ${fraction})` }}
-        />
-      </div>
-      <p className="type-body-default text-text-secondary">Liquidation at {liquidationPrice(preview.liquidationPrice, preview.direction)}</p>
-    </div>
-  );
-}
-
 function Row({ term, detail }: { readonly term: string; readonly detail: string }) {
   return (
     <div className="flex items-center justify-between gap-16">
@@ -203,8 +169,8 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
   );
 }
 
-/** T5: the order's real figures. Positions is not built in this increment, so Done is the one way on. */
-function Result({ outcome, onDone }: { readonly outcome: OrderOutcome; readonly onDone: () => void }) {
+/** T5: the order's real figures, then Done or View position (View order for a placed limit). */
+function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; readonly onDone: () => void; readonly onView: () => void }) {
   const { preview } = outcome;
   const side = preview.direction === "long" ? "Long" : "Short";
   const base = preview.marketSymbol.replace(/-USD$/, "");
@@ -242,9 +208,18 @@ function Result({ outcome, onDone }: { readonly outcome: OrderOutcome; readonly 
           />
         </dl>
       </div>
-      <button type="button" onClick={onDone} className="demo-glass type-brand-button h-[50px] w-full rounded-full text-text-primary">
-        Done
-      </button>
+      <div className="flex gap-12">
+        <button type="button" onClick={onDone} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
+          Done
+        </button>
+        <button
+          type="button"
+          onClick={onView}
+          className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed"
+        >
+          {outcome.type === "limitOrderPlaced" ? "View order" : "View position"}
+        </button>
+      </div>
     </section>
   );
 }

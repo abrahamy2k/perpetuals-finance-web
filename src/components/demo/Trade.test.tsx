@@ -62,6 +62,7 @@ function setupTicket(available = DEMO_AVAILABLE, answer: VenueAnswer = "filled")
       onAnswered={() => {}}
       onOpened={onOpened}
       onDone={() => {}}
+      onView={() => {}}
     />,
   );
   return { onAddFunds, onLeverageChosen, onOpened };

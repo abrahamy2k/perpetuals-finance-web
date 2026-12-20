@@ -1,0 +1,136 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { exact } from "@/core/decimal";
+import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES } from "@/core/demoData";
+import { dollars } from "@/core/format";
+import { seededHistory } from "@/core/history";
+import type { CloseEstimate, PositionSnapshot } from "@/core/position";
+import { accountSummary, snapshot } from "@/core/position";
+import { AddMarginSheet } from "./AddMarginSheet";
+import { CloseSheet } from "./CloseSheet";
+import { PositionsScreen } from "./PositionsScreen";
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+const [solPosition, , dogePosition] = DEMO_POSITIONS;
+if (!solPosition || !dogePosition) throw new Error("demo positions");
+// Marks from flows.md §7: SOL $187.01 and DOGE $0.2214.
+const sol = snapshot(solPosition, exact("187.01"), DEMO_RULES);
+const doge = snapshot(dogePosition, exact("0.2214"), DEMO_RULES);
+const now = 1_700_000_000_000;
+
+function note() {
+  return screen.getAllByRole("status").find((element) => element.tagName === "P")?.textContent;
+}
+
+describe("positions list (P1)", () => {
+  it("lists open positions riskiest first, orders with Cancel, and history", () => {
+    const onCancel = vi.fn();
+    const snapshots: PositionSnapshot[] = [sol, doge];
+    render(
+      <PositionsScreen
+        snapshots={snapshots}
+        account={accountSummary(DEMO_AVAILABLE, snapshots)}
+        orders={[]}
+        history={seededHistory(now)}
+        now={now}
+        onOpenPosition={() => {}}
+        onCancelOrder={onCancel}
+        onTab={() => {}}
+        onNewTrade={() => {}}
+      />,
+    );
+    const rows = screen.getAllByRole("button").filter((b) => /to liquidation/.test(b.textContent ?? ""));
+    expect(rows[0]?.textContent).toContain("DOGE-USD");
+    expect(rows[0]?.textContent).toContain("Caution");
+    expect(rows[1]?.textContent).toContain("SOL-USD");
+    expect(rows[1]?.textContent).toContain("+$8.85");
+    expect(rows[1]?.textContent).toContain("21.4%");
+    expect(screen.getByText("Closed long")).toBeTruthy();
+    expect(screen.getByText(/2 days ago/)).toBeTruthy();
+  });
+});
+
+describe("close (P3)", () => {
+  it("closes half by default with the result after fees", () => {
+    vi.useFakeTimers();
+    const closed: CloseEstimate[] = [];
+    render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={(e) => closed.push(e)} onClose={() => {}} />);
+    expect(screen.getByText("Half of the $350.00 size")).toBeTruthy();
+    expect(screen.getByText("+$4.33")).toBeTruthy();
+    expect(screen.getByText("$35.00 margin")).toBeTruthy();
+    expect(screen.getByText("$146.84, unchanged")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close 50% · about +$4.33 after fees" }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(closed).toHaveLength(1);
+    expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");
+  });
+
+  it("keeps the position unchanged when the close is not filled, and a retry closes it", () => {
+    vi.useFakeTimers();
+    const onClosed = vi.fn();
+    render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="rejected" onAnswered={() => {}} onClosed={onClosed} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: /^Close 50%/ }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(note()).toBe("Not closed. Your position is unchanged. SOL moved more than 0.5% before it filled.");
+    expect(onClosed).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onClosed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("add margin (P4)", () => {
+  function setup(answer: "done" | "unknown" = "done") {
+    const onAdded = vi.fn();
+    render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer={answer} onAnswered={() => {}} onAdded={onAdded} onClose={() => {}} />);
+    return onAdded;
+  }
+  const type = (keys: string) => {
+    for (const key of keys) fireEvent.click(screen.getByRole("button", { name: key === "<" ? "Delete" : key }));
+  };
+
+  it("shows before and after for DOGE plus $50 (flows.md §7)", () => {
+    vi.useFakeTimers();
+    const onAdded = setup();
+    type("50");
+    expect(screen.getByText("After: liquidation at $0.2060")).toBeTruthy();
+    expect(screen.getByText("6.9%")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onAdded.mock.calls.map(([a]) => dollars(a))).toEqual(["$50.00"]);
+  });
+
+  it("refuses more than available or more than the size", () => {
+    setup();
+    type("2500");
+    expect(note()).toBe("You have $1,950.14 available. Add funds or lower the amount.");
+    type("<<<<1900");
+    expect(note()).toBe("You can add up to $1,800.00. Margin cannot be more than the $2,000.00 size.");
+  });
+
+  it("keeps checking when the answer is unknown, then applies it", () => {
+    vi.useFakeTimers();
+    const onAdded = setup("unknown");
+    type("50");
+    fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(note()).toBe("We could not confirm this change. It may have gone through. Checking your position.");
+    act(() => vi.advanceTimersByTime(3000));
+    expect(onAdded).toHaveBeenCalledTimes(1);
+  });
+});
