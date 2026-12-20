@@ -722,3 +722,21 @@
 .demo-input-panel {
   background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0, var(--color-bg-canvas) 24px, var(--color-bg-raised) 100%);
 }
+
+/* Switch (Auto close row): off is a quiet track, on is the accent with the thumb at the end. */
+.demo-switch-track {
+  background-color: rgba(120, 120, 128, 0.32);
+  transition: background-color 200ms ease-out;
+}
+
+.demo-switch-thumb {
+  transition: transform 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+[aria-checked="true"] > .demo-switch-track {
+  background-color: var(--color-fill-primary);
+}
+
+[aria-checked="true"] > .demo-switch-track > .demo-switch-thumb {
+  transform: translateX(20px);
+}

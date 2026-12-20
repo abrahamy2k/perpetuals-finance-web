@@ -84,6 +84,7 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
   const side = shown.direction === "long" ? "long" : "short";
   const margin = dollars(shown.margin).replace(/\.00$/, "");
   const move = state.type === "priceMoved";
+  const limit = shown.kind.type === "limit";
   const busy = state.type === "submitting" || state.type === "unknown" || state.type === "stillChecking";
 
   let note: string | undefined;
@@ -102,9 +103,15 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
   let button: { label: string; onClick: () => void; disabled: boolean };
   if (move) button = { label: "Accept new price", onClick: () => dispatch({ type: "acceptNewPrice" }), disabled: false };
   else if (state.type === "rejected" || state.type === "notSent") button = { label: "Try again", onClick: () => dispatch({ type: "retry" }), disabled: false };
-  else if (state.type === "submitting") button = { label: `Opening ${side}…`, onClick: () => undefined, disabled: true };
+  else if (state.type === "submitting")
+    button = { label: limit ? `Placing limit ${side}…` : `Opening ${side}…`, onClick: () => undefined, disabled: true };
   else if (busy) button = { label: "Checking…", onClick: () => undefined, disabled: true };
-  else button = { label: `Open ${side} · ${margin}`, onClick: () => dispatch({ type: "confirm" }), disabled: false };
+  else
+    button = {
+      label: limit ? `Place limit ${side} · ${margin}` : `Open ${side} · ${margin}`,
+      onClick: () => dispatch({ type: "confirm" }),
+      disabled: false,
+    };
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -126,6 +133,12 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onC
           <Row term="Fee" detail={dollars(shown.fee)} />
         </dl>
         <DistanceCard market={market} preview={shown} />
+        {shown.autoClose.takeProfit || shown.autoClose.stopLoss ? (
+          <dl className="flex flex-col gap-12">
+            {shown.autoClose.takeProfit ? <Row term="Take profit" detail={price(shown.autoClose.takeProfit)} /> : null}
+            {shown.autoClose.stopLoss ? <Row term="Stop loss" detail={price(shown.autoClose.stopLoss)} /> : null}
+          </dl>
+        ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
         <p className="type-wide-caption text-text-primary">
           You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
@@ -149,7 +162,7 @@ function DistanceCard({ market, preview }: { readonly market: LiveMarket; readon
   return (
     <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
       <div className="flex items-center justify-between">
-        <span className="type-wide-label text-text-secondary">{market.symbol} price</span>
+        <span className="type-wide-label text-text-secondary">{preview.kind.type === "limit" ? "Limit price" : `${market.symbol} price`}</span>
         <span className="type-wide-label text-text-primary">{price(preview.entryPrice)}</span>
       </div>
       <div className="flex items-center justify-between">

@@ -47,13 +47,18 @@ export function Keypad({ onPress }: { readonly onPress: (key: AmountKey) => void
   );
 }
 
-/** Digits, the decimal point (either mark) and Backspace from a physical keyboard, as keypad keys. */
-export function keypadKeyFromEvent(event: KeyboardEvent<HTMLElement>): AmountKey | undefined {
+/** Digits, the decimal point (either mark) and Backspace, as keypad keys. Other keys keep their meaning. */
+export function keypadKey(event: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey">): AmountKey | undefined {
   if (event.metaKey || event.ctrlKey || event.altKey) return undefined;
-  if (event.target instanceof HTMLButtonElement && (event.key === "Enter" || event.key === " ")) return undefined;
-  if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return undefined;
   if (/^[0-9]$/.test(event.key)) return { type: "digit", digit: Number(event.key) };
   if (event.key === "." || event.key === ",") return { type: "decimalSeparator" };
   if (event.key === "Backspace") return { type: "delete" };
   return undefined;
+}
+
+/** A physical key typed anywhere on a screen with a keypad, except into a text field or onto a button. */
+export function keypadKeyFromEvent(event: KeyboardEvent<HTMLElement>): AmountKey | undefined {
+  if (event.target instanceof HTMLButtonElement && (event.key === "Enter" || event.key === " ")) return undefined;
+  if (event.target instanceof HTMLTextAreaElement || event.target instanceof HTMLInputElement) return undefined;
+  return keypadKey(event);
 }

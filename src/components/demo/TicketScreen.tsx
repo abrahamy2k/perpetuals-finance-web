@@ -3,19 +3,21 @@
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
+import { autoCloseMessage } from "@/core/autoCloseForm";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
-import { ZERO, cents } from "@/core/decimal";
-import { dollars, fixed, liquidationPrice, price, riskPercent } from "@/core/format";
+import { ZERO, cents, rounded } from "@/core/decimal";
+import { dollars, fixed, liquidationPrice, price, priceScale, riskPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
+import type { VenueAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
 import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/ticket";
-import { evaluateTicket, marginAndSize } from "@/core/ticket";
-import type { Direction, Market } from "@/core/types";
+import { evaluateTicket, marginAndSize, orderPreview } from "@/core/ticket";
+import type { AutoClose, Direction, Market } from "@/core/types";
 import { Glyph } from "./Glyph";
-import { Keypad, keypadKeyFromEvent } from "./Keypad";
+import { Keypad, keypadKey, keypadKeyFromEvent } from "./Keypad";
+import { AutoCloseSheet } from "./AutoCloseSheet";
 import { LeverageSheet } from "./LeverageSheet";
-import type { VenueAnswer } from "@/core/orderAnswer";
 import { ReviewSheet } from "./ReviewSheet";
 import { DangerGlyph, InlineNote, PrimaryButton } from "./Sheet";
 
@@ -51,7 +53,13 @@ function typed(state: AmountInput.AmountInputState): string {
 }
 
 /** The note under the figures (flows.md §8). One at a time, the most pressing first. */
-function noteFor(issues: readonly TicketIssue[], preview: OrderPreview | undefined, direction: Direction) {
+function noteFor(
+  issues: readonly TicketIssue[],
+  preview: OrderPreview | undefined,
+  direction: Direction,
+  autoCloseNote: string | undefined,
+) {
+  if (issues.some((issue) => issue.type === "limitPriceMissing")) return { tone: "neutral" as const, text: "Enter a limit price." };
   const above = issues.find((issue) => issue.type === "aboveAvailable");
   if (above)
     return {
@@ -64,6 +72,7 @@ function noteFor(issues: readonly TicketIssue[], preview: OrderPreview | undefin
       tone: "neutral" as const,
       text: `The smallest margin is ${dollars(below.minimumMargin)}.`,
     };
+  if (autoCloseNote) return { tone: "neutral" as const, text: `${autoCloseNote} Edit Auto close.` };
   if (!preview || preview.assessment.state === "safe") return undefined;
   const move = direction === "long" ? "drop" : "rise";
   const base = `At ${preview.leverage}X, a ${riskPercent(preview.distanceToLiquidation)} ${move} closes this position.`;
@@ -96,28 +105,64 @@ export function TicketScreen({
   const [mode, setMode] = useState<AmountMode>("margin");
   const [choosingLeverage, setChoosingLeverage] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [settingAutoClose, setSettingAutoClose] = useState(false);
+  const [autoClose, setAutoClose] = useState<AutoClose>({});
+  const [isLimit, setIsLimit] = useState(false);
+  const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, 6));
+  const [target, setTarget] = useState<"amount" | "limit">("amount");
 
   const typedValue = AmountInput.value(amount);
   const ticket: OrderTicket = {
     market: asMarket(market),
     direction,
-    kind: { type: "market" },
+    kind: isLimit ? { type: "limit", price: AmountInput.value(limitPrice) ?? ZERO } : { type: "market" },
     amount: typedValue,
     amountMode: mode,
     leverage,
-    autoClose: {},
+    autoClose,
   };
   const state = evaluateTicket(ticket, available, market.rules);
   const preview = state.type === "empty" ? undefined : state.preview;
   const issues = state.type === "invalid" ? state.issues : [];
-  const note = noteFor(issues, preview, direction);
+  // Auto close is checked against the reference price and the liquidation price, so it needs figures even
+  // before an amount: those use the minimum margin, whose distance is the same at any margin.
+  const reference = ticket.kind.type === "limit" ? ticket.kind.price : market.price;
+  const basisPreview = reference.isZero() ? undefined : orderPreview(ticket, figuresMargin(), market.rules);
+  const autoCloseIssue = issues.find((issue) => issue.type === "takeProfitWrongSide" || issue.type.startsWith("stopLoss"));
+  const autoCloseNote =
+    autoCloseIssue && basisPreview
+      ? autoCloseMessage(
+          autoCloseIssue,
+          { direction, referencePrice: reference, leverage, liquidationPrice: basisPreview.liquidationPrice },
+          (autoCloseIssue.type === "takeProfitWrongSide" ? autoClose.takeProfit : autoClose.stopLoss) ?? ZERO,
+          isLimit,
+        )
+      : undefined;
+  const note = noteFor(issues, preview, direction, autoCloseNote);
   const aboveAvailable = issues.some((issue) => issue.type === "aboveAvailable");
   const figures =
     typedValue === undefined || typedValue.isZero() ? { margin: ZERO, size: ZERO } : marginAndSize(typedValue, mode, leverage);
   const side = direction === "long" ? "Long" : "Short";
 
+  function figuresMargin(): Decimal {
+    const typedNow = AmountInput.value(amount);
+    if (typedNow === undefined || typedNow.isZero()) return market.rules.minimumMargin;
+    return marginAndSize(typedNow, mode, leverage).margin;
+  }
+
+  function chooseKind(limit: boolean) {
+    setIsLimit(limit);
+    if (limit && AmountInput.isEmpty(limitPrice)) {
+      // Prefilled with the mark at its displayed decimals (flows.md C).
+      const scale = priceScale(market.price);
+      setLimitPrice((current) => ({ ...current, text: rounded(market.price, scale).toFixed(scale) }));
+    }
+    setTarget(limit ? "limit" : "amount");
+  }
+
   function press(key: AmountKey) {
-    setAmount((current) => AmountInput.press(current, key).state);
+    if (isLimit && target === "limit") setLimitPrice((current) => AmountInput.press(current, key).state);
+    else setAmount((current) => AmountInput.press(current, key).state);
   }
 
   function onKeyDown(event: KeyboardEvent<HTMLElement>) {
@@ -141,36 +186,94 @@ export function TicketScreen({
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas" onKeyDown={onKeyDown}>
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
-      <header className="relative flex h-[72px] shrink-0 items-center justify-center px-16 pt-[28px]">
+      <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_auto] items-center gap-8 px-16 pt-[28px]">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back"
-          className="demo-glass absolute top-[28px] left-16 flex size-44 items-center justify-center rounded-full text-icon-primary"
+          className="demo-glass flex size-44 items-center justify-center rounded-full text-icon-primary"
         >
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <div className="flex flex-col items-center">
+        <div className="flex min-w-0 flex-col items-center">
           <h1 className="type-wide-ticker text-text-primary">{market.baseAsset}</h1>
           <button
             type="button"
             onClick={() => setDirection(direction === "long" ? "short" : "long")}
             aria-label={`${side}, ${price(market.price)}. Switch to ${direction === "long" ? "short" : "long"}`}
-            className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-8 text-text-secondary hover:text-text-primary"
+            className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-4 whitespace-nowrap text-text-secondary hover:text-text-primary"
           >
             {side} · {price(market.price)}
             <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={12} />
           </button>
         </div>
+        <div
+          role="group"
+          aria-label="Order type"
+          className="demo-glass flex h-44 items-center rounded-full p-4"
+        >
+          {(["Market", "Limit"] as const).map((kind) => {
+            const selected = (kind === "Limit") === isLimit;
+            return (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => chooseKind(kind === "Limit")}
+                className={`type-wide-caption h-36 rounded-full px-12 ${selected ? "bg-surface-glass-strong text-brand-accent-soft" : "text-text-secondary"}`}
+              >
+                {kind}
+              </button>
+            );
+          })}
+        </div>
       </header>
 
       <main id="main" className="flex flex-1 flex-col">
-        <div className="flex flex-1 flex-col px-16 pt-40">
+        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-16" : "pt-40"}`}>
+          {isLimit ? (
+            <div className="mb-24 flex flex-col gap-8">
+              <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
+                Limit price
+              </label>
+              <input
+                id="limit-price"
+                inputMode="none"
+                autoComplete="off"
+                value={AmountInput.isEmpty(limitPrice) ? "" : AmountInput.display(limitPrice)}
+                placeholder="$0.00"
+                onChange={() => undefined}
+                onFocus={() => setTarget("limit")}
+                onKeyDown={(event) => {
+                  const key = keypadKey(event);
+                  if (!key) return;
+                  event.preventDefault();
+                  setLimitPrice((current) => AmountInput.press(current, key).state);
+                }}
+                aria-describedby="limit-caption"
+                className={`demo-field-input type-wide-label h-[50px] rounded-[14px] px-16 text-text-primary placeholder:text-text-muted ${
+                  target === "limit" ? "outline-2 outline-brand-accent" : ""
+                }`}
+              />
+              <p id="limit-caption" className="type-wide-caption text-text-secondary">
+                {AmountInput.value(limitPrice)?.greaterThan(0)
+                  ? `Opens if ${market.baseAsset} reaches ${price(AmountInput.value(limitPrice) ?? ZERO)}`
+                  : "The order opens when the price reaches this."}
+              </p>
+            </div>
+          ) : null}
           <section aria-label="Amount" className="flex flex-col items-center gap-8 text-center">
             <p className="sr-only">{mode === "margin" ? "Margin" : "Size"}</p>
-            <output aria-live="polite" className={`type-wide-balance ${aboveAvailable ? "text-text-secondary" : "text-text-primary"}`}>
-              {typed(amount)}
-            </output>
+            <button
+              type="button"
+              onClick={() => setTarget("amount")}
+              aria-label={`${mode === "margin" ? "Margin" : "Size"} ${typed(amount)}${isLimit ? ", type with the keypad" : ""}`}
+              className={`rounded-[16px] px-12 ${isLimit && target === "amount" ? "outline-2 outline-offset-2 outline-brand-accent" : ""}`}
+            >
+              <output aria-live="polite" className={`type-wide-balance ${aboveAvailable ? "text-text-secondary" : "text-text-primary"}`}>
+                {typed(amount)}
+              </output>
+            </button>
             <p className="type-wide-caption min-h-20 text-text-primary">
               {preview ? (
                 <>
@@ -222,6 +325,35 @@ export function TicketScreen({
                 </button>
               </dd>
             </div>
+            <div className="flex min-h-44 items-center justify-between">
+              <dt className="type-wide-label text-text-secondary">Auto close</dt>
+              <dd className="flex items-center gap-12">
+                {autoClose.takeProfit || autoClose.stopLoss ? (
+                  <button
+                    type="button"
+                    onClick={() => setSettingAutoClose(true)}
+                    aria-label={`${[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`].filter(Boolean).join(" · ")}, edit auto close`}
+                    className="type-wide-caption min-h-44 text-right text-text-primary underline-offset-4 hover:underline"
+                  >
+                    {[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(autoClose.takeProfit || autoClose.stopLoss)}
+                  aria-label="Auto close"
+                  onClick={() => (autoClose.takeProfit || autoClose.stopLoss ? setAutoClose({}) : setSettingAutoClose(true))}
+                  className="flex h-44 items-center"
+                >
+                  <span aria-hidden="true" className="demo-switch-track relative block h-[28px] w-[48px] rounded-full">
+                    <span className="demo-switch-thumb absolute top-[2px] left-[2px] block size-24 rounded-full bg-text-primary" />
+                  </span>
+                </button>
+              </dd>
+            </div>
           </dl>
         </div>
 
@@ -250,6 +382,23 @@ export function TicketScreen({
           onLeverageChosen(next);
         }}
         onClose={() => setChoosingLeverage(false)}
+      />
+      <AutoCloseSheet
+        open={settingAutoClose}
+        isLimit={isLimit}
+        current={autoClose}
+        basis={{
+          direction,
+          referencePrice: reference,
+          leverage,
+          liquidationPrice: basisPreview?.liquidationPrice ?? reference,
+          size: figures.size.isZero() ? undefined : figures.size,
+        }}
+        onSet={(next) => {
+          setAutoClose(next);
+          setSettingAutoClose(false);
+        }}
+        onClose={() => setSettingAutoClose(false)}
       />
       <ReviewSheet
         open={reviewing}

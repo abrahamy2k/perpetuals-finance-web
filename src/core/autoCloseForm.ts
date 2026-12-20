@@ -1,0 +1,68 @@
+import type { Decimal } from "./decimal";
+import { exact, rounded } from "./decimal";
+import { dollars, liquidationPrice, price, priceScale, signedPercent } from "./format";
+import * as TradingMath from "./math";
+import type { TicketIssue } from "./ticket";
+import type { Direction } from "./types";
+
+/**
+ * The Auto close sheet (T3, flows.md §6 and §8): each side takes a price or a return on margin, and
+ * the two stay linked. Returns are fractions (+50% is 0.5); the stop loss return is negative.
+ */
+
+export const TAKE_PROFIT_CHIPS: readonly Decimal[] = [exact("0.1"), exact("0.25"), exact("0.5"), exact("1")];
+export const STOP_LOSS_CHIPS: readonly Decimal[] = [exact("-0.1"), exact("-0.25"), exact("-0.5")];
+
+export interface AutoCloseBasis {
+  readonly direction: Direction;
+  /** Mark for a market ticket, limit price for a limit ticket. */
+  readonly referencePrice: Decimal;
+  readonly leverage: number;
+  readonly liquidationPrice: Decimal;
+  /** Unknown until an amount is typed; the dollar results wait for it. */
+  readonly size?: Decimal | undefined;
+}
+
+/** The price for a return, at the decimals the price shows: +50% at 5X on $187.01 is $205.71. */
+export function priceForReturn(target: Decimal, basis: AutoCloseBasis): Decimal {
+  const exactPrice = TradingMath.priceForReturnOnMargin(target, basis.direction, basis.referencePrice, basis.leverage);
+  return rounded(exactPrice, priceScale(exactPrice));
+}
+
+export function returnForPrice(value: Decimal, basis: AutoCloseBasis): Decimal {
+  return TradingMath.returnOnMarginAtPrice(value, basis.direction, basis.referencePrice, basis.leverage);
+}
+
+/** `+50%`, `−25%`, `−112.32%`: the return as the field shows it. */
+export function returnText(value: Decimal): string {
+  return signedPercent(value);
+}
+
+/** "Gain $35.00 before fees" or "Lose $17.50 before fees" at a price, once the size is known. */
+export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefined {
+  if (basis.size === undefined || basis.size.isZero()) return undefined;
+  const pnl = TradingMath.unrealisedPnLForSize(basis.direction, basis.size, basis.referencePrice, value);
+  return `${pnl.isNegative() ? "Lose" : "Gain"} ${dollars(pnl.abs())} before fees`;
+}
+
+/**
+ * The message for an Auto close issue (flows.md §8). `at` is the price that was typed. A limit ticket
+ * is checked against its limit price, so the message names that price instead of the current one.
+ */
+export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, at: Decimal, isLimit = false): string | undefined {
+  const long = basis.direction === "long";
+  const side = long ? "long" : "short";
+  const reference = `${isLimit ? "the limit price" : "the current price"}, ${price(basis.referencePrice)}`;
+  switch (issue.type) {
+    case "stopLossBeyondLiquidation": {
+      const liq = liquidationPrice(issue.liquidationPrice, basis.direction);
+      return `This position is liquidated at ${liq}, before this stop loss. Set it ${long ? "above" : "below"} ${liq}.`;
+    }
+    case "stopLossWrongSide":
+      return `A stop loss on a ${side} must be ${long ? "below" : "above"} ${reference}. At ${price(at)} it would close at once.`;
+    case "takeProfitWrongSide":
+      return `A take profit on a ${side} must be ${long ? "above" : "below"} ${reference}.`;
+    default:
+      return undefined;
+  }
+}

@@ -171,6 +171,52 @@ describe("review (T4) and result (T5)", () => {
   });
 });
 
+describe("limit orders and auto close", () => {
+  it("places a limit long at the typed price", () => {
+    vi.useFakeTimers();
+    const { onOpened } = setupTicket();
+    fireEvent.click(screen.getByRole("button", { name: "Limit" }));
+    const field = screen.getByLabelText("Limit price") as HTMLInputElement;
+    expect(field.value).toMatch(/^\$\d/);
+    for (let i = 0; i < 8; i += 1) fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: /^Margin \$0, type with the keypad/ }));
+    type("70");
+    expect(note()).toBe("Enter a limit price.");
+    fireEvent.focus(field);
+    for (const key of "180") fireEvent.keyDown(field, { key });
+    expect(screen.getByText("Opens if SOL reaches $180.00")).toBeTruthy();
+    expect(screen.getByText(/144\.90/)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Place limit long · $70" }));
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.getByText("Limit long placed")).toBeTruthy();
+    expect(screen.getByText("19.5% below $180.00")).toBeTruthy();
+    expect(onOpened.mock.calls[0]?.[0].type).toBe("limitOrderPlaced");
+  });
+
+  it("sets take profit and stop loss from returns, and refuses a stop loss past liquidation", () => {
+    setupTicket();
+    type("70");
+    fireEvent.click(screen.getByRole("switch", { name: "Auto close" }));
+    fireEvent.click(screen.getByRole("button", { name: "+50%" }));
+    fireEvent.click(screen.getByRole("button", { name: "−25%" }));
+    expect(screen.getByText("Gain $35.00 before fees")).toBeTruthy();
+    expect(screen.getByText("Lose $17.50 before fees")).toBeTruthy();
+    const stopLoss = screen.getByLabelText("Stop loss price");
+    fireEvent.focus(stopLoss);
+    for (let i = 0; i < 8; i += 1) fireEvent.keyDown(stopLoss, { key: "Backspace" });
+    for (const key of "100") fireEvent.keyDown(stopLoss, { key });
+    expect(screen.getByText(/before this stop loss/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Set" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "−25%" }));
+    fireEvent.click(screen.getByRole("button", { name: "Set" }));
+    expect(screen.getByRole("switch", { name: "Auto close" }).getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.getByText("Take profit")).toBeTruthy();
+    expect(screen.getByText("Stop loss")).toBeTruthy();
+  });
+});
+
 describe("add funds (W2)", () => {
   it("adds the chosen preset and closes", () => {
     vi.useFakeTimers();
