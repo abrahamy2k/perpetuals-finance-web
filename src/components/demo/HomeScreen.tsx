@@ -199,7 +199,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
         <div className="flex w-full flex-col gap-48">
           <section aria-labelledby="gainers-title" className="flex flex-col gap-20">
             <SectionTitle id="gainers-title">Top gainers</SectionTitle>
-            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12 min-[402px]:justify-start min-[402px]:gap-x-32">
+            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
               {gainers.map((market) => (
                 <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
@@ -207,7 +207,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
           </section>
           <section aria-labelledby="losers-title" className="flex flex-col gap-20">
             <SectionTitle id="losers-title">Top losers</SectionTitle>
-            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12 min-[402px]:justify-start min-[402px]:gap-x-32">
+            <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
               {losers.map((market) => (
                 <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
