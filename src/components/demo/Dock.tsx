@@ -1,8 +1,8 @@
 const TABS = [
-  { key: "home", label: "Home", icon: "/app/icons/home.svg" },
-  { key: "markets", label: "Markets", icon: "/app/icons/markets.svg" },
-  { key: "positions", label: "Positions", icon: "/app/icons/positions.svg" },
-  { key: "wallet", label: "Wallet", icon: "/app/icons/wallet.svg" },
+  { key: "home", label: "Home", icon: "/app/icons/ui/home.svg" },
+  { key: "markets", label: "Markets", icon: "/app/icons/ui/markets.svg" },
+  { key: "positions", label: "Positions", icon: "/app/icons/ui/positions.svg" },
+  { key: "wallet", label: "Wallet", icon: "/app/icons/ui/wallet.svg" },
 ] as const;
 
 type Tab = (typeof TABS)[number]["key"];
@@ -57,7 +57,7 @@ export function Dock({ selected, built }: { readonly selected: Tab; readonly bui
         aria-label="New trade"
         className="demo-glass pointer-events-auto relative flex size-64 shrink-0 items-center justify-center rounded-full text-text-primary"
       >
-        <Glyph icon="/app/icons/plus.svg" />
+        <Glyph icon="/app/icons/ui/plus.svg" />
       </button>
     </nav>
   );

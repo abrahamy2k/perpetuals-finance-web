@@ -29,6 +29,13 @@ const REWARDS = [
   { amount: "+10 USDC", label: "Trade DOT", art: "/app/reward-dot.png", width: 63.3, height: 72, flip: false },
 ] as const;
 
+/** Home actions with a balance (brief 14). Icons are Abraham's Tabler set in /app/icons/ui, swappable here. */
+const ACTIONS = [
+  { label: "Add funds", icon: "/app/icons/ui/plus.svg" },
+  { label: "Send", icon: "/app/icons/ui/send.svg" },
+  { label: "Trade", icon: "/app/icons/ui/trade.svg" },
+] as const;
+
 function Change({ value }: { readonly value: Decimal | undefined }) {
   if (value === undefined) return null;
   const tone = value.isZero() ? "text-text-secondary" : value.isPositive() ? "text-text-gain" : "text-text-loss";
@@ -114,11 +121,27 @@ export function HomeScreen() {
               aria-label={hidden ? "Show balance" : "Hide balance"}
               className="flex size-44 items-center justify-end rounded-full"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element -- static SVG from /public */}
-              <img src="/app/icons/eye-button.svg" alt="" width={32} height={32} />
+              <span className="flex size-32 items-center justify-center rounded-full bg-[rgba(120,120,128,0.16)] text-icon-primary">
+                <span className="demo-icon size-20" style={{ maskImage: "url(/app/icons/ui/eye.svg)", WebkitMaskImage: "url(/app/icons/ui/eye.svg)" }} aria-hidden="true" />
+              </span>
             </button>
           </div>
         </section>
+
+        {account.equity.greaterThan(0) ? (
+          <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
+            {ACTIONS.map((action) => (
+              <li key={action.label} className="w-[82px]">
+                <button type="button" disabled className="flex w-full flex-col items-center gap-8">
+                  <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
+                    <span className="demo-icon size-24" style={{ maskImage: `url(${action.icon})`, WebkitMaskImage: `url(${action.icon})` }} aria-hidden="true" />
+                  </span>
+                  <span className="type-wide-label text-text-secondary">{action.label}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>

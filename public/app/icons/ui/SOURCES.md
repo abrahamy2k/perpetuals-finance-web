@@ -1,0 +1,25 @@
+# UI icons (dock, Home actions, Wallet, balance eye)
+
+These are Abraham's own icons, taken from his original Home in Figma (file JvOn1cMMcK0boYYS7o1qOx, frame "Coin Detail" 448:1280, page Designs). They are icons from **Tabler Icons** (https://tabler.io/icons), MIT licence, copyright (c) 2020 to present Paweł Kuna. The licence is reproduced in `LICENSE`.
+
+**Format.** Outline, 2 pt stroke on a 24 × 24 grid, round caps and joins, `stroke="currentColor"`, no fill.
+- The dock originals were 32 pt frames with a 2.67 pt stroke; they were scaled to 24 with a 2 pt stroke.
+- The eye original was 20 pt with a 1.57 pt stroke; it was scaled to the 24 grid with a 2 pt stroke.
+- The paths are otherwise unchanged.
+
+| File | Tabler name | Use | Abraham's node | Library component |
+|---|---|---|---|---|
+| home.svg | home | Dock · Home | 448:1508 | Icon / tabler / home (1711:3017) |
+| markets.svg | chart-bar | Dock · Markets | 448:1511 | Icon / tabler / chart-bar (1711:3024) |
+| positions.svg | history | Dock · Positions | 448:1513 | Icon / tabler / history (1711:3031) |
+| wallet.svg | wallet | Dock · Wallet | 448:1515 | Icon / tabler / wallet (1711:3038) |
+| plus.svg | plus | Dock + (New trade), Home and Wallet "Add funds" | 448:1523 | Icon / tabler / plus (1711:3045) |
+| send.svg | send | Home and Wallet "Send" | 448:1319 | Icon / tabler / send (1711:3052) |
+| trade.svg | arrows-exchange-2 | Home "Trade" (Abraham's Swap arrows, his pick) | 448:1325 | Icon / tabler / arrows-exchange-2 (1711:3059) |
+| eye.svg | eye | Hide balance | 448:1307 | Icon / tabler / eye (1711:3066) |
+
+## Use
+- **iOS:** add each SVG to the asset catalog as a template image ("Preserve Vector Data" on), then `Image("home")`. Colour comes from `.foregroundStyle`. Each button still needs its `.accessibilityLabel`: "Home", "Markets", "Positions", "Wallet", "New trade", "Add funds", "Send", "Trade", "Hide balance".
+- **Web:** inline the SVG; it takes the text colour through `currentColor`.
+
+The show balance state (eye off) has no icon in Abraham's file; it still uses SF `eye.slash`.
