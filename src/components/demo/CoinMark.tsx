@@ -22,3 +22,13 @@ export function CoinMark({ mark, size }: { readonly mark: Mark; readonly size: 2
     </span>
   );
 }
+
+/** Every coin page's title: the logo and the ticker, nothing else, so Market, Ticket and Position read alike. */
+export function CoinTitle({ mark, ticker }: { readonly mark: Mark; readonly ticker: string }) {
+  return (
+    <div className="flex items-center justify-center gap-8">
+      <CoinMark mark={mark} size={24} />
+      <h1 className="type-wide-ticker text-text-primary">{ticker}</h1>
+    </div>
+  );
+}

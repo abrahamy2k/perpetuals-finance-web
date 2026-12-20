@@ -6,7 +6,7 @@ import { dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent
 import type { HistoryEntry } from "@/core/history";
 import { returnForPrice, returnText } from "@/core/autoCloseForm";
 import type { PositionSnapshot } from "@/core/position";
-import { CoinMark } from "./CoinMark";
+import { CoinTitle } from "./CoinMark";
 import { MeterTrack, StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
@@ -68,8 +68,6 @@ export function PositionDetail({
 }: PositionDetailProps) {
   const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? "";
   const asset = symbol.replace(/-USD$/, "");
-  const direction = snapshot?.position.direction ?? closed?.direction ?? "long";
-  const side = direction === "long" ? "Long" : "Short";
 
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
@@ -78,16 +76,7 @@ export function PositionDetail({
         <button type="button" onClick={onBack} aria-label="Back" className="demo-glass flex size-44 items-center justify-center rounded-full text-icon-primary">
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <div className="flex items-center justify-center gap-8">
-          <span className="flex flex-col items-center">
-            <h1 className="type-wide-ticker text-text-primary">{asset}</h1>
-            <span className="type-wide-caption text-text-secondary">
-              {side}
-              {snapshot ? ` ${leverage(snapshot.position.leverage)}` : ""}
-            </span>
-          </span>
-          <CoinMark mark={coinMark(asset)} size={24} />
-        </div>
+        <CoinTitle mark={coinMark(asset)} ticker={asset} />
       </header>
 
       {snapshot ? (
@@ -220,6 +209,9 @@ function Open({
   return (
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
+      <p className="type-wide-caption -mb-12 text-center text-text-secondary">
+        {position.direction === "long" ? "Long" : "Short"} · {leverage(position.leverage)}
+      </p>
       <section aria-label="Distance to liquidation" className="demo-glass-card flex flex-col gap-8 rounded-[20px] px-16 py-16">
         <p className="flex items-baseline gap-8">
           <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: DISPLAY_AXES[state] }}>

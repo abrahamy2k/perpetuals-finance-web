@@ -14,6 +14,7 @@ import type { OrderOutcome } from "@/core/orderFlow";
 import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/ticket";
 import { evaluateTicket, marginAndSize, orderPreview } from "@/core/ticket";
 import type { AutoClose, Direction, Market } from "@/core/types";
+import { CoinTitle } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKey, keypadKeyFromEvent } from "./Keypad";
 import { AutoCloseSheet } from "./AutoCloseSheet";
@@ -204,7 +205,7 @@ export function TicketScreen({
         >
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <h1 className="type-wide-ticker text-center text-text-primary">{market.baseAsset}</h1>
+        <CoinTitle mark={market.mark} ticker={market.baseAsset} />
         <span aria-hidden="true" />
       </header>
 

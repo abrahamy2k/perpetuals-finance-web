@@ -6,7 +6,7 @@ import type { HistoryEntry } from "@/core/history";
 import type { LiveMarket } from "@/core/live";
 import type { PositionSnapshot } from "@/core/position";
 import type { Direction } from "@/core/types";
-import { CoinMark } from "./CoinMark";
+import { CoinTitle } from "./CoinMark";
 import { StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
@@ -61,13 +61,7 @@ export function MarketDetail({
         <button type="button" onClick={onBack} aria-label="Back" className="demo-glass flex size-44 items-center justify-center rounded-full text-icon-primary">
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <div className="flex items-center justify-center gap-8">
-          <span className="flex flex-col items-center">
-            <h1 className="type-wide-ticker text-text-primary">{market.baseAsset}</h1>
-            <span className="type-wide-caption text-text-secondary">{market.name}</span>
-          </span>
-          <CoinMark mark={market.mark} size={24} />
-        </div>
+        <CoinTitle mark={market.mark} ticker={market.baseAsset} />
       </header>
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
         {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
