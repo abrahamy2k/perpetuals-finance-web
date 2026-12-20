@@ -8,9 +8,12 @@ import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
 import type { AccountSummary } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
+import type { Position } from "@/core/types";
 
 /** Seed of the scripted demo session: the same walk on every visit, in tests and in recordings. */
 export const DEMO_SEED = 7n;
+
+const NONE: readonly Position[] = [];
 
 const OPENING: ReadonlyMap<string, Decimal> = new Map(SPEC_DEMO_MARKETS.map((m) => [m.symbol, m.price]));
 
@@ -30,8 +33,8 @@ export interface DemoSession {
   readonly account: AccountSummary;
 }
 
-/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through. */
-export function useDemoSession(available: Decimal = DEMO_AVAILABLE): DemoSession {
+/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through; `opened` holds positions opened in this visit. */
+export function useDemoSession(available: Decimal = DEMO_AVAILABLE, opened: readonly Position[] = NONE): DemoSession {
   const [markets, setMarkets] = useState<ReadonlyMap<string, LiveMarket>>(() => {
     const data = createMarketData({ source: "demo", seed: DEMO_SEED });
     return new Map(data.markets().map((m) => [m.symbol, m]));
@@ -55,12 +58,12 @@ export function useDemoSession(available: Decimal = DEMO_AVAILABLE): DemoSession
   }, []);
 
   const account = useMemo(() => {
-    const snapshots = DEMO_POSITIONS.flatMap((position) => {
+    const snapshots = [...DEMO_POSITIONS, ...opened].flatMap((position) => {
       const mark = markets.get(position.marketSymbol)?.price;
       return mark === undefined ? [] : [snapshot(position, mark, DEMO_RULES)];
     });
     return accountSummary(available, snapshots);
-  }, [markets, available]);
+  }, [markets, available, opened]);
 
   return { markets, account };
 }

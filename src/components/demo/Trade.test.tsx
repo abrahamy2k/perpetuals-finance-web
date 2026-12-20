@@ -8,6 +8,7 @@ import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
 import { AddFundsSheet } from "./AddFundsSheet";
 import { searchMarkets, topMovers } from "./MarketPicker";
+import type { VenueAnswer } from "@/core/orderAnswer";
 import { TicketScreen } from "./TicketScreen";
 
 const markets = new Map(createMarketData({ source: "demo", seed: 7n }).markets().map((m) => [m.symbol, m]));
@@ -44,9 +45,10 @@ function note() {
   return screen.getAllByRole("status").find((element) => element.tagName === "P")?.textContent;
 }
 
-function setupTicket(available = DEMO_AVAILABLE) {
+function setupTicket(available = DEMO_AVAILABLE, answer: VenueAnswer = "filled") {
   const onAddFunds = vi.fn();
   const onLeverageChosen = vi.fn();
+  const onOpened = vi.fn();
   render(
     <TicketScreen
       market={market("SOL-USD")}
@@ -56,9 +58,13 @@ function setupTicket(available = DEMO_AVAILABLE) {
       onBack={() => {}}
       onAddFunds={onAddFunds}
       onLeverageChosen={onLeverageChosen}
+      answer={answer}
+      onAnswered={() => {}}
+      onOpened={onOpened}
+      onDone={() => {}}
     />,
   );
-  return { onAddFunds, onLeverageChosen };
+  return { onAddFunds, onLeverageChosen, onOpened };
 }
 
 describe("market picker", () => {
@@ -116,6 +122,52 @@ describe("order ticket (T1)", () => {
     setupTicket();
     fireEvent.click(screen.getByRole("button", { name: /Switch to short$/ }));
     expect(screen.getByRole("button", { name: /Switch to long$/ })).toBeTruthy();
+  });
+});
+
+describe("review (T4) and result (T5)", () => {
+  it("reviews, opens the position and shows its real figures", () => {
+    vi.useFakeTimers();
+    const { onOpened } = setupTicket();
+    expect(screen.getByRole("button", { name: "Review" }).hasAttribute("disabled")).toBe(true);
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    expect(screen.getByText("You can lose your full $70.00 margin on this position, quickly. Prices and funding change all the time.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
+    expect(screen.getByRole("button", { name: "Opening long…" }).hasAttribute("disabled")).toBe(true);
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.getByText("Long SOL opened")).toBeTruthy();
+    expect(screen.getByText("Entry price")).toBeTruthy();
+    expect(onOpened).toHaveBeenCalledTimes(1);
+    expect(onOpened.mock.calls[0]?.[0].type).toBe("positionOpened");
+  });
+
+  it("charges nothing when the order is not placed, and a retry opens it", () => {
+    vi.useFakeTimers();
+    const { onOpened } = setupTicket(DEMO_AVAILABLE, "rejected");
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
+    act(() => vi.advanceTimersByTime(1200));
+    expect(note()).toBe("Not placed. Nothing was charged. SOL moved more than 0.5% before it filled.");
+    expect(onOpened).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    act(() => vi.advanceTimersByTime(1200));
+    expect(screen.getByText("Long SOL opened")).toBeTruthy();
+  });
+
+  it("keeps checking when the answer is unknown, then reports it opened after a delay", () => {
+    vi.useFakeTimers();
+    setupTicket(DEMO_AVAILABLE, "unknown");
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: "Review" }));
+    fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
+    act(() => vi.advanceTimersByTime(1200));
+    expect(note()).toBe("We could not confirm this order. It may have opened. Checking your positions.");
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByText("You can close this. Checking continues in Positions.")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(screen.getByText("Long SOL opened after a delay")).toBeTruthy();
   });
 });
 
