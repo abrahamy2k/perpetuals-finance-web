@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
-import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES } from "@/core/demoData";
+import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, DEMO_SOL_STATS } from "@/core/demoData";
 import { dollars, leverage, price, signedDollars } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { cashAmount, seededHistory } from "@/core/history";
@@ -22,7 +22,9 @@ import { CloseSheet } from "./CloseSheet";
 import type { Tab } from "./Dock";
 import type { HomeAction } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
+import { MarketDetail } from "./MarketDetail";
 import { MarketPicker } from "./MarketPicker";
+import { MarketsScreen } from "./MarketsScreen";
 import type { ClosedSummary } from "./PositionDetail";
 import { PositionDetail } from "./PositionDetail";
 import type { LimitOrder } from "./PositionsScreen";
@@ -30,12 +32,16 @@ import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
 import { useDemoSession } from "./useDemoSession";
+import { WalletScreen } from "./WalletScreen";
 
 type Screen =
   | { readonly name: "home" }
   | { readonly name: "positions"; readonly focus?: "orders" }
   | { readonly name: "position"; readonly id: string }
-  | { readonly name: "ticket"; readonly symbol: string };
+  | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short" }
+  | { readonly name: "markets" }
+  | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" }
+  | { readonly name: "wallet" };
 
 type Sheet = "none" | "send" | "picker" | "addFunds" | "close" | "addMargin" | "autoClose";
 
@@ -120,6 +126,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       tone: "neutral",
       note: `Margin ${dollars(preview.margin)}`,
       asset: assetOf(preview.marketSymbol),
+      cash: {
+        title: `Opened ${assetOf(preview.marketSymbol)} ${sideWord(preview.direction)}`,
+        detail: "Margin to position",
+        value: cashAmount(preview.margin.negated()),
+        note: "From available",
+      },
     });
     return id;
   }
@@ -130,7 +142,9 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     const due = orders.filter((order) => {
       const mark = markets.get(order.preview.marketSymbol)?.price;
       if (!mark) return false;
-      return order.preview.direction === "long" ? mark.lessThanOrEqualTo(order.preview.entryPrice) : mark.greaterThanOrEqualTo(order.preview.entryPrice);
+      return order.preview.direction === "long"
+        ? mark.lessThanOrEqualTo(order.preview.entryPrice)
+        : mark.greaterThanOrEqualTo(order.preview.entryPrice);
     });
     if (due.length === 0) return;
     // The fill is an outside event (the scripted price), so state follows it here.
@@ -150,7 +164,9 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
 
   function onTab(tab: Tab) {
     if (tab === "home") go({ name: "home" });
+    if (tab === "markets") go({ name: "markets" });
     if (tab === "positions") go({ name: "positions" });
+    if (tab === "wallet") go({ name: "wallet" });
   }
 
   function onHomeAction(action: HomeAction) {
@@ -160,7 +176,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   function pick(symbol: string) {
     setSheet("none");
     setRecent((current) => [symbol, ...current.filter((s) => s !== symbol)].slice(0, 2));
-    go({ name: "ticket", symbol });
+    go({ name: "ticket", symbol, direction: "long" });
+  }
+
+  function trade(symbol: string, direction: "long" | "short") {
+    setRecent((current) => [symbol, ...current.filter((s) => s !== symbol)].slice(0, 2));
+    go({ name: "ticket", symbol, direction });
   }
 
   /** A filled market order becomes a position; a placed limit reserves its margin until it fills or is cancelled. */
@@ -177,6 +198,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         tone: "neutral",
         note: `Margin ${dollars(preview.margin)} reserved`,
         asset: assetOf(preview.marketSymbol),
+        cash: {
+          title: `Limit ${sideWord(preview.direction)} placed`,
+          detail: preview.marketSymbol,
+          value: cashAmount(preview.margin.negated()),
+          note: "Reserved",
+        },
       });
       setLastOpened(undefined);
       return;
@@ -197,6 +224,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       tone: "neutral",
       note: "Margin back to available",
       asset: assetOf(order.preview.marketSymbol),
+      cash: { title: "Limit cancelled", detail: order.preview.marketSymbol, value: cashAmount(order.preview.margin), note: "To available" },
     });
   }
 
@@ -232,6 +260,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       tone: estimate.netPnL.isZero() ? "neutral" : estimate.netPnL.isPositive() ? "gain" : "loss",
       note: "After fees",
       asset: assetOf(position.marketSymbol),
+      cash: {
+        title: "Margin and result returned",
+        detail: `${position.marketSymbol} ${leverage(position.leverage)}`,
+        value: cashAmount(estimate.returnedToAvailable),
+        note: "After fees",
+      },
     });
   }
 
@@ -248,6 +282,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       tone: "neutral",
       note: `Margin ${dollars(position.margin.plus(amount))}`,
       asset: assetOf(position.marketSymbol),
+      cash: { title: "Added margin", detail: position.marketSymbol, value: cashAmount(amount.negated()), note: "From available" },
     });
   }
 
@@ -265,10 +300,10 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   if (ticketMarket) {
     content = (
       <TicketScreen
-        key={ticketMarket.symbol}
+        key={`${ticketMarket.symbol}-${screen.name === "ticket" ? screen.direction : "long"}`}
         market={ticketMarket}
         available={available}
-        initialDirection="long"
+        initialDirection={screen.name === "ticket" ? screen.direction : "long"}
         initialLeverage={rememberedLeverage(lastLeverage.get(ticketMarket.symbol), DEMO_RULES)}
         onBack={() => go({ name: "home" })}
         onAddFunds={() => setSheet("addFunds")}
@@ -278,7 +313,9 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onOpened={onOrderOpened}
         onDone={() => go({ name: "home" })}
         onView={(outcome) =>
-          outcome.type === "limitOrderPlaced" || !lastOpened ? go({ name: "positions", focus: "orders" }) : go({ name: "position", id: lastOpened })
+          outcome.type === "limitOrderPlaced" || !lastOpened
+            ? go({ name: "positions", focus: "orders" })
+            : go({ name: "position", id: lastOpened })
         }
       />
     );
@@ -312,8 +349,52 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onEditAutoClose={() => setSheet("autoClose")}
       />
     );
+  } else if (screen.name === "markets") {
+    content = (
+      <MarketsScreen
+        markets={markets}
+        onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
+        onTab={onTab}
+        onNewTrade={() => setSheet("picker")}
+      />
+    );
+  } else if (screen.name === "market" && markets.get(screen.symbol)) {
+    const market = markets.get(screen.symbol);
+    content = market ? (
+      <MarketDetail
+        market={market}
+        high24h={market.symbol === "SOL-USD" ? DEMO_SOL_STATS.high24h : undefined}
+        positions={snapshots.filter((s) => s.position.marketSymbol === market.symbol)}
+        available={available}
+        activity={history.filter((h) => h.asset === market.baseAsset).slice(0, 3)}
+        now={now}
+        onBack={() => go({ name: screen.back })}
+        onOpenPosition={(id) => go({ name: "position", id })}
+        onTrade={(direction) => trade(market.symbol, direction)}
+      />
+    ) : null;
+  } else if (screen.name === "wallet") {
+    content = (
+      <WalletScreen
+        account={account}
+        history={history}
+        now={now}
+        onAddFunds={() => setSheet("addFunds")}
+        onSend={() => setSheet("send")}
+        onTab={onTab}
+        onNewTrade={() => setSheet("picker")}
+      />
+    );
   } else {
-    content = <HomeScreen markets={markets} account={account} onAction={onHomeAction} onTab={onTab} />;
+    content = (
+      <HomeScreen
+        markets={markets}
+        account={account}
+        onAction={onHomeAction}
+        onTab={onTab}
+        onOpenMarket={(symbol) => go({ name: "market", symbol, back: "home" })}
+      />
+    );
   }
 
   // Bring the Orders section into view when a result asks for it.
@@ -332,7 +413,16 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onClose={closeSheet}
         onSent={(total, address) => {
           setAvailable((current) => current.minus(total));
-          record({ title: "Sent USDC", detail: `To ${shortAddress(address)}`, value: cashAmount(total.negated()), tone: "neutral", note: "Fee included" });
+          const value = cashAmount(total.negated());
+          const detail = `To ${shortAddress(address)}`;
+          record({
+            title: "Sent USDC",
+            detail,
+            value,
+            tone: "neutral",
+            note: "Fee included",
+            cash: { title: "Sent USDC", detail, value, note: "Fee included" },
+          });
         }}
       />
       <MarketPicker open={sheet === "picker"} markets={markets} recent={recent} onPick={pick} onClose={closeSheet} />
@@ -343,7 +433,15 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onFailed={() => setForced((f) => ({ ...f, add: false }))}
         onAdded={(amount) => {
           setAvailable((current) => current.plus(amount));
-          record({ title: "Add funds", detail: "USDC", value: cashAmount(amount), tone: "neutral", note: "To available" });
+          const value = cashAmount(amount);
+          record({
+            title: "Add funds",
+            detail: "USDC",
+            value,
+            tone: "neutral",
+            note: "To available",
+            cash: { title: "Add funds", detail: "USDC", value, note: "To available" },
+          });
         }}
         onClose={closeSheet}
       />

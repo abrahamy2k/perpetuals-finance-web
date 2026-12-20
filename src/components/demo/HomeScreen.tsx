@@ -53,35 +53,47 @@ function SectionTitle({ id, children }: { readonly id: string; readonly children
   );
 }
 
-function Mover({ market }: { readonly market: LiveMarket }) {
+function Mover({ market, onOpen }: { readonly market: LiveMarket; readonly onOpen: () => void }) {
   return (
-    <li className="flex items-center gap-8">
-      <CoinMark mark={market.mark} size={36} />
-      <span className="flex flex-col">
-        <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
-        <Change value={market.change24h} />
-      </span>
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex items-center gap-8 rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+      >
+        <CoinMark mark={market.mark} size={36} />
+        <span className="flex flex-col">
+          <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
+          <Change value={market.change24h} />
+        </span>
+      </button>
     </li>
   );
 }
 
-function MarketRow({ market, subtitle }: { readonly market: LiveMarket; readonly subtitle: string }) {
+function MarketRow({ market, subtitle, onOpen }: { readonly market: LiveMarket; readonly subtitle: string; readonly onOpen: () => void }) {
   return (
-    <li className="flex items-center justify-between px-16">
-      <span className="flex items-center gap-12">
-        <CoinMark mark={market.mark} size={36} />
-        <span className="flex flex-col">
-          <span className="flex items-end gap-4">
-            <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
-            <span className="type-label-tag pb-4 text-text-primary">{leverage(market.maxLeverage)}</span>
+    <li className="px-16">
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full items-center justify-between rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+      >
+        <span className="flex items-center gap-12">
+          <CoinMark mark={market.mark} size={36} />
+          <span className="flex flex-col">
+            <span className="flex items-end gap-4">
+              <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
+              <span className="type-label-tag pb-4 text-text-primary">{leverage(market.maxLeverage)}</span>
+            </span>
+            <span className="type-wide-caption text-text-secondary">{subtitle}</span>
           </span>
-          <span className="type-wide-caption text-text-secondary">{subtitle}</span>
         </span>
-      </span>
-      <span className="flex flex-col items-end gap-4 text-right">
-        <span className="type-wide-price text-text-primary">{price(market.price)}</span>
-        <Change value={market.change24h} />
-      </span>
+        <span className="flex flex-col items-end gap-4 text-right">
+          <span className="type-wide-price text-text-primary">{price(market.price)}</span>
+          <Change value={market.change24h} />
+        </span>
+      </button>
     </li>
   );
 }
@@ -91,10 +103,11 @@ export interface HomeScreenProps {
   readonly account: AccountSummary;
   readonly onAction: (action: HomeAction) => void;
   readonly onTab: (tab: Tab) => void;
+  readonly onOpenMarket: (symbol: string) => void;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProps) {
+export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
@@ -131,7 +144,11 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
               className="flex size-44 items-center justify-end rounded-full"
             >
               <span className="flex size-32 items-center justify-center rounded-full bg-[rgba(120,120,128,0.16)] text-icon-primary">
-                <span className="demo-icon size-20" style={{ maskImage: "url(/app/icons/ui/eye.svg)", WebkitMaskImage: "url(/app/icons/ui/eye.svg)" }} aria-hidden="true" />
+                <span
+                  className="demo-icon size-20"
+                  style={{ maskImage: "url(/app/icons/ui/eye.svg)", WebkitMaskImage: "url(/app/icons/ui/eye.svg)" }}
+                  aria-hidden="true"
+                />
               </span>
             </button>
           </div>
@@ -139,15 +156,19 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
 
         <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
           {ACTIONS.filter((action) => account.equity.greaterThan(0) || action.key === "addFunds").map((action) => (
-              <li key={action.label} className="w-[82px]">
-                <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">
-                  <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
-                    <span className="demo-icon size-24" style={{ maskImage: `url(${action.icon})`, WebkitMaskImage: `url(${action.icon})` }} aria-hidden="true" />
-                  </span>
-                  <span className="type-wide-label text-text-secondary">{action.label}</span>
-                </button>
-              </li>
-            ))}
+            <li key={action.label} className="w-[82px]">
+              <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">
+                <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
+                  <span
+                    className="demo-icon size-24"
+                    style={{ maskImage: `url(${action.icon})`, WebkitMaskImage: `url(${action.icon})` }}
+                    aria-hidden="true"
+                  />
+                </span>
+                <span className="type-wide-label text-text-secondary">{action.label}</span>
+              </button>
+            </li>
+          ))}
         </ul>
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
@@ -158,24 +179,30 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
             tabIndex={0}
             className="demo-rail overflow-x-auto rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-accent"
           >
-          <ul className="flex h-[107px] w-max items-center gap-12 px-16">
-            {REWARDS.map((reward) => (
-              <li key={reward.label} className="demo-glass-card flex shrink-0 items-center gap-4 rounded-[24px] py-8 pr-16 pl-4">
-                <Image
-                  src={reward.art}
-                  alt=""
-                  width={Math.round(reward.width)}
-                  height={reward.height}
-                  className={reward.flip ? "-scale-x-100" : undefined}
-                  style={{ width: reward.width, height: reward.height, objectFit: "cover" }}
-                />
-                <span className="flex flex-col gap-8">
-                  <span className="type-wide-card-title text-text-primary">{reward.amount}</span>
-                  <span className="type-wide-caption text-text-secondary">{reward.label}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+            <ul className="flex h-[107px] w-max items-center gap-12 px-16">
+              {REWARDS.map((reward) => (
+                <li key={reward.label} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => onOpenMarket(`${reward.label.replace("Trade ", "")}-USD`)}
+                    className="demo-glass-card flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                  >
+                    <Image
+                      src={reward.art}
+                      alt=""
+                      width={Math.round(reward.width)}
+                      height={reward.height}
+                      className={reward.flip ? "-scale-x-100" : undefined}
+                      style={{ width: reward.width, height: reward.height, objectFit: "cover" }}
+                    />
+                    <span className="flex flex-col gap-8">
+                      <span className="type-wide-card-title text-text-primary">{reward.amount}</span>
+                      <span className="type-wide-caption text-text-secondary">{reward.label}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
           </div>
         </section>
 
@@ -184,7 +211,7 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
             <SectionTitle id="gainers-title">Top gainers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-16 px-16 min-[402px]:justify-start min-[402px]:gap-x-32">
               {gainers.map((market) => (
-                <Mover key={market.symbol} market={market} />
+                <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
             </ul>
           </section>
@@ -192,13 +219,22 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
             <SectionTitle id="losers-title">Top losers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-16 px-16 min-[402px]:justify-start min-[402px]:gap-x-32">
               {losers.map((market) => (
-                <Mover key={market.symbol} market={market} />
+                <Mover key={market.symbol} market={market} onOpen={() => onOpenMarket(market.symbol)} />
               ))}
             </ul>
           </section>
         </div>
 
-        <section aria-labelledby="banner-title" className="demo-glass-card relative h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]">
+        <section
+          aria-labelledby="banner-title"
+          className="demo-glass-card relative h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
+        >
+          <button
+            type="button"
+            onClick={() => onOpenMarket("ETH-USD")}
+            aria-label="Trade ETH perpetuals, open ETH-USD"
+            className="absolute inset-0 z-10 rounded-[24px] focus-visible:outline-2 focus-visible:outline-brand-accent"
+          />
           <div className="absolute top-[24px] left-16 flex flex-col gap-8">
             <h2 id="banner-title" className="type-wide-banner text-text-primary">
               Trade ETH perpetuals
@@ -216,7 +252,7 @@ export function HomeScreen({ markets, account, onAction, onTab }: HomeScreenProp
           <SectionTitle id="markets-title">Markets</SectionTitle>
           <ul className="flex flex-col gap-32">
             {homeMarkets.map(({ market, subtitle }) => (
-              <MarketRow key={market.symbol} market={market} subtitle={subtitle} />
+              <MarketRow key={market.symbol} market={market} subtitle={subtitle} onOpen={() => onOpenMarket(market.symbol)} />
             ))}
           </ul>
         </section>

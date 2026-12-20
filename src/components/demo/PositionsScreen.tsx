@@ -36,9 +36,9 @@ const base = (symbol: string) => symbol.replace(/-USD$/, "");
 export function PositionsScreen({ snapshots, account, orders, history, now, onOpenPosition, onCancelOrder, onTab, onNewTrade }: PositionsScreenProps) {
   const rows = sortedByRisk(snapshots);
   return (
-    <div className="demo-screen relative isolate mx-auto min-h-dvh w-full max-w-[402px] bg-bg-canvas">
+    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
-      <main id="main" className="flex flex-col gap-32 px-16 pt-[72px] pb-[136px]">
+      <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[72px] pb-[136px]">
         <h1 className="type-title-sheet text-center text-text-primary">Positions</h1>
 
         <section aria-labelledby="open-title" className="flex flex-col gap-12">

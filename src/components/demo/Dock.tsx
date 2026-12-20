@@ -10,7 +10,7 @@ const TABS = [
 export type Tab = (typeof TABS)[number]["key"];
 
 /** Tabs whose screens exist in this build. The others show but are not operable. */
-const BUILT: readonly Tab[] = ["home", "positions"];
+const BUILT: readonly Tab[] = ["home", "markets", "positions", "wallet"];
 
 /**
  * Abraham's glass dock (Figma Dock 1572:2631): four tabs in a glass pill and the + button for a new
@@ -28,7 +28,7 @@ export function Dock({
 }) {
   return (
     <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
-      <div className="demo-scroll-edge absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
+      <div className="demo-scroll-edge pointer-events-auto absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
       <ul className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;
