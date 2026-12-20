@@ -34,18 +34,24 @@ describe("coin icons", () => {
     expect(coinIcon("NOPE")).toBeUndefined();
   });
 
-  it("gives PENGU a neutral monogram and every other market its icon", () => {
+  it("gives the unlicensed tickers a neutral monogram and every other market its icon", () => {
+    const missing = new Set(["PENGU", "SKY", "PUMP"]);
     expect(coinMark("PENGU")).toEqual({ kind: "monogram", letter: "P" });
+    expect(coinMark("SKY")).toEqual({ kind: "monogram", letter: "S" });
     expect(coinMark("BTC")).toEqual({ kind: "icon", icon: COIN_ICONS.BTC });
     for (const market of SPEC_DEMO_MARKETS) {
-      expect(coinMark(market.baseAsset).kind, market.baseAsset).toBe(market.baseAsset === "PENGU" ? "monogram" : "icon");
+      expect(coinMark(market.baseAsset).kind, market.baseAsset).toBe(missing.has(market.baseAsset) ? "monogram" : "icon");
     }
+  });
+
+  it("serves RENDER from the package's RNDR art", () => {
+    expect(coinIcon("RENDER")?.src).toBe("/coins/rndr.svg");
   });
 
   it("matches the copy next to the native project when it is present", () => {
     // The shared folder lives next to the native project; a checkout of this repository alone skips the check.
     if (!existsSync(sharedDir("LICENSE"))) return;
-    for (const name of ["LICENSE", "SOURCES.md", ...COIN_TICKERS.map((t) => `${t.toLowerCase()}.svg`)]) {
+    for (const name of ["LICENSE", "SOURCES.md", ...COIN_TICKERS.flatMap((t) => (COIN_ICONS[t] ? [COIN_ICONS[t].src.replace("/coins/", "")] : []))]) {
       const shared = sharedDir(name);
       const served = publicDir(`/coins/${name}`);
       expect(existsSync(shared), name).toBe(existsSync(served));

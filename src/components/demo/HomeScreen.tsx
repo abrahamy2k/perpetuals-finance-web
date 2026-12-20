@@ -11,6 +11,8 @@ import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { DangerGlyph } from "./Sheet";
+import type { Reward } from "./RewardsCarousel";
+import { RewardsCarousel } from "./RewardsCarousel";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
 const HOME_MARKETS = [
@@ -24,12 +26,12 @@ const HOME_MARKETS = [
 ] as const;
 
 /** Rewards (flows.md §7): paid in USDC, once per account; art is Abraham's approved renders. */
-const REWARDS = [
-  { amount: "+5 USDC", label: "Trade XRP", art: "/app/reward-xrp.png", width: 72.5, height: 72, flip: false },
-  { amount: "+10 USDC", label: "Trade JUP", art: "/app/reward-jup.png", width: 68.5, height: 72, flip: false },
-  { amount: "+15 USDC", label: "Trade ETH", art: "/app/banner-eth.png", width: 65, height: 72, flip: true },
-  { amount: "+10 USDC", label: "Trade DOT", art: "/app/reward-dot.png", width: 63.3, height: 72, flip: false },
-] as const;
+const REWARDS: readonly Reward[] = [
+  { amount: "+5 USDC", label: "Trade XRP", symbol: "XRP-USD", art: "/app/reward-xrp.png", width: 72.5, height: 72, flip: false },
+  { amount: "+10 USDC", label: "Trade JUP", symbol: "JUP-USD", art: "/app/reward-jup.png", width: 68.5, height: 72, flip: false },
+  { amount: "+15 USDC", label: "Trade ETH", symbol: "ETH-USD", art: "/app/banner-eth.png", width: 65, height: 72, flip: true },
+  { amount: "+10 USDC", label: "Trade DOT", symbol: "DOT-USD", art: "/app/reward-dot.png", width: 63.3, height: 72, flip: false },
+];
 
 /** Home actions with a balance (brief 14). Icons are Abraham's Tabler set in /app/icons/ui, swappable here. */
 const ACTIONS = [
@@ -191,37 +193,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>
-          <div
-            role="group"
-            aria-label="Rewards, scrolls sideways"
-            tabIndex={0}
-            className="demo-rail overflow-x-auto rounded-[24px] focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-accent"
-          >
-            <ul className="flex h-[107px] w-max items-center gap-12 px-16">
-              {REWARDS.map((reward) => (
-                <li key={reward.label} className="shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpenMarket(`${reward.label.replace("Trade ", "")}-USD`)}
-                    className="demo-glass-card flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
-                  >
-                    <Image
-                      src={reward.art}
-                      alt=""
-                      width={Math.round(reward.width)}
-                      height={reward.height}
-                      className={reward.flip ? "-scale-x-100" : undefined}
-                      style={{ width: reward.width, height: reward.height, objectFit: "cover" }}
-                    />
-                    <span className="flex flex-col gap-8">
-                      <span className="type-wide-card-title text-text-primary">{reward.amount}</span>
-                      <span className="type-wide-caption text-text-secondary">{reward.label}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
+          <RewardsCarousel rewards={REWARDS} onOpen={onOpenMarket} />
         </section>
 
         <div className="flex w-full flex-col gap-48">
@@ -267,7 +239,17 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
         </section>
 
         <section aria-labelledby="markets-title" className="flex w-full flex-col gap-32">
-          <SectionTitle id="markets-title">Markets</SectionTitle>
+          <div className="flex items-center justify-between pr-8">
+            <SectionTitle id="markets-title">Markets</SectionTitle>
+            <button
+              type="button"
+              onClick={() => onTab("markets")}
+              aria-label="View all markets"
+              className="type-brand-link flex min-h-44 items-center rounded-[12px] px-8 text-brand-accent-soft focus-visible:outline-2 focus-visible:outline-brand-accent"
+            >
+              View all
+            </button>
+          </div>
           <ul className="flex flex-col gap-32">
             {homeMarkets.map(({ market, subtitle }) => (
               <MarketRow key={market.symbol} market={market} subtitle={subtitle} onOpen={() => onOpenMarket(market.symbol)} />

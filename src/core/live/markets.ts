@@ -21,8 +21,8 @@ export const LIVE_MINIMUM_MARGIN = exact("10");
 const NAMES: Readonly<Record<CoinTicker, string>> = {
   BTC: "Bitcoin", ETH: "Ethereum", XRP: "XRP", SOL: "Solana", LTC: "Litecoin", UNI: "Uniswap",
   ADA: "Cardano", TRX: "Tron", DOGE: "Dogecoin", PENGU: "Pudgy Penguins", JUP: "Jupiter",
-  DOT: "Polkadot", BNB: "BNB", OM: "MANTRA", ARB: "Arbitrum", SUSHI: "Sushi", POLS: "Polkastarter",
-  RAY: "Raydium", MINA: "Mina", RARI: "Rarible", HIVE: "Hive", FUN: "FUNToken",
+  DOT: "Polkadot", BNB: "BNB", OM: "MANTRA", ARB: "Arbitrum", SUSHI: "Sushi",
+  RAY: "Raydium", SKY: "Sky", RENDER: "Render", HIVE: "Hive", PUMP: "Pump.fun",
 };
 
 export interface LiveMarketStats {

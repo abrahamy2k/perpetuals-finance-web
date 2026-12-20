@@ -43,17 +43,16 @@ export const DEMO_MARKETS: readonly Market[] = [
 export const SPEC_DEMO_MARKETS: readonly Market[] = [
   ...DEMO_MARKETS,
   market("JUP", "Jupiter", "0.5120", "0.0012", 10),
-  market("DOT", "Polkadot", "3.72", "-0.0115", 25),
+  market("DOT", "Polkadot", "3.72", "0.1745", 25),
   market("BNB", "BNB", "812.52", "-0.0103", 40),
   market("OM", "MANTRA", "0.2700", "0.0180", 10),
   market("ARB", "Arbitrum", "0.4800", "0.0218", 80),
   market("SUSHI", "Sushi", "0.8500", "0.0144", 25),
-  market("POLS", "Polkastarter", "0.4127", "0.1745", 10),
   market("RAY", "Raydium", "2.84", "0.1231", 20),
-  market("MINA", "Mina", "0.5536", "0.1199", 10),
-  market("RARI", "Rarible", "1.62", "-0.1567", 5),
+  market("SKY", "Sky", "0.07120", "0.1199", 10),
+  market("RENDER", "Render", "3.48", "-0.1567", 10),
   market("HIVE", "Hive", "0.2410", "-0.1491", 5),
-  market("FUN", "FUNToken", "0.004120", "-0.1317", 5),
+  market("PUMP", "Pump.fun", "0.004120", "-0.1317", 5),
 ];
 
 const MARKETS_BY_SYMBOL = new Map(SPEC_DEMO_MARKETS.map((item) => [item.symbol, item]));

@@ -5,7 +5,7 @@ const ENDPOINT = "https://api.hyperliquid.xyz/info";
 // The markets of flows.md §7, in their order (same list as COIN_TICKERS in src/core/coinIcons.ts).
 const TICKERS = [
   "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-  "DOT", "BNB", "OM", "ARB", "SUSHI", "POLS", "RAY", "MINA", "RARI", "HIVE", "FUN",
+  "DOT", "BNB", "OM", "ARB", "SUSHI", "RAY", "SKY", "RENDER", "HIVE", "PUMP",
 ];
 
 const response = await fetch(ENDPOINT, {

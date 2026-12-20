@@ -10,7 +10,7 @@
 
 export const COIN_TICKERS = [
   "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-  "DOT", "BNB", "OM", "ARB", "SUSHI", "POLS", "RAY", "MINA", "RARI", "HIVE", "FUN",
+  "DOT", "BNB", "OM", "ARB", "SUSHI", "RAY", "SKY", "RENDER", "HIVE", "PUMP",
 ] as const;
 
 export type CoinTicker = (typeof COIN_TICKERS)[number];
@@ -23,11 +23,14 @@ export interface CoinIcon {
 }
 
 /** Tickers no acceptable set covers. Listed, never drawn. */
-const MISSING: ReadonlySet<CoinTicker> = new Set<CoinTicker>(["PENGU"]);
+const MISSING: ReadonlySet<CoinTicker> = new Set<CoinTicker>(["PENGU", "SKY", "PUMP"]);
+
+/** Tickers whose file in the package carries an older name. */
+const FILE_NAME: Partial<Record<CoinTicker, string>> = { RENDER: "rndr" };
 
 function icon(ticker: CoinTicker): CoinIcon | null {
   if (MISSING.has(ticker)) return null;
-  return { src: `/coins/${ticker.toLowerCase()}.svg`, licence: "MIT", source: "@web3icons/core@4.0.62" };
+  return { src: `/coins/${FILE_NAME[ticker] ?? ticker.toLowerCase()}.svg`, licence: "MIT", source: "@web3icons/core@4.0.62" };
 }
 
 export const COIN_ICONS: Readonly<Record<CoinTicker, CoinIcon | null>> = Object.fromEntries(

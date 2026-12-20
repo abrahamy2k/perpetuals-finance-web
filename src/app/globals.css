@@ -446,20 +446,59 @@
  * wash, and the 0.5 px rim. Reduce Transparency, by the system or ?glass=solid, gives the solid rung.
  */
 .demo-glass {
-  background-image: linear-gradient(var(--color-glass-wash), var(--color-glass-wash)),
+  background-image:
+    radial-gradient(120% 90% at 30% 0%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0) 60%),
+    linear-gradient(var(--color-glass-wash), var(--color-glass-wash)),
     linear-gradient(var(--color-glass-tint), var(--color-glass-tint));
-  box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
-  --demo-backdrop: blur(15px) saturate(1.2);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.08),
+    inset 0 0 0 0.5px var(--color-glass-rim-side),
+    inset 0 -10px 18px rgba(255, 255, 255, 0.03),
+    0 8px 24px rgba(0, 0, 0, 0.28);
+  --demo-backdrop: blur(16px) saturate(1.7) brightness(1.06);
   -webkit-backdrop-filter: var(--demo-backdrop);
   backdrop-filter: var(--demo-backdrop);
 }
 
+/*
+ * Cards: a brighter top edge and a soft specular light, like light caught on the rim of real glass.
+ * `.demo-glass-lit` lets the light follow the pointer (--light-x, --light-y); touch keeps it top left.
+ */
 .demo-glass-card {
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
-  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 0.5px var(--color-glass-rim-side);
-  --demo-backdrop: blur(12px);
+  background-image:
+    radial-gradient(
+      140% 110% at var(--light-x, 18%) var(--light-y, 0%),
+      rgba(255, 255, 255, 0.13),
+      rgba(255, 255, 255, 0) 55%
+    ),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02));
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),
+    inset 0 0 0 0.5px var(--color-glass-rim-side),
+    0 10px 30px rgba(0, 0, 0, 0.3);
+  --demo-backdrop: blur(14px) saturate(1.6) brightness(1.05);
   -webkit-backdrop-filter: var(--demo-backdrop);
   backdrop-filter: var(--demo-backdrop);
+}
+
+@property --light-x {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 18%;
+}
+
+@property --light-y {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+.demo-glass-lit {
+  transition:
+    --light-x 0.3s ease-out,
+    --light-y 0.3s ease-out;
 }
 
 .demo-scroll-edge {
@@ -500,6 +539,87 @@
 
 .demo-rail::-webkit-scrollbar {
   display: none;
+}
+
+/*
+ * Rewards carousel. Slides snap to the centre; with scroll driven animations the neighbours recede
+ * (scale and dim) and the art drifts against the card, tracking the finger exactly. Without support,
+ * or with Reduce Motion, every slide stays at full size.
+ */
+.demo-carousel {
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 16px;
+  padding-inline: 16px;
+}
+
+.demo-carousel-slide {
+  width: min(300px, calc(100vw - 72px));
+  scroll-snap-align: center;
+}
+
+.demo-carousel-slide:first-child {
+  scroll-snap-align: start;
+}
+
+.demo-carousel-slide:last-child {
+  scroll-snap-align: end;
+}
+
+.demo-carousel-dot {
+  display: block;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-text-secondary);
+  opacity: 0.5;
+  transition:
+    width 0.24s cubic-bezier(0.2, 0, 0, 1),
+    opacity 0.24s ease-out,
+    background-color 0.24s ease-out;
+}
+
+.demo-carousel-dot[data-active] {
+  width: 18px;
+  opacity: 1;
+  background: var(--color-brand-accent);
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .demo-carousel-slide {
+      animation: demo-slide-depth linear both;
+      animation-timeline: view(inline);
+    }
+
+    .demo-carousel-art {
+      animation: demo-art-drift linear both;
+      animation-timeline: view(inline);
+    }
+  }
+}
+
+@keyframes demo-slide-depth {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes demo-art-drift {
+  0% {
+    transform: translateX(14px) rotate(4deg);
+  }
+  50% {
+    transform: translateX(0) rotate(0deg);
+  }
+  100% {
+    transform: translateX(-14px) rotate(-4deg);
+  }
 }
 
 @media (prefers-reduced-transparency: reduce) {

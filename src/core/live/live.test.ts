@@ -617,10 +617,10 @@ describe("demo market data", () => {
     const data = createMarketData({ source: "demo", seed: 7n }, new ManualScheduler(T0));
     expect(data.markets().map((m) => m.baseAsset)).toEqual([
       "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-      "DOT", "BNB", "OM", "ARB", "SUSHI", "POLS", "RAY", "MINA", "RARI", "HIVE", "FUN",
+      "DOT", "BNB", "OM", "ARB", "SUSHI", "RAY", "SKY", "RENDER", "HIVE", "PUMP",
     ]);
-    expect(data.market("FUN-USD")?.price.toFixed()).toBe("0.00412");
-    expect(data.market("POLS-USD")?.change24h?.toFixed()).toBe("0.1745");
+    expect(data.market("PUMP-USD")?.price.toFixed()).toBe("0.00412");
+    expect(data.market("DOT-USD")?.change24h?.toFixed()).toBe("0.1745");
     expect(data.market("SOL-USD")?.stats.volume24h?.toFixed()).toBe("5930000000");
     expect(data.market("SOL-USD")?.rules).toBe(DEMO_RULES);
   });

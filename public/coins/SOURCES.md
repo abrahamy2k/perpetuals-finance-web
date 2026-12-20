@@ -61,12 +61,17 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 | OM | `om.svg` | `dist/svgs/tokens/branded/OM.svg.js` | `0006ba66daef350953f354127949d655a302aa0b8e935820790ccf6f2f943387` |
 | ARB | `arb.svg` | `dist/svgs/networks/branded/arbitrum-one.svg.js` | `8480f7abfc5cbecf40d7239543c6659e884fb598fd34a689c613dd08347465d7` |
 | SUSHI | `sushi.svg` | `dist/svgs/tokens/branded/SUSHI.svg.js` | `37a62371348bb3ed9746b45b96c29cfde24cee1cb7c12955af7141901d73b0b4` |
-| POLS | `pols.svg` | `dist/svgs/tokens/branded/POLS.svg.js` | `a304bfd505a6d91a25db2c38f502befa488b58456789ec346d817965d7a5573c` |
 | RAY | `ray.svg` | `dist/svgs/tokens/branded/RAY.svg.js` | `30750adca81764c355e1a87c86b78f8fffc0ce1c9772d33779df47290d9ebc77` |
-| MINA | `mina.svg` | `dist/svgs/tokens/branded/MINA.svg.js` | `1aad6890e83ac51cd3a60c6d76c24968d9c32bbe1a1616ae7d2aca29b1f2196e` |
-| RARI | `rari.svg` | `dist/svgs/tokens/branded/RARI.svg.js` | `10767a8a88d1675ae02a2e2ba00c48c132ec0078590c751a465f2e7fd6a87129` |
+| SKY | none | missing | not in @web3icons/core 4.0.62 (latest); shown as the neutral monogram, not drawn |
+| RENDER | `rndr.svg` | `dist/svgs/tokens/branded/RNDR.svg.js` | `60871b015ae22c8fe2e8d04e9f05edefb54ddbb37d81b16fe61dd023a971f70c` |
 | HIVE | `hive.svg` | `dist/svgs/tokens/branded/HIVE.svg.js` | `23561f38c9b0adf5d1c86be44a94ce1ab3c11c62aeb1061ca5178ab497f7324a` |
-| FUN | `fun.svg` | `dist/svgs/tokens/branded/FUN.svg.js` | `72c7f8aa5d166bf005138b2a56b3144408dc35e3a4a73db6619e8a37122b9d82` |
+| PUMP | none | missing | not in @web3icons/core 4.0.62 (latest); shown as the neutral monogram, not drawn |
+
+## Market changes, 20 Dec 2026
+
+Abraham replaced five markets: POLS by DOT (already listed, now a top gainer), MINA by SKY, RARI by RENDER,
+FUN by PUMP, and HIVE kept. RENDER uses the package's `RNDR` art, the Render token's earlier ticker.
+`pols.svg`, `mina.svg`, `rari.svg` and `fun.svg` are no longer referenced.
 
 ## Identity checks (rendered and compared by eye)
 
