@@ -28,13 +28,11 @@ describe("home", () => {
     expect(onTab).toHaveBeenCalledWith("markets");
   });
 
-  it("shows the rewards as a carousel with a dot per card, and opens a reward's market", () => {
+  it("shows the rewards as a carousel and opens a reward's market", () => {
     const { onOpenMarket } = renderHome();
     const carousel = screen.getByRole("group", { name: "Rewards" });
     expect(carousel.getAttribute("aria-roledescription")).toBe("carousel");
-    const dots = within(screen.getByRole("list", { name: "Choose a reward" })).getAllByRole("button");
-    expect(dots).toHaveLength(4);
-    expect(dots[0]?.getAttribute("aria-current")).toBe("true");
+    expect(within(carousel).getAllByRole("button")).toHaveLength(4);
     fireEvent.click(within(carousel).getByRole("button", { name: /Trade DOT/ }));
     expect(onOpenMarket).toHaveBeenCalledWith("DOT-USD");
   });

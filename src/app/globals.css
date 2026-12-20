@@ -555,25 +555,6 @@
   scroll-snap-align: end;
 }
 
-.demo-carousel-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--color-text-secondary);
-  opacity: 0.5;
-  transition:
-    width 0.24s cubic-bezier(0.2, 0, 0, 1),
-    opacity 0.24s ease-out,
-    background-color 0.24s ease-out;
-}
-
-.demo-carousel-dot[data-active] {
-  width: 18px;
-  opacity: 1;
-  background: var(--color-brand-accent);
-}
-
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .demo-carousel-slide {
