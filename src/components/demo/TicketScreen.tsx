@@ -266,7 +266,7 @@ export function TicketScreen({
               {preview ? (
                 <>
                   Liquidation <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span> ·{" "}
-                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> to liquidation
+                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> away
                 </>
               ) : (
                 `${dollars(available)} available`

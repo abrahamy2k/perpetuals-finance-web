@@ -109,7 +109,7 @@ describe("order ticket (T1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
     // The ticket behind the sheet follows the ruler before Done (motion.md §12).
     const behind = document.querySelector("main#main");
-    expect(behind?.textContent).toContain("3.5% to liquidation");
+    expect(behind?.textContent).toContain("3.5% away");
     expect(behind?.textContent).toContain("$180.47");
     expect(behind?.textContent).toContain("25X");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
