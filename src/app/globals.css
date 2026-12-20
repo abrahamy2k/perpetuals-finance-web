@@ -573,3 +573,142 @@
 [data-glass="solid"] .demo-sheet {
   background-color: var(--color-bg-sheet);
 }
+
+/*
+ * Leverage sheet (T2): design-system.md §14.4 and §14.5, motion.md §12 rev 5.5.
+ * Heat/500 is the Danger colour of the heat family; the token build has not picked the family up yet.
+ */
+.demo-leverage {
+  --color-heat: #ff6a2b;
+  --ruler-accent: var(--color-brand-accent);
+  padding-top: 0;
+}
+
+@media (prefers-contrast: more) {
+  .demo-leverage {
+    --ruler-accent: var(--color-brand-accent-soft);
+  }
+}
+
+.demo-chip {
+  background-color: rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 0 0 1px var(--color-border-glass);
+}
+
+.demo-leverage-value {
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 125, "wght" 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Only the leverage value rolls, clipped to its own 44 px line box. */
+.demo-leverage-value[data-roll="up"] {
+  animation: demo-roll-up 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.demo-leverage-value[data-roll="down"] {
+  animation: demo-roll-down 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes demo-roll-up {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(0.36em);
+  }
+}
+
+@keyframes demo-roll-down {
+  0%,
+  40% {
+    opacity: 0;
+    transform: translateY(-0.36em);
+  }
+}
+
+.demo-distance-figure {
+  font-variant-numeric: tabular-nums;
+  transition: font-variation-settings 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.demo-state-swap {
+  animation: demo-state-swap 240ms linear;
+}
+
+@keyframes demo-state-swap {
+  50% {
+    opacity: 0;
+  }
+}
+
+.demo-meter-dot {
+  transition: left 350ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.demo-meter-fill {
+  transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* Edge fade (rev 5.5): the ticks fall away on both sides, so the value under the needle floats. */
+.demo-ruler {
+  -webkit-mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.18) 16%, rgba(0, 0, 0, 0.6) 30%, #000 42%, #000 58%, rgba(0, 0, 0, 0.6) 70%, rgba(0, 0, 0, 0.18) 84%, transparent 98%);
+  mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.18) 16%, rgba(0, 0, 0, 0.6) 30%, #000 42%, #000 58%, rgba(0, 0, 0, 0.6) 70%, rgba(0, 0, 0, 0.18) 84%, transparent 98%);
+  outline: none;
+}
+
+.demo-ruler:focus-visible {
+  -webkit-mask-image: none;
+  mask-image: none;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 2px var(--color-brand-accent);
+}
+
+.demo-ruler-bar {
+  position: absolute;
+  bottom: 8px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background-color: #fff;
+}
+
+.demo-ruler-label {
+  position: absolute;
+  width: 32px;
+  margin-left: -16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-variation-settings: "wdth" 100, "wght" 500;
+  font-variant-numeric: tabular-nums;
+  transform-origin: 50% 100%;
+}
+
+.demo-ruler-cap {
+  position: absolute;
+  bottom: 8px;
+  width: 6px;
+  height: 44px;
+  margin-left: -3px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+}
+
+.demo-ruler-needle {
+  position: absolute;
+  left: 50%;
+  bottom: 8px;
+  width: 8px;
+  height: 84px;
+  margin-left: -4px;
+  border-radius: 4px;
+  pointer-events: none;
+  background-color: var(--ruler-accent);
+  box-shadow: 0 0 0 1px rgba(139, 227, 233, 0.35), 0 8px 22px rgba(0, 0, 0, 0.38);
+}
+
+[data-glass="solid"] .demo-ruler-needle {
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+}

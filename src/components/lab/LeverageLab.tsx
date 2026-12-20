@@ -1,0 +1,48 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { exact } from "@/core/decimal";
+import { DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
+import { dollars, price } from "@/core/format";
+import { leverageReadings } from "@/core/leverage";
+import type { OrderTicket } from "@/core/ticket";
+import { LeverageSheet } from "@/components/demo/LeverageSheet";
+
+const MARGIN = exact("70");
+
+/**
+ * The leverage sheet on its own, over the ticket line it edits, until the T1 ticket is built.
+ * SOL (max 25X) reaches Caution; BTC (max 80X) reaches Danger.
+ */
+export function LeverageLab({ symbol }: { readonly symbol: "SOL-USD" | "BTC-USD" }) {
+  const market = SPEC_DEMO_MARKETS.find((m) => m.symbol === symbol) ?? SPEC_DEMO_MARKETS[0];
+  const [leverage, setLeverage] = useState(5);
+  const [open, setOpen] = useState(true);
+  const ticket = useMemo<OrderTicket | undefined>(
+    () => (market ? { market, direction: "long", kind: { type: "market" }, amountMode: "margin", leverage, autoClose: {} } : undefined),
+    [market, leverage],
+  );
+  const reading = useMemo(() => (ticket ? leverageReadings(ticket, MARGIN, DEMO_RULES)[leverage - 1] : undefined), [ticket, leverage]);
+  if (!market || !ticket || !reading) return null;
+
+  return (
+    <div data-glass="auto" className="min-h-dvh bg-bg-canvas">
+      <main className="mx-auto flex w-full max-w-[402px] flex-col items-center gap-8 px-16 pt-[72px] text-center">
+        <h1 className="type-wide-ticker text-text-primary">{market.symbol}</h1>
+        <p className="type-wide-caption text-text-secondary">Long · {price(market.price)}</p>
+        <p className="type-wide-balance mt-8 text-text-primary">{dollars(MARGIN).replace(".00", "")}</p>
+        <p className="type-wide-caption text-text-primary">
+          {reading.distance} to liquidation · Liquidation at {reading.liquidation}
+        </p>
+        <button type="button" onClick={() => setOpen(true)} className="demo-chip type-label-chip mt-16 h-44 rounded-full px-20 text-text-primary">
+          Leverage {leverage}X
+        </button>
+        <nav aria-label="Market" className="mt-8 flex gap-8">
+          <a className="demo-chip type-label-chip flex h-44 items-center rounded-full px-16 text-text-primary" href="/lab/leverage?market=SOL">SOL, max 25X</a>
+          <a className="demo-chip type-label-chip flex h-44 items-center rounded-full px-16 text-text-primary" href="/lab/leverage?market=BTC">BTC, max 80X</a>
+        </nav>
+      </main>
+      <LeverageSheet open={open} ticket={ticket} margin={MARGIN} onDone={setLeverage} onClose={() => setOpen(false)} />
+    </div>
+  );
+}

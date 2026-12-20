@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 const require = createRequire(import.meta.url);
 const axeSource = readFileSync(require.resolve("axe-core/axe.min.js"), "utf8");
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const ROUTES = ["/", "/lab/glass", "/lab/glass?renderer=solid&specimen=sheet", "/lab/glass?embed=1", "/missing-page"];
+const ROUTES = ["/", "/demo", "/lab/leverage", "/lab/leverage?market=BTC", "/lab/glass", "/lab/glass?renderer=solid&specimen=sheet", "/lab/glass?embed=1", "/missing-page"];
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 let total = 0;
