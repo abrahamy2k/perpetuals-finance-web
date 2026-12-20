@@ -15,8 +15,8 @@ export const DEMO_SEED = 7n;
 
 /**
  * The web demo steps the walk every 3 s (PM ruling, 20 Dec 2026). The shared step (up to 15 basis
- * points) stays as it is; at 1 s a 0.10% drift arrived within seconds, so most reviews opened on
- * "Accept new price". At 3 s a normal review passes and a long wait still asks.
+ * points) stays as it is. Together with the 0.50% Price moved threshold, a normal review passes and a
+ * long wait still asks for the new price.
  */
 export const DEMO_STEP_MS = 3_000;
 

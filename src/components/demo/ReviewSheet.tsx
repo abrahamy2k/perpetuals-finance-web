@@ -46,7 +46,7 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
   );
   const answered = useRef(false);
 
-  // Each new price goes to the flow; it decides whether the move asks for new figures (0.10% or a state change).
+  // Each new price goes to the flow; it decides whether the move asks for new figures (0.50% or a state change).
   useEffect(() => {
     dispatch({ type: "priceUpdated", preview });
   }, [preview]);

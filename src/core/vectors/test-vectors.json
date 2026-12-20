@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "a57ba2a07964428f706189a16ae042492d3f0ce3b2413931a8ad15e45f706fb2",
+    "specSha256": "278aa198755de14a33bce3ea919de7bed3d1b463f74041ed34cdb64e010b596f",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "6f10c9d7394114ddd5c4b834902daf48db453f158a0ba1f8cb04f0b102c633b7",
-    "verifierResult": "166 of 166 checks passed.",
+    "verifierSha256": "ff191afe03825916661b25050210c2cd1b1ab7378cb8e68fa8809516975da94f",
+    "verifierResult": "171 of 171 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -25,7 +25,7 @@
     "feeRate": "0.0005",
     "minimumMargin": "10.00",
     "slippageTolerance": "0.005",
-    "priceMovedThreshold": "0.001",
+    "priceMovedThreshold": "0.005",
     "defaultLeverage": 3,
     "feedStepCap": "0.005"
   },
@@ -287,25 +287,25 @@
         "scale": 8
       },
       {
-        "id": "math.liquidation.price-moved-to-187-34-long",
-        "name": "Price moved to 187.34 long",
+        "id": "math.liquidation.price-moved-to-188-00-long",
+        "name": "Price moved to 188.00 long",
         "direction": "long",
-        "entryPrice": "187.34",
+        "entryPrice": "188.00",
         "margin": "70",
         "size": "350",
         "maintenanceMarginRate": "0.005",
-        "expected": "150.80870000",
+        "expected": "151.34000000",
         "scale": 8
       },
       {
-        "id": "math.liquidation.price-moved-to-187-34-short",
-        "name": "Price moved to 187.34 short",
+        "id": "math.liquidation.price-moved-to-188-00-short",
+        "name": "Price moved to 188.00 short",
         "direction": "short",
-        "entryPrice": "187.34",
+        "entryPrice": "188.00",
         "margin": "70",
         "size": "350",
         "maintenanceMarginRate": "0.005",
-        "expected": "223.87130000",
+        "expected": "224.66000000",
         "scale": 8
       },
       {
@@ -771,6 +771,14 @@
     ],
     "priceMove": [
       {
+        "id": "math.price-move.187-01-to-188-00",
+        "name": "187.01 to 188.00",
+        "reviewedPrice": "187.01",
+        "currentPrice": "188.00",
+        "expected": "0.00529383",
+        "scale": 8
+      },
+      {
         "id": "math.price-move.187-01-to-187-34",
         "name": "187.01 to 187.34",
         "reviewedPrice": "187.01",
@@ -779,19 +787,11 @@
         "scale": 8
       },
       {
-        "id": "math.price-move.187-01-to-187-10",
-        "name": "187.01 to 187.10",
+        "id": "math.price-move.exactly-0-50-pct",
+        "name": "Exactly 0.50%",
         "reviewedPrice": "187.01",
-        "currentPrice": "187.10",
-        "expected": "0.00048126",
-        "scale": 8
-      },
-      {
-        "id": "math.price-move.exactly-0-10-pct",
-        "name": "Exactly 0.10%",
-        "reviewedPrice": "187.01",
-        "currentPrice": "187.19701",
-        "expected": "0.00100000",
+        "currentPrice": "187.94505",
+        "expected": "0.00500000",
         "scale": 8
       }
     ],
@@ -4748,6 +4748,23 @@
   },
   "priceMoved": [
     {
+      "id": "price-moved.sol-187-01-to-188-00",
+      "name": "SOL 187.01 to 188.00",
+      "reviewedPrice": "187.01",
+      "currentPrice": "188.00",
+      "margin": "70",
+      "leverage": 5,
+      "expected": {
+        "move": {
+          "value": "0.00529383",
+          "display": "0.53%"
+        },
+        "moved": true,
+        "liquidationLong": "$151.34",
+        "liquidationShort": "$224.66"
+      }
+    },
+    {
       "id": "price-moved.sol-187-01-to-187-34",
       "name": "SOL 187.01 to 187.34",
       "reviewedPrice": "187.01",
@@ -4759,43 +4776,26 @@
           "value": "0.00176461",
           "display": "0.18%"
         },
-        "moved": true,
+        "moved": false,
         "liquidationLong": "$150.81",
         "liquidationShort": "$223.87"
       }
     },
     {
-      "id": "price-moved.sol-187-01-to-187-10",
-      "name": "SOL 187.01 to 187.10",
+      "id": "price-moved.exactly-0-50-pct",
+      "name": "Exactly 0.50%",
       "reviewedPrice": "187.01",
-      "currentPrice": "187.10",
+      "currentPrice": "187.94505",
       "margin": "70",
       "leverage": 5,
       "expected": {
         "move": {
-          "value": "0.00048126",
-          "display": "0.05%"
-        },
-        "moved": false,
-        "liquidationLong": "$150.62",
-        "liquidationShort": "$223.58"
-      }
-    },
-    {
-      "id": "price-moved.exactly-0-10-pct",
-      "name": "Exactly 0.10%",
-      "reviewedPrice": "187.01",
-      "currentPrice": "187.19701",
-      "margin": "70",
-      "leverage": 5,
-      "expected": {
-        "move": {
-          "value": "0.00100000",
-          "display": "0.10%"
+          "value": "0.00500000",
+          "display": "0.50%"
         },
         "moved": true,
-        "liquidationLong": "$150.70",
-        "liquidationShort": "$223.70"
+        "liquidationLong": "$151.30",
+        "liquidationShort": "$224.59"
       }
     }
   ],
@@ -5325,34 +5325,34 @@
       "nothingCharged": false
     },
     {
-      "id": "order-flow.price-moved-0-18-pct",
-      "name": "Price moved 0.18%",
+      "id": "order-flow.price-moved-0-53-pct",
+      "name": "Price moved 0.53%",
+      "kind": "market",
+      "events": [
+        "review",
+        "priceUpdated:188.00"
+      ],
+      "expected": "priceMoved",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.price-moved-exactly-0-50-pct",
+      "name": "Price moved exactly 0.50%",
+      "kind": "market",
+      "events": [
+        "review",
+        "priceUpdated:187.94505"
+      ],
+      "expected": "priceMoved",
+      "nothingCharged": false
+    },
+    {
+      "id": "order-flow.price-moved-under-0-50-pct",
+      "name": "Price moved under 0.50%",
       "kind": "market",
       "events": [
         "review",
         "priceUpdated:187.34"
-      ],
-      "expected": "priceMoved",
-      "nothingCharged": false
-    },
-    {
-      "id": "order-flow.price-moved-exactly-0-10-pct",
-      "name": "Price moved exactly 0.10%",
-      "kind": "market",
-      "events": [
-        "review",
-        "priceUpdated:187.19701"
-      ],
-      "expected": "priceMoved",
-      "nothingCharged": false
-    },
-    {
-      "id": "order-flow.price-moved-under-0-10-pct",
-      "name": "Price moved under 0.10%",
-      "kind": "market",
-      "events": [
-        "review",
-        "priceUpdated:187.10"
       ],
       "expected": "reviewing",
       "nothingCharged": false,
@@ -5364,12 +5364,12 @@
       "kind": "market",
       "events": [
         "review",
-        "priceUpdated:187.34",
+        "priceUpdated:188.00",
         "acceptNewPrice"
       ],
       "expected": "reviewing",
       "nothingCharged": false,
-      "expectedEntryPrice": "187.34"
+      "expectedEntryPrice": "188.00"
     },
     {
       "id": "order-flow.confirm-is-ignored-until-the-new-price-is-accepted",
@@ -5377,7 +5377,7 @@
       "kind": "market",
       "events": [
         "review",
-        "priceUpdated:187.34",
+        "priceUpdated:188.00",
         "confirm"
       ],
       "expected": "priceMoved",
@@ -5389,7 +5389,7 @@
       "kind": "market",
       "events": [
         "review",
-        "priceUpdated:187.34",
+        "priceUpdated:188.00",
         "priceUpdated:187.05"
       ],
       "expected": "reviewing",

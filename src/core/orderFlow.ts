@@ -19,7 +19,7 @@ export type OrderOutcome =
 export type OrderFlowState =
   | { readonly type: "editing" }
   | { readonly type: "reviewing"; readonly preview: OrderPreview }
-  /** The mark moved 0.10% or more, or the move changed the state. The new figures must be accepted first. */
+  /** The mark moved 0.50% or more, or the move changed the state. The new figures must be accepted first. */
   | { readonly type: "priceMoved"; readonly reviewed: OrderPreview; readonly current: OrderPreview }
   /** Sent with a limit at the slippage tolerance from the accepted price. */
   | { readonly type: "submitting"; readonly preview: OrderPreview; readonly limitPrice: Decimal }
@@ -55,14 +55,14 @@ export type OrderFlowEvent =
 export const EDITING: OrderFlowState = { type: "editing" };
 
 export interface OrderFlowRules {
-  /** Relative move of the mark from the reviewed price that asks for new figures: 0.10%. */
+  /** Relative move of the mark from the reviewed price that asks for new figures: 0.50% (PM ruling, 20 Dec 2026). */
   readonly priceMovedThreshold: Decimal;
   /** Limit the order carries from the accepted price: 0.5%. */
   readonly slippageTolerance: Decimal;
 }
 
 export const ORDER_FLOW_RULES: OrderFlowRules = {
-  priceMovedThreshold: exact("0.001"),
+  priceMovedThreshold: exact("0.005"),
   slippageTolerance: exact("0.005"),
 };
 
