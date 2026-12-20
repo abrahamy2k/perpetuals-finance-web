@@ -1,3 +1,5 @@
+import { Glyph } from "./Glyph";
+
 const TABS = [
   { key: "home", label: "Home", icon: "/app/icons/ui/home.svg" },
   { key: "markets", label: "Markets", icon: "/app/icons/ui/markets.svg" },
@@ -61,10 +63,6 @@ export function Dock({ selected, built }: { readonly selected: Tab; readonly bui
       </button>
     </nav>
   );
-}
-
-function Glyph({ icon }: { readonly icon: string }) {
-  return <span className="demo-icon size-24" style={{ maskImage: `url(${icon})`, WebkitMaskImage: `url(${icon})` }} aria-hidden="true" />;
 }
 
 function TabFace({ icon, label }: { readonly icon: string; readonly label: string }) {

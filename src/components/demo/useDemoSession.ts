@@ -30,8 +30,8 @@ export interface DemoSession {
   readonly account: AccountSummary;
 }
 
-/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. */
-export function useDemoSession(): DemoSession {
+/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through. */
+export function useDemoSession(available: Decimal = DEMO_AVAILABLE): DemoSession {
   const [markets, setMarkets] = useState<ReadonlyMap<string, LiveMarket>>(() => {
     const data = createMarketData({ source: "demo", seed: DEMO_SEED });
     return new Map(data.markets().map((m) => [m.symbol, m]));
@@ -59,8 +59,8 @@ export function useDemoSession(): DemoSession {
       const mark = markets.get(position.marketSymbol)?.price;
       return mark === undefined ? [] : [snapshot(position, mark, DEMO_RULES)];
     });
-    return accountSummary(DEMO_AVAILABLE, snapshots);
-  }, [markets]);
+    return accountSummary(available, snapshots);
+  }, [markets, available]);
 
   return { markets, account };
 }

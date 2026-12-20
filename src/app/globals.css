@@ -447,15 +447,17 @@
   background-image: linear-gradient(var(--color-glass-wash), var(--color-glass-wash)),
     linear-gradient(var(--color-glass-tint), var(--color-glass-tint));
   box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
-  backdrop-filter: blur(15px) saturate(1.2);
-  -webkit-backdrop-filter: blur(15px) saturate(1.2);
+  --demo-backdrop: blur(15px) saturate(1.2);
+  -webkit-backdrop-filter: var(--demo-backdrop);
+  backdrop-filter: var(--demo-backdrop);
 }
 
 .demo-glass-card {
   background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
   box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.24), inset 0 0 0 0.5px var(--color-glass-rim-side);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  --demo-backdrop: blur(12px);
+  -webkit-backdrop-filter: var(--demo-backdrop);
+  backdrop-filter: var(--demo-backdrop);
 }
 
 .demo-scroll-edge {
@@ -503,8 +505,8 @@
   .demo-glass-card {
     background-image: none;
     background-color: var(--color-bg-sheet);
+    --demo-backdrop: none;
     backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
 }
 
@@ -512,6 +514,62 @@
 [data-glass="solid"] .demo-glass-card {
   background-image: none;
   background-color: var(--color-bg-sheet);
+  --demo-backdrop: none;
   backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+}
+
+/* Send sheet (flow I). The dialog's backdrop dims the screen; the sheet rises from the bottom edge. */
+.demo-dialog::backdrop {
+  background: var(--color-bg-scrim);
+}
+
+.demo-dialog[open] .demo-sheet {
+  animation: demo-sheet-in 320ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.demo-dialog[open] .demo-outcome {
+  animation: demo-fade-in 240ms ease-out;
+}
+
+.demo-sheet.demo-glass-card {
+  background-color: rgba(14, 35, 50, 0.78);
+  --demo-backdrop: blur(30px) saturate(1.2);
+  -webkit-backdrop-filter: var(--demo-backdrop);
+  backdrop-filter: var(--demo-backdrop);
+}
+
+.demo-key {
+  background-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.18);
+  transition: background-color 120ms ease-out;
+}
+
+.demo-key:active {
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.demo-note,
+.demo-field-input {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.demo-field-input:focus-visible {
+  outline: 2px solid var(--color-brand-accent);
+  outline-offset: 0;
+}
+
+@keyframes demo-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes demo-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-glass="solid"] .demo-sheet {
+  background-color: var(--color-bg-sheet);
 }

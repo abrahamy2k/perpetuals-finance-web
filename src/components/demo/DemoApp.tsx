@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import type { SendOutcome } from "@/core/send";
 import { HomeScreen } from "./HomeScreen";
 
 const ACKNOWLEDGED = "perpetuals-demo-notice";
@@ -32,12 +33,12 @@ function acknowledge(): void {
  * The demo shell. Before any figure is shown it says, once per visit, that the demo runs on demo data
  * with simulated funds (gate 3). The product screens themselves carry no demo labels.
  */
-export function DemoApp({ glass }: { readonly glass: "auto" | "solid" }) {
+export function DemoApp({ glass, sendOutcome = "sent" }: { readonly glass: "auto" | "solid"; readonly sendOutcome?: SendOutcome }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
   return (
     <div data-glass={glass} className="min-h-dvh bg-bg-canvas">
       {seen ? (
-        <HomeScreen />
+        <HomeScreen sendOutcome={sendOutcome} />
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
           <h1 className="type-brand-button text-text-primary">Perpetuals Finance, web demo</h1>

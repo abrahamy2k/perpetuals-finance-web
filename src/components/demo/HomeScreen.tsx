@@ -3,11 +3,14 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
+import { DEMO_AVAILABLE } from "@/core/demoData";
+import type { SendOutcome } from "@/core/send";
 import { dollars, leverage, price, signedPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
 import { CoinMark } from "./CoinMark";
 import { Dock } from "./Dock";
+import { SendSheet } from "./SendSheet";
 import { useDemoSession } from "./useDemoSession";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
@@ -83,10 +86,12 @@ function MarketRow({ market, subtitle }: { readonly market: LiveMarket; readonly
   );
 }
 
-/** Home / Overview / Default. The action row under the balance waits for the brief 14 delta check. */
-export function HomeScreen() {
-  const { markets, account } = useDemoSession();
+/** Home / Overview / Default, with the action row under the balance and the Send USDC sheet. */
+export function HomeScreen({ sendOutcome = "sent" }: { readonly sendOutcome?: SendOutcome }) {
+  const [available, setAvailable] = useState<Decimal>(DEMO_AVAILABLE);
+  const { markets, account } = useDemoSession(available);
   const [hidden, setHidden] = useState(false);
+  const [sending, setSending] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
   const homeMarkets = HOME_MARKETS.flatMap(({ symbol, subtitle }) => {
@@ -132,7 +137,12 @@ export function HomeScreen() {
           <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
             {ACTIONS.map((action) => (
               <li key={action.label} className="w-[82px]">
-                <button type="button" disabled className="flex w-full flex-col items-center gap-8">
+                <button
+                  type="button"
+                  disabled={action.label !== "Send"}
+                  onClick={action.label === "Send" ? () => setSending(true) : undefined}
+                  className="group flex w-full flex-col items-center gap-8"
+                >
                   <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
                     <span className="demo-icon size-24" style={{ maskImage: `url(${action.icon})`, WebkitMaskImage: `url(${action.icon})` }} aria-hidden="true" />
                   </span>
@@ -216,6 +226,13 @@ export function HomeScreen() {
       </main>
 
       <Dock selected="home" built={["home"]} />
+      <SendSheet
+        open={sending}
+        available={available}
+        outcome={sendOutcome}
+        onClose={() => setSending(false)}
+        onSent={(total) => setAvailable((current) => current.minus(total))}
+      />
     </div>
   );
 }
