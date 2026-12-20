@@ -23,17 +23,32 @@ export function RewardsCarousel({ rewards, onOpen }: { readonly rewards: readonl
 
   useEffect(() => {
     const root = rail.current;
-    if (root === null || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) setActive(Number((entry.target as HTMLElement).dataset.index));
-        }
-      },
-      { root, threshold: 0.6 },
-    );
-    for (const slide of root.querySelectorAll<HTMLElement>("[data-index]")) observer.observe(slide);
-    return () => observer.disconnect();
+    if (root === null) return;
+    let frame = 0;
+    // The active card is the one whose centre is nearest the rail's centre; at either end, the end card.
+    const update = () => {
+      frame = 0;
+      const slides = [...root.querySelectorAll<HTMLElement>("[data-index]")];
+      if (root.scrollLeft <= 1) return setActive(0);
+      if (root.scrollLeft + root.clientWidth >= root.scrollWidth - 1) return setActive(slides.length - 1);
+      const middle = root.getBoundingClientRect().left + root.clientWidth / 2;
+      let best = 0;
+      let distance = Number.POSITIVE_INFINITY;
+      for (const [index, slide] of slides.entries()) {
+        const box = slide.getBoundingClientRect();
+        const gap = Math.abs(box.left + box.width / 2 - middle);
+        if (gap < distance) [best, distance] = [index, gap];
+      }
+      setActive(best);
+    };
+    const onScroll = () => {
+      if (frame === 0) frame = requestAnimationFrame(update);
+    };
+    root.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      root.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+    };
   }, []);
 
   function goTo(index: number) {
