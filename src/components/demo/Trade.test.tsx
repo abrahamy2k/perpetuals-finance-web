@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exact } from "@/core/decimal";
 import { DEMO_AVAILABLE } from "@/core/demoData";
@@ -196,7 +196,7 @@ describe("limit orders and auto close", () => {
     expect(onOpened.mock.calls[0]?.[0].type).toBe("limitOrderPlaced");
   });
 
-  it("sets take profit and stop loss from returns, and refuses a stop loss past liquidation", () => {
+  it("sets take profit and stop loss from returns, and refuses a stop loss past liquidation", async () => {
     setupTicket();
     type("70");
     fireEvent.click(screen.getByRole("switch", { name: "Auto close" }));
@@ -214,7 +214,8 @@ describe("limit orders and auto close", () => {
     fireEvent.click(screen.getByRole("button", { name: "Set" }));
     expect(screen.getByRole("switch", { name: "Auto close" }).getAttribute("aria-checked")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(screen.getByText("Take profit")).toBeTruthy();
+    // The Auto close sheet plays its exit before it unmounts.
+    await waitFor(() => expect(screen.getByText("Take profit")).toBeTruthy());
     expect(screen.getByText("Stop loss")).toBeTruthy();
   });
 });

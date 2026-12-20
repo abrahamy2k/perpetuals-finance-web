@@ -1,13 +1,18 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
+
+/** Exit timing, matched to `demo-sheet-out` in globals.css. */
+const EXIT_MS = 220;
 
 /**
  * A modal sheet on the native dialog element: focus moves in and is kept there, Escape closes, the
  * page behind is inert, and the backdrop dims it. Content mounts only while open, so each opening
- * starts fresh. To close from inside, set `open` to false; Escape closes it and reports through `onClose`.
+ * starts fresh. To close from inside, set `open` to false; Escape reports through `onClose`. Closing
+ * plays the exit (the sheet settles down, the backdrop fades) before the dialog closes; with Reduce
+ * Motion it closes at once.
  */
 export function SheetDialog({
   open,
@@ -21,22 +26,48 @@ export function SheetDialog({
   readonly children: ReactNode;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Content stays mounted through the exit, then unmounts once the dialog has closed.
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
 
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (open && !element.open) element.showModal();
-    if (!open && element.open) element.close();
+    if (open) {
+      delete element.dataset.leaving;
+      if (!element.open) element.showModal();
+      return;
+    }
+    const finish = () => {
+      delete element.dataset.leaving;
+      if (element.open) element.close();
+      setMounted(false);
+    };
+    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!element.open || still) {
+      const frame = requestAnimationFrame(finish);
+      return () => cancelAnimationFrame(frame);
+    }
+    element.dataset.leaving = "true";
+    const timer = window.setTimeout(finish, EXIT_MS);
+    return () => window.clearTimeout(timer);
   }, [open]);
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby={labelledBy}
-      onClose={onClose}
+      onCancel={(event) => {
+        // Escape: run the same exit as every other close instead of the native instant one.
+        event.preventDefault();
+        onClose();
+      }}
+      onClose={() => {
+        if (open) onClose();
+      }}
       className="demo-dialog m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto bg-transparent p-0 text-text-primary"
     >
-      {open ? children : null}
+      {open || mounted ? children : null}
     </dialog>
   );
 }
