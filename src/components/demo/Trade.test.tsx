@@ -1,0 +1,151 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { exact } from "@/core/decimal";
+import { DEMO_AVAILABLE } from "@/core/demoData";
+import { dollars } from "@/core/format";
+import type { LiveMarket } from "@/core/live";
+import { createMarketData } from "@/core/live";
+import { AddFundsSheet } from "./AddFundsSheet";
+import { searchMarkets, topMovers } from "./MarketPicker";
+import { TicketScreen } from "./TicketScreen";
+
+const markets = new Map(createMarketData({ source: "demo", seed: 7n }).markets().map((m) => [m.symbol, m]));
+
+function market(symbol: string): LiveMarket {
+  const found = markets.get(symbol);
+  if (!found) throw new Error(symbol);
+  return found;
+}
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+  window.matchMedia = (query: string) =>
+    ({ matches: query.includes("reduced-motion"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+function type(keys: string) {
+  for (const key of keys) fireEvent.click(screen.getByRole("button", { name: key === "<" ? "Delete" : key }));
+}
+
+/** The inline note; the amount itself is an <output>, which is also a status. */
+function note() {
+  return screen.getAllByRole("status").find((element) => element.tagName === "P")?.textContent;
+}
+
+function setupTicket(available = DEMO_AVAILABLE) {
+  const onAddFunds = vi.fn();
+  const onLeverageChosen = vi.fn();
+  render(
+    <TicketScreen
+      market={market("SOL-USD")}
+      available={available}
+      initialDirection="long"
+      initialLeverage={5}
+      onBack={() => {}}
+      onAddFunds={onAddFunds}
+      onLeverageChosen={onLeverageChosen}
+    />,
+  );
+  return { onAddFunds, onLeverageChosen };
+}
+
+describe("market picker", () => {
+  it("searches by ticker or name and ranks movers by the size of the move", () => {
+    const list = [...markets.values()];
+    expect(searchMarkets(list, "sol").map((m) => m.symbol)).toEqual(["SOL-USD"]);
+    expect(searchMarkets(list, "Pudgy").map((m) => m.symbol)).toEqual(["PENGU-USD"]);
+    expect(searchMarkets(list, "  ")).toEqual([]);
+    const movers = topMovers(list, ["SOL-USD"]);
+    expect(movers).toHaveLength(4);
+    expect(movers.some((m) => m.symbol === "SOL-USD")).toBe(false);
+    const sizes = movers.map((m) => m.change24h?.abs().toNumber() ?? 0);
+    expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+  });
+});
+
+describe("order ticket (T1)", () => {
+  it("asks for an amount, then shows the liquidation line", () => {
+    setupTicket();
+    expect(screen.getByText("Enter an amount to see the liquidation price.")).toBeTruthy();
+    type("70");
+    expect(screen.getByText(/19\.5%/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^Size \$350\.00/ })).toBeTruthy();
+  });
+
+  it("says when the margin is under the minimum or above available", () => {
+    const { onAddFunds } = setupTicket();
+    type("5");
+    expect(note()).toBe("The smallest margin is $10.00.");
+    type("<2500");
+    expect(note()).toBe("You have $1,950.14 available. Add funds or lower the amount.");
+    fireEvent.click(screen.getAllByRole("button", { name: "Add funds" }).at(-1) as HTMLElement);
+    expect(onAddFunds).toHaveBeenCalled();
+  });
+
+  it("warns at high leverage from the sheet and remembers the choice", () => {
+    const { onLeverageChosen } = setupTicket();
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: "Leverage 5X, change" }));
+    fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onLeverageChosen).toHaveBeenCalledWith(25);
+    expect(note()).toBe("At 25X, a 3.5% drop closes this position.");
+  });
+
+  it("switches to typing size and keeps the order", () => {
+    setupTicket();
+    type("70");
+    fireEvent.click(screen.getByRole("button", { name: /^Size \$350\.00/ }));
+    expect(screen.getByRole("button", { name: /^Margin \$70\.00/ })).toBeTruthy();
+    expect(screen.getAllByText("$350").length).toBeGreaterThan(0);
+  });
+
+  it("switches direction from the toolbar", () => {
+    setupTicket();
+    fireEvent.click(screen.getByRole("button", { name: /Switch to short$/ }));
+    expect(screen.getByRole("button", { name: /Switch to long$/ })).toBeTruthy();
+  });
+});
+
+describe("add funds (W2)", () => {
+  it("adds the chosen preset and closes", () => {
+    vi.useFakeTimers();
+    const onAdded = vi.fn();
+    const onClose = vi.fn();
+    render(<AddFundsSheet open available={DEMO_AVAILABLE} outcome="added" onAdded={onAdded} onClose={onClose} />);
+    expect(screen.getByText("Available after: $2,950.14")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "$500" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $500" }));
+    expect(screen.getByRole("button", { name: "Adding $500…" }).hasAttribute("disabled")).toBe(true);
+    act(() => vi.advanceTimersByTime(900));
+    expect(onAdded.mock.calls.map(([amount]) => dollars(amount))).toEqual(["$500.00"]);
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it("stops at the cap and reports a failure with nothing charged", () => {
+    vi.useFakeTimers();
+    const onAdded = vi.fn();
+    const onFailed = vi.fn();
+    render(<AddFundsSheet open available={exact("9500")} outcome="failed" onFailed={onFailed} onAdded={onAdded} onClose={() => {}} />);
+    expect(note()).toBe("Available can be at most $10,000.00. You can add up to $500.00.");
+    expect(screen.getByRole("button", { name: "Add $1,000" }).hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "$100" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $100" }));
+    act(() => vi.advanceTimersByTime(900));
+    expect(screen.getByText("Not added. Nothing was charged. Try again.")).toBeTruthy();
+    expect(onFailed).toHaveBeenCalled();
+    expect(onAdded).not.toHaveBeenCalled();
+  });
+});

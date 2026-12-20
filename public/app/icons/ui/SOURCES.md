@@ -18,7 +18,7 @@ These are Abraham's own icons, taken from his original Home in Figma (file JvOn1
 | trade.svg | arrows-exchange-2 | Home "Trade" (Abraham's Swap arrows, his pick) | 448:1325 | Icon / tabler / arrows-exchange-2 (1711:3059) |
 | eye.svg | eye | Hide balance | 448:1307 | Icon / tabler / eye (1711:3066) |
 
-## Added for Send (Tabler 3.60.0, outline, unchanged paths)
+## Added for Send and Trade (Tabler 3.60.0, outline, unchanged paths)
 Not in Abraham's Figma Tabler set; the Send frames use SF style glyphs, which cannot ship on the web, so the Tabler equivalents stand in. Swappable like the rest.
 
 | File | Tabler name | Use | Figma glyph it stands for |
@@ -29,6 +29,10 @@ Not in Abraham's Figma Tabler set; the Send frames use SF style glyphs, which ca
 | info-circle.svg | info-circle | Rejected, inline notes | info.circle |
 | clock.svg | clock | Unknown result | clock |
 | backspace.svg | backspace | Keypad delete | delete.left |
+| chevron-left.svg | chevron-left | Back (ticket) | chevron.left |
+| chevron-down.svg | chevron-down | Leverage row | chevron.down |
+| arrows-up-down.svg | arrows-up-down | Size row, switch margin and size | arrow.up.arrow.down |
+| search.svg | search | Market picker search | magnifyingglass |
 
 ## Use
 - **iOS:** add each SVG to the asset catalog as a template image ("Preserve Vector Data" on), then `Image("home")`. Colour comes from `.foregroundStyle`. Each button still needs its `.accessibilityLabel`: "Home", "Markets", "Positions", "Wallet", "New trade", "Add funds", "Send", "Trade", "Hide balance".

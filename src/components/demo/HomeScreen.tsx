@@ -3,15 +3,12 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
-import { DEMO_AVAILABLE } from "@/core/demoData";
-import type { SendOutcome } from "@/core/send";
 import { dollars, leverage, price, signedPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
+import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
 import { Dock } from "./Dock";
-import { SendSheet } from "./SendSheet";
-import { useDemoSession } from "./useDemoSession";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
 const HOME_MARKETS = [
@@ -34,10 +31,12 @@ const REWARDS = [
 
 /** Home actions with a balance (brief 14). Icons are Abraham's Tabler set in /app/icons/ui, swappable here. */
 const ACTIONS = [
-  { label: "Add funds", icon: "/app/icons/ui/plus.svg" },
-  { label: "Send", icon: "/app/icons/ui/send.svg" },
-  { label: "Trade", icon: "/app/icons/ui/trade.svg" },
+  { key: "addFunds", label: "Add funds", icon: "/app/icons/ui/plus.svg" },
+  { key: "send", label: "Send", icon: "/app/icons/ui/send.svg" },
+  { key: "trade", label: "Trade", icon: "/app/icons/ui/trade.svg" },
 ] as const;
+
+export type HomeAction = (typeof ACTIONS)[number]["key"];
 
 function Change({ value }: { readonly value: Decimal | undefined }) {
   if (value === undefined) return null;
@@ -86,12 +85,15 @@ function MarketRow({ market, subtitle }: { readonly market: LiveMarket; readonly
   );
 }
 
-/** Home / Overview / Default, with the action row under the balance and the Send USDC sheet. */
-export function HomeScreen({ sendOutcome = "sent" }: { readonly sendOutcome?: SendOutcome }) {
-  const [available, setAvailable] = useState<Decimal>(DEMO_AVAILABLE);
-  const { markets, account } = useDemoSession(available);
+export interface HomeScreenProps {
+  readonly markets: ReadonlyMap<string, LiveMarket>;
+  readonly account: AccountSummary;
+  readonly onAction: (action: HomeAction) => void;
+}
+
+/** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
+export function HomeScreen({ markets, account, onAction }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
-  const [sending, setSending] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
   const homeMarkets = HOME_MARKETS.flatMap(({ symbol, subtitle }) => {
@@ -133,16 +135,10 @@ export function HomeScreen({ sendOutcome = "sent" }: { readonly sendOutcome?: Se
           </div>
         </section>
 
-        {account.equity.greaterThan(0) ? (
-          <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
-            {ACTIONS.map((action) => (
+        <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
+          {ACTIONS.filter((action) => account.equity.greaterThan(0) || action.key === "addFunds").map((action) => (
               <li key={action.label} className="w-[82px]">
-                <button
-                  type="button"
-                  disabled={action.label !== "Send"}
-                  onClick={action.label === "Send" ? () => setSending(true) : undefined}
-                  className="group flex w-full flex-col items-center gap-8"
-                >
+                <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">
                   <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
                     <span className="demo-icon size-24" style={{ maskImage: `url(${action.icon})`, WebkitMaskImage: `url(${action.icon})` }} aria-hidden="true" />
                   </span>
@@ -150,8 +146,7 @@ export function HomeScreen({ sendOutcome = "sent" }: { readonly sendOutcome?: Se
                 </button>
               </li>
             ))}
-          </ul>
-        ) : null}
+        </ul>
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>
@@ -225,14 +220,7 @@ export function HomeScreen({ sendOutcome = "sent" }: { readonly sendOutcome?: Se
         </section>
       </main>
 
-      <Dock selected="home" built={["home"]} />
-      <SendSheet
-        open={sending}
-        available={available}
-        outcome={sendOutcome}
-        onClose={() => setSending(false)}
-        onSent={(total) => setAvailable((current) => current.minus(total))}
-      />
+      <Dock selected="home" built={["home"]} onNewTrade={() => onAction("trade")} />
     </div>
   );
 }

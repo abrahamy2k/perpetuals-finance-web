@@ -37,6 +37,8 @@ export interface LeverageSheetProps {
   readonly ticket: OrderTicket;
   readonly margin: Decimal;
   readonly rules?: TradingRules;
+  /** The size line when it is not margin × leverage: a size typed on the ticket holds, and nothing typed reads $0.00. */
+  readonly sizeLabel?: ((leverage: number) => string) | undefined;
   readonly onDone: (leverage: number) => void;
   readonly onClose: () => void;
 }
@@ -45,7 +47,7 @@ export interface LeverageSheetProps {
  * T2, Abraham's leverage sheet (design-system.md §14.4 and §14.5, motion.md §12 rev 5.5). One
  * fitted height, 588 px, in every state; the reading card is the only warning.
  */
-export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, onDone, onClose }: LeverageSheetProps) {
+export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onClose }: LeverageSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -67,6 +69,7 @@ export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, onDone
           ticket={ticket}
           margin={margin}
           rules={rules}
+          sizeLabel={sizeLabel}
           onDone={(leverage) => {
             onDone(leverage);
             dialog.current?.close();
@@ -82,6 +85,7 @@ function LeveragePanel({
   ticket,
   margin,
   rules,
+  sizeLabel,
   onDone,
   onClose,
 }: Omit<LeverageSheetProps, "open" | "rules"> & { readonly rules: TradingRules }) {
@@ -183,7 +187,7 @@ function LeveragePanel({
                 {leverage}X
               </span>
             </span>
-            <span className="type-body-default text-text-secondary-strong">Size {reading.size}</span>
+            <span className="type-body-default text-text-secondary-strong">Size {sizeLabel ? sizeLabel(leverage) : reading.size}</span>
           </div>
 
           <div
@@ -283,7 +287,7 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
   return (
     <div className="h-[132px] overflow-hidden rounded-[16px] bg-bg-raised px-16 py-12">
       <div className="flex h-24 items-center justify-between">
-        <span key={`word-${swap}`} className={`${swap > 0 && !reduceMotion ? "demo-state-swap " : ""}flex items-center gap-6 type-body-strong ${danger ? "text-[var(--color-heat)]" : "text-text-secondary"}`}>
+        <span key={`word-${swap}`} className={`${swap > 0 && !reduceMotion ? "demo-state-swap " : ""}flex items-center gap-6 type-body-strong ${danger ? "text-[var(--color-risk-danger)]" : "text-text-secondary"}`}>
           {danger ? <DangerTriangle /> : null}
           {riskWord(state)}
         </span>
@@ -300,12 +304,12 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
         </span>
       </div>
       <div className="relative mt-8 mb-4 h-20" aria-hidden="true">
-        <i className="absolute inset-x-0 top-[9.5px] h-px bg-border-glass" />
-        <i className="absolute top-[7px] left-[10%] h-6 w-px bg-text-secondary" />
-        <i className="absolute top-[7px] left-[25%] h-6 w-px bg-text-secondary" />
+        <i className="absolute inset-x-0 top-[9.5px] h-px bg-risk-track" />
+        <i className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
+        <i className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
         <i
           className="demo-meter-fill absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
-          style={{ transform: `scaleX(${reading.meter})`, backgroundColor: danger ? "var(--color-heat)" : "var(--color-text-secondary)" }}
+          style={{ transform: `scaleX(${reading.meter})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
         />
         <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
         <i
@@ -324,7 +328,7 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
 function DangerTriangle() {
   return (
     <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true">
-      <path d="M8 1.6l7 12.4H1z" fill="var(--color-heat)" />
+      <path d="M8 1.6l7 12.4H1z" fill="var(--color-risk-danger)" />
       <path d="M8 6v4" stroke="var(--color-bg-canvas)" strokeWidth={1.6} strokeLinecap="round" />
       <circle cx={8} cy={12} r={0.9} fill="var(--color-bg-canvas)" />
     </svg>

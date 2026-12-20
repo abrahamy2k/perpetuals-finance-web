@@ -31,6 +31,11 @@ export const palette = {
   red500: rgba("#D93A42"),
   red400: rgba("#FF6168"),
   amber400: rgba("#FFB547"),
+  /** Heat risk family (design-system.md, Brand v4). Only Danger takes a hue: `color/risk/danger` is heat/500. */
+  heat200: rgba("#FFE8A0"),
+  heat300: rgba("#FFD84D"),
+  heat400: rgba("#FF8457"),
+  heat500: rgba("#FF6A2B"),
   white100: rgba("#FFFFFF"),
   whiteA72: rgba("#FFFFFF", 0.72),
   whiteA64: rgba("#FFFFFF", 0.64),
@@ -73,9 +78,12 @@ export const color = {
   "fill-primary-pressed": palette.teal700,
   "fill-long": palette.green500,
   "fill-short": palette.red500,
-  "risk-safe": palette.green400,
-  "risk-caution": palette.amber400,
-  "risk-danger": palette.red400,
+  /** Safe and Caution carry no hue: Caution is the grey word only (Abraham's lock, motion.md §12). */
+  "risk-safe": palette.whiteA64,
+  "risk-caution": palette.whiteA64,
+  "risk-danger": palette.heat500,
+  "risk-track": palette.whiteA14,
+  "risk-tick": palette.whiteA64,
   "icon-primary": palette.white100,
   "icon-secondary": palette.whiteA64,
 } as const;

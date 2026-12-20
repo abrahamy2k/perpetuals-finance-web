@@ -1,0 +1,143 @@
+"use client";
+
+import { useState } from "react";
+import type { Decimal } from "@/core/decimal";
+import { leverage, price, signedPercent } from "@/core/format";
+import type { LiveMarket } from "@/core/live";
+import { CoinMark } from "./CoinMark";
+import { Glyph } from "./Glyph";
+import { SheetDialog, SheetHeader } from "./Sheet";
+
+const MOVERS = 4;
+
+function Change({ value }: { readonly value: Decimal | undefined }) {
+  if (value === undefined) return null;
+  const tone = value.isZero() ? "text-text-secondary" : value.isPositive() ? "text-text-gain" : "text-text-loss";
+  return <span className={`type-wide-change ${tone}`}>{signedPercent(value)}</span>;
+}
+
+/** Markets that moved most in 24 hours, either way, leaving out the recent ones. */
+export function topMovers(markets: readonly LiveMarket[], exclude: readonly string[], count = MOVERS): LiveMarket[] {
+  return markets
+    .filter((m) => m.change24h !== undefined && !exclude.includes(m.symbol))
+    .toSorted((a, b) => (b.change24h?.abs().comparedTo(a.change24h?.abs() ?? 0) ?? 0) || a.order - b.order)
+    .slice(0, count);
+}
+
+/** Search by ticker or name, case and spaces ignored: "sol", "Solana" and "SOL-USD" all find SOL. */
+export function searchMarkets(markets: readonly LiveMarket[], query: string): LiveMarket[] {
+  const needle = query.trim().toLowerCase().replace(/\s+/g, "");
+  if (needle === "") return [];
+  return markets.filter((m) => [m.symbol, m.baseAsset, m.name].some((text) => text.toLowerCase().replace(/\s+/g, "").includes(needle)));
+}
+
+export interface MarketPickerProps {
+  readonly open: boolean;
+  readonly markets: ReadonlyMap<string, LiveMarket>;
+  readonly recent: readonly string[];
+  readonly onPick: (symbol: string) => void;
+  readonly onClose: () => void;
+}
+
+/** New trade (flows.md §2, Figma Trade / Market picker 1508:3733): recent markets, then top movers, with search. */
+export function MarketPicker({ open, markets, recent, onPick, onClose }: MarketPickerProps) {
+  return (
+    <SheetDialog open={open} labelledBy="picker-title" onClose={onClose}>
+      <PickerBody markets={markets} recent={recent} onPick={onPick} onClose={onClose} />
+    </SheetDialog>
+  );
+}
+
+function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps, "open">) {
+  const [query, setQuery] = useState("");
+  const list = [...markets.values()];
+  const recentMarkets = recent.flatMap((symbol) => {
+    const market = markets.get(symbol);
+    return market ? [market] : [];
+  });
+  const results = searchMarkets(list, query);
+  const searching = query.trim() !== "";
+
+  return (
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
+      <section className="demo-sheet demo-glass-card mx-auto flex h-[calc(100dvh-56px)] max-h-[818px] w-full max-w-[402px] flex-col gap-16 overflow-hidden rounded-t-[38px] px-16 pt-24">
+        <SheetHeader id="picker-title" title="New trade" onClose={onClose} />
+        <label className="demo-field-input flex h-44 shrink-0 items-center gap-8 rounded-full px-16 focus-within:outline-2 focus-within:outline-brand-accent">
+          <Glyph icon="/app/icons/ui/search.svg" size={18} className="text-text-secondary" />
+          <span className="sr-only">Search markets</span>
+          <input
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search"
+            autoComplete="off"
+            spellCheck={false}
+            className="type-body-default h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
+          />
+        </label>
+        <div className="-mx-16 flex-1 overflow-y-auto px-16 pb-32">
+          {searching ? (
+            results.length > 0 ? (
+              <MarketList title="Results" id="picker-results" markets={results} onPick={onPick} />
+            ) : (
+              <p role="status" className="type-body-default py-24 text-center text-text-secondary">
+                No markets match “{query.trim()}”.
+              </p>
+            )
+          ) : (
+            <div className="flex flex-col gap-24">
+              {recentMarkets.length > 0 ? <MarketList title="Recent" id="picker-recent" markets={recentMarkets} onPick={onPick} /> : null}
+              <MarketList title="Top movers" id="picker-movers" markets={topMovers(list, recent)} onPick={onPick} />
+            </div>
+          )}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function MarketList({
+  title,
+  id,
+  markets,
+  onPick,
+}: {
+  readonly title: string;
+  readonly id: string;
+  readonly markets: readonly LiveMarket[];
+  readonly onPick: (symbol: string) => void;
+}) {
+  return (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      <h3 id={id} className="type-wide-section text-text-primary">
+        {title}
+      </h3>
+      <ul className="flex flex-col">
+        {markets.map((market) => (
+          <li key={market.symbol}>
+            <button
+              type="button"
+              onClick={() => onPick(market.symbol)}
+              className="flex min-h-[58px] w-full items-center justify-between rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+            >
+              <span className="flex items-center gap-12">
+                <CoinMark mark={market.mark} size={32} />
+                <span className="flex flex-col">
+                  <span className="flex items-end gap-4">
+                    <span className="type-wide-ticker text-text-primary">{market.baseAsset}</span>
+                    <span className="type-label-tag pb-4 text-text-primary">{leverage(market.maxLeverage)}</span>
+                  </span>
+                  <span className="type-wide-caption text-text-secondary">{market.name}</span>
+                </span>
+              </span>
+              <span className="flex flex-col items-end gap-4">
+                <span className="type-wide-price text-text-primary">{price(market.price)}</span>
+                <Change value={market.change24h} />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

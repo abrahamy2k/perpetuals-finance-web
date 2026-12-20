@@ -33,9 +33,11 @@
   --color-fill-primary-pressed: #005f67;
   --color-fill-long: #12a866;
   --color-fill-short: #d93a42;
-  --color-risk-safe: #2bd98a;
-  --color-risk-caution: #ffb547;
-  --color-risk-danger: #ff6168;
+  --color-risk-safe: rgba(255, 255, 255, 0.64);
+  --color-risk-caution: rgba(255, 255, 255, 0.64);
+  --color-risk-danger: #ff6a2b;
+  --color-risk-track: rgba(255, 255, 255, 0.14);
+  --color-risk-tick: rgba(255, 255, 255, 0.64);
   --color-icon-primary: #ffffff;
   --color-icon-secondary: rgba(255, 255, 255, 0.64);
   --radius-sm: 8px;
@@ -574,12 +576,8 @@
   background-color: var(--color-bg-sheet);
 }
 
-/*
- * Leverage sheet (T2): design-system.md §14.4 and §14.5, motion.md §12 rev 5.5.
- * Heat/500 is the Danger colour of the heat family; the token build has not picked the family up yet.
- */
+/* Leverage sheet (T2): design-system.md §14.4 and §14.5, motion.md §12 rev 5.5. */
 .demo-leverage {
-  --color-heat: #ff6a2b;
   --ruler-accent: var(--color-brand-accent);
   padding-top: 0;
 }
@@ -711,4 +709,16 @@
 
 [data-glass="solid"] .demo-ruler-needle {
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
+}
+
+/* Order ticket (T1): the Home field, faded, behind the toolbar and the amount; the input panel pinned below. */
+.demo-ticket-field {
+  background: url(/app/bg-home-top.png) top / 100% auto no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
+  opacity: 0.8;
+}
+
+.demo-input-panel {
+  background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0, var(--color-bg-canvas) 24px, var(--color-bg-raised) 100%);
 }

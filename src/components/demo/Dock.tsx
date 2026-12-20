@@ -14,7 +14,15 @@ type Tab = (typeof TABS)[number]["key"];
  * trade. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
  * Tabs whose screens are not built yet in this build are shown but not operable.
  */
-export function Dock({ selected, built }: { readonly selected: Tab; readonly built: readonly Tab[] }) {
+export function Dock({
+  selected,
+  built,
+  onNewTrade,
+}: {
+  readonly selected: Tab;
+  readonly built: readonly Tab[];
+  readonly onNewTrade: () => void;
+}) {
   return (
     <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
       <div className="demo-scroll-edge absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
@@ -55,7 +63,7 @@ export function Dock({ selected, built }: { readonly selected: Tab; readonly bui
       </ul>
       <button
         type="button"
-        disabled
+        onClick={onNewTrade}
         aria-label="New trade"
         className="demo-glass pointer-events-auto relative flex size-64 shrink-0 items-center justify-center rounded-full text-text-primary"
       >
