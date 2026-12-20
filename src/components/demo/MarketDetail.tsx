@@ -10,6 +10,9 @@ import { CoinMark } from "./CoinMark";
 import { StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
+import { PriceChart } from "./PriceChart";
+import type { PricePoint } from "./priceHistory";
+import { StaleNote } from "./StaleNote";
 
 export interface MarketDetailProps {
   readonly market: LiveMarket;
@@ -21,10 +24,26 @@ export interface MarketDetailProps {
   readonly onBack: () => void;
   readonly onOpenPosition: (id: string) => void;
   readonly onTrade: (direction: Direction) => void;
+  readonly points: readonly PricePoint[];
+  readonly stale: boolean;
+  readonly lastUpdate: number | undefined;
 }
 
 /** M2 Market detail (Figma 1487:2091 and 1487:2244): price and change, your position, info, Long and Short. */
-export function MarketDetail({ market, high24h, positions, available, activity, now, onBack, onOpenPosition, onTrade }: MarketDetailProps) {
+export function MarketDetail({
+  market,
+  high24h,
+  positions,
+  available,
+  activity,
+  now,
+  onBack,
+  onOpenPosition,
+  onTrade,
+  points,
+  stale,
+  lastUpdate,
+}: MarketDetailProps) {
   const change = market.change24h;
   const tone = !change || change.isZero() ? "text-text-secondary" : change.isPositive() ? "text-text-gain" : "text-text-loss";
   const { stats } = market;
@@ -51,10 +70,12 @@ export function MarketDetail({ market, high24h, positions, available, activity, 
         </div>
       </header>
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
+        {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
         <section aria-label="Price" className="flex items-center justify-center gap-12">
           <p className="type-wide-balance text-text-primary">{price(market.price)}</p>
           {change ? <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(change)}</span> : null}
         </section>
+        <PriceChart points={points} now={now} label={`${market.symbol} price`} stale={stale} />
 
         {positions.length > 0 ? (
           <section aria-labelledby="your-position" className="flex flex-col gap-12">
@@ -117,23 +138,28 @@ export function MarketDetail({ market, high24h, positions, available, activity, 
           </dl>
         </section>
 
-        {activity.length > 0 ? (
-          <section aria-labelledby="market-activity" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
-            <h2 id="market-activity" className="type-wide-section text-text-primary">
-              Recent activity
-            </h2>
+        <section aria-labelledby="market-activity" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
+          <h2 id="market-activity" className="type-wide-section text-text-primary">
+            Recent activity
+          </h2>
+          {activity.length > 0 ? (
             <HistoryList entries={activity} now={now} />
-          </section>
-        ) : null}
+          ) : (
+            <p className="type-wide-caption text-text-secondary">No {market.symbol} activity yet.</p>
+          )}
+        </section>
       </main>
-      <div className="demo-input-panel sticky bottom-0 flex gap-12 px-16 pt-16 pb-32">
-        <button type="button" onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed">
+      <footer className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
+        {stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
+        <div className="flex gap-12">
+        <button type="button" disabled={stale} onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">
           Long
         </button>
-        <button type="button" onClick={() => onTrade("short")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed">
+        <button type="button" disabled={stale} onClick={() => onTrade("short")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">
           Short
         </button>
-      </div>
+        </div>
+      </footer>
     </div>
   );
 }

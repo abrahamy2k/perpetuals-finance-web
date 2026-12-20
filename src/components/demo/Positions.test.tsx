@@ -52,6 +52,7 @@ describe("positions list (P1)", () => {
         onCancelOrder={onCancel}
         onTab={() => {}}
         onNewTrade={() => {}}
+        stale={false}
       />,
     );
     const rows = screen.getAllByRole("button").filter((b) => /to liquidation/.test(b.textContent ?? ""));

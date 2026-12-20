@@ -27,7 +27,7 @@ describe("markets (M1)", () => {
 
   it("says what matched nothing and clears it", () => {
     const onOpen = vi.fn();
-    render(<MarketsScreen markets={markets} onOpenMarket={onOpen} onTab={() => {}} onNewTrade={() => {}} />);
+    render(<MarketsScreen markets={markets} onOpenMarket={onOpen} onTab={() => {}} onNewTrade={() => {}} feedError={false} stale={false} onRetry={() => {}} now={0} />);
     fireEvent.click(screen.getByRole("button", { name: "Losers" }));
     fireEvent.click(screen.getByRole("button", { name: "80X" }));
     if (filterMarkets(list, "", new Set(["losers", "max80"])).length === 0) {

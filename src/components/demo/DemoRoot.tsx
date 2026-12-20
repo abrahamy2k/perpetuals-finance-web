@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
+import { ZERO } from "@/core/decimal";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, DEMO_SOL_STATS } from "@/core/demoData";
-import { dollars, leverage, price, signedDollars } from "@/core/format";
+import { dollars, leverage, price, riskPercent, signedDollars } from "@/core/format";
+import { sortedByRisk } from "@/core/risk";
 import type { HistoryEntry } from "@/core/history";
 import { cashAmount, seededHistory } from "@/core/history";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
@@ -31,7 +33,9 @@ import type { LimitOrder } from "./PositionsScreen";
 import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
+import type { FeedMode } from "./useDemoSession";
 import { useDemoSession } from "./useDemoSession";
+import { checkTrigger } from "@/core/triggers";
 import { WalletScreen } from "./WalletScreen";
 
 type Screen =
@@ -64,20 +68,21 @@ export interface DemoRootProps {
   readonly orderAnswer: VenueAnswer;
   readonly closeAnswer: WriteAnswer;
   readonly marginAnswer: WriteAnswer;
+  readonly feed: FeedMode;
 }
 
 /**
  * The demo app once the notice is read: one account (available, positions, limit orders, history),
  * the screens and the sheets over them. Everything is simulated on the scripted prices.
  */
-export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer }: DemoRootProps) {
+export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, feed }: DemoRootProps) {
   const [available, setAvailable] = useState<Decimal>(DEMO_AVAILABLE);
   const [positions, setPositions] = useState<readonly Position[]>(DEMO_POSITIONS);
   const [orders, setOrders] = useState<readonly LimitOrder[]>([]);
-  const [now, setNow] = useState(() => Date.now());
   const [history, setHistory] = useState<readonly HistoryEntry[]>(() => seededHistory(Date.now()));
   const [closed, setClosed] = useState<ReadonlyMap<string, ClosedSummary>>(new Map());
-  const { markets, account, snapshots } = useDemoSession(available, positions);
+  const session = useDemoSession(available, positions, feed);
+  const { markets, account, snapshots } = session;
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [sheet, setSheet] = useState<Sheet>("none");
   const [recent, setRecent] = useState<readonly string[]>(["SOL-USD", "ETH-USD"]);
@@ -92,15 +97,9 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   });
   const [lastLeverage, setLastLeverage] = useState<ReadonlyMap<string, number>>(OPENING_LEVERAGE);
 
-  // Relative times in history move on while the demo is open.
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 30_000);
-    return () => window.clearInterval(timer);
-  }, []);
 
   function record(entry: Omit<HistoryEntry, "id" | "at">) {
     const { id, at } = stamp("event");
-    setNow(at);
     setHistory((current) => [{ ...entry, id, at }, ...current]);
   }
 
@@ -153,6 +152,72 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     for (const order of due) {
       setAvailable((current) => current.minus(order.preview.fee));
       addPosition(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markets]);
+
+  // Auto close and liquidation trigger on the mark (flows.md §3 and §6). A liquidation loses the
+  // position's margin and nothing else; a triggered stop loss or take profit fills at its own price.
+  useEffect(() => {
+    if (session.feedError) return;
+    const fired = positions.flatMap((position) => {
+      if (session.isStale(position.marketSymbol)) return [];
+      const mark = markets.get(position.marketSymbol)?.price;
+      const trigger = mark ? checkTrigger(position, mark, DEMO_RULES) : undefined;
+      return trigger ? [{ position, trigger }] : [];
+    });
+    if (fired.length === 0) return;
+    const ids = new Set(fired.map((f) => f.position.id));
+    // The trigger is an outside event (the scripted price), so state follows it here.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPositions((current) => current.filter((p) => !ids.has(p.id)));
+    for (const { position, trigger } of fired) {
+      const side = sideWord(position.direction);
+      const detail = `${position.marketSymbol} ${leverage(position.leverage)}`;
+      if (trigger.type === "liquidated") {
+        setClosed((current) =>
+          new Map(current).set(position.id, {
+            marketSymbol: position.marketSymbol,
+            direction: position.direction,
+            kind: "liquidated",
+            result: position.margin.negated(),
+            returned: ZERO,
+            price: trigger.price,
+            margin: position.margin,
+          }),
+        );
+        record({
+          title: `Liquidated · ${side}`,
+          detail,
+          value: signedDollars(position.margin.negated()),
+          tone: "loss",
+          note: "Margin lost",
+          asset: assetOf(position.marketSymbol),
+        });
+      } else {
+        const { estimate } = trigger;
+        setAvailable((current) => current.plus(estimate.returnedToAvailable));
+        setClosed((current) =>
+          new Map(current).set(position.id, {
+            marketSymbol: position.marketSymbol,
+            direction: position.direction,
+            kind: trigger.type,
+            result: estimate.netPnL,
+            returned: estimate.returnedToAvailable,
+            price: trigger.price,
+            margin: position.margin,
+          }),
+        );
+        record({
+          title: `${trigger.type === "takeProfit" ? "Take profit" : "Stop loss"} · ${side}`,
+          detail,
+          value: signedDollars(estimate.netPnL),
+          tone: estimate.netPnL.isNegative() ? "loss" : "gain",
+          note: "After fees",
+          asset: assetOf(position.marketSymbol),
+          cash: { title: "Margin and result returned", detail, value: cashAmount(estimate.returnedToAvailable), note: "After fees" },
+        });
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markets]);
@@ -248,8 +313,10 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         new Map(current).set(position.id, {
           marketSymbol: position.marketSymbol,
           direction: position.direction,
+          kind: "closed",
           result: estimate.netPnL,
           returned: estimate.returnedToAvailable,
+          margin: position.margin,
         }),
       );
     }
@@ -296,6 +363,19 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
   const ticketMarket = screen.name === "ticket" ? markets.get(screen.symbol) : undefined;
   const closeSheet = () => setSheet("none");
 
+  // Home's Danger line: the riskiest position in Danger, with Add margin straight onto it.
+  const riskiest = sortedByRisk(snapshots)[0];
+  const homeDanger =
+    riskiest && riskiest.assessment.state === "danger"
+      ? {
+          text: `${assetOf(riskiest.position.marketSymbol)} ${riskPercent(riskiest.risk.distanceToLiquidation)} to liquidation`,
+          onAddMargin: () => {
+            go({ name: "position", id: riskiest.position.id });
+            setSheet("addMargin");
+          },
+        }
+      : undefined;
+
   let content;
   if (ticketMarket) {
     content = (
@@ -312,6 +392,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onAnswered={() => setForced((f) => ({ ...f, order: false }))}
         onOpened={onOrderOpened}
         onDone={() => go({ name: "home" })}
+        stale={session.isStale(ticketMarket.symbol)}
         onView={(outcome) =>
           outcome.type === "limitOrderPlaced" || !lastOpened
             ? go({ name: "positions", focus: "orders" })
@@ -326,11 +407,12 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         account={account}
         orders={orders}
         history={history}
-        now={now}
+        now={session.now}
         onOpenPosition={(id) => go({ name: "position", id })}
         onCancelOrder={cancelOrder}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}
+        stale={snapshots.some((s) => session.isStale(s.position.marketSymbol))}
       />
     );
   } else if (screen.name === "position") {
@@ -342,11 +424,15 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         closed={summary}
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={history.filter((h) => symbol !== undefined && h.asset === assetOf(symbol)).slice(0, 4)}
-        now={now}
+        now={session.now}
         onBack={() => go({ name: "positions" })}
         onAddMargin={() => setSheet("addMargin")}
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}
+        onBrowseMarkets={() => go({ name: "markets" })}
+        points={symbol ? (session.history.get(symbol) ?? []) : []}
+        stale={symbol ? session.isStale(symbol) : false}
+        lastUpdate={symbol ? session.lastUpdate.get(symbol) : undefined}
       />
     );
   } else if (screen.name === "markets") {
@@ -356,6 +442,10 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}
+        feedError={session.feedError}
+        stale={!session.feedError && [...markets.keys()].some((symbol) => session.isStale(symbol))}
+        onRetry={session.retry}
+        now={session.now}
       />
     );
   } else if (screen.name === "market" && markets.get(screen.symbol)) {
@@ -367,10 +457,13 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         positions={snapshots.filter((s) => s.position.marketSymbol === market.symbol)}
         available={available}
         activity={history.filter((h) => h.asset === market.baseAsset).slice(0, 3)}
-        now={now}
+        now={session.now}
         onBack={() => go({ name: screen.back })}
         onOpenPosition={(id) => go({ name: "position", id })}
         onTrade={(direction) => trade(market.symbol, direction)}
+        points={session.history.get(market.symbol) ?? []}
+        stale={session.isStale(market.symbol)}
+        lastUpdate={session.lastUpdate.get(market.symbol)}
       />
     ) : null;
   } else if (screen.name === "wallet") {
@@ -378,7 +471,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       <WalletScreen
         account={account}
         history={history}
-        now={now}
+        now={session.now}
         onAddFunds={() => setSheet("addFunds")}
         onSend={() => setSheet("send")}
         onTab={onTab}
@@ -393,6 +486,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         onAction={onHomeAction}
         onTab={onTab}
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "home" })}
+        danger={homeDanger}
       />
     );
   }

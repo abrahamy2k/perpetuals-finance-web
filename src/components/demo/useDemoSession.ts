@@ -9,6 +9,9 @@ import { createMarketData } from "@/core/live";
 import type { AccountSummary, PositionSnapshot } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
 import type { Position } from "@/core/types";
+import type { FeedMode } from "./feedMode";
+import type { PricePoint } from "./priceHistory";
+import { backfill } from "./priceHistory";
 
 /** Seed of the scripted demo session: the same walk on every visit, in tests and in recordings. */
 export const DEMO_SEED = 7n;
@@ -33,36 +36,77 @@ function walkedChange(market: LiveMarket): Decimal | undefined {
   return ONE.plus(base).times(market.price.dividedBy(opening)).minus(ONE);
 }
 
+/** Ten seconds without a valid mark makes a market Stale (flows.md §7). */
+export const STALE_AFTER_MS = 10_000;
+
+export type { FeedMode } from "./feedMode";
+
+
 export interface DemoSession {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   readonly account: AccountSummary;
   /** Every open position valued at its market's current mark. */
   readonly snapshots: readonly PositionSnapshot[];
+  /** Chart points per market: the seeded day before the visit, then every mark of the visit. */
+  readonly history: ReadonlyMap<string, readonly PricePoint[]>;
+  /** When each market last had a mark, and whether that makes it Stale now. */
+  readonly lastUpdate: ReadonlyMap<string, number>;
+  readonly isStale: (symbol: string) => boolean;
+  /** The feed never connected (error mode) until Try again. */
+  readonly feedError: boolean;
+  readonly retry: () => void;
+  readonly now: number;
 }
 
 /** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through; `positions` is the account as it stands in this visit. */
-export function useDemoSession(available: Decimal = DEMO_AVAILABLE, positions: readonly Position[] = DEMO_POSITIONS): DemoSession {
+export function useDemoSession(
+  available: Decimal = DEMO_AVAILABLE,
+  positions: readonly Position[] = DEMO_POSITIONS,
+  feed: FeedMode = "live",
+): DemoSession {
+  const [mode, setMode] = useState<FeedMode>(feed);
+  const [started] = useState(() => Date.now());
+  const [now, setNow] = useState(started);
+  const [history, setHistory] = useState<ReadonlyMap<string, readonly PricePoint[]>>(
+    () =>
+      new Map(
+        SPEC_DEMO_MARKETS.map((m) => [m.symbol, backfill(m.symbol, m.price.toNumber(), m.change24h.toNumber(), started)] as const),
+      ),
+  );
+  const [lastUpdate, setLastUpdate] = useState<ReadonlyMap<string, number>>(
+    () => new Map(mode === "error" ? [] : SPEC_DEMO_MARKETS.map((m) => [m.symbol, started] as const)),
+  );
   const [markets, setMarkets] = useState<ReadonlyMap<string, LiveMarket>>(() => {
     const data = createMarketData({ source: "demo", seed: DEMO_SEED });
     return new Map(data.markets().map((m) => [m.symbol, m]));
   });
 
+  // A clock for Stale (10 s without a mark) and for "Last updated".
   useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  useEffect(() => {
+    if (mode === "error") return undefined;
     const data = createMarketData({ source: "demo", seed: DEMO_SEED, stepEveryMs: DEMO_STEP_MS });
+    let steps = 0;
     const stop = data.subscribe((event) => {
       if (event.type !== "price") return;
-      setMarkets((current) => {
-        const next = new Map(current);
-        next.set(event.market.symbol, { ...event.market, change24h: walkedChange(event.market) });
-        return next;
-      });
+      // In stale mode the feed goes quiet after the first steps, so every market goes Stale 10 s later.
+      if (mode === "stale" && (steps += 1) > SPEC_DEMO_MARKETS.length * 2) return;
+      const at = Date.now();
+      const market = { ...event.market, change24h: walkedChange(event.market) };
+      setMarkets((current) => new Map(current).set(market.symbol, market));
+      setLastUpdate((current) => new Map(current).set(market.symbol, at));
+      setHistory((current) => new Map(current).set(market.symbol, [...(current.get(market.symbol) ?? []), { t: at, p: market.price.toNumber() }]));
     });
     data.start();
     return () => {
       stop();
       data.stop();
     };
-  }, []);
+  }, [mode]);
 
   const snapshots = useMemo(
     () =>
@@ -74,5 +118,20 @@ export function useDemoSession(available: Decimal = DEMO_AVAILABLE, positions: r
   );
   const account = useMemo(() => accountSummary(available, snapshots), [available, snapshots]);
 
-  return { markets, account, snapshots };
+  const isStale = (symbol: string) => {
+    const at = lastUpdate.get(symbol);
+    return at === undefined || now - at > STALE_AFTER_MS;
+  };
+
+  return {
+    markets,
+    account,
+    snapshots,
+    history,
+    lastUpdate,
+    isStale,
+    feedError: mode === "error",
+    retry: () => setMode("live"),
+    now,
+  };
 }

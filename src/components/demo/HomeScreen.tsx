@@ -10,6 +10,7 @@ import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
+import { DangerGlyph } from "./Sheet";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
 const HOME_MARKETS = [
@@ -104,10 +105,12 @@ export interface HomeScreenProps {
   readonly onAction: (action: HomeAction) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
+  /** The riskiest position in Danger, if any: one compact line under the actions (flows.md §2). */
+  readonly danger?: { readonly text: string; readonly onAddMargin: () => void } | undefined;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket }: HomeScreenProps) {
+export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, danger }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
@@ -170,6 +173,21 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket }: 
             </li>
           ))}
         </ul>
+
+        {danger ? (
+          <p
+            role="status"
+            className="demo-note -mt-16 flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-12 rounded-[16px] py-4 pr-4 pl-16"
+          >
+            <span className="type-wide-label flex items-center gap-8 whitespace-nowrap text-text-primary">
+              <DangerGlyph />
+              {danger.text}
+            </span>
+            <button type="button" onClick={danger.onAddMargin} className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft">
+              Add margin
+            </button>
+          </p>
+        ) : null}
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>

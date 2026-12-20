@@ -36,6 +36,8 @@ export interface TicketScreenProps {
   readonly onDone: () => void;
   /** From the result: View position, or View order for a placed limit. */
   readonly onView: (outcome: OrderOutcome) => void;
+  /** The market is Stale: writes pause until a fresh mark (flows.md §7). */
+  readonly stale: boolean;
 }
 
 function asMarket(market: LiveMarket): Market {
@@ -101,6 +103,7 @@ export function TicketScreen({
   onOpened,
   onDone,
   onView,
+  stale,
 }: TicketScreenProps) {
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
@@ -361,10 +364,11 @@ export function TicketScreen({
         </div>
 
         <div className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
+          {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
           {aboveAvailable ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
           ) : (
-            <PrimaryButton disabled={state.type !== "valid"} onClick={() => setReviewing(true)}>
+            <PrimaryButton disabled={state.type !== "valid" || stale} onClick={() => setReviewing(true)}>
               Review
             </PrimaryButton>
           )}

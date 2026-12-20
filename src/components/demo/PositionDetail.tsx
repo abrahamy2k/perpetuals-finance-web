@@ -10,6 +10,10 @@ import { CoinMark } from "./CoinMark";
 import { MeterTrack, StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
+import { PriceChart } from "./PriceChart";
+import type { PricePoint } from "./priceHistory";
+import { DangerGlyph } from "./Sheet";
+import { StaleNote } from "./StaleNote";
 
 /** Reason line on the detail (flows.md §3): only Caution and Danger carry one. */
 const REASON = { safe: undefined, caution: "Under 5% from liquidation.", danger: "Under 2% from liquidation." } as const;
@@ -20,8 +24,13 @@ const DISPLAY_AXES = { safe: '"wdth" 125, "wght" 400', caution: '"wdth" 106, "wg
 export interface ClosedSummary {
   readonly marketSymbol: string;
   readonly direction: "long" | "short";
+  /** How it ended: closed by the person, by its auto close, or liquidated on the mark. */
+  readonly kind: "closed" | "takeProfit" | "stopLoss" | "liquidated";
   readonly result: Decimal;
   readonly returned: Decimal;
+  /** The fill price for an auto close, the liquidation price for a liquidation. */
+  readonly price?: Decimal | undefined;
+  readonly margin: Decimal;
 }
 
 export interface PositionDetailProps {
@@ -35,6 +44,10 @@ export interface PositionDetailProps {
   readonly onAddMargin: () => void;
   readonly onClose: () => void;
   readonly onEditAutoClose: () => void;
+  readonly onBrowseMarkets: () => void;
+  readonly points: readonly PricePoint[];
+  readonly stale: boolean;
+  readonly lastUpdate: number | undefined;
 }
 
 /** P2 Position detail (Figma 1506:2564 Safe, 1506:2758 Caution, 1506:2955 Danger, 1589:6439 Closed). */
@@ -48,6 +61,10 @@ export function PositionDetail({
   onAddMargin,
   onClose,
   onEditAutoClose,
+  onBrowseMarkets,
+  points,
+  stale,
+  lastUpdate,
 }: PositionDetailProps) {
   const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? "";
   const asset = symbol.replace(/-USD$/, "");
@@ -74,36 +91,103 @@ export function PositionDetail({
       </header>
 
       {snapshot ? (
-        <Open snapshot={snapshot} fundingRatePerHour={fundingRatePerHour} activity={activity} now={now} onEditAutoClose={onEditAutoClose} />
+        <Open
+          snapshot={snapshot}
+          fundingRatePerHour={fundingRatePerHour}
+          activity={activity}
+          now={now}
+          onEditAutoClose={onEditAutoClose}
+          points={points}
+          stale={stale}
+          lastUpdate={lastUpdate}
+        />
       ) : closed ? (
-        <main id="main" className="flex flex-1 flex-col items-center justify-center gap-8 px-16 text-center">
-          <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
-            <Glyph icon="/app/icons/ui/check.svg" size={24} />
-          </span>
-          <h2 className="type-brand-button text-text-primary">Closed</h2>
-          <p className="type-wide-caption max-w-[300px] text-text-secondary">
-            Result {signedDollars(closed.result)} after fees. {dollars(closed.returned)} returned to available.
-          </p>
-        </main>
+        <Ended closed={closed} activity={activity} now={now} />
       ) : null}
 
-      <div className="sticky bottom-0 flex gap-12 px-16 pt-16 pb-32 demo-input-panel">
-        {snapshot ? (
-          <>
-            <button type="button" onClick={onAddMargin} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed">
-              Add margin
-            </button>
-            <button type="button" onClick={onClose} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-              Close
-            </button>
-          </>
-        ) : (
-          <button type="button" onClick={onBack} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-            Done
-          </button>
-        )}
-      </div>
+      <footer className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
+        {snapshot && stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
+        <div className="flex gap-12">
+          {snapshot ? (
+            <>
+              <button
+                type="button"
+                disabled={stale}
+                onClick={onAddMargin}
+                className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted"
+              >
+                Add margin
+              </button>
+              <button
+                type="button"
+                disabled={stale}
+                onClick={onClose}
+                className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary disabled:text-text-muted"
+              >
+                Close
+              </button>
+            </>
+          ) : (
+            <>
+              {closed?.kind === "liquidated" ? (
+                <button
+                  type="button"
+                  onClick={onBrowseMarkets}
+                  className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed"
+                >
+                  Browse markets
+                </button>
+              ) : null}
+              <button type="button" onClick={onBack} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
+                Done
+              </button>
+            </>
+          )}
+        </div>
+      </footer>
     </div>
+  );
+}
+
+/** After the position ended: the liquidated card (Figma 1589:6275), or the closed summary (1589:6439). */
+function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; readonly activity: readonly HistoryEntry[]; readonly now: number }) {
+  const side = closed.direction;
+  const asset = closed.marketSymbol.replace(/-USD$/, "");
+  if (closed.kind === "liquidated") {
+    const at = closed.price ? liquidationPrice(closed.price, side) : "";
+    return (
+      <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
+        <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-primary">
+          <DangerGlyph />
+          <span>
+            {asset} {side} was liquidated at {at}. You lost the {dollars(closed.margin)} margin on this position. Your other funds were not affected.
+          </span>
+        </p>
+        <section aria-label="Result" className="flex flex-col items-center gap-4">
+          <p className="type-wide-caption text-text-secondary">Result</p>
+          <p className="type-wide-banner text-text-loss">{signedDollars(closed.margin.negated())}</p>
+        </section>
+        <section aria-labelledby="ended-activity" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
+          <h2 id="ended-activity" className="type-wide-section text-text-primary">
+            Recent activity
+          </h2>
+          <HistoryList entries={activity} now={now} />
+        </section>
+      </main>
+    );
+  }
+  const title = closed.kind === "takeProfit" ? "Closed by take profit" : closed.kind === "stopLoss" ? "Closed by stop loss" : "Closed";
+  return (
+    <main id="main" className="flex flex-1 flex-col items-center justify-center gap-8 px-16 text-center">
+      <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
+        <Glyph icon="/app/icons/ui/check.svg" size={24} />
+      </span>
+      <h2 className="type-brand-button text-text-primary">{title}</h2>
+      {closed.price && closed.kind !== "closed" ? <p className="type-wide-caption text-text-secondary">At {price(closed.price)}</p> : null}
+      <p className="type-wide-caption max-w-[300px] text-text-secondary">
+        Result {signedDollars(closed.result)} after fees. {dollars(closed.returned)} returned to available.
+      </p>
+    </main>
   );
 }
 
@@ -113,12 +197,18 @@ function Open({
   activity,
   now,
   onEditAutoClose,
+  points,
+  stale,
+  lastUpdate,
 }: {
   readonly snapshot: PositionSnapshot;
   readonly fundingRatePerHour: Decimal | undefined;
   readonly activity: readonly HistoryEntry[];
   readonly now: number;
   readonly onEditAutoClose: () => void;
+  readonly points: readonly PricePoint[];
+  readonly stale: boolean;
+  readonly lastUpdate: number | undefined;
 }) {
   const { position } = snapshot;
   const state = snapshot.assessment.state;
@@ -129,6 +219,7 @@ function Open({
 
   return (
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
+      {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
       <section aria-label="Distance to liquidation" className="demo-glass-card flex flex-col gap-8 rounded-[20px] px-16 py-16">
         <p className="flex items-baseline gap-8">
           <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: DISPLAY_AXES[state] }}>
@@ -149,6 +240,7 @@ function Open({
           <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </p>
       </section>
+      <PriceChart points={points} now={now} label={`${position.marketSymbol} price`} stale={stale} />
 
       <section aria-labelledby="position-title" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
         <h2 id="position-title" className="type-wide-section text-text-primary">

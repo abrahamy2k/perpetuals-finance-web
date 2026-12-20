@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import { DemoRoot } from "./DemoRoot";
+import type { FeedMode } from "./useDemoSession";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
 const ACKNOWLEDGED = "perpetuals-demo-notice";
@@ -42,6 +43,7 @@ export function DemoApp({
   orderAnswer = "filled",
   closeAnswer = "done",
   marginAnswer = "done",
+  feed = "live",
 }: {
   readonly glass: "auto" | "solid";
   readonly sendOutcome?: SendOutcome;
@@ -49,12 +51,13 @@ export function DemoApp({
   readonly orderAnswer?: VenueAnswer;
   readonly closeAnswer?: WriteAnswer;
   readonly marginAnswer?: WriteAnswer;
+  readonly feed?: FeedMode;
 }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
   return (
     <div data-glass={glass} className="min-h-dvh bg-bg-canvas">
       {seen ? (
-        <DemoRoot sendOutcome={sendOutcome} addFundsOutcome={addFundsOutcome} orderAnswer={orderAnswer} closeAnswer={closeAnswer} marginAnswer={marginAnswer} />
+        <DemoRoot sendOutcome={sendOutcome} addFundsOutcome={addFundsOutcome} orderAnswer={orderAnswer} closeAnswer={closeAnswer} marginAnswer={marginAnswer} feed={feed} />
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
           <h1 className="type-brand-button text-text-primary">Perpetuals Finance, web demo</h1>

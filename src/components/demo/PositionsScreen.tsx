@@ -11,6 +11,7 @@ import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { StateWord } from "./DistanceMeter";
+import { StaleNote } from "./StaleNote";
 
 export interface LimitOrder {
   readonly id: string;
@@ -28,18 +29,21 @@ export interface PositionsScreenProps {
   readonly onCancelOrder: (id: string) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
+  /** Any open position's market is Stale: its row keeps the last reading under the banner. */
+  readonly stale: boolean;
 }
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
 /** P1 Positions (Figma 1507:2637 and 1589:7374): open positions riskiest first, orders with Cancel, then history. */
-export function PositionsScreen({ snapshots, account, orders, history, now, onOpenPosition, onCancelOrder, onTab, onNewTrade }: PositionsScreenProps) {
+export function PositionsScreen({ snapshots, account, orders, history, now, onOpenPosition, onCancelOrder, onTab, onNewTrade, stale }: PositionsScreenProps) {
   const rows = sortedByRisk(snapshots);
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
       <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[72px] pb-[136px]">
         <h1 className="type-title-sheet text-center text-text-primary">Positions</h1>
+        {stale ? <StaleNote now={now} /> : null}
 
         <section aria-labelledby="open-title" className="flex flex-col gap-12">
           <div className="flex flex-col gap-4">
