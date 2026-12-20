@@ -86,7 +86,7 @@ describe("market picker", () => {
 describe("order ticket (T1)", () => {
   it("asks for an amount, then shows the liquidation line", () => {
     setupTicket();
-    expect(screen.getByText("Enter an amount to see the liquidation price.")).toBeTruthy();
+    expect(screen.getByText("$1,950.14 available")).toBeTruthy();
     type("70");
     expect(screen.getByText(/19\.5%/)).toBeTruthy();
     expect(screen.getByRole("button", { name: /^Size \$350\.00/ })).toBeTruthy();

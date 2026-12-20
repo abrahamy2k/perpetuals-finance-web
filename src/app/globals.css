@@ -723,6 +723,16 @@
   backdrop-filter: none;
 }
 
+/* Ticket rows (T1): one quiet group with hairline dividers, so the four settings read as one block. */
+.demo-ticket-rows {
+  background-color: rgba(255, 255, 255, 0.04);
+  box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
+}
+
+.demo-ticket-rows > div + div {
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
 /* Leverage sheet (T2): design-system.md §14.4 and §14.5, motion.md §12 rev 5.5. */
 .demo-leverage {
   --ruler-accent: var(--color-brand-accent);

@@ -195,7 +195,7 @@ export function TicketScreen({
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas" onKeyDown={onKeyDown}>
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
-      <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_auto] items-center gap-8 px-16 pt-[28px]">
+      <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
         <button
           type="button"
           onClick={onBack}
@@ -204,41 +204,12 @@ export function TicketScreen({
         >
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <div className="flex min-w-0 flex-col items-center">
-          <h1 className="type-wide-ticker text-text-primary">{market.baseAsset}</h1>
-          <button
-            type="button"
-            onClick={() => setDirection(direction === "long" ? "short" : "long")}
-            aria-label={`${side}, ${price(market.price)}. Switch to ${direction === "long" ? "short" : "long"}`}
-            className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-4 whitespace-nowrap text-text-secondary hover:text-text-primary"
-          >
-            {side} · {price(market.price)}
-          </button>
-        </div>
-        <div
-          role="group"
-          aria-label="Order type"
-          className="demo-glass flex h-44 items-center rounded-full p-4"
-        >
-          {(["Market", "Limit"] as const).map((kind) => {
-            const selected = (kind === "Limit") === isLimit;
-            return (
-              <button
-                key={kind}
-                type="button"
-                aria-pressed={selected}
-                onClick={() => chooseKind(kind === "Limit")}
-                className={`type-wide-caption h-36 rounded-full px-12 ${selected ? "bg-surface-glass-strong text-brand-accent-soft" : "text-text-secondary"}`}
-              >
-                {kind}
-              </button>
-            );
-          })}
-        </div>
+        <h1 className="type-wide-ticker text-center text-text-primary">{market.baseAsset}</h1>
+        <span aria-hidden="true" />
       </header>
 
       <main id="main" className="flex flex-1 flex-col">
-        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-16" : "pt-40"}`}>
+        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-16" : "pt-32"}`}>
           {isLimit ? (
             <div className="mb-24 flex flex-col gap-8">
               <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
@@ -270,7 +241,16 @@ export function TicketScreen({
               </p>
             </div>
           ) : null}
-          <section aria-label="Amount" className="flex flex-col items-center gap-8 text-center">
+          <section aria-label="Amount" className="flex flex-col items-center gap-4 text-center">
+            <button
+              type="button"
+              onClick={() => setDirection(direction === "long" ? "short" : "long")}
+              aria-label={`${side}, ${price(market.price)}. Switch to ${direction === "long" ? "short" : "long"}`}
+              className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-8 whitespace-nowrap text-text-secondary hover:text-text-primary"
+            >
+              {side} · {price(market.price)}
+              <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={14} />
+            </button>
             <p className="sr-only">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
@@ -282,27 +262,49 @@ export function TicketScreen({
                 {typed(amount)}
               </output>
             </button>
-            <p className="type-wide-caption min-h-20 text-text-primary">
+            <p className="type-wide-caption min-h-20 text-text-secondary">
               {preview ? (
                 <>
-                  {riskPercent(preview.distanceToLiquidation)} <span className="text-text-secondary">to liquidation ·</span> Liquidation at{" "}
-                  {liquidationPrice(preview.liquidationPrice, direction)}
+                  Liquidation <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span> ·{" "}
+                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> to liquidation
                 </>
               ) : (
-                <span className="text-text-secondary">Enter an amount to see the liquidation price.</span>
+                `${dollars(available)} available`
               )}
             </p>
-            <p className="type-wide-caption text-text-secondary">{dollars(available)} Available</p>
-            <button type="button" onClick={onAddFunds} className="type-brand-link min-h-24 px-8 text-brand-accent-soft hover:underline">
-              Add funds
-            </button>
+            {preview ? null : (
+              <button type="button" onClick={onAddFunds} className="type-brand-link min-h-24 px-8 text-brand-accent-soft hover:underline">
+                Add funds
+              </button>
+            )}
           </section>
 
-          <div className="mt-24 flex flex-col justify-center empty:hidden">
+          <div className="mt-16 flex flex-col justify-center empty:hidden">
             {note ? <InlineNote tone={note.tone}>{note.text}</InlineNote> : null}
           </div>
 
-          <dl className="mt-8 flex flex-col">
+          <dl className="demo-ticket-rows mt-16 flex flex-col rounded-[20px] px-16 py-4">
+            <div className="flex h-44 items-center justify-between">
+              <dt className="type-wide-label text-text-secondary">Order type</dt>
+              <dd>
+                <div role="group" aria-label="Order type" className="flex h-32 items-center rounded-full bg-[rgba(255,255,255,0.06)] p-2">
+                  {(["Market", "Limit"] as const).map((kind) => {
+                    const selected = (kind === "Limit") === isLimit;
+                    return (
+                      <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => chooseKind(kind === "Limit")}
+                        className={`type-wide-caption h-28 rounded-full px-12 ${selected ? "bg-surface-glass-strong text-text-primary" : "text-text-secondary"}`}
+                      >
+                        {kind}
+                      </button>
+                    );
+                  })}
+                </div>
+              </dd>
+            </div>
             <div className="flex h-44 items-center justify-between">
               <dt className="type-wide-label text-text-secondary">Leverage</dt>
               <dd>
