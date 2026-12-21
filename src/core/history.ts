@@ -41,6 +41,18 @@ export const SEEDED_LEDGER_HOURS: Readonly<Record<string, number>> = {
   "h-funds": 96,
 };
 
+/** When each seeded position opened, in hours before the visit (shared with iOS through the vectors). */
+export const SEEDED_OPEN_HOURS: Readonly<Record<string, number>> = {
+  "demo-sol-long": 48,
+  "demo-eth-short": 26,
+  "demo-doge-long": 48,
+};
+
+/** The seeded positions' open times, for a visit that started at `now`; a row's entry line reads them. */
+export function seededOpenedAt(now: number): ReadonlyMap<string, number> {
+  return new Map(Object.entries(SEEDED_OPEN_HOURS).map(([id, hours]) => [id, now - hours * HOUR] as const));
+}
+
 /** When a seeded event happened, for a visit that started at `now`. */
 export const seededAt = (id: string, now: number): number => now - (SEEDED_LEDGER_HOURS[id] ?? 0) * HOUR;
 

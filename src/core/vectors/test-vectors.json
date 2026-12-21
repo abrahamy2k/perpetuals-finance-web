@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 523,
+  "count": 525,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -4681,9 +4681,32 @@
         "positionId": "demo-sol-long",
         "offsetHours": 48,
         "entryPrice": "182.40",
+        "historyRow": "h-sol",
         "expected": {
           "time": "2d ago",
           "rowLine": "Entry $182.40 · 2d ago"
+        }
+      },
+      {
+        "id": "activity.seeded.eth-open-at-1d",
+        "positionId": "demo-eth-short",
+        "offsetHours": 26,
+        "entryPrice": "3842.50",
+        "historyRow": "h-eth",
+        "expected": {
+          "time": "1d ago",
+          "rowLine": "Entry $3,842.50 · 1d ago"
+        }
+      },
+      {
+        "id": "activity.seeded.doge-open-at-2d",
+        "positionId": "demo-doge-long",
+        "offsetHours": 48,
+        "entryPrice": "0.2340",
+        "historyRow": null,
+        "expected": {
+          "time": "2d ago",
+          "rowLine": "Entry $0.2340 · 2d ago"
         }
       }
     ]

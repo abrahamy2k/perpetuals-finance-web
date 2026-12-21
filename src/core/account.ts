@@ -87,7 +87,7 @@ export function closePosition(
   share: Decimal,
   markPrice: Decimal,
   rules: TradingRules,
-): { readonly account: DemoAccount; readonly estimate: CloseEstimate; readonly ending?: Ending | undefined } | undefined {
+): { readonly account: DemoAccount; readonly estimate: CloseEstimate; readonly returned: Decimal; readonly ending?: Ending | undefined } | undefined {
   const position = account.positions.find((p) => p.id === positionId);
   if (!position) return undefined;
   const estimate = closeEstimate(snapshot(position, markPrice, rules), share, rules);
@@ -100,7 +100,7 @@ export function closePosition(
   const ending: Ending | undefined = all
     ? { positionId, position, kind: "closed", result: cents(estimate.netPnL), returned, price: markPrice }
     : undefined;
-  return { account: { ...account, available: account.available.plus(returned), positions }, estimate, ending };
+  return { account: { ...account, available: account.available.plus(returned), positions }, estimate, returned, ending };
 }
 
 /** Adds margin from available. Size is unchanged; the liquidation price moves away. */

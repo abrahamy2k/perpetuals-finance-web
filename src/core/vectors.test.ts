@@ -10,7 +10,7 @@ import { dollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, addMarginChipOrder, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
-import { SEEDED_LEDGER_HOURS, activityFor, newestFirst, relativeTime, seededHistory } from "./history";
+import { SEEDED_LEDGER_HOURS, SEEDED_OPEN_HOURS, activityFor, newestFirst, relativeTime, seededHistory, seededOpenedAt } from "./history";
 import { exactPriceForReturn, priceForReturn, returnForPrice } from "./autoCloseForm";
 import { SAFE_RULE, addMarginPreviewCopy, confirmationBanner, distanceLine, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
@@ -663,9 +663,12 @@ describe("activity", () => {
   }
   for (const c of vectors.activity.seeded) {
     it(c.id, () => {
-      const seeded = seededHistory(now);
-      const row = seeded.find((e) => e.positionId === c.positionId);
-      expect(row && relativeTime(row.at, now)).toBe(c.expected.time);
+      const opened = seededOpenedAt(now).get(c.positionId);
+      expect(opened === undefined ? undefined : relativeTime(opened, now)).toBe(c.expected.time);
+      expect(SEEDED_OPEN_HOURS[c.positionId]).toBe(c.offsetHours);
+      // The open's history row, when the ledger has one, reads the same time.
+      const row = seededHistory(now).find((e) => e.id === c.historyRow);
+      if (c.historyRow !== null) expect(row && relativeTime(row.at, now)).toBe(c.expected.time);
       expect(`Entry ${Format.price(d(c.entryPrice))} · ${relativeTime(now - c.offsetHours * HOUR, now)}`).toBe(c.expected.rowLine);
     });
   }
