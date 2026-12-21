@@ -15,7 +15,7 @@ All prices, balances and results are demo data.
 | Trading core to the product spec (version 2), tested against the vectors shared with the Swift core | In place |
 | Liquid Glass material study at `/lab/glass` | In place |
 | Embedding in Webflow: `frame-ancestors`, height messages, embed mode | In place |
-| Product screens | Waiting for the design review to pass. Nothing here pre-empts screen design |
+| Product screens at `/demo`: Home, Markets, market detail, trade ticket with leverage, review and Auto close, Positions with orders and history, position detail with Close and Add margin, Wallet with Add funds and Send, and every state of each | In place |
 
 ## Run, test, deploy
 
@@ -49,7 +49,7 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 node scripts/audit-
 
 The risk state is one rule: the worse of the buffer reading and a distance floor, so a position is never Safe within 5% of its liquidation price. Price driven changes go through a hysteresis band, so a mark wobbling on a threshold does not flicker the state or repeat an alert. Displayed figures round toward danger: the liquidation price toward the mark, distance and buffer down. Price decimals and the K, M, B or T unit are chosen from the value after the rounding used to display it, so 0.99999 reads $1.00, a long liquidation price of 0.99994 reads $1.00, 999.995 reads $1.00K and 999,999 reads $1.00M, and the demo price walk stores each price at the decimals it is shown with. Every formatter takes the region's decimal and grouping marks.
 
-Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (523 cases, each with a stable id, including a scripted visit on the demo account). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
+Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (525 cases, each with a stable id, including a scripted visit on the demo account). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
 ### Live market data
 
@@ -116,7 +116,7 @@ The page must check `event.origin`; the demo ignores messages from any origin bu
 
 ## Demo data
 
-Prices come from a seeded random walk over ten markets and move every second. They are not real prices, and nothing on this site places orders or holds funds.
+Prices come from a seeded random walk over the 22 markets of the demo and move one step every 3 seconds. They are not real prices, and nothing on this site places orders or holds funds.
 
 ## Licences
 

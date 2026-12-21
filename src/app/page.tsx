@@ -5,7 +5,7 @@ const STATUS: ReadonlyArray<{ readonly item: string; readonly state: string; rea
   { item: "Stack: Next.js, React, TypeScript, Tailwind, self hosted Archivo", state: "In place", done: true },
   { item: "Trading core, tested against the vectors the Swift core uses", state: "In place", done: true },
   { item: "Liquid Glass material study", state: "In place", done: true },
-  { item: "Product screens", state: "After design review", done: false },
+  { item: "Product screens: every flow, from Home to Send, with demo data", state: "In place", done: true },
 ];
 
 export default function HomePage() {
@@ -38,6 +38,13 @@ export default function HomePage() {
             ))}
           </ul>
         </section>
+
+        <Link
+          href="/demo"
+          className="type-label-button inline-flex min-h-44 items-center justify-center self-start rounded-full bg-fill-primary px-24 text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed"
+        >
+          Open the demo
+        </Link>
 
         <Link
           href="/lab/glass"
