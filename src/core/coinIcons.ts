@@ -41,9 +41,15 @@ export function isCoinTicker(value: string): value is CoinTicker {
   return (COIN_TICKERS as readonly string[]).includes(value);
 }
 
-/** The icon for a market's base asset, or `undefined` when it has none. */
+/** Assets that are not markets but are drawn: USDC, the only collateral (Wallet and Add funds rows). */
+const ASSET_ICONS: Readonly<Record<string, CoinIcon>> = {
+  USDC: { src: "/coins/usdc.svg", licence: "MIT", source: "@web3icons/core@4.0.62" },
+};
+
+/** The icon for a market's base asset or for USDC, or `undefined` when it has none. */
 export function coinIcon(baseAsset: string): CoinIcon | undefined {
-  return isCoinTicker(baseAsset) ? (COIN_ICONS[baseAsset] ?? undefined) : undefined;
+  if (isCoinTicker(baseAsset)) return COIN_ICONS[baseAsset] ?? undefined;
+  return ASSET_ICONS[baseAsset];
 }
 
 /** What a market row draws: the licensed icon, or a neutral monogram with the ticker's initial. */

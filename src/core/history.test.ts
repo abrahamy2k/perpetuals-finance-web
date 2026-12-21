@@ -15,8 +15,8 @@ describe("history (flows.md §7)", () => {
     expect(relativeTime(now - 10_000, now)).toBe("Just now");
     expect(relativeTime(now - 12 * 60_000, now)).toBe("12 min ago");
     expect(relativeTime(now - 2 * 3_600_000, now)).toBe("2h ago");
-    expect(relativeTime(now - 30 * 3_600_000, now)).toBe("Yesterday");
-    expect(relativeTime(now - 72 * 3_600_000, now)).toBe("3 days ago");
+    expect(relativeTime(now - 30 * 3_600_000, now)).toBe("1d ago");
+    expect(relativeTime(now - 72 * 3_600_000, now)).toBe("3d ago");
   });
 
   it("signs cash amounts", () => {

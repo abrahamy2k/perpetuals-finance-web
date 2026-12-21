@@ -43,6 +43,12 @@ describe("coin icons", () => {
     }
   });
 
+  it("draws USDC, the collateral, with its licensed mark", () => {
+    expect(coinMark("USDC")).toEqual({ kind: "icon", icon: { src: "/coins/usdc.svg", licence: "MIT", source: "@web3icons/core@4.0.62" } });
+    expect(readFileSync(publicDir("/coins/usdc.svg"), "utf8").startsWith("<svg")).toBe(true);
+    expect(readFileSync(publicDir("/coins/usdc.svg"), "utf8")).toBe(existsSync(sharedDir("usdc.svg")) ? readFileSync(sharedDir("usdc.svg"), "utf8") : readFileSync(publicDir("/coins/usdc.svg"), "utf8"));
+  });
+
   it("serves RENDER from the package's RNDR art", () => {
     expect(coinIcon("RENDER")?.src).toBe("/coins/rndr.svg");
   });

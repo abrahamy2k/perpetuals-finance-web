@@ -38,7 +38,7 @@ export function seededHistory(now: number): HistoryEntry[] {
       note: "Margin $70.00",
       asset: "SOL",
       at: now - 2 * HOUR,
-      cash: { title: "Opened SOL long", detail: "Margin to position", value: "−$70.00", note: "From available" },
+      cash: { title: "Opened SOL long", detail: "SOL-USD 5X", value: "−$70.00", note: "From available" },
     },
     {
       id: "h-eth",
@@ -49,7 +49,7 @@ export function seededHistory(now: number): HistoryEntry[] {
       note: "Margin $150.00",
       asset: "ETH",
       at: now - DAY - 2 * HOUR,
-      cash: { title: "Opened ETH short", detail: "Margin to position", value: "−$150.00", note: "From available" },
+      cash: { title: "Opened ETH short", detail: "ETH-USD 10X", value: "−$150.00", note: "From available" },
     },
     {
       id: "h-xrp",
@@ -95,14 +95,13 @@ export function seededHistory(now: number): HistoryEntry[] {
   ];
 }
 
-/** "Just now", "12 min ago", "2h ago", "Yesterday", "3 days ago". */
+/** The compact form only (flows.md §7, v2.3): "Just now", "12 min ago", "2h ago", "1d ago", "3d ago". */
 export function relativeTime(at: number, now: number): string {
   const elapsed = Math.max(0, now - at);
   if (elapsed < 60_000) return "Just now";
   if (elapsed < HOUR) return `${Math.floor(elapsed / 60_000)} min ago`;
   if (elapsed < DAY) return `${Math.floor(elapsed / HOUR)}h ago`;
-  if (elapsed < 2 * DAY) return "Yesterday";
-  return `${Math.floor(elapsed / DAY)} days ago`;
+  return `${Math.floor(elapsed / DAY)}d ago`;
 }
 
 /** A neutral cash amount with its sign, as the history shows sends and funds. */

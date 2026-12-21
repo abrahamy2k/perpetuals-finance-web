@@ -133,3 +133,13 @@ function refuse(state: AmountInputState): AmountInputResult {
 function countOf(text: string, character: string): number {
   return text.split(character).length - 1;
 }
+
+/**
+ * A prefilled field whose whole value is selected (the limit price, flows.md §5 C): the first digit or
+ * decimal separator replaces the value, as typing over a selection does; Delete edits it one character
+ * at a time. After the first key the field is no longer selected.
+ */
+export function pressSelected(state: AmountInputState, key: AmountKey, selected: boolean): AmountInputResult {
+  if (!selected || key.type === "delete") return press(state, key);
+  return press({ ...state, text: "" }, key);
+}

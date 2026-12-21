@@ -67,6 +67,7 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 | SUI | `sui.svg` | `dist/svgs/tokens/branded/SUI.svg.js` | `b6096f9fbb54441a73aecca45cf65d4e70b8f7bd193593fbe9843fba9348c1df` |
 | NEAR | `near.svg` | `dist/svgs/tokens/branded/NEAR.svg.js` | `fc4ef9351264e49cc14becdc183953cacf8c742a857688f754e119d9c850ea70` |
 | TIA | `tia.svg` | `dist/svgs/tokens/branded/TIA.svg.js` | `32f9f0d589ee3c48e020ff186e8e39b1c217308a8d3bed91ed1c09c3a311cdb5` |
+| USDC (collateral, not a market) | `usdc.svg` | `dist/svgs/tokens/branded/USDC.svg.js` | `61d9cb84fc251b20ccc820cf29b9926a400076d8327a03ac654ee476796b068b` |
 
 ## Market changes, 20 Dec 2026
 
@@ -81,6 +82,11 @@ as a letter monogram. SKY and PUMP had no mark and are removed: SUI and NEAR joi
 losers, and DOT returns to its earlier figure. No SKY or PUMP file was ever added, so nothing is archived for them.
 `sui.svg`, `near.svg` and `tia.svg` were extracted from the same tarball (SHA-1 checked again, `d3f74774…`) with
 the same method; re-extracting `RNDR.svg.js` that way reproduces the `rndr.svg` hash above.
+
+## USDC mark, 21 Dec 2026
+
+USDC is the only collateral, so Wallet and Add funds rows lead with its mark (brief 17 item 19). `usdc.svg` comes from the
+same tarball by the same method; rendered on the dark surface it is Circle's USD Coin mark (white dollar sign in rings on blue).
 
 ## Identity checks (rendered and compared by eye)
 

@@ -1,6 +1,7 @@
 import type { Decimal } from "./decimal";
-import { dollars } from "./format";
+import { dollars, liquidationPrice, riskPercent } from "./format";
 import type { RiskAssessment } from "./risk";
+import type { Direction } from "./types";
 
 /**
  * Lines the product writes from figures (flows.md §6 and §8): the confirmation banners shown after a
@@ -42,4 +43,16 @@ export function stateLabel(assessment: RiskAssessment): string | undefined {
   if (assessment.state === "safe") return undefined;
   if (assessment.state === "danger") return "Danger";
   return `Caution · ${cautionThreshold(assessment)}`;
+}
+
+/** The short label rows carry (v2.3, so a row keeps two lines): "Caution · under 5%", "Caution · over half lost". */
+export function rowStateLabel(assessment: RiskAssessment): string | undefined {
+  if (assessment.state === "safe") return undefined;
+  if (assessment.state === "danger") return "Danger";
+  return assessment.reason === "bufferUnder50" ? "Caution · over half lost" : "Caution · under 5%";
+}
+
+/** One phrase where the distance and the price share a line (ticket, rows): "19.5% to liquidation at $150.55". */
+export function distanceLine(distance: Decimal, liquidation: Decimal, direction: Direction): string {
+  return `${riskPercent(distance)} to liquidation at ${liquidationPrice(liquidation, direction)}`;
 }

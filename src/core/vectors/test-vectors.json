@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "91f52c9912c0ab4493c20397460211d56d819fa8ab8cabce1b9d9ebef767e159",
+    "specSha256": "6270bbd84fe190c61e066f21360705a1048bcd6b3aa5e09c4241fb139d640280",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "170ddc8383d173c127adcef5cd26c50770f00f82f8c47bda11379b5576b1e131",
-    "verifierResult": "214 of 214 checks passed.",
+    "verifierSha256": "3a840da8bfbc2a7393a0b9adec0fafab84f6811895de7e654bfafc259b7c7d3f",
+    "verifierResult": "222 of 222 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -4084,7 +4084,9 @@
         "expected": {
           "state": "caution",
           "reason": "distanceUnder5",
-          "label": "Caution · under 5% to liquidation"
+          "label": "Caution · under 5% to liquidation",
+          "rowLabel": "Caution · under 5%",
+          "rowLine": "4.3% to liquidation at $0.2118 · Caution · under 5%"
         }
       },
       {
@@ -4094,7 +4096,9 @@
         "expected": {
           "state": "caution",
           "reason": "bufferUnder50",
-          "label": "Caution · lost over half of what it can lose"
+          "label": "Caution · lost over half of what it can lose",
+          "rowLabel": "Caution · over half lost",
+          "rowLine": "5.7% to liquidation at $146.84 · Caution · over half lost"
         }
       },
       {
@@ -4104,7 +4108,9 @@
         "expected": {
           "state": "danger",
           "reason": "bufferUnder20",
-          "label": "Danger"
+          "label": "Danger",
+          "rowLabel": "Danger",
+          "rowLine": "2.6% to liquidation at $146.84 · Danger"
         }
       },
       {
@@ -4114,7 +4120,9 @@
         "expected": {
           "state": "safe",
           "reason": null,
-          "label": null
+          "label": null,
+          "rowLabel": null,
+          "rowLine": "21.4% to liquidation at $146.84"
         }
       }
     ]

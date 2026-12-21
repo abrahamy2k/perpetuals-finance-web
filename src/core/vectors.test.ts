@@ -10,7 +10,7 @@ import { dollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
-import { confirmationBanner, stateLabel } from "./copy";
+import { confirmationBanner, distanceLine, rowStateLabel, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
@@ -595,6 +595,11 @@ describe("copy", () => {
       expect(assessment.state).toBe(c.expected.state);
       expect(assessment.reason ?? null).toBe(c.expected.reason);
       expect(stateLabel(assessment) ?? null).toBe(c.expected.label);
+      expect(rowStateLabel(assessment) ?? null).toBe(c.expected.rowLabel);
+      const s = snapshot(definedPosition(c.positionId), d(c.markPrice), rules);
+      const line = distanceLine(s.risk.distanceToLiquidation, s.liquidationPrice, s.position.direction);
+      const label = rowStateLabel(assessment);
+      expect(label ? `${line} · ${label}` : line).toBe(c.expected.rowLine);
     });
   }
 });
