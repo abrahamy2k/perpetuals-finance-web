@@ -9,7 +9,9 @@ import * as Format from "./format";
 import { dollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
-import { accountSummary, addMargin, canClose, closeEstimate, snapshot } from "./position";
+import { accountSummary, addMargin, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
+import { confirmationBanner, stateLabel } from "./copy";
+import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
 import { EDITING, nothingCharged, reduceOrderFlow } from "./orderFlow";
@@ -31,7 +33,7 @@ import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
 import vectors from "./vectors/test-vectors.json";
 import type { DemoAccount } from "./account";
-import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit } from "./account";
+import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit, reservedForOrders } from "./account";
 
 /**
  * Drives the TypeScript core from the vectors shared with the Swift core.
@@ -521,6 +523,78 @@ describe("add margin", () => {
       }
       expectScaled(result.after.effectiveLeverage, c.expected.after.effectiveLeverage.value, 8, "effective leverage");
       expect(Format.effectiveLeverage(result.after.effectiveLeverage)).toBe(c.expected.after.effectiveLeverage.display);
+      // One rule for the PnL percent: PnL over the margin in the position now.
+      expect(Format.signedDollars(result.after.unrealisedPnL)).toBe(c.expected.after.unrealisedPnL.display);
+      expectScaled(result.after.returnOnMargin, c.expected.after.returnOnMargin.value, 8, "return on margin");
+      expect(Format.signedPercent(result.after.returnOnMargin)).toBe(c.expected.after.returnOnMargin.display);
+    });
+  }
+});
+
+describe("add margin chips", () => {
+  for (const c of vectors.addMarginChips) {
+    it(c.id, () => {
+      const chips = addMarginChips(definedPosition(c.positionId), d(c.markPrice), rules);
+      expect(snapshot(definedPosition(c.positionId), d(c.markPrice), rules).assessment.state).toBe(c.expected.state);
+      expect(chips.leaveDanger?.toFixed(0)).toBe(c.expected.leaveDanger?.amount);
+      expect(chips.reachSafe?.toFixed(0)).toBe(c.expected.reachSafe?.amount);
+      if (chips.leaveDanger) expect(`Leave Danger $${chips.leaveDanger.toFixed(0)}`).toBe(c.expected.leaveDanger?.label);
+      if (chips.reachSafe) expect(`Reach Safe $${chips.reachSafe.toFixed(0)}`).toBe(c.expected.reachSafe?.label);
+    });
+  }
+});
+
+describe("reserved for orders", () => {
+  for (const c of vectors.reserve) {
+    it(c.id, () => {
+      let account: DemoAccount = { available: d(c.startAvailable), positions: c.positionIds.map((id) => definedPosition(id)), orders: [] };
+      for (const [index, margin] of c.orderMargins.entries()) {
+        const ticket: OrderTicket = {
+          market: testMarket("SOL-USD", "180"),
+          direction: "long",
+          kind: { type: "limit", price: d("180") },
+          amountMode: "margin",
+          leverage: 5,
+          autoClose: {},
+        };
+        account = placeLimit(account, orderPreview(ticket, d(margin), rules), `order-${index}`);
+      }
+      const snapshots = account.positions.map((p) => {
+        const raw = vectors.positions.find((v) => v.positionId === p.id);
+        if (!raw) throw new Error(`Missing position ${p.id}`);
+        return snapshot(p, d(raw.markPrice), rules);
+      });
+      const summary = accountSummary(account.available, snapshots, reservedForOrders(account));
+      expect(dollars(summary.available)).toBe(c.expected.available.display);
+      expect(dollars(summary.reservedForOrders)).toBe(c.expected.reservedForOrders.display);
+      expect(dollars(summary.equity)).toBe(c.expected.equity.display);
+    });
+  }
+});
+
+describe("copy", () => {
+  for (const c of vectors.copy.banners) {
+    it(c.id, () => {
+      const raw = c as { kind: string; share?: string; returned?: string; amount?: string; expected: string };
+      const kind: ConfirmationKind =
+        raw.kind === "closedPart"
+          ? { type: "closedPart", share: d(raw.share), returned: d(raw.returned) }
+          : raw.kind === "fundsAdded"
+            ? { type: "fundsAdded", amount: d(raw.amount) }
+            : raw.kind === "orderCancelled"
+              ? { type: "orderCancelled", amount: d(raw.amount) }
+              : raw.kind === "autoCloseSet"
+                ? { type: "autoCloseSet" }
+                : { type: "autoCloseRemoved" };
+      expect(confirmationBanner(kind)).toBe(raw.expected);
+    });
+  }
+  for (const c of vectors.copy.stateLabel) {
+    it(c.id, () => {
+      const { assessment } = snapshot(definedPosition(c.positionId), d(c.markPrice), rules);
+      expect(assessment.state).toBe(c.expected.state);
+      expect(assessment.reason ?? null).toBe(c.expected.reason);
+      expect(stateLabel(assessment) ?? null).toBe(c.expected.label);
     });
   }
 });

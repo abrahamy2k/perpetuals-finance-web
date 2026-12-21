@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "16f261916f6e83f0e85fe2091ba57956ae4e26a0500bdbfb695b6c12e97d4f93",
+    "specSha256": "91f52c9912c0ab4493c20397460211d56d819fa8ab8cabce1b9d9ebef767e159",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "ebf33ee469b80cd92a6f949b4da0fcc1097694278c43bc35d8b7ad2c3a9388e0",
-    "verifierResult": "177 of 177 checks passed.",
+    "verifierSha256": "170ddc8383d173c127adcef5cd26c50770f00f82f8c47bda11379b5576b1e131",
+    "verifierResult": "214 of 214 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 473,
+  "count": 501,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -767,6 +767,22 @@
         "margin": "200",
         "expected": "7.50000000",
         "scale": 8
+      },
+      {
+        "id": "math.effective-leverage.doge-size-on-350-of-margin",
+        "name": "DOGE size on $350 of margin",
+        "size": "2000",
+        "margin": "350",
+        "expected": "5.71428571",
+        "scale": 8
+      },
+      {
+        "id": "math.effective-leverage.sol-danger-after-adding-67",
+        "name": "SOL danger after adding $67",
+        "size": "350",
+        "margin": "137",
+        "expected": "2.55474453",
+        "scale": 8
       }
     ],
     "priceMove": [
@@ -1480,6 +1496,36 @@
       {
         "id": "format.effective-leverage.1",
         "input": "1",
+        "expected": "1X"
+      },
+      {
+        "id": "format.effective-leverage.10",
+        "input": "10",
+        "expected": "10X"
+      },
+      {
+        "id": "format.effective-leverage.5-71428571",
+        "input": "5.71428571",
+        "expected": "5.7X"
+      },
+      {
+        "id": "format.effective-leverage.2-55474453",
+        "input": "2.55474453",
+        "expected": "2.6X"
+      },
+      {
+        "id": "format.effective-leverage.2-25",
+        "input": "2.25",
+        "expected": "2.3X"
+      },
+      {
+        "id": "format.effective-leverage.2-5",
+        "input": "2.5",
+        "expected": "2.5X"
+      },
+      {
+        "id": "format.effective-leverage.1-04",
+        "input": "1.04",
         "expected": "1X"
       }
     ],
@@ -3624,6 +3670,14 @@
           "effectiveLeverage": {
             "value": "8.00000000",
             "display": "8X"
+          },
+          "unrealisedPnL": {
+            "value": "-107.69230769",
+            "display": "−$107.69"
+          },
+          "returnOnMargin": {
+            "value": "-0.43076923",
+            "display": "−43.08%"
           }
         }
       }
@@ -3673,6 +3727,14 @@
           "effectiveLeverage": {
             "value": "7.50000000",
             "display": "7.5X"
+          },
+          "unrealisedPnL": {
+            "value": "20.44762524",
+            "display": "+$20.45"
+          },
+          "returnOnMargin": {
+            "value": "0.10223813",
+            "display": "+10.22%"
           }
         }
       }
@@ -3727,6 +3789,14 @@
           "effectiveLeverage": {
             "value": "1.17647059",
             "display": "1.2X"
+          },
+          "unrealisedPnL": {
+            "value": "-107.69230769",
+            "display": "−$107.69"
+          },
+          "returnOnMargin": {
+            "value": "-0.06334842",
+            "display": "−6.33%"
           }
         }
       }
@@ -3784,6 +3854,271 @@
       }
     }
   ],
+  "addMarginChips": [
+    {
+      "id": "add-margin-chips.doge-caution",
+      "name": "DOGE Caution",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2214",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "caution",
+        "leaveDanger": null,
+        "reachSafe": {
+          "amount": "50",
+          "label": "Reach Safe $50"
+        }
+      }
+    },
+    {
+      "id": "add-margin-chips.sol-danger-scenario",
+      "name": "SOL danger scenario",
+      "positionId": "demo-sol-long",
+      "markPrice": "150.80",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "danger",
+        "leaveDanger": {
+          "amount": "13",
+          "label": "Leave Danger $13"
+        },
+        "reachSafe": {
+          "amount": "67",
+          "label": "Reach Safe $67"
+        }
+      }
+    },
+    {
+      "id": "add-margin-chips.doge-danger-on-the-build",
+      "name": "DOGE danger on the build",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2150",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "danger",
+        "leaveDanger": {
+          "amount": "27",
+          "label": "Leave Danger $27"
+        },
+        "reachSafe": {
+          "amount": "171",
+          "label": "Reach Safe $171"
+        }
+      }
+    },
+    {
+      "id": "add-margin-chips.eth-short-in-danger",
+      "name": "ETH short in Danger",
+      "positionId": "demo-eth-short",
+      "markPrice": "4150.00",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "danger",
+        "leaveDanger": {
+          "amount": "19",
+          "label": "Leave Danger $19"
+        },
+        "reachSafe": {
+          "amount": "125",
+          "label": "Reach Safe $125"
+        }
+      }
+    },
+    {
+      "id": "add-margin-chips.sol-safe",
+      "name": "SOL Safe",
+      "positionId": "demo-sol-long",
+      "markPrice": "187.01",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "safe",
+        "leaveDanger": null,
+        "reachSafe": null
+      }
+    },
+    {
+      "id": "add-margin-chips.eth-safe",
+      "name": "ETH Safe",
+      "positionId": "demo-eth-short",
+      "markPrice": "3790.12",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "expected": {
+        "state": "safe",
+        "leaveDanger": null,
+        "reachSafe": null
+      }
+    }
+  ],
+  "reserve": [
+    {
+      "id": "reserve.sol-limit-70-resting",
+      "name": "SOL limit $70 resting",
+      "startAvailable": "1950.14",
+      "orderMargins": [
+        "70"
+      ],
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "available": {
+          "value": "1880.14",
+          "display": "$1,880.14"
+        },
+        "reservedForOrders": {
+          "value": "70.00",
+          "display": "$70.00"
+        },
+        "equity": {
+          "value": "2291.75",
+          "display": "$2,291.75"
+        }
+      }
+    },
+    {
+      "id": "reserve.cancelled-nothing-reserved",
+      "name": "cancelled, nothing reserved",
+      "startAvailable": "1950.14",
+      "orderMargins": [],
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "available": {
+          "value": "1950.14",
+          "display": "$1,950.14"
+        },
+        "reservedForOrders": {
+          "value": "0.00",
+          "display": "$0.00"
+        },
+        "equity": {
+          "value": "2291.75",
+          "display": "$2,291.75"
+        }
+      }
+    },
+    {
+      "id": "reserve.two-limits-resting",
+      "name": "two limits resting",
+      "startAvailable": "1950.14",
+      "orderMargins": [
+        "70",
+        "50"
+      ],
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "available": {
+          "value": "1830.14",
+          "display": "$1,830.14"
+        },
+        "reservedForOrders": {
+          "value": "120.00",
+          "display": "$120.00"
+        },
+        "equity": {
+          "value": "2291.75",
+          "display": "$2,291.75"
+        }
+      }
+    }
+  ],
+  "copy": {
+    "banners": [
+      {
+        "id": "copy.banner.closed-partly",
+        "kind": "closedPart",
+        "share": "0.5",
+        "returned": "39.33",
+        "expected": "Closed 50%. $39.33 back to available."
+      },
+      {
+        "id": "copy.banner.closed-25-percent",
+        "kind": "closedPart",
+        "share": "0.25",
+        "returned": "12.10",
+        "expected": "Closed 25%. $12.10 back to available."
+      },
+      {
+        "id": "copy.banner.funds-added",
+        "kind": "fundsAdded",
+        "amount": "500",
+        "expected": "$500.00 added."
+      },
+      {
+        "id": "copy.banner.funds-added-with-cents",
+        "kind": "fundsAdded",
+        "amount": "1234.5",
+        "expected": "$1,234.50 added."
+      },
+      {
+        "id": "copy.banner.order-cancelled",
+        "kind": "orderCancelled",
+        "amount": "70",
+        "expected": "Order cancelled. $70.00 back to available."
+      },
+      {
+        "id": "copy.banner.auto-close-set",
+        "kind": "autoCloseSet",
+        "expected": "Auto close set."
+      },
+      {
+        "id": "copy.banner.auto-close-removed",
+        "kind": "autoCloseRemoved",
+        "expected": "Auto close removed."
+      }
+    ],
+    "stateLabel": [
+      {
+        "id": "copy.state-label.doge-caution-by-distance",
+        "positionId": "demo-doge-long",
+        "markPrice": "0.2214",
+        "expected": {
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "label": "Caution · under 5% to liquidation"
+        }
+      },
+      {
+        "id": "copy.state-label.sol-caution-by-buffer",
+        "positionId": "demo-sol-long",
+        "markPrice": "155.80",
+        "expected": {
+          "state": "caution",
+          "reason": "bufferUnder50",
+          "label": "Caution · lost over half of what it can lose"
+        }
+      },
+      {
+        "id": "copy.state-label.sol-danger",
+        "positionId": "demo-sol-long",
+        "markPrice": "150.80",
+        "expected": {
+          "state": "danger",
+          "reason": "bufferUnder20",
+          "label": "Danger"
+        }
+      },
+      {
+        "id": "copy.state-label.sol-safe",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "expected": {
+          "state": "safe",
+          "reason": null,
+          "label": null
+        }
+      }
+    ]
+  },
   "autoClose": [
     {
       "id": "auto-close.sol-stop-at-185-00-keeps-a-profit",

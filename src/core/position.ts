@@ -1,8 +1,8 @@
 import { Decimal, ONE, ZERO, cents, exact } from "./decimal";
 import { liquidation } from "./liquidationModel";
 import * as TradingMath from "./math";
-import type { RiskAssessment, RiskReading } from "./risk";
-import { assessRisk } from "./risk";
+import type { RiskAssessment, RiskReading, RiskRule } from "./risk";
+import { RISK_RULE, assessRisk } from "./risk";
 import type { Position, TradingRules } from "./types";
 
 /** A position valued at one mark price. Values are exact; rounding happens at display. */
@@ -57,6 +57,8 @@ export function snapshot(position: Position, markPrice: Decimal, rules: TradingR
 }
 
 export interface AccountSummary {
+  /** Margin held by resting limit orders: out of available, still part of equity (flows.md §7). */
+  readonly reservedForOrders: Decimal;
   readonly available: Decimal;
   readonly marginInPositions: Decimal;
   readonly unrealisedPnL: Decimal;
@@ -67,14 +69,24 @@ export interface AccountSummary {
  * Totals add the displayed row values: each position's PnL is settled to the cent
  * before it is added, so the column always adds up (flows.md §7).
  */
-export function accountSummary(available: Decimal, snapshots: readonly PositionSnapshot[]): AccountSummary {
+export function accountSummary(
+  available: Decimal,
+  snapshots: readonly PositionSnapshot[],
+  reservedForOrders: Decimal = ZERO,
+): AccountSummary {
   let margin = ZERO;
   let pnl = ZERO;
   for (const item of snapshots) {
     margin = margin.plus(item.position.margin);
     pnl = pnl.plus(cents(item.unrealisedPnL));
   }
-  return { available, marginInPositions: margin, unrealisedPnL: pnl, equity: available.plus(margin).plus(pnl) };
+  return {
+    available,
+    reservedForOrders,
+    marginInPositions: margin,
+    unrealisedPnL: pnl,
+    equity: available.plus(reservedForOrders).plus(margin).plus(pnl),
+  };
 }
 
 /** Shares the close sheet offers (flows.md §5 G). */
@@ -154,5 +166,49 @@ export function addMargin(
     position: updated,
     before: snapshot(position, markPrice, rules),
     after: snapshot(updated, markPrice, rules),
+  };
+}
+
+/** The Add margin chips (flows.md §7): whole dollar amounts, each `undefined` when it does not apply. */
+export interface AddMarginChips {
+  /** Danger only: the smallest amount that leaves Danger through the band (b ≥ 25%, d ≥ 2.5%). */
+  readonly leaveDanger: Decimal | undefined;
+  /** Caution and Danger: the smallest amount that reaches Safe through the band (b > 55%, d ≥ 5.5%). */
+  readonly reachSafe: Decimal | undefined;
+}
+
+/**
+ * Smallest whole dollar amount whose fresh recompute (no band memory) clears the target, or
+ * `undefined` when no amount within the size gets there (`M' ≤ S`). The readings only grow as margin
+ * is added, so a binary search over whole dollars finds the smallest one.
+ */
+function smallestAmount(position: Position, markPrice: Decimal, rules: TradingRules, clears: (risk: RiskReading) => boolean): Decimal | undefined {
+  const reaches = (amount: number) => clears(snapshot({ ...position, margin: position.margin.plus(amount) }, markPrice, rules).risk);
+  let high = position.size.minus(position.margin).floor().toNumber();
+  if (high < 1 || !reaches(high)) return undefined;
+  let low = 1;
+  while (low < high) {
+    const middle = Math.floor((low + high) / 2);
+    if (reaches(middle)) high = middle;
+    else low = middle + 1;
+  }
+  return new Decimal(low);
+}
+
+export function addMarginChips(position: Position, markPrice: Decimal, rules: TradingRules, rule: RiskRule = RISK_RULE): AddMarginChips {
+  const { state } = snapshot(position, markPrice, rules).assessment;
+  const leaveBuffer = rule.bufferDangerBelow.plus(rule.bufferBand);
+  const leaveDistance = rule.distanceDangerBelow.plus(rule.distanceBand);
+  const safeBuffer = rule.bufferSafeAbove.plus(rule.bufferBand);
+  const safeDistance = rule.distanceCautionBelow.plus(rule.distanceBand);
+  return {
+    leaveDanger:
+      state === "danger"
+        ? smallestAmount(position, markPrice, rules, (r) => r.bufferLeft.greaterThanOrEqualTo(leaveBuffer) && r.distanceToLiquidation.greaterThanOrEqualTo(leaveDistance))
+        : undefined,
+    reachSafe:
+      state === "safe"
+        ? undefined
+        : smallestAmount(position, markPrice, rules, (r) => r.bufferLeft.greaterThan(safeBuffer) && r.distanceToLiquidation.greaterThanOrEqualTo(safeDistance)),
   };
 }

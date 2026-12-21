@@ -51,6 +51,11 @@ export function positionFrom(preview: OrderPreview, id: string): Position {
   };
 }
 
+/** Margin held by resting limits: out of available, still part of equity (flows.md §7). */
+export function reservedForOrders(account: Pick<DemoAccount, "orders">): Decimal {
+  return account.orders.reduce((sum, order) => sum.plus(order.preview.margin), ZERO);
+}
+
 /** A filled market order: margin and the fee in cents leave available. */
 export function openPosition(account: DemoAccount, preview: OrderPreview, id: string): DemoAccount {
   return {
