@@ -18,6 +18,7 @@ export interface ChartScale {
 
 const NEAR = new Decimal("0.1");
 const PAD = new Decimal("0.08");
+const LABEL_ROOM = new Decimal("0.2");
 const MULTIPLES = [new Decimal(5), new Decimal("2.5"), new Decimal(2), ONE];
 
 /** The largest step of 1, 2, 2.5 or 5 × 10ⁿ that puts 3 to 5 lines inside the domain. */
@@ -37,17 +38,30 @@ export function niceGridlines(low: Decimal, high: Decimal): Decimal[] {
 }
 
 export function chartScale(dataLow: Decimal, dataHigh: Decimal, entry: Decimal, liquidation: Decimal, mark: Decimal, direction: Direction): ChartScale {
-  let low = Decimal.min(dataLow, entry);
-  let high = Decimal.max(dataHigh, entry);
   const distance = mark.isZero() ? ZERO : mark.minus(liquidation).abs().dividedBy(mark);
-  const inside = distance.lessThan(NEAR);
-  if (inside) {
-    low = Decimal.min(low, liquidation);
-    high = Decimal.max(high, liquidation);
+  const domain = (withLiquidation: boolean): [Decimal, Decimal] => {
+    let bottom = Decimal.min(dataLow, entry);
+    let top = Decimal.max(dataHigh, entry);
+    if (withLiquidation) {
+      bottom = Decimal.min(bottom, liquidation);
+      top = Decimal.max(top, liquidation);
+    }
+    const pad = top.minus(bottom).times(PAD);
+    return [bottom.minus(pad), top.plus(pad)];
+  };
+  let inside = distance.lessThanOrEqualTo(NEAR);
+  let [low, high] = domain(inside);
+  // Entry closer to a plotted liquidation than one label plus 8 pt (a fifth of the plot): liquidation goes to the edge label.
+  if (inside && entry.minus(liquidation).abs().lessThan(high.minus(low).times(LABEL_ROOM))) {
+    inside = false;
+    [low, high] = domain(false);
   }
-  const pad = high.minus(low).times(PAD);
-  low = low.minus(pad);
-  high = high.plus(pad);
+  if (!inside) {
+    // The edge label reserves a quarter of the span on its side.
+    const band = high.minus(low).dividedBy(4);
+    if (direction === "long") low = low.minus(band);
+    else high = high.plus(band);
+  }
   return {
     low,
     high,

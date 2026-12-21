@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 619,
+  "count": 620,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -7168,26 +7168,22 @@
       "direction": "long",
       "expected": {
         "domainLow": {
-          "value": "182.03120000",
-          "display": "$182.03"
+          "value": "180.69430000",
+          "display": "$180.69"
         },
         "domainHigh": {
           "value": "187.37880000",
           "display": "$187.38"
         },
         "gridlines": [
-          "$183.00",
+          "$182.00",
           "$184.00",
-          "$185.00",
-          "$186.00",
-          "$187.00"
+          "$186.00"
         ],
         "gridlineValues": [
-          "183.00000000",
+          "182.00000000",
           "184.00000000",
-          "185.00000000",
-          "186.00000000",
-          "187.00000000"
+          "186.00000000"
         ],
         "liquidationInside": false,
         "edgeLabel": "Liquidation $146.84 · 21.4% below"
@@ -7207,21 +7203,52 @@
           "display": "$3,785.93"
         },
         "domainHigh": {
-          "value": "3846.69040000",
-          "display": "$3,846.69"
+          "value": "3861.88060000",
+          "display": "$3,861.88"
         },
         "gridlines": [
           "$3,800.00",
-          "$3,820.00",
-          "$3,840.00"
+          "$3,825.00",
+          "$3,850.00"
         ],
         "gridlineValues": [
           "3800.00000000",
-          "3820.00000000",
-          "3840.00000000"
+          "3825.00000000",
+          "3850.00000000"
         ],
         "liquidationInside": false,
         "edgeLabel": "Liquidation $4,207.53 · 11.0% above"
+      }
+    },
+    {
+      "id": "chartScale.entry-near-liquidation",
+      "dataLow": "95.50",
+      "dataHigh": "101.00",
+      "entry": "96.00",
+      "liquidation": "95.00",
+      "mark": "100.00",
+      "direction": "long",
+      "expected": {
+        "domainLow": {
+          "value": "93.46500000",
+          "display": "$93.47"
+        },
+        "domainHigh": {
+          "value": "101.44000000",
+          "display": "$101.44"
+        },
+        "gridlines": [
+          "$95.00",
+          "$97.50",
+          "$100.00"
+        ],
+        "gridlineValues": [
+          "95.00000000",
+          "97.50000000",
+          "100.00000000"
+        ],
+        "liquidationInside": false,
+        "edgeLabel": "Liquidation $95.00 · 5.0% below"
       }
     }
   ],
