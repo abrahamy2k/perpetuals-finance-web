@@ -3,7 +3,7 @@ import { Glyph } from "./Glyph";
 const TABS = [
   { key: "home", label: "Home", icon: "/app/icons/ui/home.svg" },
   { key: "markets", label: "Markets", icon: "/app/icons/ui/markets.svg" },
-  { key: "positions", label: "Positions", icon: "/app/icons/ui/positions.svg" },
+  { key: "positions", label: "Positions", icon: "/app/icons/ui/stack-2.svg" },
   { key: "wallet", label: "Wallet", icon: "/app/icons/ui/wallet.svg" },
 ] as const;
 
