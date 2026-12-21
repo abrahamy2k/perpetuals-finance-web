@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 620,
+  "count": 623,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -7250,6 +7250,110 @@
         "liquidationInside": false,
         "edgeLabel": "Liquidation $95.00 · 5.0% below"
       }
+    }
+  ],
+  "topMovers": [
+    {
+      "id": "topMovers.demo-listing",
+      "markets": [
+        {
+          "ticker": "SOL",
+          "change": "0.0214"
+        },
+        {
+          "ticker": "ETH",
+          "change": "-0.0081"
+        },
+        {
+          "ticker": "SUI",
+          "change": "0.1745"
+        },
+        {
+          "ticker": "RENDER",
+          "change": "-0.1567"
+        },
+        {
+          "ticker": "HIVE",
+          "change": "-0.1491"
+        },
+        {
+          "ticker": "TIA",
+          "change": "-0.1317"
+        },
+        {
+          "ticker": "RAY",
+          "change": "0.1231"
+        },
+        {
+          "ticker": "ARB",
+          "change": "0.0218"
+        }
+      ],
+      "recent": [
+        "SOL",
+        "ETH"
+      ],
+      "expected": [
+        "SUI",
+        "RENDER",
+        "HIVE",
+        "TIA"
+      ]
+    },
+    {
+      "id": "topMovers.ties-keep-listing-order",
+      "markets": [
+        {
+          "ticker": "A",
+          "change": "0.05"
+        },
+        {
+          "ticker": "B",
+          "change": "-0.05"
+        },
+        {
+          "ticker": "C",
+          "change": "0.02"
+        },
+        {
+          "ticker": "D",
+          "change": null
+        },
+        {
+          "ticker": "E",
+          "change": "0.05"
+        }
+      ],
+      "recent": [],
+      "expected": [
+        "A",
+        "B",
+        "E",
+        "C"
+      ]
+    },
+    {
+      "id": "topMovers.fewer-than-four",
+      "markets": [
+        {
+          "ticker": "SOL",
+          "change": "0.01"
+        },
+        {
+          "ticker": "ETH",
+          "change": "-0.02"
+        },
+        {
+          "ticker": "DOGE",
+          "change": null
+        }
+      ],
+      "recent": [
+        "SOL"
+      ],
+      "expected": [
+        "ETH"
+      ]
     }
   ],
   "contextPanel": [

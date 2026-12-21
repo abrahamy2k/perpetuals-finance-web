@@ -3,6 +3,7 @@ import { fileURLToPath } from "node:url";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Decimal } from "./decimal";
 import { exact, rounded } from "./decimal";
+import { topMovers } from "./topMovers";
 import * as AmountInput from "./amountInput";
 import type { AmountKey } from "./amountInput";
 import * as Format from "./format";
@@ -1433,6 +1434,15 @@ describe("context panel", () => {
         return;
       }
       expect({ positionId: reading.positionId, title: reading.title, figure: reading.figure, state: reading.state, label: reading.label ?? null, style: reading.style }).toEqual(e);
+    });
+  }
+});
+
+describe("top movers", () => {
+  for (const c of vectors.topMovers) {
+    it(c.id, () => {
+      const picked = topMovers(c.markets, c.recent, (m) => m.ticker, (m) => (m.change === null ? undefined : d(m.change)));
+      expect(picked.map((m) => m.ticker)).toEqual(c.expected);
     });
   }
 });

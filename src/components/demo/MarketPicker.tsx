@@ -4,11 +4,11 @@ import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { leverage, price, signedPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
+import { TOP_MOVERS, topMovers as coreTopMovers } from "@/core/topMovers";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { SheetDialog, SheetHeader } from "./Sheet";
 
-const MOVERS = 4;
 
 function Change({ value }: { readonly value: Decimal | undefined }) {
   if (value === undefined) return null;
@@ -16,12 +16,10 @@ function Change({ value }: { readonly value: Decimal | undefined }) {
   return <span className={`type-wide-change ${tone}`}>{signedPercent(value)}</span>;
 }
 
-/** Markets that moved most in 24 hours, either way, leaving out the recent ones. */
-export function topMovers(markets: readonly LiveMarket[], exclude: readonly string[], count = MOVERS): LiveMarket[] {
-  return markets
-    .filter((m) => m.change24h !== undefined && !exclude.includes(m.symbol))
-    .toSorted((a, b) => (b.change24h?.abs().comparedTo(a.change24h?.abs() ?? 0) ?? 0) || a.order - b.order)
-    .slice(0, count);
+/** Markets that moved most in 24 hours, either way, leaving out the recent ones (core rule, in listing order). */
+export function topMovers(markets: readonly LiveMarket[], exclude: readonly string[], count = TOP_MOVERS): LiveMarket[] {
+  const listed = markets.toSorted((a, b) => a.order - b.order);
+  return coreTopMovers(listed, exclude, (m) => m.symbol, (m) => m.change24h, count);
 }
 
 /** Search by ticker or name, case and spaces ignored: "sol", "Solana" and "SOL-USD" all find SOL. */
