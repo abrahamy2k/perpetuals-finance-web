@@ -286,7 +286,7 @@ describe("P1 pending writes", () => {
     wait(600);
     expect(screen.getByText("Checking your close. Changes to this position are paused until it clears.")).toBeTruthy();
     const footer = document.querySelector("footer");
-    expect(within(footer as HTMLElement).getAllByRole("button").every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    expect(within(footer as HTMLElement).getAllByRole("button").every((b) => b.getAttribute("aria-disabled") === "true")).toBe(true);
     tap("Back");
     expect(screen.getByText("Checking your 50% close")).toBeTruthy();
     wait(8000);

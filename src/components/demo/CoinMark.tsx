@@ -24,11 +24,19 @@ export function CoinMark({ mark, size }: { readonly mark: Mark; readonly size: 2
 }
 
 /** Every coin page's title: the logo and the ticker, nothing else, so Market, Ticket and Position read alike. */
-export function CoinTitle({ mark, ticker }: { readonly mark: Mark; readonly ticker: string }) {
+export function CoinTitle({ mark, ticker, subtitle }: { readonly mark: Mark; readonly ticker: string; readonly subtitle?: string | undefined }) {
   return (
     <div className="flex items-center justify-center gap-8">
       <CoinMark mark={mark} size={24} />
-      <h1 className="type-wide-ticker text-text-primary">{ticker}</h1>
+      {subtitle ? (
+        // Two line title (flows.md §4 T1, v2.6): the ticker, then the mark price under it.
+        <span className="flex flex-col items-start">
+          <h1 className="type-wide-ticker text-text-primary">{ticker}</h1>
+          <span className="type-wide-caption text-text-secondary tabular-nums">{subtitle}</span>
+        </span>
+      ) : (
+        <h1 className="type-wide-ticker text-text-primary">{ticker}</h1>
+      )}
     </div>
   );
 }

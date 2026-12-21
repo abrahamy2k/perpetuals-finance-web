@@ -45,6 +45,12 @@ import type { AwayEvent } from "@/core/home";
 import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
 import { cautionThreshold } from "@/core/copy";
 import { lastUpdatedText } from "./StaleNote";
+import { createPortal } from "react-dom";
+import { contextReading } from "@/core/contextPanel";
+import { ContextPanel } from "./ContextPanel";
+import { scrollPosition, scrollToPosition } from "./frame";
+import { closeCash, openCash } from "@/core/ledger";
+import { closeEstimate, snapshot } from "@/core/position";
 import { useDemoSession } from "./useDemoSession";
 import { WalletScreen } from "./WalletScreen";
 
@@ -94,6 +100,8 @@ export interface DemoRootProps {
   readonly resolveAfterMs?: number | undefined;
   /** Endings from the first scripted move count as while the app was closed (review fixture `while-away`). */
   readonly whileAway?: boolean | undefined;
+  /** At 1100 px and wider, where the context panel goes (flows.md §5 P). */
+  readonly contextSlot?: HTMLElement | null | undefined;
 }
 
 /** Still checking, in the demo, for a write that never clears (`resolve=stuck`). */
@@ -114,6 +122,7 @@ export function DemoRoot({
   resolve = "filled",
   resolveAfterMs = 12_000,
   whileAway = false,
+  contextSlot,
 }: DemoRootProps) {
   // The While you were away card (flows.md §5 L, §8): what ended while the app was closed.
   const [awayCard, setAwayCard] = useState<{ readonly text: string; readonly events: readonly AwayEvent[] } | undefined>(undefined);
@@ -243,7 +252,9 @@ export function DemoRoot({
       case "close": {
         const position = before.positions.find((x) => x.id === p.positionId);
         if (!position) break;
-        const net = p.returned.minus(cents(position.margin.times(p.share)));
+        const estimate = closeEstimate(snapshot(position, p.markPrice, DEMO_RULES), p.share, DEMO_RULES);
+        const cash = closeCash(position, estimate, DEMO_RULES);
+        const net = cash.result;
         const all = p.share.greaterThanOrEqualTo(1);
         if (all) {
           setClosed((current) =>
@@ -266,7 +277,7 @@ export function DemoRoot({
           tone: net.isZero() ? "neutral" : net.isPositive() ? "gain" : "loss",
           note: "After fees",
           asset: assetOf(position.marketSymbol),
-          cash: { title: "Margin and result returned", detail, value: cashAmount(p.returned), note: "After fees" },
+          cash: { title: `Closed ${p.share.times(100).toDecimalPlaces(0).toString()}%`, detail, value: cashAmount(p.returned), note: cash.note },
         });
         break;
       }
@@ -283,7 +294,7 @@ export function DemoRoot({
           tone: "neutral",
           note: `Margin ${dollars(after.margin)}`,
           asset: assetOf(position.marketSymbol),
-          cash: { title: "Margin added", detail: what, value: cashAmount(p.amount.negated()), note: "From available" },
+          cash: { title: "Margin added", detail: what, value: cashAmount(p.amount.negated()), note: "To position" },
         });
         break;
       }
@@ -293,7 +304,7 @@ export function DemoRoot({
       case "send": {
         const value = cashAmount(p.amount.plus(p.fee).negated());
         const detail = `To ${shortAddress(p.address)}`;
-        record({ title: "Sent USDC", detail, value, tone: "neutral", note: "Fee included", cash: { title: "Sent USDC", detail, value, note: "Fee included" } });
+        record({ title: "Sent USDC", detail, value, tone: "neutral", note: `Incl. ${dollars(p.fee)} fee`, cash: { title: "Sent USDC", detail, value, note: `Incl. ${dollars(p.fee)} fee` } });
         break;
       }
       case "addFunds": {
@@ -314,7 +325,14 @@ export function DemoRoot({
   const homeScroll = useRef(0);
   const restoreScroll = useRef<number | undefined>(undefined);
 
-  function recordOpened(preview: OrderPreview, title: string, positionId: string) {
+  function recordOpened(preview: OrderPreview, title: string, positionId: string, filledLimit = false) {
+    // The cash ledger (flows.md §7, v2.6): the Wallet row is the change in available, with what is inside it.
+    const cash = filledLimit
+      ? { title: `Limit ${sideWord(preview.direction)} filled`, value: cashAmount(cents(preview.fee).negated()), note: "Fee at fill" }
+      : (() => {
+          const move = openCash(preview.margin, preview.fee);
+          return { title: `Opened ${assetOf(preview.marketSymbol)} ${sideWord(preview.direction)}`, value: cashAmount(move.amount), note: move.note };
+        })();
     record({
       positionId,
       title,
@@ -323,12 +341,7 @@ export function DemoRoot({
       tone: "neutral",
       note: `Margin ${dollars(preview.margin)}`,
       asset: assetOf(preview.marketSymbol),
-      cash: {
-        title: `Opened ${assetOf(preview.marketSymbol)} ${sideWord(preview.direction)}`,
-        detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
-        value: cashAmount(preview.margin.negated()),
-        note: "From available",
-      },
+      cash: { ...cash, detail: `${preview.marketSymbol} ${leverage(preview.leverage)}` },
     });
   }
 
@@ -343,7 +356,7 @@ export function DemoRoot({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDemo(next);
     for (const { order, positionId } of events.filled) {
-      recordOpened(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId);
+      recordOpened(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
     }
     const now = session.now;
@@ -394,6 +407,7 @@ export function DemoRoot({
           tone: "loss",
           note: "Margin lost",
           asset: assetOf(position.marketSymbol),
+          cash: { title: "Liquidated", detail, value: dollars(ZERO), note: `Margin ${dollars(position.margin)} lost` },
         });
       } else {
         record({
@@ -404,7 +418,12 @@ export function DemoRoot({
           tone: ending.result.isNegative() ? "loss" : "gain",
           note: "After fees",
           asset: assetOf(position.marketSymbol),
-          cash: { title: "Margin and result returned", detail, value: cashAmount(ending.returned), note: "After fees" },
+          cash: {
+            title: ending.kind === "takeProfit" ? "Take profit" : "Stop loss",
+            detail,
+            value: cashAmount(ending.returned),
+            note: `After ${dollars(cents(ending.position.size.times(ending.price).dividedBy(ending.position.entryPrice).times(DEMO_RULES.feeRate)))} fee`,
+          },
         });
       }
     }
@@ -416,7 +435,7 @@ export function DemoRoot({
     if (next.name !== "ticket") reviewPending.current = undefined;
     setScreen(next);
     setConfirmation(undefined);
-    window.scrollTo({ top: 0 });
+    scrollToPosition(0);
   }
 
   /** View on an away event: the P2 summary of the one position, or Positions history for two or more; then it is seen. */
@@ -473,6 +492,12 @@ export function DemoRoot({
         tone: "neutral",
         note: "Reserved",
         asset: assetOf(preview.marketSymbol),
+        cash: {
+          title: `Limit ${sideWord(preview.direction)} placed`,
+          detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
+          value: cashAmount(preview.margin.negated()),
+          note: "Reserved",
+        },
       });
       setLastOpened(undefined);
       return;
@@ -504,6 +529,7 @@ export function DemoRoot({
       tone: "neutral",
       note: "To available",
       asset: assetOf(order.preview.marketSymbol),
+      cash: { title, detail: what, value: cashAmount(order.preview.margin), note: "To available" },
     });
   }
 
@@ -534,19 +560,21 @@ export function DemoRoot({
       );
     }
     if (!all) confirm({ type: "closedPart", share: estimate.share, returned });
+    // The result after fees is the sum of the cash rows: gross, minus this close's fee and its share of the open fee.
+    const cash = closeCash(position, estimate, DEMO_RULES);
     record({
       positionId: position.id,
       title: all ? `Closed ${sideWord(position.direction)}` : `Closed part · ${sideWord(position.direction)}`,
       detail: `${position.marketSymbol} ${shownLeverage(position)}`,
-      value: signedDollars(cents(estimate.netPnL)),
-      tone: estimate.netPnL.isZero() ? "neutral" : estimate.netPnL.isPositive() ? "gain" : "loss",
+      value: signedDollars(cash.result),
+      tone: cash.result.isZero() ? "neutral" : cash.result.isPositive() ? "gain" : "loss",
       note: "After fees",
       asset: assetOf(position.marketSymbol),
       cash: {
-        title: "Margin and result returned",
+        title: `Closed ${estimate.share.times(100).toDecimalPlaces(0).toString()}%`,
         detail: `${position.marketSymbol} ${shownLeverage(position)}`,
         value: cashAmount(returned),
-        note: "After fees",
+        note: cash.note,
       },
     });
   }
@@ -567,7 +595,7 @@ export function DemoRoot({
       tone: "neutral",
       note: `Margin ${dollars(after.margin)}`,
       asset: assetOf(position.marketSymbol),
-      cash: { title: "Margin added", detail: what, value: cashAmount(amount.negated()), note: "From available" },
+      cash: { title: "Margin added", detail: what, value: cashAmount(amount.negated()), note: "To position" },
     });
   }
 
@@ -617,7 +645,7 @@ export function DemoRoot({
   } else if ((slot.kind === "danger" || slot.kind === "caution") && riskiest) {
     const state = slot.kind;
     const open = () => {
-      homeScroll.current = window.scrollY;
+      homeScroll.current = scrollPosition();
       go({ name: "position", id: riskiest.position.id, from: { name: "home" } });
     };
     homeLine = {
@@ -795,14 +823,30 @@ export function DemoRoot({
   useEffect(() => {
     if (screen.name === "positions" && screen.focus === "orders") document.getElementById("orders")?.scrollIntoView();
     if (screen.name === "home" && restoreScroll.current !== undefined) {
-      window.scrollTo({ top: restoreScroll.current });
+      scrollToPosition(restoreScroll.current);
       restoreScroll.current = undefined;
     }
   }, [screen]);
 
+  const screenName =
+    sheet === "addMargin"
+      ? "Add margin"
+      : sheet === "close"
+        ? "Close"
+        : sheet === "send"
+          ? "Send USDC"
+          : sheet === "addFunds"
+            ? "Add funds"
+            : sheet === "picker"
+              ? "New trade"
+              : sheet === "autoClose"
+                ? "Auto close"
+                : { home: "Home", markets: "Markets", market: "Market", positions: "Positions", position: "Position", ticket: "Trade", wallet: "Wallet" }[screen.name];
+
   return (
     <>
       {content}
+      {contextSlot ? createPortal(<ContextPanel screen={screenName} reading={contextReading(snapshots)} />, contextSlot) : null}
       {screen.name !== "home" && eventBanner ? (
         <ConfirmationBanner confirmation={eventBanner} onDone={clearEvent} />
       ) : (
@@ -832,8 +876,8 @@ export function DemoRoot({
             detail,
             value,
             tone: "neutral",
-            note: "Fee included",
-            cash: { title: "Sent USDC", detail, value, note: "Fee included" },
+            note: "Incl. $1.00 fee",
+            cash: { title: "Sent USDC", detail, value, note: "Incl. $1.00 fee" },
           });
         }}
       />

@@ -260,7 +260,7 @@ export function TicketScreen({
         >
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <CoinTitle mark={market.mark} ticker={market.baseAsset} />
+        <CoinTitle mark={market.mark} ticker={market.baseAsset} subtitle={price(market.price)} />
         <span aria-hidden="true" />
       </header>
 
@@ -271,7 +271,8 @@ export function TicketScreen({
             {sideSpoken}
           </span>
         </div>
-        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-12" : "pt-16"}`}>
+        {/* The scroll content keeps 16 px above the Review bar (flows.md §4 T1, v2.6). */}
+        <div className={`flex flex-1 flex-col px-16 pb-16 ${isLimit ? "pt-12" : "pt-16"}`}>
           {isLimit ? (
             <div className="mb-24 flex flex-col gap-8">
               <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
@@ -320,7 +321,6 @@ export function TicketScreen({
             </div>
           ) : null}
           <section aria-label="Amount" className="flex flex-col items-center gap-4 text-center">
-            <p className="type-wide-caption flex min-h-24 items-center whitespace-nowrap text-text-secondary">{price(market.price)}</p>
             <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
@@ -332,7 +332,7 @@ export function TicketScreen({
                 {typed(amount)}
               </output>
             </button>
-            <p className="type-wide-caption min-h-20 text-text-secondary">
+            <p className="type-wide-caption mt-4 min-h-20 text-text-secondary">
               {preview ? (
                 <>
                   <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> to liquidation at{" "}
@@ -353,7 +353,7 @@ export function TicketScreen({
             {note ? <InlineNote tone={note.tone}>{note.text}</InlineNote> : null}
           </div>
 
-          <div className="demo-ticket-rows mt-16 flex flex-col rounded-[20px] px-16 py-4">
+          <div className="demo-ticket-rows mt-16 flex flex-col rounded-[20px] px-16 py-8">
             <dl className="flex flex-col">
               <div className="flex h-44 items-center justify-between">
                 <dt className="type-wide-label text-text-secondary">Order type</dt>

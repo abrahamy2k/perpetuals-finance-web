@@ -993,3 +993,60 @@
   }
 }
 
+
+/*
+ * The demo at 1100 px and wider (flows.md §5 P, design-system.md §19.5): a framed 390 column with its own
+ * scroll beside a context panel. The field is drawn on the viewport, anchored to the column's top centre,
+ * so the glow has no column edges; the column's own background layers are off.
+ */
+.demo-shell {
+  background-color: var(--color-bg-canvas);
+  background-image: url("/app/bg-home-top.png");
+  background-repeat: no-repeat;
+  background-size: var(--field-width, 100vw) auto;
+  background-position: var(--field-left, 0) calc(var(--frame-top, 28px) - 60px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-shell {
+    background-image: none;
+  }
+}
+
+.demo-frame {
+  height: min(844px, calc(100dvh - 56px));
+  /* The containing block of the app's fixed layers (banners), and its scroll container. */
+  transform: translateZ(0);
+  scrollbar-width: none;
+}
+
+.demo-frame .min-h-dvh {
+  min-height: 100%;
+}
+
+.demo-frame .demo-screen {
+  background-color: transparent;
+}
+
+.demo-frame .demo-field,
+.demo-frame .demo-ticket-field {
+  display: none;
+}
+
+/* Sheets live in the top layer: when framed they open over the column, not the viewport. */
+html[data-framed] .demo-dialog.h-dvh {
+  inset: var(--frame-top) auto auto var(--frame-left);
+  width: 390px;
+  height: var(--frame-height);
+  border-radius: 44px;
+  overflow: hidden auto;
+}
+
+html[data-framed] .demo-dialog.m-auto {
+  margin: 0;
+  inset: auto;
+  left: calc(var(--frame-left) + 45px);
+  top: calc(var(--frame-top) + var(--frame-height) / 2);
+  translate: 0 -50%;
+  width: 300px;
+}

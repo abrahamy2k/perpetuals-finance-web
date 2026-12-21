@@ -1,7 +1,7 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
@@ -10,6 +10,7 @@ import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
 import type { AddMarginChipKey } from "@/core/position";
 import { addMargin, addMarginChipOrder, addMarginChips } from "@/core/position";
+import { meterAxes } from "@/core/meterStyle";
 import { SAFE_RULE, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
 import type { RiskState } from "@/core/risk";
 import { Glyph } from "./Glyph";
@@ -259,8 +260,7 @@ function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone
               {headline}
             </h2>
           </div>
-          <p className="type-wide-caption text-text-secondary">To liquidation</p>
-          <p className="type-wide-balance text-text-primary">{riskPercent(after.risk.distanceToLiquidation)}</p>
+          <RoomBack before={before} after={after} />
         </div>
         <dl className="flex flex-col gap-12">
           <Change term="Margin" from={dollars(before.position.margin)} to={dollars(after.position.margin)} />
@@ -271,5 +271,37 @@ function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </section>
     </div>
+  );
+}
+
+/**
+ * The room coming back (Proposal A, accepted 21 Dec 2026): "4.3% → 6.9% to liquidation", each figure in its
+ * state's width. The before figure is the past, in grey; the after one arrives in the before style and steps
+ * to its own once, on duration/step (Reduce Motion snaps through the global rule).
+ */
+function RoomBack({ before, after }: { readonly before: PositionSnapshot; readonly after: PositionSnapshot }) {
+  const [arrived, setArrived] = useState(false);
+  useEffect(() => {
+    const frame = window.requestAnimationFrame(() => setArrived(true));
+    return () => window.cancelAnimationFrame(frame);
+  }, []);
+  return (
+    <p className="flex items-baseline justify-center gap-8 whitespace-nowrap" data-room-back>
+      <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
+        {riskPercent(before.risk.distanceToLiquidation)}
+      </span>
+      <span aria-hidden="true" className="text-text-secondary">
+        →
+      </span>
+      <span className="sr-only">to</span>
+      <span
+        className="demo-distance-figure text-[20px] leading-[24px] text-text-primary"
+        data-meter-state={after.assessment.state}
+        style={{ fontVariationSettings: meterAxes(arrived ? after.assessment.state : before.assessment.state) }}
+      >
+        {riskPercent(after.risk.distanceToLiquidation)}
+      </span>
+      <span className="type-body-default text-text-secondary">to liquidation</span>
+    </p>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { frameElement, hostBottom, scrollMetrics } from "./frame";
 import { Glyph } from "./Glyph";
 
 /** How long a confirmation stays before it leaves (flows.md §6). */
@@ -41,13 +42,13 @@ const GLYPH: Record<NonNullable<Confirmation["tone"]>, string> = {
 function anchorTop(): number {
   const anchors = document.querySelectorAll<HTMLElement>("[data-banner-anchor]");
   const anchor = anchors[anchors.length - 1];
-  return anchor ? anchor.getBoundingClientRect().top : window.innerHeight;
+  return anchor ? anchor.getBoundingClientRect().top : hostBottom();
 }
 
 /** True when the list is scrolled into the space the banner added, so taking it away would move the content. */
 function scrolledIntoSpace(space: number): boolean {
-  const root = document.documentElement;
-  return window.scrollY > 0 && window.scrollY + window.innerHeight > root.scrollHeight - space;
+  const { top, view, height } = scrollMetrics();
+  return top > 0 && top + view > height - space;
 }
 
 /**
@@ -77,7 +78,7 @@ export function ConfirmationBanner({
   useLayoutEffect(() => {
     if (!confirmation) return;
     const place = () => {
-      setBottom(Math.max(BANNER_GAP, window.innerHeight - anchorTop() + BANNER_GAP));
+      setBottom(Math.max(BANNER_GAP, hostBottom() - anchorTop() + BANNER_GAP));
       const height = banner.current?.offsetHeight ?? 44;
       document.documentElement.style.setProperty(BANNER_SPACE_PROPERTY, `${height + BANNER_GAP}px`);
     };
@@ -122,10 +123,10 @@ export function ConfirmationBanner({
     const onScrollEnd = () => {
       if (scrolledIntoSpace(space)) return;
       clear();
-      window.removeEventListener("scrollend", onScrollEnd);
     };
-    window.addEventListener("scrollend", onScrollEnd);
-    return () => window.removeEventListener("scrollend", onScrollEnd);
+    const target: EventTarget = frameElement() ?? window;
+    target.addEventListener("scrollend", onScrollEnd);
+    return () => target.removeEventListener("scrollend", onScrollEnd);
   }, [confirmation]);
 
   useEffect(() => {

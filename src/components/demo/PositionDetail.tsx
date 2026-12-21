@@ -114,28 +114,26 @@ export function PositionDetail({
         <PendingOrder pending={order} />
       ) : null}
 
+      {/*
+        The action bar (flows.md §5 O, v2.6): a 24 px fade, then an opaque band with the paused line, then the
+        actions. Paused actions are hollow and identical, stay focusable and say why through the band.
+      */}
       {order && !snapshot && !closed ? null : (
-      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
-        {snapshot && stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
+      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
+        {snapshot && stale ? (
+          <p id="p2-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
+            Prices delayed. Trading resumes when prices update.
+          </p>
+        ) : null}
         <div className="flex gap-12">
           {snapshot ? (
             <>
-              <button
-                type="button"
-                disabled={paused}
-                onClick={onAddMargin}
-                className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted"
-              >
+              <ActionButton paused={paused} reason={stale ? "p2-paused" : pendingNote ? "p2-pending" : undefined} primary onClick={onAddMargin}>
                 Add margin
-              </button>
-              <button
-                type="button"
-                disabled={paused}
-                onClick={onClose}
-                className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary disabled:text-text-muted"
-              >
+              </ActionButton>
+              <ActionButton paused={paused} reason={stale ? "p2-paused" : pendingNote ? "p2-pending" : undefined} onClick={onClose}>
                 Close
-              </button>
+              </ActionButton>
             </>
           ) : (
             <>
@@ -243,7 +241,7 @@ function Open({
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
       {pendingNote ? (
-        <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
+        <p id="p2-pending" role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
           <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
           <span>{pendingNote}</span>
         </p>
@@ -271,7 +269,19 @@ function Open({
           <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </p>
       </section>
-      <PriceChart points={points} now={now} label={`${position.marketSymbol} price`} stale={stale} />
+      <PriceChart
+        points={points}
+        now={now}
+        label={`${position.marketSymbol} price`}
+        stale={stale}
+        references={{
+          entry: position.entryPrice,
+          liquidation: snapshot.liquidationPrice,
+          mark: snapshot.markPrice,
+          direction: position.direction,
+          danger: state === "danger",
+        }}
+      />
 
       <section aria-labelledby="position-title" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
         <h2 id="position-title" className="type-wide-section text-text-primary">
@@ -361,5 +371,50 @@ function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { k
         <Row term="Fee" detail={dollars(p.fee)} />
       </dl>
     </main>
+  );
+}
+
+/**
+ * Add margin and Close (design-system.md §19.2). Paused: no glass, a 1 px subtle outline and the muted
+ * label (5.3:1), the same for both; still focusable with `aria-disabled`, described by the reason.
+ */
+function ActionButton({
+  paused,
+  reason,
+  primary = false,
+  onClick,
+  children,
+}: {
+  readonly paused: boolean;
+  readonly reason?: string | undefined;
+  readonly primary?: boolean;
+  readonly onClick: () => void;
+  readonly children: string;
+}) {
+  if (paused) {
+    return (
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-describedby={reason}
+        onClick={(event) => event.preventDefault()}
+        className="type-brand-button h-[50px] flex-1 cursor-not-allowed rounded-full border border-border-subtle bg-transparent text-text-muted"
+      >
+        {children}
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        primary
+          ? "type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed"
+          : "demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary"
+      }
+    >
+      {children}
+    </button>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import { meterAxes } from "@/core/meterStyle";
@@ -22,6 +23,55 @@ function acknowledged(): boolean {
   } catch {
     return false;
   }
+}
+
+/** 1100 px and wider: the framed column and the context panel (flows.md §5 P, v2.6). */
+const WIDE = "(min-width: 1100px)";
+function subscribeWide(onChange: () => void): () => void {
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+const isWide = () => window.matchMedia(WIDE).matches;
+
+/**
+ * The framed presentation: the app in a 390 column with its own scroll, a context panel 64 to its right,
+ * the pair centred, and Abraham's field drawn on the whole viewport. Sheets open over the column.
+ */
+function Framed({ children }: { readonly children: (slot: HTMLElement | null) => ReactNode }) {
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  const [frame, setFrame] = useState<HTMLElement | null>(null);
+  // Where the column is, for the sheets (top layer) and the field's anchor.
+  useEffect(() => {
+    if (!frame) return;
+    const root = document.documentElement;
+    const place = () => {
+      const box = frame.getBoundingClientRect();
+      root.style.setProperty("--frame-left", `${box.left}px`);
+      root.style.setProperty("--frame-top", `${box.top}px`);
+      root.style.setProperty("--frame-height", `${box.height}px`);
+      const center = box.left + box.width / 2;
+      // The field covers the viewport while staying centred on the column: as wide as twice the larger side.
+      const width = 2 * Math.max(center, window.innerWidth - center, 720);
+      root.style.setProperty("--field-width", `${width}px`);
+      root.style.setProperty("--field-left", `${center - width / 2}px`);
+    };
+    place();
+    root.dataset.framed = "";
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("resize", place);
+      delete root.dataset.framed;
+    };
+  }, [frame]);
+  return (
+    <div className="demo-shell flex min-h-dvh items-center justify-center gap-64">
+      <div ref={setFrame} data-frame className="demo-frame relative w-[390px] shrink-0 overflow-x-hidden overflow-y-auto rounded-[44px] border border-border-subtle">
+        {children(slot)}
+      </div>
+      <aside ref={setSlot} aria-label="About this screen" className="w-[320px] shrink-0" />
+    </div>
+  );
 }
 
 function acknowledge(): void {
@@ -70,6 +120,22 @@ export function DemoApp({
   readonly whileAway?: boolean;
 }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
+  const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
+  const root = (slot: HTMLElement | null) => (
+    <DemoRoot
+      sendOutcome={sendOutcome}
+      addFundsOutcome={addFundsOutcome}
+      orderAnswer={orderAnswer}
+      closeAnswer={closeAnswer}
+      marginAnswer={marginAnswer}
+      feed={feed}
+      move={move}
+      resolve={resolve}
+      resolveAfterMs={resolveAfterMs}
+      whileAway={whileAway}
+      contextSlot={slot}
+    />
+  );
   return (
     <div
       data-glass={glass}
@@ -78,18 +144,7 @@ export function DemoApp({
       className="min-h-dvh bg-bg-canvas"
     >
       {seen ? (
-        <DemoRoot
-          sendOutcome={sendOutcome}
-          addFundsOutcome={addFundsOutcome}
-          orderAnswer={orderAnswer}
-          closeAnswer={closeAnswer}
-          marginAnswer={marginAnswer}
-          feed={feed}
-          move={move}
-          resolve={resolve}
-          resolveAfterMs={resolveAfterMs}
-          whileAway={whileAway}
-        />
+        wide ? <Framed>{root}</Framed> : root(null)
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
           <h1 className="sr-only">Perpetuals Finance, web demo</h1>

@@ -1,0 +1,208 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { exact } from "@/core/decimal";
+import { contextReading } from "@/core/contextPanel";
+import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES } from "@/core/demoData";
+import { snapshot } from "@/core/position";
+import { AddMarginSheet } from "./AddMarginSheet";
+import { BANNER_SPACE_PROPERTY } from "./ConfirmationBanner";
+import { ContextPanel } from "./ContextPanel";
+import { DemoRoot } from "./DemoRoot";
+import { PriceChart } from "./PriceChart";
+import type { PricePoint } from "./priceHistory";
+
+/** Gate 4 fix cycle 2 (flows.md v2.6): the cash ledger, the P2 bar and chart, the ticket title, the room coming back, the context panel. */
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+  window.matchMedia = (query: string) =>
+    ({ matches: query.includes("reduced-motion"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = () => {};
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  document.documentElement.style.removeProperty(BANNER_SPACE_PROPERTY);
+});
+
+const position = (id: string) => DEMO_POSITIONS.find((p) => p.id === id) ?? DEMO_POSITIONS[0]!;
+
+function renderRoot(props: Partial<ComponentProps<typeof DemoRoot>> = {}) {
+  vi.useFakeTimers();
+  render(<DemoRoot sendOutcome="sent" addFundsOutcome="added" orderAnswer="filled" closeAnswer="done" marginAnswer="done" feed="frozen" {...props} />);
+  act(() => vi.advanceTimersByTime(50));
+}
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const tap = (name: string | RegExp) => {
+  const button = screen.getAllByRole("button", { name }).at(-1);
+  if (!button) throw new Error(`No button ${String(name)}`);
+  fireEvent.click(button);
+  wait(600);
+};
+
+describe("1 the Wallet ledger reconciles with available", () => {
+  it("reads the seeded rows as changes in available, with what is inside them", () => {
+    renderRoot();
+    tap("Wallet");
+    const activity = screen.getByRole("heading", { name: "USDC activity" }).parentElement as HTMLElement;
+    expect(within(activity).getAllByText("−$70.18").length).toBeGreaterThan(0);
+    expect(within(activity).getAllByText("Incl. $0.18 fee").length).toBeGreaterThan(0);
+    expect(within(activity).getByText("−$150.75")).toBeTruthy();
+    expect(within(activity).getByText("+$134.77")).toBeTruthy();
+    expect(within(activity).getByText("After $0.52 fee")).toBeTruthy();
+    expect(within(activity).getByText("Margin and result back")).toBeTruthy();
+  });
+
+  it("an open moves available by margin and fee, and its row says so", () => {
+    renderRoot();
+    tap("New trade");
+    fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
+    wait(600);
+    for (const key of "70") tap(key);
+    tap("Review");
+    tap(/^Open long/);
+    wait(1600);
+    tap("Done");
+    tap("Wallet");
+    expect(screen.getAllByText("$1,879.96").length).toBeGreaterThan(0);
+    const activity = screen.getByRole("heading", { name: "USDC activity" }).parentElement as HTMLElement;
+    const first = within(activity).getAllByRole("listitem")[0]!;
+    expect(first.textContent).toContain("Opened SOL long");
+    expect(first.textContent).toContain("−$70.18");
+    expect(first.textContent).toContain("Incl. $0.18 fee");
+  });
+
+  it("history results are the sum of the cash rows", () => {
+    renderRoot();
+    tap("Positions");
+    expect(screen.getByText("+$34.27")).toBeTruthy();
+    expect(screen.getByText("−$5.65")).toBeTruthy();
+  });
+});
+
+describe("2 P2 while Stale", () => {
+  it("puts the paused line in a band above hollow, focusable, described actions", () => {
+    renderRoot({ feed: "stale" });
+    wait(45_000);
+    tap("Positions");
+    fireEvent.click(screen.getAllByRole("button", { name: /SOL-USD/ })[0]!);
+    wait(600);
+    const footer = document.querySelector("footer") as HTMLElement;
+    const band = within(footer).getByText("Prices delayed. Trading resumes when prices update.");
+    const actions = within(footer).getAllByRole("button");
+    expect(actions.map((b) => b.textContent)).toEqual(["Add margin", "Close"]);
+    for (const action of actions) {
+      expect(action.getAttribute("aria-disabled")).toBe("true");
+      expect(action.getAttribute("aria-describedby")).toBe(band.id);
+      expect((action as HTMLButtonElement).disabled).toBe(false);
+    }
+    expect(actions[0]!.className).toBe(actions[1]!.className);
+    expect(actions[0]!.className).toContain("border-border-subtle");
+    expect(actions[0]!.className).not.toContain("glass");
+  });
+});
+
+describe("3 the P2 chart reads against the position", () => {
+  const points = (from: number, to: number): PricePoint[] => Array.from({ length: 30 }, (_, i) => ({ t: 1_000_000 + i * 60_000, p: from + ((to - from) * i) / 29 }));
+
+  it("draws gridlines, the entry dashed and a grey liquidation line in Caution", () => {
+    const { container } = render(
+      <PriceChart
+        points={points(0.234, 0.2214)}
+        now={1_000_000 + 29 * 60_000}
+        label="DOGE-USD price"
+        references={{ entry: exact("0.2340"), liquidation: exact("0.2118"), mark: exact("0.2214"), direction: "long", danger: false }}
+      />,
+    );
+    expect(screen.getAllByText(/^\$0\.2[0-9]{3}$/).map((n) => n.textContent)).toEqual(["$0.2150", "$0.2200", "$0.2250", "$0.2300", "$0.2350"]);
+    expect(screen.getByText("Entry $0.2340")).toBeTruthy();
+    expect((screen.getByText("Liquidation $0.2118") as HTMLElement).style.color).toBe("var(--color-text-secondary)");
+    expect(container.querySelector("line[stroke-dasharray='4 4']")).not.toBeNull();
+    expect(screen.getByRole("img").getAttribute("aria-label")).toContain("Entry $0.2340. Liquidation $0.2118, 4.3% below the mark.");
+  });
+
+  it("colours the liquidation line only in Danger", () => {
+    render(
+      <PriceChart
+        points={points(0.234, 0.215)}
+        now={1_000_000 + 29 * 60_000}
+        label="DOGE-USD price"
+        references={{ entry: exact("0.2340"), liquidation: exact("0.2118"), mark: exact("0.2150"), direction: "long", danger: true }}
+      />,
+    );
+    expect((screen.getByText("Liquidation $0.2118") as HTMLElement).style.color).toBe("var(--color-risk-danger)");
+  });
+
+  it("keeps a far liquidation off the plot as an edge label", () => {
+    render(
+      <PriceChart
+        points={points(182.4, 187.01)}
+        now={1_000_000 + 29 * 60_000}
+        label="SOL-USD price"
+        references={{ entry: exact("182.40"), liquidation: exact("146.832"), mark: exact("187.01"), direction: "long", danger: false }}
+      />,
+    );
+    expect(screen.getByText("Liquidation $146.84 · 21.4% below")).toBeTruthy();
+  });
+});
+
+describe("4 the ticket title carries the price", () => {
+  it("shows SOL and $187.01 in the toolbar, not above the amount", () => {
+    renderRoot();
+    tap("New trade");
+    fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
+    wait(600);
+    const header = document.querySelector("header") as HTMLElement;
+    expect(within(header).getByText("SOL")).toBeTruthy();
+    expect(within(header).getByText("$187.01")).toBeTruthy();
+    expect(within(screen.getByRole("region", { name: "Amount" })).queryByText("$187.01")).toBeNull();
+  });
+});
+
+describe("Proposal A the room coming back", () => {
+  it("shows the before and after figures, each in its own state width", () => {
+    vi.useFakeTimers();
+    render(
+      <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
+    act(() => vi.advanceTimersByTime(1100));
+    act(() => vi.advanceTimersByTime(50));
+    const figures = [...document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")];
+    expect(figures.map((f) => f.textContent)).toEqual(["4.3%", "6.9%"]);
+    expect(figures.map((f) => f.style.fontVariationSettings)).toEqual(['"wdth" 106, "wght" 520', '"wdth" 125, "wght" 400']);
+    expect(figures[0]!.className).toContain("text-text-secondary");
+  });
+});
+
+describe("5 the context panel", () => {
+  it("reads the riskiest position at its state width with its label, the rule and the demo line", () => {
+    const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, exact({ "SOL-USD": "187.01", "ETH-USD": "3790.12", "DOGE-USD": "0.2150" }[p.marketSymbol] ?? "1"), DEMO_RULES));
+    render(<ContextPanel screen="Home" reading={contextReading(snapshots)} />);
+    expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+    expect(screen.getByText("DOGE long")).toBeTruthy();
+    const figure = document.querySelector<HTMLElement>("[data-meter-state]");
+    expect(figure?.textContent).toBe("1.5%");
+    expect(figure?.style.fontVariationSettings).toBe('"wdth" 88, "wght" 680');
+    expect(screen.getByText("Danger")).toBeTruthy();
+    expect(screen.getByText(/The figure narrows at each step\.$/)).toBeTruthy();
+    expect(screen.getByText("Demo data. Prices follow a scripted walk. No real orders or funds.")).toBeTruthy();
+    expect(document.querySelector("button, a, input")).toBeNull();
+  });
+
+  it("says when there is no open position", () => {
+    render(<ContextPanel screen="Positions" reading={contextReading([])} />);
+    expect(screen.getByText("No open positions.")).toBeTruthy();
+  });
+});

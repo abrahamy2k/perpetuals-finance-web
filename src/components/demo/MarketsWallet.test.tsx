@@ -50,7 +50,7 @@ describe("wallet (W1)", () => {
       <WalletScreen account={accountSummary(DEMO_AVAILABLE, snapshots)} history={seededHistory(now)} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
     );
     expect(screen.getByText("$420.00")).toBeTruthy();
-    expect(screen.getByText("Margin and result returned")).toBeTruthy();
+    expect(screen.getByText("Margin and result back")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false);
     rerender(
       <WalletScreen account={accountSummary(exact("0"), [])} history={[]} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
