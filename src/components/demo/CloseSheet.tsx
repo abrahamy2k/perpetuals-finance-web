@@ -128,7 +128,7 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
         </div>
         <dl className="flex flex-col gap-12 rounded-[16px] bg-bg-raised px-16 py-16">
           <Row term="Result after fees" detail={resultText} tone={result.isZero() ? undefined : result.isPositive() ? "gain" : "loss"} />
-          <Row term="Fee" detail={dollars(estimate.fee)} />
+          <Row term="Fees, open and close" detail={dollars(estimate.feesInResult)} />
           {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
           <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
         </dl>

@@ -1392,6 +1392,8 @@ describe("close result", () => {
       const estimate = closeEstimate(snapshot(sol, d(c.inputs.markPrice), rules), d(c.inputs.share), rules);
       expect(estimate.resultAfterFees.toFixed(2)).toBe(c.expected.result);
       expect(signedDollars(estimate.resultAfterFees)).toBe(c.expected.display);
+      expect(estimate.feesInResult.toFixed(2)).toBe(c.expected.fees);
+      expect(`Fees, open and close ${dollars(estimate.feesInResult)}`).toBe(c.expected.feesRow);
       const closed = closePosition({ available: d("1950.14"), positions: [sol], orders: [] }, sol.id, d(c.inputs.share), d(c.inputs.markPrice), rules);
       if (!closed) throw new Error("not closed");
       const cash = closeCash(sol, closed.estimate, rules);

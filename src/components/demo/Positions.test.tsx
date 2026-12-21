@@ -74,6 +74,8 @@ describe("close (P3)", () => {
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={(e) => closed.push(e)} onClose={() => {}} />);
     expect(screen.getByText("Half of the $350.00 size")).toBeTruthy();
     expect(screen.getByText("+$4.24")).toBeTruthy();
+    expect(screen.getByText("Fees, open and close")).toBeTruthy();
+    expect(screen.getByText("$0.18")).toBeTruthy();
     expect(screen.getByText("$35.00 margin")).toBeTruthy();
     expect(screen.getByText("$146.84, unchanged")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close 50% · about +$4.24 after fees" }));
