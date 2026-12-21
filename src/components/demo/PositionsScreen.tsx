@@ -1,5 +1,7 @@
 "use client";
 
+import type { PendingWrite } from "@/core/pending";
+import { pendingLines } from "@/core/pending";
 import { useState } from "react";
 import { rowStateLabel } from "@/core/copy";
 import { ZERO } from "@/core/decimal";
@@ -31,6 +33,9 @@ export interface PositionsScreenProps {
   readonly stale: boolean;
   /** When each open position opened, to tell apart two positions in one market and side. */
   readonly openedAt?: ReadonlyMap<string, number> | undefined;
+  /** Writes still being checked (flows.md §6, v2.5): orders on top, a close or margin as a position's third line. */
+  readonly pending?: readonly PendingWrite[] | undefined;
+  readonly onOpenPending?: ((id: string) => void) | undefined;
 }
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
@@ -48,7 +53,11 @@ export function PositionsScreen({
   onNewTrade,
   stale,
   openedAt,
+  pending = [],
+  onOpenPending,
 }: PositionsScreenProps) {
+  const pendingOrders = pending.filter((p) => p.kind === "open" || p.kind === "limit");
+  const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
   const rows = sortedByRisk(snapshots);
   const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
   // Rows of one market and side carry a third line, entry and time, so each reads apart (flows.md §5 J).
@@ -60,6 +69,21 @@ export function PositionsScreen({
       <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[72px] pb-[136px]">
         <h1 className="type-title-sheet text-center text-text-primary">Positions</h1>
         {stale ? <StaleNote now={now} /> : null}
+
+        {pendingOrders.length > 0 ? (
+          <section aria-label="Pending" className="flex flex-col gap-12">
+            {pendingOrders.length > 1 ? (
+              <h2 className="type-wide-section text-text-primary">Pending</h2>
+            ) : null}
+            <ul className="flex flex-col gap-12">
+              {pendingOrders.map((item) => (
+                <li key={item.id}>
+                  <PendingRow pending={item} onOpen={() => onOpenPending?.(item.id)} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         <section aria-labelledby="open-title" className="flex flex-col gap-12">
           <div className="flex flex-col gap-4">
@@ -79,6 +103,10 @@ export function PositionsScreen({
                   snapshot={row}
                   onOpen={() => onOpenPosition(row.position.id)}
                   opened={sameSide(row) ? relativeTime(openedAt?.get(row.position.id) ?? now, now) : undefined}
+                  checking={(() => {
+                    const item = pendingOn(row.position.id);
+                    return item ? pendingLines(item).detail : undefined;
+                  })()}
                 />
               </li>
             ))}
@@ -93,6 +121,7 @@ export function PositionsScreen({
             <ul className="flex flex-col gap-16">
               {orders.map((order) => {
                 const p = order.preview;
+                const cancelPending = pending.some((w) => w.kind === "cancel" && w.orderId === order.id);
                 return (
                   <li key={order.id} className="flex items-center justify-between gap-12">
                     <span className="flex items-center gap-12">
@@ -102,15 +131,16 @@ export function PositionsScreen({
                           Limit {p.direction} · {p.marketSymbol} {leverage(p.leverage)}
                         </span>
                         <span className="type-wide-caption text-text-secondary">
-                          Opens at {price(p.entryPrice)} · Margin {dollars(p.margin)}
+                          {cancelPending ? "Checking your cancel" : `Opens at ${price(p.entryPrice)} · Margin ${dollars(p.margin)}`}
                         </span>
                       </span>
                     </span>
                     <button
                       type="button"
                       onClick={() => setCancelling(order)}
+                      disabled={cancelPending}
                       aria-label={`Cancel limit ${p.direction} on ${p.marketSymbol} at ${price(p.entryPrice)}`}
-                      className="type-brand-link min-h-44 px-8 text-brand-accent-soft"
+                      className="type-brand-link min-h-44 px-8 text-brand-accent-soft disabled:text-text-muted"
                     >
                       Cancel
                     </button>
@@ -145,7 +175,18 @@ export function PositionsScreen({
   );
 }
 
-function PositionRow({ snapshot, onOpen, opened }: { readonly snapshot: PositionSnapshot; readonly onOpen: () => void; readonly opened?: string | undefined }) {
+function PositionRow({
+  snapshot,
+  onOpen,
+  opened,
+  checking,
+}: {
+  readonly snapshot: PositionSnapshot;
+  readonly onOpen: () => void;
+  readonly opened?: string | undefined;
+  /** "Checking your 50% close": a pending close or margin on this position, in the third line's slot. */
+  readonly checking?: string | undefined;
+}) {
   const { position } = snapshot;
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
@@ -190,11 +231,36 @@ function PositionRow({ snapshot, onOpen, opened }: { readonly snapshot: Position
           </span>
         ) : null}
       </span>
-      {opened ? (
+      {checking ? (
+        <span className="type-wide-label text-text-secondary">{checking}</span>
+      ) : opened ? (
         <span className="type-wide-caption text-text-secondary">
           Entry {price(position.entryPrice)} · {opened}
         </span>
       ) : null}
+    </button>
+  );
+}
+
+/** Row / Pending (design-system.md §18.4): two lines, text only, no glyph, no meter, no colour. */
+function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; readonly onOpen: () => void }) {
+  const lines = pendingLines(pending);
+  const spoken =
+    pending.kind === "open" || pending.kind === "limit"
+      ? `${base(pending.preview.marketSymbol)} ${pending.preview.direction} ${pending.preview.leverage}X, pending. ${lines.detail.replace(" · ", ", ")}.`
+      : lines.detail;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={spoken}
+      className="demo-glass-card flex min-h-[72px] w-full flex-col justify-center gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+    >
+      <span className="flex w-full items-baseline justify-between gap-8">
+        <span className="type-wide-label whitespace-nowrap text-text-primary">{lines.title}</span>
+        <span className="type-wide-label text-text-secondary">{lines.trailing}</span>
+      </span>
+      <span className="type-wide-label text-text-secondary">{lines.detail}</span>
     </button>
   );
 }

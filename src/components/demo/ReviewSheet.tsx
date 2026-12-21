@@ -1,11 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useReducer, useRef } from "react";
 import { dollars, liquidationPrice, price, riskPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import type { OrderFlowEvent, OrderFlowState, OrderOutcome } from "@/core/orderFlow";
 import { reduceOrderFlow } from "@/core/orderFlow";
 import type { VenueAnswer } from "@/core/orderAnswer";
+import type { PendingOutcome } from "@/core/pending";
 import type { OrderPreview } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
@@ -30,6 +32,13 @@ export interface ReviewSheetProps {
   readonly stale?: boolean | undefined;
   /** "You already have a SOL long. This opens a second position.", repeated above the button. */
   readonly secondPosition?: string | undefined;
+  /**
+   * An order with no answer becomes a pending write in the account (flows.md §6, v2.5). Returns its
+   * client order ID. Without it, the sheet finds the order by itself a moment later.
+   */
+  readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
+  /** How each pending write stands, by client order ID: Review shows the outcome of its own if it is still open. */
+  readonly resolutions?: ReadonlyMap<string, PendingOutcome | "stillChecking"> | undefined;
   readonly onClose: () => void;
 }
 
@@ -42,13 +51,32 @@ export function ReviewSheet(props: ReviewSheetProps) {
   );
 }
 
-function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose, stale = false, secondPosition }: ReviewSheetProps & { readonly preview: OrderPreview }) {
+function ReviewFlow({
+  market,
+  preview,
+  answer,
+  onAnswered,
+  onOpened,
+  onDone,
+  onView,
+  onClose,
+  stale = false,
+  secondPosition,
+  onUnknown,
+  resolutions,
+}: ReviewSheetProps & { readonly preview: OrderPreview }) {
   const [state, dispatch] = useReducer(
     (current: OrderFlowState, event: OrderFlowEvent) => reduceOrderFlow(current, event),
     preview,
     (first): OrderFlowState => ({ type: "reviewing", preview: first }),
   );
   const answered = useRef(false);
+  // The pending write this sheet created, when the answer did not come.
+  const pending = useRef<string | undefined>(undefined);
+  // Read when the account's resolutions change, which re-renders the sheet.
+  // eslint-disable-next-line react-hooks/refs
+  const resolution = pending.current ? resolutions?.get(pending.current) : undefined;
+  const notSent = resolution === "notSent";
 
   // Each new price goes to the flow; it decides whether the move asks for new figures (0.50% or a state change).
   useEffect(() => {
@@ -65,6 +93,10 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
       }, ANSWER_MS);
       return () => window.clearTimeout(timer);
     }
+    if (state.type === "unknown" && onUnknown) {
+      if (!pending.current) pending.current = onUnknown(state.preview);
+      return undefined;
+    }
     if (state.type === "unknown") {
       const timer = window.setTimeout(() => dispatch({ type: "found" }), LOOKUP_MS);
       return () => window.clearTimeout(timer);
@@ -74,9 +106,18 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.type]);
 
+  // The account resolved this sheet's pending order while it is open: show the outcome here, no banner.
+  useEffect(() => {
+    if (!resolution) return;
+    if (resolution === "filled") dispatch({ type: "found" });
+    else if (resolution === "stillChecking") dispatch({ type: "lookupExpired" });
+    else dispatch({ type: "absent" });
+  }, [resolution]);
+
   const completed = state.type === "completed" ? state.outcome : undefined;
   useEffect(() => {
-    if (completed) onOpened(completed);
+    // A pending order that filled is already in the account: the result only shows it.
+    if (completed && !(pending.current && completed.type !== "positionOpened")) onOpened(completed);
     // Reported once, when the order completes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [completed]);
@@ -94,6 +135,9 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
   let note: string | undefined;
   if (move) {
     note = `${market.baseAsset} moved to ${price(state.current.entryPrice)} while you were reviewing. Your liquidation price is now ${liquidationPrice(state.current.liquidationPrice, side)}.`;
+  // eslint-disable-next-line react-hooks/refs
+  } else if (state.type === "rejected" && pending.current) {
+    note = notSent ? "Order not sent. Nothing was charged. Check your connection." : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected") {
     note = `Not placed. Nothing was charged. ${market.baseAsset} moved more than 0.5% before it filled.`;
   } else if (state.type === "notSent") {
@@ -159,7 +203,7 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
           {button.label}
         </PrimaryButton>
         {state.type === "unknown" || state.type === "stillChecking" ? (
-          <p className="type-wide-caption -mt-8 text-center text-text-secondary">You can close this. Checking continues in Positions.</p>
+          <p className="type-wide-caption -mt-8 text-center text-text-secondary">You can close this. It stays in Positions as Pending until it clears.</p>
         ) : null}
       </section>
     </div>
@@ -186,9 +230,12 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
       : outcome.type === "openedAfterDelay"
         ? `${side} ${base} opened after a delay`
         : `${side} ${base} opened`;
-  const below = preview.direction === "long" ? "below" : "above";
   return (
-    <section className="demo-outcome mx-auto flex h-full w-full max-w-[402px] flex-col bg-bg-canvas px-16 pb-32">
+    <section className="demo-outcome relative isolate mx-auto flex h-full w-full max-w-[402px] flex-col overflow-hidden bg-bg-canvas px-16 pb-32">
+      {/* Full screens stand on the grain field (bg1), as Home does (flows.md §4 T5, v2.5). */}
+      <div aria-hidden="true" className="demo-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[650px]">
+        <Image src="/app/bg-home-top.png" alt="" width={402} height={650} className="absolute top-0 left-0 w-full" />
+      </div>
       <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
         <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
           <Glyph icon="/app/icons/ui/check.svg" size={24} />
@@ -208,10 +255,13 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
           <Row term={outcome.type === "limitOrderPlaced" ? "Limit price" : "Entry price"} detail={price(preview.entryPrice)} />
           <Row term={outcome.type === "limitOrderPlaced" ? "Fee at the fill" : "Fee"} detail={dollars(preview.fee)} />
           <Row term="Liquidation price" detail={liquidationPrice(preview.liquidationPrice, preview.direction)} />
-          <Row
-            term="To liquidation"
-            detail={`${riskPercent(preview.distanceToLiquidation)} ${below}${outcome.type === "limitOrderPlaced" ? ` ${price(preview.entryPrice)}` : ""}`}
-          />
+          {/* One phrase, as the ticket says it (flows.md §8, v2.5). */}
+          <div className="flex items-center justify-end">
+            <dt className="sr-only">Distance</dt>
+            <dd className="type-wide-label text-right text-text-primary">
+              {riskPercent(preview.distanceToLiquidation)} to liquidation{outcome.type === "limitOrderPlaced" ? ` from ${price(preview.entryPrice)}` : ""}
+            </dd>
+          </div>
         </dl>
       </div>
       <div className="flex gap-12">

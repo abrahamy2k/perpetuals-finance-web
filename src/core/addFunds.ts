@@ -19,8 +19,8 @@ export function checkAddFunds(amount: Decimal, available: Decimal): AddFundsChec
   return after.greaterThan(AVAILABLE_CAP) ? { type: "limitReached", room: roomToCap(available) } : { type: "valid", availableAfter: after };
 }
 
-export type AddFundsOutcome = "added" | "failed";
+export type AddFundsOutcome = "added" | "failed" | "unknown";
 
 export function isAddFundsOutcome(value: string | undefined): value is AddFundsOutcome {
-  return value === "added" || value === "failed";
+  return value === "added" || value === "failed" || value === "unknown";
 }

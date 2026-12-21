@@ -65,6 +65,7 @@ export function useDemoSession(
   feed: FeedMode = "walk",
   move?: ScriptedMove,
   reserved: Decimal = ZERO,
+  held: Decimal = ZERO,
 ): DemoSession {
   const [mode, setMode] = useState<FeedMode>(feed);
   const [started] = useState(() => Date.now());
@@ -134,7 +135,7 @@ export function useDemoSession(
       }),
     [markets, positions],
   );
-  const account = useMemo(() => accountSummary(available, snapshots, reserved), [available, snapshots, reserved]);
+  const account = useMemo(() => accountSummary(available, snapshots, reserved, held), [available, snapshots, reserved, held]);
 
   const isStale = (symbol: string) => {
     if (mode === "frozen") return false;

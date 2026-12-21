@@ -3,8 +3,9 @@
 import { useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
+import { meterAxes } from "@/core/meterStyle";
 import { DemoRoot } from "./DemoRoot";
-import type { FeedMode, ScriptedMove } from "./feedMode";
+import type { FeedMode, PendingResolve, ScriptedMove } from "./feedMode";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
 const ACKNOWLEDGED = "perpetuals-demo-notice";
@@ -47,6 +48,9 @@ export function DemoApp({
   motion = "auto",
   contrast = "auto",
   move,
+  resolve = "filled",
+  resolveAfterMs = 12_000,
+  whileAway = false,
 }: {
   readonly glass: "auto" | "solid";
   readonly sendOutcome?: SendOutcome;
@@ -59,6 +63,11 @@ export function DemoApp({
   readonly motion?: "auto" | "reduce";
   readonly contrast?: "auto" | "more";
   readonly move?: ScriptedMove | undefined;
+  /** How an unknown write clears, and when (review fixtures, flows.md §6 step 8). */
+  readonly resolve?: PendingResolve;
+  readonly resolveAfterMs?: number;
+  /** Review fixture: the scripted move ends a position as if the app were closed (While you were away). */
+  readonly whileAway?: boolean;
 }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
   return (
@@ -69,17 +78,32 @@ export function DemoApp({
       className="min-h-dvh bg-bg-canvas"
     >
       {seen ? (
-        <DemoRoot sendOutcome={sendOutcome} addFundsOutcome={addFundsOutcome} orderAnswer={orderAnswer} closeAnswer={closeAnswer} marginAnswer={marginAnswer} feed={feed} move={move} />
+        <DemoRoot
+          sendOutcome={sendOutcome}
+          addFundsOutcome={addFundsOutcome}
+          orderAnswer={orderAnswer}
+          closeAnswer={closeAnswer}
+          marginAnswer={marginAnswer}
+          feed={feed}
+          move={move}
+          resolve={resolve}
+          resolveAfterMs={resolveAfterMs}
+          whileAway={whileAway}
+        />
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
-          <h1 className="type-brand-button text-text-primary">Perpetuals Finance, web demo</h1>
-          <div className="flex flex-col gap-12">
-            <p className="type-body-default text-text-secondary">
-              This demo runs on demo data with simulated funds. Prices follow a scripted walk, not the market, and no
-              real order is ever sent.
-            </p>
-            <p className="type-body-default text-text-secondary">It recreates the iOS app in the browser, screen by screen.</p>
-          </div>
+          <h1 className="sr-only">Perpetuals Finance, web demo</h1>
+          {/* Demo data first, before any figure; then the product's phrase as its specimen (design-system.md §18.7). */}
+          <p className="type-wide-label text-text-primary">Every figure here is demo data. No real orders or funds exist.</p>
+          <p className="flex items-baseline gap-8" aria-hidden="true">
+            <span className="demo-distance-figure text-[20px] leading-[24px] text-text-primary" style={{ fontVariationSettings: meterAxes("safe") }}>
+              19.5%
+            </span>
+            <span className="type-body-default text-text-secondary">to liquidation</span>
+          </p>
+          <p className="type-wide-caption text-text-secondary">
+            Prices follow a scripted walk, not the market. It recreates the iOS app in the browser, screen by screen.
+          </p>
           <button
             type="button"
             onClick={acknowledge}

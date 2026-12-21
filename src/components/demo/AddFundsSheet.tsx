@@ -23,21 +23,32 @@ export interface AddFundsSheetProps {
   /** Told when a try fails, so a forced failure is used once per visit. */
   readonly onFailed?: (() => void) | undefined;
   readonly onAdded: (amount: Decimal) => void;
+  /** No answer: the credit becomes a pending write in Wallet (flows.md §6, v2.5). */
+  readonly onUnknown?: ((amount: Decimal) => void) | undefined;
+  readonly onViewWallet?: (() => void) | undefined;
   readonly onClose: () => void;
 }
 
 /** W2 Add funds (Figma 1587:6152): presets, the available after, one button. Opens over Home or the ticket. */
-export function AddFundsSheet({ open, available, outcome, onFailed, onAdded, onClose }: AddFundsSheetProps) {
+export function AddFundsSheet({ open, available, outcome, onFailed, onAdded, onUnknown, onViewWallet, onClose }: AddFundsSheetProps) {
   return (
     <SheetDialog open={open} labelledBy="add-funds-title" onClose={onClose}>
-      <AddFundsBody available={available} outcome={outcome} onFailed={onFailed} onAdded={onAdded} onClose={onClose} />
+      <AddFundsBody
+        available={available}
+        outcome={outcome}
+        onFailed={onFailed}
+        onAdded={onAdded}
+        onUnknown={onUnknown}
+        onViewWallet={onViewWallet}
+        onClose={onClose}
+      />
     </SheetDialog>
   );
 }
 
-type Phase = "idle" | "adding" | "failed";
+type Phase = "idle" | "adding" | "failed" | "unknown";
 
-function AddFundsBody({ available, outcome, onFailed, onAdded, onClose }: Omit<AddFundsSheetProps, "open">) {
+function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onViewWallet, onClose }: Omit<AddFundsSheetProps, "open">) {
   // No preset is chosen for the person (flows.md §5 H): the button waits for an amount.
   const [amount, setAmount] = useState<Decimal | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -47,6 +58,12 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onClose }: Omit<A
   useEffect(() => {
     if (phase !== "adding") return;
     const timer = window.setTimeout(() => {
+      if (attempt === 0 && outcome === "unknown" && amount !== undefined) {
+        setPhase("unknown");
+        onFailed?.();
+        onUnknown?.(amount);
+        return;
+      }
       if (attempt === 0 && outcome === "failed") {
         setPhase("failed");
         onFailed?.();
@@ -80,7 +97,7 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onClose }: Omit<A
                 key={preset.toString()}
                 type="button"
                 aria-pressed={selected}
-                disabled={phase === "adding"}
+                disabled={phase === "adding" || phase === "unknown"}
                 onClick={() => {
                   setAmount(preset);
                   if (phase === "failed") setPhase("idle");
@@ -96,7 +113,14 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onClose }: Omit<A
           <InlineNote>{`Available can be at most ${dollars(AVAILABLE_CAP)}. You can add up to ${dollars(check.room)}.`}</InlineNote>
         ) : null}
         {phase === "failed" ? <InlineNote>Not added. Nothing was charged. Try again.</InlineNote> : null}
-        <PrimaryButton
+        {phase === "unknown" ? (
+          <>
+            <InlineNote>We could not confirm this. The funds may have been added. Checking your balance.</InlineNote>
+            <p className="type-wide-caption -mt-12 text-center text-text-secondary">You can close this. It stays in Wallet as Pending until it clears.</p>
+            <PrimaryButton onClick={onViewWallet ?? onClose}>{onViewWallet ? "View wallet" : "Done"}</PrimaryButton>
+          </>
+        ) : null}
+        {phase === "unknown" ? null : <PrimaryButton
           disabled={check?.type !== "valid" || phase === "adding"}
           busy={phase === "adding"}
           onClick={() => {
@@ -111,7 +135,7 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onClose }: Omit<A
               : phase === "failed"
                 ? "Try again"
                 : `Add ${wholeDollars(amount)}`}
-        </PrimaryButton>
+        </PrimaryButton>}
       </section>
     </div>
   );

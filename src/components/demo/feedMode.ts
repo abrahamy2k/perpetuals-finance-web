@@ -27,3 +27,10 @@ export function parseMoveAfter(value: string | undefined): number | undefined {
   const seconds = Number(value);
   return seconds <= 60 ? seconds * 1000 : undefined;
 }
+
+/** How an unknown write clears in the demo (flows.md §6 step 8); `stuck` never clears. */
+export type PendingResolve = "filled" | "rejected" | "notSent" | "stuck";
+
+export function isPendingResolve(value: string | undefined): value is PendingResolve {
+  return value === "filled" || value === "rejected" || value === "notSent" || value === "stuck";
+}

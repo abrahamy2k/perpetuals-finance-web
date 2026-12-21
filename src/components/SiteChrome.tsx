@@ -14,7 +14,7 @@ export function SiteChrome({ embed, children }: SiteChromeProps) {
   return (
     <>
       <header className="mx-auto flex w-full max-w-[1200px] items-center justify-between gap-16 px-16 pt-24 lg:px-32">
-        <Link href="/" className="type-title-section rounded-[var(--radius-sm)] text-text-primary">
+        <Link href="/" className="type-wide-card-title rounded-[var(--radius-sm)] text-text-primary">
           Perpetuals <span className="text-text-secondary">Finance</span>
         </Link>
         <p className="type-caption-default text-text-secondary">Web recreation of the native iOS app</p>

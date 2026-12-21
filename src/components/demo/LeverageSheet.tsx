@@ -1,5 +1,6 @@
 "use client";
 
+import { meterAxes } from "@/core/meterStyle";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Decimal } from "@/core/decimal";
@@ -200,32 +201,34 @@ function LeveragePanel({
             <span className="type-body-default text-text-secondary-strong">Size {sizeLabel ? sizeLabel(leverage) : reading.size}</span>
           </div>
 
-          <div
-            ref={ruler}
-            role="slider"
-            tabIndex={0}
-            aria-label="Leverage"
-            aria-valuemin={1}
-            aria-valuemax={max}
-            aria-valuenow={leverage}
-            aria-valuetext={reading.valueText}
-            onPointerDown={onPointerDown}
-            onPointerMove={(event) => engine.current?.move(event.clientX, event.timeStamp)}
-            onPointerUp={(event) => engine.current?.up(event.timeStamp)}
-            onPointerCancel={(event) => engine.current?.up(event.timeStamp)}
-            onKeyDown={onKeyDown}
-            className="demo-ruler relative -mx-16 mt-4 h-[132px] cursor-grab touch-none select-none active:cursor-grabbing"
-          >
-            <div className="demo-ruler-bars absolute inset-0" aria-hidden="true">
-              {readings.map((r) => (
-                <span key={r.leverage} className="contents">
-                  <i data-bar className="demo-ruler-bar" />
-                  <span className="demo-ruler-label">{r.leverage}</span>
-                </span>
-              ))}
-              <i data-cap className="demo-ruler-cap" />
+          <div className="demo-ruler-focus -mx-16 mt-4">
+            <div
+              ref={ruler}
+              role="slider"
+              tabIndex={0}
+              aria-label="Leverage"
+              aria-valuemin={1}
+              aria-valuemax={max}
+              aria-valuenow={leverage}
+              aria-valuetext={reading.valueText}
+              onPointerDown={onPointerDown}
+              onPointerMove={(event) => engine.current?.move(event.clientX, event.timeStamp)}
+              onPointerUp={(event) => engine.current?.up(event.timeStamp)}
+              onPointerCancel={(event) => engine.current?.up(event.timeStamp)}
+              onKeyDown={onKeyDown}
+              className="demo-ruler relative h-[132px] cursor-grab touch-none select-none active:cursor-grabbing"
+            >
+              <div className="demo-ruler-bars absolute inset-0" aria-hidden="true">
+                {readings.map((r) => (
+                  <span key={r.leverage} className="contents">
+                    <i data-bar className="demo-ruler-bar" />
+                    <span className="demo-ruler-label">{r.leverage}</span>
+                  </span>
+                ))}
+                <i data-cap className="demo-ruler-cap" />
+              </div>
+              <i className="demo-ruler-needle" aria-hidden="true" />
             </div>
-            <i className="demo-ruler-needle" aria-hidden="true" />
           </div>
 
           <div className="mt-16 flex h-44 gap-8">
@@ -261,13 +264,6 @@ function LeveragePanel({
     </div>
   );
 }
-
-/** Distance figure width and weight by state (Distance/Full styles): Safe 125/400, Caution 106/520, Danger 88/680. */
-const FIGURE_AXES: Record<RiskState, string> = {
-  safe: '"wdth" 125, "wght" 400',
-  caution: '"wdth" 106, "wght" 520',
-  danger: '"wdth" 88, "wght" 680',
-};
 
 /**
  * The reading card: state word, distance, meter, liquidation price and the reason line. The word,
@@ -305,7 +301,7 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
           <span className="inline-block w-[69px] overflow-hidden text-right">
             <span
               className="demo-distance-figure text-[20px] leading-[24px] whitespace-nowrap"
-              style={{ fontVariationSettings: FIGURE_AXES[reading.state] }}
+              style={{ fontVariationSettings: meterAxes(reading.state) }}
             >
               {reading.distance}
             </span>

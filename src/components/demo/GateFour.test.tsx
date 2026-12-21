@@ -1,0 +1,329 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import type { ComponentProps } from "react";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { exact } from "@/core/decimal";
+import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES } from "@/core/demoData";
+import { createMarketData } from "@/core/live";
+import { snapshot } from "@/core/position";
+import { AddMarginSheet } from "./AddMarginSheet";
+import { BANNER_SPACE_PROPERTY } from "./ConfirmationBanner";
+import { DemoRoot } from "./DemoRoot";
+import type { ScriptedMove } from "./feedMode";
+import type { HomeLine } from "./HomeScreen";
+import { HomeScreen } from "./HomeScreen";
+
+/** Gate 4 fix cycle 1 (flows.md v2.5): meter widths, Home lines, pending writes, away events and the side control. */
+
+beforeAll(() => {
+  HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+  HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+    this.removeAttribute("open");
+    this.dispatchEvent(new Event("close"));
+  };
+  window.matchMedia = (query: string) =>
+    ({ matches: query.includes("reduced-motion"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
+  window.scrollTo = (() => {}) as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = () => {};
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  document.documentElement.style.removeProperty(BANNER_SPACE_PROPERTY);
+});
+
+const markets = new Map(createMarketData({ source: "demo", seed: 7n }).markets().map((m) => [m.symbol, m]));
+const doge = DEMO_POSITIONS.find((p) => p.id === "demo-doge-long") ?? DEMO_POSITIONS[0]!;
+
+function renderRoot(props: Partial<ComponentProps<typeof DemoRoot>> = {}, move?: ScriptedMove) {
+  vi.useFakeTimers();
+  render(
+    <DemoRoot
+      sendOutcome="sent"
+      addFundsOutcome="added"
+      orderAnswer="filled"
+      closeAnswer="done"
+      marginAnswer="done"
+      feed="frozen"
+      move={move}
+      resolveAfterMs={8000}
+      {...props}
+    />,
+  );
+  act(() => vi.advanceTimersByTime(50));
+}
+const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+const tap = (name: string | RegExp) => {
+  const button = screen.getAllByRole("button", { name }).at(-1);
+  if (!button) throw new Error(`No button ${String(name)}`);
+  fireEvent.click(button);
+  wait(600);
+};
+const keys = (text: string) => {
+  for (const key of text) tap(key);
+};
+const axesOf = (element: Element | null) => (element as HTMLElement | null)?.style.fontVariationSettings;
+function openSolTicket() {
+  tap("New trade");
+  fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
+  wait(600);
+}
+
+describe("V1 the figure takes its state width on every meter surface", () => {
+  it("Add margin shows the position now on open, then steps to the after reading", () => {
+    render(
+      <AddMarginSheet open snapshot={snapshot(doge, exact("0.2150"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
+    );
+    const figure = () => document.querySelector("dialog [data-meter-state]");
+    expect(figure()?.textContent).toBe("1.5%");
+    expect(axesOf(figure())).toBe('"wdth" 88, "wght" 680');
+    fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
+    expect(figure()?.textContent).toBe("2.9%");
+    expect(axesOf(figure())).toBe('"wdth" 106, "wght" 520');
+    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $171" }));
+    expect(figure()?.textContent).toBe("10.8%");
+    expect(axesOf(figure())).toBe('"wdth" 125, "wght" 400');
+  });
+
+  it("Review draws SOL $70 at 5X in the Safe width", () => {
+    renderRoot();
+    openSolTicket();
+    keys("70");
+    tap("Review");
+    const figure = document.querySelector("dialog[open] [data-meter-state]");
+    expect(figure?.textContent).toBe("19.5%");
+    expect(axesOf(figure)).toBe('"wdth" 125, "wght" 400');
+  });
+});
+
+describe("V2 and P2 Home lines", () => {
+  const line = (over: Partial<Extract<HomeLine, { kind: "risk" }>> = {}): HomeLine => ({
+    kind: "risk",
+    state: "danger",
+    ticker: "DOGE",
+    side: "long",
+    distance: "1.5%",
+    liquidation: "$0.2118",
+    threshold: "under 5% to liquidation",
+    delayed: false,
+    onAction: () => {},
+    onOpen: () => {},
+    ...over,
+  });
+  const home = (props: Partial<ComponentProps<typeof HomeScreen>>) =>
+    render(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} {...props} />);
+
+  it("sets Danger in the wide label voice with the ticker through the axes, and names the state", () => {
+    const { container } = home({ line: line() });
+    const row = container.querySelector("[data-state='danger']");
+    expect(row?.querySelector(".type-wide-label")).not.toBeNull();
+    expect(row?.querySelector(".type-wide-card-title")?.textContent).toBe("DOGE");
+    expect(row?.querySelector(".sr-only")?.textContent).toBe("Danger. DOGE long, 1.5% to liquidation.");
+    expect(row?.getAttribute("role")).toBeNull();
+  });
+
+  it("while delayed says so, ends in a chevron and opens P2 as a whole", () => {
+    const onOpen = vi.fn();
+    home({ line: line({ delayed: true, lastUpdated: "Last updated 2 min ago.", onOpen }), status: { kind: "stale" }, lastUpdated: "Last updated 2 min ago." });
+    const button = screen.getByRole("button", { name: "Danger. DOGE long, 1.5% to liquidation. Prices delayed, last updated 2 min ago." });
+    expect(button.textContent).toBe("DOGE 1.5% to liquidation, delayed");
+    expect(screen.queryByRole("button", { name: "Add margin to DOGE" })).toBeNull();
+    fireEvent.click(button);
+    expect(onOpen).toHaveBeenCalled();
+    expect(screen.getByText("Prices are delayed. Reconnecting.")).toBeTruthy();
+    expect(screen.getByText("Last updated 2 min ago.")).toBeTruthy();
+  });
+
+  it("shows the error banner with Try again", () => {
+    const onRetry = vi.fn();
+    home({ status: { kind: "error", onRetry } });
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(onRetry).toHaveBeenCalled();
+  });
+
+  it("speaks once when the slot changes state, not on every figure", () => {
+    const { rerender } = home({ line: line({ state: "caution", distance: "4.3%" }) });
+    const region = () => screen.getAllByRole("status").find((n) => n.className.includes("sr-only"));
+    const first = region()?.textContent;
+    rerender(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line({ state: "caution", distance: "4.2%" })} />);
+    expect(region()?.textContent).toBe(first);
+    rerender(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line()} />);
+    expect(region()?.textContent).toBe("DOGE long entered Danger. 1.5% to liquidation at $0.2118.");
+  });
+});
+
+describe("P3 events while away", () => {
+  it("on Home the line takes the slot with what came back", () => {
+    renderRoot({}, { symbol: "DOGE-USD", price: "0.2100", afterMs: 0 });
+    wait(4000);
+    const row = document.querySelector("[data-kind='away']");
+    expect(row?.querySelector("span[aria-hidden='true']")?.textContent).toBe("DOGE liquidated · $0.00 back");
+    expect(document.querySelector(".demo-banner")).toBeNull();
+    tap("View");
+    expect(screen.getByText(/was liquidated at \$0\.2118/)).toBeTruthy();
+  });
+
+  it("anywhere else a bottom banner holds until it is tapped", () => {
+    renderRoot({}, { symbol: "SOL-USD", price: "200.70", afterMs: 2000 });
+    tap("Markets");
+    wait(3000);
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL take profit filled at $200.64. $104.81 back to available.");
+    wait(20_000);
+    expect(document.querySelector(".demo-banner")).not.toBeNull();
+    tap("Dismiss");
+    wait(400);
+    expect(document.querySelector(".demo-banner")).toBeNull();
+  });
+
+  it("with the app closed, Home shows the While you were away card instead", () => {
+    renderRoot({ whileAway: true }, { symbol: "DOGE-USD", price: "0.2100", afterMs: 0 });
+    wait(4000);
+    expect(screen.getByText("While the app was closed, DOGE long was liquidated at $0.2118. $0.00 back to available.")).toBeTruthy();
+    expect(document.querySelector("[data-kind='away']")).toBeNull();
+  });
+});
+
+describe("P4 Long and Short on the ticket", () => {
+  it("switches side keeping amount and leverage, recomputes, and clears Auto close with a notice", () => {
+    renderRoot();
+    openSolTicket();
+    keys("70");
+    expect(document.querySelector("main")?.textContent).toContain("19.5% to liquidation at $150.55");
+    fireEvent.click(screen.getByRole("switch", { name: "Auto close" }));
+    wait(600);
+    fireEvent.click(within(screen.getByRole("group", { name: /Take profit return/ })).getByRole("button", { name: "+50%" }));
+    tap("Set");
+    fireEvent.click(screen.getByRole("radio", { name: "Short" }));
+    wait(300);
+    expect(document.querySelector("main")?.textContent).toContain("19.5% to liquidation at $223.47");
+    expect(screen.getByText("Auto close cleared. Set it again for this short.")).toBeTruthy();
+    expect(screen.getByRole("radio", { name: "Short" }).getAttribute("aria-checked")).toBe("true");
+    expect(screen.queryByText("You already have a SOL long. This opens a second position.")).toBeNull();
+  });
+
+  it("moves with the arrow keys, the selection following focus", () => {
+    renderRoot();
+    openSolTicket();
+    const long = screen.getByRole("radio", { name: "Long" });
+    long.focus();
+    fireEvent.keyDown(long, { key: "ArrowRight" });
+    expect(screen.getByRole("radio", { name: "Short" }).getAttribute("aria-checked")).toBe("true");
+    expect(document.activeElement?.textContent).toBe("Short");
+  });
+});
+
+describe("P1 pending writes", () => {
+  function unknownOpen(resolve: "filled" | "rejected" | "notSent" | "stuck") {
+    renderRoot({ orderAnswer: "unknown", resolve });
+    openSolTicket();
+    keys("70");
+    tap("Review");
+    tap(/^Open long/);
+    wait(1200);
+  }
+
+  it("an unknown open holds $70.18, shows in Positions, blocks the same order, then resolves with a banner", () => {
+    unknownOpen("filled");
+    expect(screen.getByText("You can close this. It stays in Positions as Pending until it clears.")).toBeTruthy();
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+    expect(screen.getByText("A SOL long like this one is still being checked. Wait until it clears.")).toBeTruthy();
+    expect((screen.getByRole("button", { name: "Review" }) as HTMLButtonElement).disabled).toBe(true);
+    tap("Back");
+    tap("Positions");
+    expect(screen.getByText("Checking this order · $70.18 held")).toBeTruthy();
+    tap("Wallet");
+    expect(screen.getByText("Held while checking")).toBeTruthy();
+    expect(screen.getAllByText("$1,879.96").length).toBeGreaterThan(0);
+    wait(8000);
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL long opened after a delay.");
+    tap("Positions");
+    expect(screen.queryByText("Checking this order · $70.18 held")).toBeNull();
+    expect(screen.getAllByRole("button").filter((b) => /SOL-USD/.test(b.textContent ?? "") && /to liquidation/.test(b.textContent ?? ""))).toHaveLength(2);
+  });
+
+  it("rejected releases the hold and writes a $0.00 history row", () => {
+    unknownOpen("rejected");
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+    tap("Back");
+    tap("Positions");
+    wait(8000);
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL long not placed. Nothing was charged. $70.18 back to available.");
+    expect(screen.getByText("Long not placed")).toBeTruthy();
+  });
+
+  it("Review still open shows the outcome itself, with no banner", () => {
+    unknownOpen("notSent");
+    wait(8000);
+    expect(screen.getByText("Order not sent. Nothing was charged. Check your connection.")).toBeTruthy();
+    expect(document.querySelector(".demo-banner")).toBeNull();
+  });
+
+  it("stuck reads Still checking at 20 s and keeps the hold", () => {
+    unknownOpen("stuck");
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+    tap("Back");
+    tap("Positions");
+    wait(20_000);
+    expect(screen.getByText("Still checking. Do not place it again until this clears.")).toBeTruthy();
+  });
+
+  it("an unknown close pauses the position's writes and shows on its row", () => {
+    renderRoot({ closeAnswer: "unknown" });
+    tap("Positions");
+    fireEvent.click(screen.getAllByRole("button", { name: /SOL-USD/ })[0]!);
+    wait(600);
+    tap("Close");
+    fireEvent.click(screen.getByRole("button", { name: /^Close 50%/ }));
+    wait(1200);
+    expect(screen.getByText("You can close this. The position shows Pending until it clears.")).toBeTruthy();
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+    expect(screen.getByText("Checking your close. Changes to this position are paused until it clears.")).toBeTruthy();
+    const footer = document.querySelector("footer");
+    expect(within(footer as HTMLElement).getAllByRole("button").every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
+    tap("Back");
+    expect(screen.getByText("Checking your 50% close")).toBeTruthy();
+    wait(8000);
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("Closed 50% after a delay. $39.33 back to available.");
+  });
+
+  it("an unknown send stays in Wallet, holds $251.00 and blocks the same send", () => {
+    renderRoot({ sendOutcome: "unknown" });
+    tap("Send");
+    keys("250");
+    tap("Continue");
+    fireEvent.change(screen.getByLabelText(/address$/), { target: { value: "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e" } });
+    tap("Continue");
+    tap("Send $250");
+    wait(3000);
+    tap("View wallet");
+    expect(screen.getByText("Sending USDC")).toBeTruthy();
+    expect(screen.getByText("To 0x8f3C…A91e · Checking")).toBeTruthy();
+    expect(screen.getAllByText("$1,699.14").length).toBeGreaterThan(0);
+    tap("Send");
+    keys("250");
+    tap("Continue");
+    fireEvent.change(screen.getByLabelText(/address$/), { target: { value: "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e" } });
+    expect(screen.getByText("A $250.00 send to 0x8f3C…A91e is still being checked. Wait until it clears.")).toBeTruthy();
+  });
+
+  it("an unknown add funds credits nothing until it clears", () => {
+    renderRoot({ addFundsOutcome: "unknown" });
+    tap("Wallet");
+    tap("Add funds");
+    tap("$500");
+    tap("Add $500");
+    wait(1000);
+    expect(screen.getByText("We could not confirm this. The funds may have been added. Checking your balance.")).toBeTruthy();
+    tap("View wallet");
+    expect(screen.getByText("Adding USDC")).toBeTruthy();
+    wait(8000);
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("$500.00 added after a delay.");
+  });
+});

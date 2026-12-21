@@ -13,12 +13,14 @@ const LOOKUP_MS = 3000;
  * changed, Try again) or unknown (no retry; it resolves as done a moment later). The forced answer
  * applies to the first submit only; a retry goes through.
  */
-export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: () => void) {
+export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: () => void, onUnknown?: () => void) {
   const [phase, setPhase] = useState<WritePhase>("idle");
   const tried = useRef(false);
   const done = useRef(onDone);
+  const unknown = useRef(onUnknown);
   useLayoutEffect(() => {
     done.current = onDone;
+    unknown.current = onUnknown;
   });
 
   useEffect(() => {
@@ -31,6 +33,11 @@ export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: ()
         else setPhase(next);
       }, ANSWER_MS);
       return () => window.clearTimeout(timer);
+    }
+    // With an account to hold it, an unknown write becomes a pending write there (flows.md §6, v2.5).
+    if (phase === "unknown" && unknown.current) {
+      unknown.current();
+      return undefined;
     }
     if (phase === "unknown") {
       const timer = window.setTimeout(() => done.current(), LOOKUP_MS);

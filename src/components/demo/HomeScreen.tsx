@@ -11,6 +11,7 @@ import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { DangerGlyph } from "./Sheet";
+import { Glyph } from "./Glyph";
 import type { Reward } from "./RewardsCarousel";
 import { RewardsCarousel } from "./RewardsCarousel";
 
@@ -108,22 +109,70 @@ export interface HomeScreenProps {
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
   /**
-   * The riskiest position when it is in Caution or Danger: one line under the actions (flows.md §2).
-   * Danger: triangle, colour and Add margin. Caution: grey, no triangle, View opens the position.
+   * The one line under the actions (flows.md §2, v2.5): the riskiest position in Danger, then an unseen
+   * away event, then Caution. While prices are delayed the risk line says so and opens P2 as a whole.
    */
-  readonly risk?: HomeRiskLine | undefined;
+  readonly line?: HomeLine | undefined;
+  /** Prices delayed or not updating: the status banner, first in the layout (flows.md §5 M). */
+  readonly status?: HomeStatus | undefined;
+  /** "Last updated 2 min ago.", under the available caption while delayed. */
+  readonly lastUpdated?: string | undefined;
+  /** Card / WhileYouWereAway: what ended while the app was closed, until View. */
+  readonly awayCard?: { readonly text: string; readonly onView: () => void } | undefined;
 }
 
-export interface HomeRiskLine {
-  readonly state: "caution" | "danger";
-  readonly ticker: string;
-  readonly distance: string;
-  readonly onAction: () => void;
+export type HomeStatus = { readonly kind: "stale" } | { readonly kind: "error"; readonly onRetry: () => void };
+
+export type HomeLine =
+  | {
+      readonly kind: "risk";
+      readonly state: "caution" | "danger";
+      readonly ticker: string;
+      readonly side: "long" | "short";
+      readonly distance: string;
+      readonly liquidation: string;
+      /** Caution's threshold, for the label ("under 5% to liquidation"). */
+      readonly threshold: string;
+      readonly delayed: boolean;
+      readonly lastUpdated?: string | undefined;
+      /** Add margin (Danger) or View (Caution). */
+      readonly onAction: () => void;
+      /** While delayed the whole line opens P2. */
+      readonly onOpen: () => void;
+    }
+  | {
+      readonly kind: "away";
+      /** "DOGE liquidated · $0.00 back", or "2 positions closed". */
+      readonly text: string;
+      /** The full sentence, for the label and the one announcement. */
+      readonly sentence: string;
+      readonly liquidated: boolean;
+      readonly onView: () => void;
+    };
+
+/** What the line's slot says to assistive tech, and the one sentence spoken when the slot changes state. */
+function lineLabel(line: HomeLine): string {
+  if (line.kind === "away") return line.sentence;
+  const what = `${line.ticker} ${line.side}, ${line.distance} to liquidation.`;
+  const state = line.state === "danger" ? "Danger." : `Caution, ${line.threshold}.`;
+  return `${state} ${what}${line.delayed ? ` Prices delayed${line.lastUpdated ? `, ${line.lastUpdated.replace(/^Last/, "last").replace(/\.$/, "")}` : ""}.` : ""}`;
+}
+
+function lineAnnouncement(line: HomeLine | undefined): string {
+  if (!line) return "";
+  if (line.kind === "away") return line.sentence;
+  return line.state === "danger"
+    ? `${line.ticker} ${line.side} entered Danger. ${line.distance} to liquidation at ${line.liquidation}.`
+    : `${line.ticker} ${line.side} entered Caution. ${line.distance} to liquidation.`;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, risk }: HomeScreenProps) {
+export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
+  // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
+  const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
+  const [spoken, setSpoken] = useState({ key: slotKey, text: "" });
+  if (spoken.key !== slotKey) setSpoken({ key: slotKey, text: lineAnnouncement(line) });
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
   const homeMarkets = HOME_MARKETS.flatMap(({ symbol, subtitle }) => {
@@ -143,6 +192,22 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
 
       <main id="main" className="flex flex-col items-center gap-24 pt-[99px] pb-[136px]">
         <h1 className="sr-only">Home</h1>
+        <span role="status" aria-live="polite" className="sr-only">
+          {spoken.text}
+        </span>
+        {status ? (
+          <div className="demo-note -mt-8 flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-12 rounded-[16px] px-16 py-12">
+            <span className="type-wide-caption flex gap-8 text-text-secondary">
+              <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
+              {status.kind === "error" ? "Prices are not updating. Check your connection." : "Prices are delayed. Reconnecting."}
+            </span>
+            {status.kind === "error" ? (
+              <button type="button" onClick={status.onRetry} className="type-brand-link min-h-44 shrink-0 px-8 text-brand-accent-soft">
+                Try again
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         <section aria-labelledby="equity-label" className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
           <p id="equity-label" className="type-wide-label text-text-secondary">
             Total equity (USDC)
@@ -172,6 +237,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
               {hidden ? <span aria-label="Available hidden">••••</span> : dollars(account.available)} available
             </p>
           ) : null}
+          {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
         <ul aria-label="Actions" className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32">
@@ -191,34 +257,21 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
           ))}
         </ul>
 
-        {risk ? (
-          <div
-            role="status"
-            data-state={risk.state}
-            className="flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16"
+        {awayCard ? (
+          <section
+            aria-labelledby="away-title"
+            className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12"
           >
-            {risk.state === "danger" ? (
-              <p className="flex min-w-0 items-center gap-8 text-[14px] leading-[18px] tracking-[0.15px] whitespace-nowrap text-text-primary">
-                <DangerGlyph className="shrink-0" />
-                <span>
-                  <span className="font-semibold tracking-[0.1px]">{risk.ticker}</span> {risk.distance} to liquidation
-                </span>
-              </p>
-            ) : (
-              <p className="type-wide-label min-w-0 whitespace-nowrap text-text-secondary">
-                {risk.ticker} {risk.distance} to liquidation
-              </p>
-            )}
-            <button
-              type="button"
-              onClick={risk.onAction}
-              aria-label={risk.state === "danger" ? `Add margin to ${risk.ticker}` : `View ${risk.ticker} position`}
-              className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft"
-            >
-              {risk.state === "danger" ? "Add margin" : "View"}
+            <h2 id="away-title" className="type-wide-card-title text-text-primary">
+              While you were away
+            </h2>
+            <p className="type-wide-label text-text-secondary">{awayCard.text}</p>
+            <button type="button" onClick={awayCard.onView} className="type-brand-link min-h-44 self-start text-brand-accent-soft">
+              View
             </button>
-          </div>
+          </section>
         ) : null}
+        {line ? <HomeLineRow line={line} /> : null}
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>
@@ -288,6 +341,63 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
       </main>
 
       <Dock selected="home" onTab={onTab} onNewTrade={() => onAction("trade")} />
+    </div>
+  );
+}
+
+/**
+ * Home's one line (flows.md §3, §5 L and M, design-system.md §18.2): `Wide/Label` with the ticker in
+ * `Wide/Card Title`, the Danger triangle only for Danger and a liquidation. Delayed, the whole line is the
+ * button and ends in a chevron, because Add margin would start a write while writes are paused.
+ */
+function HomeLineRow({ line }: { readonly line: HomeLine }) {
+  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
+  const label = lineLabel(line);
+  if (line.kind === "away") {
+    return (
+      <div data-kind="away" className={box}>
+        <p className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${line.liquidated ? "text-text-primary" : "text-text-secondary"}`}>
+          {line.liquidated ? <DangerGlyph className="shrink-0" /> : null}
+          <span aria-hidden="true">{line.text}</span>
+          <span className="sr-only">{label}</span>
+        </p>
+        <button type="button" onClick={line.onView} className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft">
+          View
+        </button>
+      </div>
+    );
+  }
+  const danger = line.state === "danger";
+  const text = (
+    <span className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${danger ? "text-text-primary" : "text-text-secondary"}`}>
+      {danger ? <DangerGlyph className="shrink-0" /> : null}
+      <span aria-hidden="true">
+        <span className="type-wide-card-title">{line.ticker}</span> {line.distance} to liquidation{line.delayed ? ", delayed" : ""}
+      </span>
+    </span>
+  );
+  if (line.delayed) {
+    return (
+      <button type="button" data-state={line.state} data-delayed="true" onClick={line.onOpen} aria-label={label} className={`${box} pr-16 text-left`}>
+        {text}
+        <Glyph icon="/app/icons/ui/chevron-left.svg" size={16} className="shrink-0 rotate-180 text-text-secondary" />
+      </button>
+    );
+  }
+  return (
+    <div data-state={line.state} className={box}>
+      <p className="min-w-0">
+        {text}
+        <span className="sr-only">{label}</span>
+      </p>
+      <button
+        type="button"
+        onClick={line.onAction}
+        aria-label={danger ? `Add margin to ${line.ticker}` : `View ${line.ticker}`}
+        className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft"
+      >
+        {danger ? "Add margin" : "View"}
+      </button>
     </div>
   );
 }

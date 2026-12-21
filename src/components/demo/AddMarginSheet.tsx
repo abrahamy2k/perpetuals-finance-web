@@ -10,11 +10,11 @@ import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
 import type { AddMarginChipKey } from "@/core/position";
 import { addMargin, addMarginChipOrder, addMarginChips } from "@/core/position";
-import { SAFE_RULE, addMarginPreviewCopy, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
+import { SAFE_RULE, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
 import type { RiskState } from "@/core/risk";
 import { Glyph } from "./Glyph";
 import type { TradingRules } from "@/core/types";
-import { MeterTrack, StateWord } from "./DistanceMeter";
+import { MeterFigure, MeterTrack, StateWord } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
@@ -28,6 +28,8 @@ export interface AddMarginSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onAdded: (amount: Decimal) => void;
+  /** No answer: the margin becomes a pending write on the position (flows.md §6, v2.5). */
+  readonly onUnknown?: ((amount: Decimal) => void) | undefined;
   /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
@@ -48,7 +50,7 @@ interface Added {
   readonly after: PositionSnapshot;
 }
 
-function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded, onClose, stale = false }: AddMarginSheetProps) {
+function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded, onUnknown, onClose, stale = false }: AddMarginSheetProps) {
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   // The chip that filled the amount; typing clears it (flows.md §5 F).
   // Nothing is chosen when the sheet opens (v2.4), so the button waits for an amount.
@@ -66,6 +68,7 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
       onAdded(typed);
     },
     onAnswered,
+    onUnknown && typed ? () => onUnknown(typed) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
   const direction = snapshot.position.direction;
@@ -102,7 +105,8 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
 
   // Reach Safe first, Leave Danger second, the same style; order is the only emphasis (flows.md §5 F).
   const chipList = addMarginChipOrder(chips);
-  const preview = after ? addMarginPreviewCopy(snapshot, after) : undefined;
+  // The card's reading: the position now until a valid amount, then the position after it.
+  const reading = after ?? snapshot;
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -137,28 +141,33 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
             ))}
           </div>
         ) : null}
-        {after && preview ? (
-          <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
-            {/* DistanceMeter Full, two lines: the figure and its phrase unbroken, then the full state label. */}
-            <div className="flex flex-col gap-4">
-              <p className="flex items-baseline gap-8 whitespace-nowrap">
-                <span className="text-[20px] leading-[24px] tabular-nums">{riskPercent(after.risk.distanceToLiquidation)}</span>
-                <span className="type-body-default text-text-secondary">to liquidation</span>
-              </p>
-              {preview.cardLines[1] ? <StateWord state={after.assessment.state} threshold={cautionThreshold(after.assessment)} uniform /> : null}
-            </div>
-            <MeterTrack
-              distance={after.risk.distanceToLiquidation}
-              state={after.assessment.state}
-              before={snapshot.risk.distanceToLiquidation}
-              beforeState={snapshot.assessment.state}
-            />
-            <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(after.liquidationPrice, direction)}</p>
+        {/*
+          DistanceMeter Full, stacked (flows.md §3, v2.5): on open it shows the position now; a valid amount
+          replaces it in place with the after reading, and the figure steps to the after state's width.
+        */}
+        <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
+          <div className="flex flex-col gap-4">
+            <p className="flex items-baseline gap-8 whitespace-nowrap">
+              <MeterFigure distance={reading.risk.distanceToLiquidation} state={reading.assessment.state} slot={false} />
+              <span className="type-body-default text-text-secondary">to liquidation</span>
+            </p>
+            {reading.assessment.state !== "safe" ? (
+              <StateWord state={reading.assessment.state} threshold={cautionThreshold(reading.assessment)} uniform />
+            ) : null}
+          </div>
+          <MeterTrack
+            distance={reading.risk.distanceToLiquidation}
+            state={reading.assessment.state}
+            before={after ? snapshot.risk.distanceToLiquidation : undefined}
+            beforeState={snapshot.assessment.state}
+          />
+          <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(reading.liquidationPrice, direction)}</p>
+          {after ? (
             <p className="type-wide-caption text-text-secondary">
               Before: {riskPercent(snapshot.risk.distanceToLiquidation)} to liquidation at {liquidationPrice(snapshot.liquidationPrice, direction)}
             </p>
-          </div>
-        ) : null}
+          ) : null}
+        </div>
         {/* Safe's rule, here and nowhere else, while Reach Safe is chosen (Abraham, 21 Dec 2026). */}
         {after && chip === "reachSafe" ? <p className="type-wide-label -mt-8 text-text-secondary">{SAFE_RULE}</p> : null}
         {/* Two rows under the card (flows.md §5 F): the card already states the liquidation, the amount is the margin. */}
@@ -169,6 +178,9 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
           </dl>
         ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
+        {write.phase === "unknown" && onUnknown ? (
+          <p className="type-wide-caption text-center text-text-secondary">You can close this. The position shows Pending until it clears.</p>
+        ) : null}
         {stale && !busy ? <StaleWrites /> : null}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
           {write.phase === "submitting"

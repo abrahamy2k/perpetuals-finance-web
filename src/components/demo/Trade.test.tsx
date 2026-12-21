@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exact } from "@/core/decimal";
 import { DEMO_AVAILABLE } from "@/core/demoData";
@@ -135,10 +135,13 @@ describe("order ticket (T1)", () => {
     expect(screen.getByRole("button", { name: "Leverage 5X, change" })).toBeTruthy();
   });
 
-  it("states the side and the price, with no side switch (the side is chosen on the market page)", () => {
+  it("puts Long and Short at the top, Long chosen, and states the price", () => {
     setupTicket();
+    const side = screen.getByRole("radiogroup", { name: "Side" });
+    expect(within(side).getByRole("radio", { name: "Long" }).getAttribute("aria-checked")).toBe("true");
+    expect(within(side).getByRole("radio", { name: "Short" }).getAttribute("aria-checked")).toBe("false");
     expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
-    expect(screen.getByText(/^Long · \$187\.01$/)).toBeTruthy();
+    expect(screen.getByText(/^\$187\.01$/)).toBeTruthy();
   });
 });
 
@@ -182,7 +185,7 @@ describe("review (T4) and result (T5)", () => {
     act(() => vi.advanceTimersByTime(1200));
     expect(note()).toBe("We could not confirm this order. It may have opened. Checking your positions.");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.getByText("You can close this. Checking continues in Positions.")).toBeTruthy();
+    expect(screen.getByText("You can close this. It stays in Positions as Pending until it clears.")).toBeTruthy();
     act(() => vi.advanceTimersByTime(3000));
     expect(screen.getByText("Long SOL opened after a delay")).toBeTruthy();
   });
@@ -207,7 +210,7 @@ describe("limit orders and auto close", () => {
     fireEvent.click(screen.getByRole("button", { name: "Place limit long · $70" }));
     act(() => vi.advanceTimersByTime(1200));
     expect(screen.getByText("Limit long placed")).toBeTruthy();
-    expect(screen.getByText("19.5% below $180.00")).toBeTruthy();
+    expect(screen.getByText("19.5% to liquidation from $180.00")).toBeTruthy();
     expect(onOpened.mock.calls[0]?.[0].type).toBe("limitOrderPlaced");
   });
 

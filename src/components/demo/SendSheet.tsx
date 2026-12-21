@@ -1,10 +1,13 @@
 "use client";
 
+import type { PendingWrite } from "@/core/pending";
+import { duplicateCheck, duplicateSendNotice } from "@/core/pending";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
+import { ZERO } from "@/core/decimal";
 import { fixed } from "@/core/format";
 import { dollars } from "@/core/format";
 import type { SendOutcome } from "@/core/send";
@@ -40,10 +43,15 @@ export interface SendSheetProps {
   readonly onSent: (total: Decimal, address: string) => void;
   /** Told when a send does not go through, so a forced outcome is used once per visit. */
   readonly onNotSent?: (() => void) | undefined;
+  /** No answer: the send becomes a pending write in Wallet, holding the amount and the fee (flows.md §6, v2.5). */
+  readonly onUnknown?: ((amount: Decimal, fee: Decimal, address: string) => void) | undefined;
+  /** Sends still being checked: the same amount to the same address is blocked. */
+  readonly pendingWrites?: readonly PendingWrite[] | undefined;
+  readonly onViewWallet?: (() => void) | undefined;
 }
 
 /** Send USDC, flow I: amount, address, review, then one of four outcomes (Figma, Screens / Trade). */
-export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, stale }: SendSheetProps) {
+export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites, onViewWallet, stale }: SendSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -60,12 +68,27 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
       onClose={onClose}
       className="demo-dialog m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-text-primary"
     >
-      {open ? <SendFlow available={available} outcome={outcome} onClose={() => dialog.current?.close()} onSent={onSent} onNotSent={onNotSent} stale={stale} /> : null}
+      {open ? (
+        <SendFlow
+          available={available}
+          outcome={outcome}
+          onClose={() => dialog.current?.close()}
+          onSent={onSent}
+          onNotSent={onNotSent}
+          onUnknown={onUnknown}
+          pendingWrites={pendingWrites}
+          onViewWallet={onViewWallet ? () => {
+            dialog.current?.close();
+            onViewWallet();
+          } : undefined}
+          stale={stale}
+        />
+      ) : null}
     </dialog>
   );
 }
 
-function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = false }: Omit<SendSheetProps, "open">) {
+function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites = [], onViewWallet, stale = false }: Omit<SendSheetProps, "open">) {
   const [step, setStep] = useState<Step>("amount");
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [address, setAddress] = useState("");
@@ -85,6 +108,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
       const result = attempt === 0 ? outcome : "sent";
       if (result === "sent" && review) onSent(review.total, normaliseAddress(address));
       else onNotSent?.();
+      if (result === "unknown" && review) onUnknown?.(review.amount, review.fee, normaliseAddress(address));
       setStep(result);
     }, SENDING_MS);
     return () => window.clearTimeout(timer);
@@ -145,13 +169,19 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
       <Outcome
         icon="/app/icons/ui/clock.svg"
         title="We could not confirm this send"
-        body="It may have gone through. Checking your balance; this continues in Wallet."
-        primary={{ label: "Done", onClick: onClose }}
+        body={
+          onUnknown
+            ? "It may have gone through. Checking your balance. You can close this. It stays in Wallet as Pending until it clears."
+            : "It may have gone through. Checking your balance; this continues in Wallet."
+        }
+        primary={{ label: onViewWallet ? "View wallet" : "Done", onClick: onViewWallet ?? onClose }}
       />
     );
   }
 
   const addressCheck = checkSendAddress(address);
+  const duplicate =
+    addressCheck === "valid" && value !== undefined && duplicateCheck(pendingWrites, { kind: "send", amount: value, address: normaliseAddress(address) }) === "blocked";
 
   return (
     <div className="flex h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -240,7 +270,12 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
               Arbitrum is the network this USDC moves on. Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot
               be reversed.
             </p>
-            <PrimaryButton disabled={addressCheck !== "valid"} onClick={() => setStep("review")}>
+            {duplicate ? (
+              <p role="status" className="type-wide-caption demo-note rounded-[16px] px-16 py-12 text-text-secondary">
+                {duplicateSendNotice(value ?? ZERO, shortAddress(address))}
+              </p>
+            ) : null}
+            <PrimaryButton disabled={addressCheck !== "valid" || duplicate} onClick={() => setStep("review")}>
               Continue
             </PrimaryButton>
           </div>

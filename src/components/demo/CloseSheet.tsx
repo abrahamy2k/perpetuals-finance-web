@@ -24,6 +24,8 @@ export interface CloseSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onClosed: (estimate: CloseEstimate) => void;
+  /** No answer: the close becomes a pending write on the position (flows.md §6, v2.5). */
+  readonly onUnknown?: ((estimate: CloseEstimate) => void) | undefined;
   /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
@@ -38,7 +40,7 @@ export function CloseSheet(props: CloseSheetProps) {
   );
 }
 
-function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClose, stale = false }: CloseSheetProps) {
+function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnknown, onClose, stale = false }: CloseSheetProps) {
   const size = snapshot.position.size;
   const margin = snapshot.position.margin;
   const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times("0.5")), 2, false) }));
@@ -49,7 +51,12 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClos
   const valid = typed.greaterThan(0) && !overSize && !tooSmallLeft;
   const estimate = closeEstimate(snapshot, overSize ? ONE : share, rules);
   // The estimate is re-read when the close completes, so the result uses the mark at that moment.
-  const write = useWrite(answer, () => onClosed(closeEstimate(snapshot, share, rules)), onAnswered);
+  const write = useWrite(
+    answer,
+    () => onClosed(closeEstimate(snapshot, share, rules)),
+    onAnswered,
+    onUnknown ? () => onUnknown(closeEstimate(snapshot, share, rules)) : undefined,
+  );
   const busy = write.phase === "submitting" || write.phase === "unknown";
   const percentText = `${fixed(share.times(100).toDecimalPlaces(0, 4), 0, false)}%`;
   const word = SHARE_WORDS[share.toString()];
@@ -125,6 +132,9 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClos
           <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
         </dl>
         {note ? <InlineNote>{note}</InlineNote> : null}
+        {write.phase === "unknown" && onUnknown ? (
+          <p className="type-wide-caption text-center text-text-secondary">You can close this. The position shows Pending until it clears.</p>
+        ) : null}
         {stale && !busy ? <StaleWrites /> : null}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
           {write.phase === "submitting"

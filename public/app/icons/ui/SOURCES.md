@@ -27,8 +27,9 @@ Not in Abraham's Figma Tabler set; the Send frames use SF style glyphs, which ca
 | x.svg | x | Close a sheet | xmark |
 | check.svg | check | Sent | checkmark |
 | wifi-off.svg | wifi-off | Not sent | wifi.slash |
-| info-circle.svg | info-circle | Rejected, inline notes | info.circle |
-| circle-check.svg | circle-check | Confirmation banner (verbatim, file SHA-256 `321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd`) | checkmark.circle |
+| info-circle.svg | info-circle | Rejected, inline notes, Banner Kind=Outcome (verbatim, file SHA-256 `bf4377dff0aaaddf1676a4bb7292f90f1102f19daaca7021331ba6a191317c1c`, copied from the shared set) | info.circle |
+| alert-triangle.svg | alert-triangle | Banner Kind=Event, liquidated, in risk/danger (verbatim, file SHA-256 `92a951d8e90c1b1d986449e74a8b2e1c52982dc3dbe09b141ac11990420408f4`, copied from the shared set) | exclamationmark.triangle.fill |
+| circle-check.svg | circle-check | Confirmation banner, Banner Kind=Event (take profit, stop loss) (verbatim, file SHA-256 `321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd`) | checkmark.circle |
 | clock.svg | clock | Unknown result | clock |
 | backspace.svg | backspace | Keypad delete | delete.left |
 | chevron-left.svg | chevron-left | Back (ticket) | chevron.left |

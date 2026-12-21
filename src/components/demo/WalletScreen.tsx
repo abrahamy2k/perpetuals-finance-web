@@ -1,5 +1,8 @@
 "use client";
 
+import type { PendingWrite } from "@/core/pending";
+import { pendingLines } from "@/core/pending";
+import { shortAddress } from "@/core/send";
 import { useState } from "react";
 import { coinMark } from "@/core/coinIcons";
 import { dollars, signedDollars } from "@/core/format";
@@ -20,10 +23,13 @@ export interface WalletScreenProps {
   readonly onSend: () => void;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
+  /** Sends and credits still being checked: on top of the activity (flows.md §6, v2.5). */
+  readonly pending?: readonly PendingWrite[] | undefined;
 }
 
 /** W1 Wallet (Figma 1513:3048, Empty 1513:3297): available, Add funds and Send, the balance, USDC activity. */
-export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade }: WalletScreenProps) {
+export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade, pending = [] }: WalletScreenProps) {
+  const pendingMoney = pending.filter((p) => p.kind === "send" || p.kind === "addFunds");
   const [hidden, setHidden] = useState(false);
   const canSend = account.available.greaterThan(0);
   // `history` comes newest first from the core (flows.md §7, v2.4); Wallet keeps the moves of available.
@@ -75,6 +81,7 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
           <dl className="flex flex-col gap-16">
             <Row term="Available" detail={dollars(account.available)} />
             {account.reservedForOrders.greaterThan(0) ? <Row term="Reserved for orders" detail={dollars(account.reservedForOrders)} /> : null}
+            {account.heldWhileChecking.greaterThan(0) ? <Row term="Held while checking" detail={dollars(account.heldWhileChecking)} /> : null}
             <Row term="In positions" detail={dollars(account.marginInPositions)} />
             <Row term="Unrealised PnL" detail={signedDollars(account.unrealisedPnL)} />
             <Row term="Total equity" detail={dollars(account.equity)} />
@@ -84,10 +91,31 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
           <h2 id="usdc-title" className="type-wide-section text-text-primary">
             USDC activity
           </h2>
-          {activity.length === 0 ? (
+          {activity.length === 0 && pendingMoney.length === 0 ? (
             <p className="type-wide-caption text-text-secondary">Add USDC to start trading.</p>
           ) : (
             <ul className="flex flex-col gap-16">
+              {pendingMoney.map((item) => {
+                const lines = pendingLines(item);
+                const detail = item.kind === "send" ? `To ${shortAddress(item.address)} · Checking` : lines.detail;
+                return (
+                  <li key={item.id} className="flex items-center justify-between gap-12">
+                    <span className="flex min-w-0 flex-1 items-center gap-12">
+                      <CoinMark mark={coinMark("USDC")} size={32} />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="type-wide-label text-text-primary">{lines.title}</span>
+                        <span className="type-wide-caption truncate text-text-secondary">
+                          {item.status === "stillChecking" ? "Still checking" : detail}
+                        </span>
+                      </span>
+                    </span>
+                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
+                      <span className="type-wide-label text-text-secondary">{lines.trailing}</span>
+                      <span className="type-wide-caption text-text-secondary">{item.kind === "send" ? "Held" : "Pending"}</span>
+                    </span>
+                  </li>
+                );
+              })}
               {activity.map((entry) =>
                 entry.cash ? (
                   <li key={entry.id} className="flex items-center justify-between gap-12">

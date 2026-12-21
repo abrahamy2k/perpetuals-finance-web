@@ -3,7 +3,7 @@ import { DemoApp } from "@/components/demo/DemoApp";
 import { isAddFundsOutcome } from "@/core/addFunds";
 import { isSendOutcome } from "@/core/send";
 import { isVenueAnswer, isWriteAnswer } from "@/core/orderAnswer";
-import { isFeedMode, parseMove, parseMoveAfter } from "@/components/demo/feedMode";
+import { isFeedMode, isPendingResolve, parseMove, parseMoveAfter } from "@/components/demo/feedMode";
 
 export const metadata: Metadata = {
   title: "Live demo",
@@ -28,5 +28,11 @@ export default async function DemoPage({ searchParams }: { readonly searchParams
   // &moveAfter=0 to open straight on the moved price (the Danger captures).
   const moveAfter = typeof params.moveAfter === "string" ? parseMoveAfter(params.moveAfter) : undefined;
   const move = typeof params.move === "string" ? parseMove(params.move, moveAfter) : undefined;
-  return <DemoApp move={move} glass={glass} motion={motion} contrast={contrast} sendOutcome={send} addFundsOutcome={add} orderAnswer={order} closeAnswer={close} marginAnswer={margin} feed={feed} />;
+  // ?resolve=filled|rejected|notSent|stuck and ?resolveAfter=2..120 seconds: how an unknown write clears.
+  const resolve = typeof params.resolve === "string" && isPendingResolve(params.resolve) ? params.resolve : "filled";
+  const after = typeof params.resolveAfter === "string" && /^\d{1,3}$/.test(params.resolveAfter) ? Number(params.resolveAfter) : 12;
+  const resolveAfterMs = Math.min(120, Math.max(2, after)) * 1000;
+  // ?while-away: the scripted move happens as if the app had been closed (the While you were away card).
+  const whileAway = "while-away" in params;
+  return <DemoApp whileAway={whileAway} resolve={resolve} resolveAfterMs={resolveAfterMs} move={move} glass={glass} motion={motion} contrast={contrast} sendOutcome={send} addFundsOutcome={add} orderAnswer={order} closeAnswer={close} marginAnswer={margin} feed={feed} />;
 }

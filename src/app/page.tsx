@@ -13,7 +13,7 @@ export default function HomePage() {
     <SiteChrome embed={false}>
       <div className="flex max-w-[640px] flex-col gap-32">
         <div className="flex flex-col gap-12">
-          <p className="type-title-section text-text-accent">Web recreation</p>
+          <p className="type-wide-label text-text-accent">Web recreation</p>
           <h1 className="type-display-price text-text-primary">Perpetuals Finance on the web</h1>
           <p className="type-body-large text-text-secondary">
             Perpetuals Finance is an iOS app for trading perpetual futures, built in SwiftUI with Apple&apos;s Liquid Glass.
@@ -23,7 +23,7 @@ export default function HomePage() {
         </div>
 
         <section aria-labelledby="status-title" className="flex flex-col gap-12">
-          <h2 id="status-title" className="type-title-section text-text-secondary">
+          <h2 id="status-title" className="type-wide-label text-text-secondary">
             Status
           </h2>
           <ul className="flex flex-col">
@@ -41,14 +41,14 @@ export default function HomePage() {
 
         <Link
           href="/demo"
-          className="type-label-button inline-flex min-h-44 items-center justify-center self-start rounded-full bg-fill-primary px-24 text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed"
+          className="type-brand-button inline-flex min-h-44 items-center justify-center self-start rounded-full bg-fill-primary px-24 text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed"
         >
           Open the demo
         </Link>
 
         <Link
           href="/lab/glass"
-          className="type-label-button inline-flex min-h-44 items-center justify-center self-start rounded-full bg-fill-primary px-24 text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed"
+          className="type-brand-button inline-flex min-h-44 items-center justify-center self-start rounded-full bg-fill-primary px-24 text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed"
         >
           Open the glass study
         </Link>

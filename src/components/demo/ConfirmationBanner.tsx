@@ -15,7 +15,27 @@ export interface Confirmation {
   readonly text: string;
   /** A new key replaces the shown banner: banners never stack. */
   readonly key: number;
+  /**
+   * Confirmation (circle check, 4 s), outcome of a pending write that did not go through (info circle, 6 s),
+   * or an event while away (circle check, or the Danger triangle for a liquidation; held until tapped).
+   */
+  readonly tone?: "confirmation" | "outcome" | "event" | "liquidated" | undefined;
+  /** An event banner opens what it reports (the P2 summary). */
+  readonly onOpen?: (() => void) | undefined;
 }
+
+/** How long each kind holds (flows.md §6, §5 L): events stay until tapped or dismissed. */
+export function holdFor(tone: Confirmation["tone"]): number | undefined {
+  if (tone === "event" || tone === "liquidated") return undefined;
+  return tone === "outcome" ? 6000 : BANNER_HOLD_MS;
+}
+
+const GLYPH: Record<NonNullable<Confirmation["tone"]>, string> = {
+  confirmation: "/app/icons/ui/circle-check.svg",
+  event: "/app/icons/ui/circle-check.svg",
+  outcome: "/app/icons/ui/info-circle.svg",
+  liquidated: "/app/icons/ui/alert-triangle.svg",
+};
 
 /** The top of what the banner floats over: the dock's glass, or the pinned panel of a screen without the dock. */
 function anchorTop(): number {
@@ -110,7 +130,9 @@ export function ConfirmationBanner({
 
   useEffect(() => {
     if (!confirmation) return;
-    const hold = window.setTimeout(() => setLeaving(true), BANNER_HOLD_MS);
+    const ms = holdFor(confirmation.tone);
+    if (ms === undefined) return;
+    const hold = window.setTimeout(() => setLeaving(true), ms);
     return () => window.clearTimeout(hold);
   }, [confirmation]);
 
@@ -126,7 +148,7 @@ export function ConfirmationBanner({
       style={{ bottom: bottom ?? 104, visibility: confirmation && bottom === undefined ? "hidden" : undefined }}
     >
       {/* The only live region for the line: announced once, at default priority. */}
-      <span role="status" aria-live="polite" className="sr-only">
+      <span role="status" aria-live={confirmation?.tone === "liquidated" ? "assertive" : "polite"} className="sr-only">
         {announced}
       </span>
       {confirmation ? (
@@ -134,14 +156,41 @@ export function ConfirmationBanner({
           ref={banner}
           key={confirmation.key}
           data-leaving={leaving}
-          className="demo-banner demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-full px-16 py-10 text-left text-text-primary"
+          className="demo-banner demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-[22px] px-16 py-10 text-left text-text-primary"
         >
-          <Glyph icon="/app/icons/ui/circle-check.svg" size={16} className="shrink-0" />
+          <Glyph
+            icon={GLYPH[confirmation.tone ?? "confirmation"]}
+            size={16}
+            className={`shrink-0 ${confirmation.tone === "liquidated" ? "text-risk-danger" : ""}`}
+          />
           <span aria-hidden="true" className="type-body-default">
             {confirmation.text}
           </span>
-          {/* Tap anywhere dismisses. */}
-          <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="absolute inset-0 rounded-full" />
+          {confirmation.onOpen ? (
+            <>
+              {/* An event opens what it reports; the small button only lets it go. */}
+              <button
+                type="button"
+                onClick={() => {
+                  confirmation.onOpen?.();
+                  setLeaving(true);
+                }}
+                aria-label="View position"
+                className="absolute inset-0 rounded-full"
+              />
+              <button
+                type="button"
+                onClick={() => setLeaving(true)}
+                aria-label="Dismiss"
+                className="relative ml-auto flex size-32 shrink-0 items-center justify-center rounded-full text-text-secondary"
+              >
+                <Glyph icon="/app/icons/ui/x.svg" size={14} />
+              </button>
+            </>
+          ) : (
+            // Tap anywhere dismisses.
+            <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="absolute inset-0 rounded-full" />
+          )}
         </div>
       ) : null}
     </div>

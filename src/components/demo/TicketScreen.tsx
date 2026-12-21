@@ -1,6 +1,9 @@
 "use client";
 
 import { secondPositionNotice } from "@/core/copy";
+import type { PendingOutcome, PendingWrite } from "@/core/pending";
+import { duplicateCheck, duplicateNotice } from "@/core/pending";
+import { switchSide } from "@/core/ticketSide";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
@@ -40,9 +43,16 @@ export interface TicketScreenProps {
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: writes pause until a fresh mark (flows.md §7). */
   readonly stale: boolean;
-  /** Market and side of every open position, to say when this order opens a second one (flows.md §5 J). */
   /** Open positions per "{market}:{side}", for the second position notice (flows.md §5 J). */
   readonly openSides?: ReadonlyMap<string, number> | undefined;
+  /** Writes still being checked: the same order is blocked, another in this market and side warned (flows.md §6). */
+  readonly pendingWrites?: readonly PendingWrite[] | undefined;
+  /** An unknown order becomes a Pending item in the account; Review keeps showing it until it clears. */
+  readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
+  /** The outcome of the pending order this ticket sent, when it clears while Review is open. */
+  readonly resolutions?: ReadonlyMap<string, PendingOutcome | "stillChecking"> | undefined;
+  /** Review closed: a pending order it showed now reports by banner. */
+  readonly onReviewClosed?: (() => void) | undefined;
 }
 
 function asMarket(market: LiveMarket): Market {
@@ -110,8 +120,15 @@ export function TicketScreen({
   onView,
   stale,
   openSides,
+  pendingWrites = [],
+  onUnknown,
+  resolutions,
+  onReviewClosed,
 }: TicketScreenProps) {
-  const [direction] = useState<Direction>(initialDirection);
+  const [direction, setDirection] = useState<Direction>(initialDirection);
+  // "Auto close cleared. Set it again for this short." after a switch with Auto close set (flows.md §5 B).
+  const [sideNotice, setSideNotice] = useState<string | undefined>(undefined);
+  const [sideSpoken, setSideSpoken] = useState("");
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [mode, setMode] = useState<AmountMode>("margin");
@@ -142,6 +159,15 @@ export function TicketScreen({
   const openCount = openSides?.get(`${market.symbol}:${direction}`) ?? 0;
   const secondPosition = openCount > 0 ? secondPositionNotice(market.baseAsset, direction, openCount) : undefined;
   const preview = state.type === "empty" ? undefined : state.preview;
+  const duplicate = duplicateCheck(pendingWrites, {
+    kind: "order",
+    marketSymbol: market.symbol,
+    direction,
+    orderType: isLimit ? "limit" : "market",
+    margin: preview?.margin ?? ZERO,
+    leverage: shownLeverage,
+  });
+  const duplicateText = duplicateNotice(duplicate, market.baseAsset, direction);
   const issues = state.type === "invalid" ? state.issues : [];
   // Auto close is checked against the reference price and the liquidation price, so it needs figures even
   // before an amount: those use the minimum margin, whose distance is the same at any margin.
@@ -161,7 +187,19 @@ export function TicketScreen({
   const aboveAvailable = issues.some((issue) => issue.type === "aboveAvailable");
   const figures =
     typedValue === undefined || typedValue.isZero() ? { margin: ZERO, size: ZERO } : marginAndSize(typedValue, mode, shownLeverage);
-  const side = direction === "long" ? "Long" : "Short";
+
+  /** Long or Short: amount, leverage and order type stay; a set Auto close belongs to the other side and is cleared. */
+  function chooseSide(next: Direction) {
+    if (next === direction) return;
+    const switched = switchSide(ticket, next);
+    setDirection(next);
+    setAutoClose(switched.ticket.autoClose);
+    setSideNotice(switched.notice);
+    const after = typedValue === undefined || typedValue.isZero() ? undefined : orderPreview(switched.ticket, typedValue, market.rules);
+    setSideSpoken(
+      `${next === "long" ? "Long" : "Short"}.${after ? ` ${riskPercent(after.distanceToLiquidation)} to liquidation at ${liquidationPrice(after.liquidationPrice, next)}.` : ""}`,
+    );
+  }
 
   function figuresMargin(): Decimal {
     const typedNow = AmountInput.value(amount);
@@ -227,7 +265,13 @@ export function TicketScreen({
       </header>
 
       <main id="main" className="flex flex-1 flex-col">
-        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-16" : "pt-32"}`}>
+        <div className="px-16 pt-8">
+          <SidePicker side={direction} onChange={chooseSide} />
+          <span role="status" aria-live="polite" className="sr-only">
+            {sideSpoken}
+          </span>
+        </div>
+        <div className={`flex flex-1 flex-col px-16 ${isLimit ? "pt-12" : "pt-16"}`}>
           {isLimit ? (
             <div className="mb-24 flex flex-col gap-8">
               <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
@@ -276,10 +320,7 @@ export function TicketScreen({
             </div>
           ) : null}
           <section aria-label="Amount" className="flex flex-col items-center gap-4 text-center">
-            {/* The side is chosen on the market page; the ticket states it (Figma, flows.md §4 T1). */}
-            <p className="type-wide-caption flex min-h-24 items-center whitespace-nowrap text-text-secondary">
-              {side} · {price(market.price)}
-            </p>
+            <p className="type-wide-caption flex min-h-24 items-center whitespace-nowrap text-text-secondary">{price(market.price)}</p>
             <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
@@ -367,6 +408,16 @@ export function TicketScreen({
               </div>
             </dl>
             {/* Figma 1737:11786: Notice / Inline Neutral, no glyph, between Size and Auto close (flows.md §5 J). */}
+            {duplicateText ? (
+              <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
+                {duplicateText}
+              </p>
+            ) : null}
+            {sideNotice ? (
+              <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
+                {sideNotice}
+              </p>
+            ) : null}
             {secondPosition ? (
               <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
                 {secondPosition}
@@ -411,7 +462,7 @@ export function TicketScreen({
           {aboveAvailable ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
           ) : (
-            <PrimaryButton disabled={state.type !== "valid" || stale} onClick={() => setReviewing(true)}>
+            <PrimaryButton disabled={state.type !== "valid" || stale || duplicate === "blocked"} onClick={() => setReviewing(true)}>
               Review
             </PrimaryButton>
           )}
@@ -465,8 +516,53 @@ export function TicketScreen({
         onView={onView}
         stale={stale}
         secondPosition={secondPosition}
-        onClose={() => setReviewing(false)}
+        onUnknown={onUnknown}
+        resolutions={resolutions}
+        onClose={() => {
+          setReviewing(false);
+          onReviewClosed?.();
+        }}
       />
+    </div>
+  );
+}
+
+/**
+ * Segmented / Side (design-system.md §18.3): Long or Short at the top of the ticket, normal width,
+ * a radio group with arrow keys; the selection follows focus. No direction colour: the word carries the side.
+ */
+function SidePicker({ side, onChange }: { readonly side: Direction; readonly onChange: (side: Direction) => void }) {
+  const sides: readonly Direction[] = ["long", "short"];
+  function onKey(event: KeyboardEvent<HTMLElement>) {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const next = side === "long" ? "short" : "long";
+    onChange(next);
+    const target = event.currentTarget.querySelector<HTMLButtonElement>(`[data-side="${next}"]`);
+    target?.focus();
+  }
+  return (
+    <div role="radiogroup" aria-label="Side" onKeyDown={onKey} className="demo-side-track flex h-40 items-center rounded-full p-4">
+      {sides.map((value) => {
+        const selected = value === side;
+        return (
+          <button
+            key={value}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            data-side={value}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(value)}
+            className={`type-body-strong relative h-32 flex-1 rounded-full before:absolute before:inset-x-0 before:-inset-y-[6px] before:content-[''] ${
+              selected ? "bg-surface-glass-strong text-brand-accent-soft" : "text-text-secondary"
+            }`}
+          >
+            {value === "long" ? "Long" : "Short"}
+          </button>
+        );
+      })}
     </div>
   );
 }

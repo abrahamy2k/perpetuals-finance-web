@@ -1,5 +1,7 @@
 "use client";
 
+import type { PendingWrite } from "@/core/pending";
+import { meterAxes } from "@/core/meterStyle";
 import { coinMark } from "@/core/coinIcons";
 import type { Decimal } from "@/core/decimal";
 import { cautionThreshold } from "@/core/copy";
@@ -27,7 +29,6 @@ function dangerReason(snapshot: PositionSnapshot): string | undefined {
 }
 
 /** Distance figure width and weight by state (Distance/Display at the state width). */
-const DISPLAY_AXES = { safe: '"wdth" 125, "wght" 400', caution: '"wdth" 106, "wght" 520', danger: '"wdth" 88, "wght" 680' } as const;
 
 export interface ClosedSummary {
   readonly marketSymbol: string;
@@ -56,6 +57,10 @@ export interface PositionDetailProps {
   readonly points: readonly PricePoint[];
   readonly stale: boolean;
   readonly lastUpdate: number | undefined;
+  /** A close or margin on this position is still being checked: the banner says so and writes pause (flows.md §6). */
+  readonly pendingNote?: string | undefined;
+  /** An unknown open with no position yet: P2 Pending order (order rows, no meter, no actions). */
+  readonly pendingOrder?: PendingWrite | undefined;
 }
 
 /** P2 Position detail (Figma 1506:2564 Safe, 1506:2758 Caution, 1506:2955 Danger, 1589:6439 Closed). */
@@ -73,8 +78,12 @@ export function PositionDetail({
   points,
   stale,
   lastUpdate,
+  pendingNote,
+  pendingOrder,
 }: PositionDetailProps) {
-  const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? "";
+  const order = pendingOrder && (pendingOrder.kind === "open" || pendingOrder.kind === "limit") ? pendingOrder : undefined;
+  const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? order?.preview.marketSymbol ?? "";
+  const paused = stale || pendingNote !== undefined;
   const asset = symbol.replace(/-USD$/, "");
 
   return (
@@ -89,6 +98,7 @@ export function PositionDetail({
 
       {snapshot ? (
         <Open
+          pendingNote={pendingNote}
           snapshot={snapshot}
           fundingRatePerHour={fundingRatePerHour}
           activity={activity}
@@ -100,8 +110,11 @@ export function PositionDetail({
         />
       ) : closed ? (
         <Ended closed={closed} activity={activity} now={now} />
+      ) : order ? (
+        <PendingOrder pending={order} />
       ) : null}
 
+      {order && !snapshot && !closed ? null : (
       <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
         {snapshot && stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
         <div className="flex gap-12">
@@ -109,7 +122,7 @@ export function PositionDetail({
             <>
               <button
                 type="button"
-                disabled={stale}
+                disabled={paused}
                 onClick={onAddMargin}
                 className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted"
               >
@@ -117,7 +130,7 @@ export function PositionDetail({
               </button>
               <button
                 type="button"
-                disabled={stale}
+                disabled={paused}
                 onClick={onClose}
                 className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary disabled:text-text-muted"
               >
@@ -142,6 +155,7 @@ export function PositionDetail({
           )}
         </div>
       </footer>
+      )}
     </div>
   );
 }
@@ -197,7 +211,9 @@ function Open({
   points,
   stale,
   lastUpdate,
+  pendingNote,
 }: {
+  readonly pendingNote?: string | undefined;
   readonly snapshot: PositionSnapshot;
   readonly fundingRatePerHour: Decimal | undefined;
   readonly activity: readonly HistoryEntry[];
@@ -226,12 +242,18 @@ function Open({
   return (
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
+      {pendingNote ? (
+        <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
+          <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
+          <span>{pendingNote}</span>
+        </p>
+      ) : null}
       <p className="type-wide-caption -mb-12 text-center text-text-secondary">
         {position.direction === "long" ? "Long" : "Short"} · {effectiveLeverage(snapshot.effectiveLeverage)}
       </p>
       <section aria-label="Distance to liquidation" className="demo-glass-card flex flex-col gap-8 rounded-[20px] px-16 py-16">
         <p className="flex items-baseline gap-8">
-          <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: DISPLAY_AXES[state] }}>
+          <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: meterAxes(state) }}>
             {riskPercent(snapshot.risk.distanceToLiquidation)}
           </span>
           <span className="type-body-default text-text-secondary">to liquidation</span>
@@ -270,7 +292,12 @@ function Open({
           <h2 id="auto-close-heading" className="type-wide-section text-text-primary">
             Auto close
           </h2>
-          <button type="button" onClick={onEditAutoClose} className="type-brand-link min-h-44 px-8 text-brand-accent-soft">
+          <button
+            type="button"
+            onClick={onEditAutoClose}
+            disabled={pendingNote !== undefined}
+            className="type-brand-link min-h-44 px-8 text-brand-accent-soft disabled:text-text-muted"
+          >
             {position.autoClose.takeProfit || position.autoClose.stopLoss ? "Edit" : "Set"}
           </button>
         </div>
@@ -304,5 +331,35 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
       <dt className="type-wide-label text-text-secondary">{term}</dt>
       <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
     </div>
+  );
+}
+
+/**
+ * P2 Pending order (flows.md §4, v2.5): an open whose answer did not come. No position is confirmed, so no
+ * meter and no actions: the banner says what is held, the rows say what it would be.
+ */
+function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { kind: "open" | "limit" }> }) {
+  const p = pending.preview;
+  const below = p.direction === "long" ? "below" : "above";
+  return (
+    <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
+      <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
+        <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
+        <span>
+          {pending.status === "stillChecking"
+            ? "Still checking. Do not place it again until this clears."
+            : `Checking this order. It may have opened. ${dollars(pending.held)} is held until it clears.`}
+        </span>
+      </p>
+      <p className="type-wide-caption -mb-12 text-center text-text-secondary">
+        {p.direction === "long" ? "Long" : "Short"} · {p.leverage}X · Pending
+      </p>
+      <dl className="flex flex-col gap-12">
+        <Row term="Margin" detail={dollars(p.margin)} />
+        <Row term="Size" detail={dollars(p.size)} />
+        <Row term="Liquidation if it opens" detail={`${liquidationPrice(p.liquidationPrice, p.direction)} · ${riskPercent(p.distanceToLiquidation)} ${below}`} />
+        <Row term="Fee" detail={dollars(p.fee)} />
+      </dl>
+    </main>
   );
 }

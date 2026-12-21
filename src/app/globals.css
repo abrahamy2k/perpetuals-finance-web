@@ -817,11 +817,36 @@
   outline: none;
 }
 
-.demo-ruler:focus-visible {
-  -webkit-mask-image: none;
-  mask-image: none;
-  border-radius: 16px;
-  box-shadow: inset 0 0 0 2px var(--color-brand-accent);
+/*
+ * Keyboard focus on the ruler (design-system.md §18.7): the fade and both end labels stay; the ring is
+ * drawn by the wrapper, outside the masked element, 4 px above and below it.
+ */
+.demo-ruler-focus {
+  position: relative;
+}
+
+.demo-ruler-focus:has(> .demo-ruler:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: -4px 4px;
+  border: 2px solid var(--color-brand-accent);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+/* Segmented / Side (design-system.md §18.3): the Market or Limit track, with an opaque track under Reduce Transparency. */
+.demo-side-track {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-side-track {
+    background: var(--color-surface-tint-strong-opaque);
+  }
+}
+
+[data-glass="solid"] .demo-side-track {
+  background: var(--color-surface-tint-strong-opaque);
 }
 
 .demo-ruler-bar {

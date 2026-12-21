@@ -122,7 +122,7 @@ describe("N9 the Add margin result", () => {
 describe("N2 Back returns to where the person came from", () => {
   it("Home Caution line, View, P2, Back lands on Home", () => {
     renderRoot();
-    tap("View DOGE position");
+    tap("View DOGE");
     expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
     tap("Back");
     expect(onHome()).toBe(true);

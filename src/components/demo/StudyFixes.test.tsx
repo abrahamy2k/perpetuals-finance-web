@@ -13,6 +13,7 @@ import { orderPreview } from "@/core/ticket";
 import { AddMarginSheet } from "./AddMarginSheet";
 import { CloseSheet } from "./CloseSheet";
 import { ConfirmationBanner } from "./ConfirmationBanner";
+import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
 import { PositionDetail } from "./PositionDetail";
 import { PositionsScreen } from "./PositionsScreen";
@@ -92,8 +93,20 @@ function renderPositions(props: Partial<Parameters<typeof PositionsScreen>[0]> =
 }
 
 describe("Home (Abraham, 21 Dec 2026)", () => {
-  const home = (risk?: Parameters<typeof HomeScreen>[0]["risk"], summary = account) =>
-    render(<HomeScreen markets={markets} account={summary} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} risk={risk} />);
+  const riskLine = (state: "caution" | "danger", distance: string, onAction: () => void = () => {}): HomeLine => ({
+    kind: "risk",
+    state,
+    ticker: "DOGE",
+    side: "long",
+    distance,
+    liquidation: "$0.2118",
+    threshold: "under 5% to liquidation",
+    delayed: false,
+    onAction,
+    onOpen: () => {},
+  });
+  const home = (line?: HomeLine, summary = account) =>
+    render(<HomeScreen markets={markets} account={summary} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line} />);
 
   it("shows the available balance under total equity, and hides it at $0", () => {
     home();
@@ -106,20 +119,20 @@ describe("Home (Abraham, 21 Dec 2026)", () => {
 
   it("shows Caution as one grey line with View and no triangle", () => {
     const onAction = vi.fn();
-    home({ state: "caution", ticker: "DOGE", distance: "4.3%", onAction });
-    const line = screen.getAllByRole("status").find((element) => element.dataset.state === "caution");
+    const { container } = home(riskLine("caution", "4.3%", onAction));
+    const line = container.querySelector<HTMLElement>("[data-state='caution']");
     if (!line) throw new Error("no Caution line");
-    expect(line.textContent).toBe("DOGE 4.3% to liquidationView");
-    expect(line.querySelector("svg")).toBeNull();
-    expect(line.querySelector("p")?.className).toContain("text-text-secondary");
-    fireEvent.click(within(line).getByRole("button", { name: "View DOGE position" }));
+    expect(line.querySelector("[aria-hidden='true']")?.textContent).toBe("DOGE 4.3% to liquidation");
+    expect(line.querySelector(".demo-icon")).toBeNull();
+    expect(line.querySelector(".type-wide-label")?.className).toContain("text-text-secondary");
+    fireEvent.click(within(line).getByRole("button", { name: "View DOGE" }));
     expect(onAction).toHaveBeenCalled();
   });
 
   it("keeps the triangle and Add margin for Danger", () => {
-    home({ state: "danger", ticker: "DOGE", distance: "1.5%", onAction: () => {} });
-    const line = screen.getAllByRole("status").find((element) => element.dataset.state === "danger");
-    expect(line?.querySelector("svg")).not.toBeNull();
+    const { container } = home(riskLine("danger", "1.5%"));
+    const line = container.querySelector<HTMLElement>("[data-state='danger']");
+    expect(line?.querySelector("svg, .demo-icon")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Add margin to DOGE" })).toBeTruthy();
   });
 });
