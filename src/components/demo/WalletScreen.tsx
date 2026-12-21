@@ -4,6 +4,7 @@ import { useState } from "react";
 import { coinMark } from "@/core/coinIcons";
 import { dollars, signedDollars } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
+import { relativeTime } from "@/core/history";
 import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
@@ -13,6 +14,8 @@ import { Glyph } from "./Glyph";
 export interface WalletScreenProps {
   readonly account: AccountSummary;
   readonly history: readonly HistoryEntry[];
+  /** For the relative time on every activity row (flows.md §7). */
+  readonly now?: number | undefined;
   readonly onAddFunds: () => void;
   readonly onSend: () => void;
   readonly onTab: (tab: Tab) => void;
@@ -20,7 +23,7 @@ export interface WalletScreenProps {
 }
 
 /** W1 Wallet (Figma 1513:3048, Empty 1513:3297): available, Add funds and Send, the balance, USDC activity. */
-export function WalletScreen({ account, history, onAddFunds, onSend, onTab, onNewTrade }: WalletScreenProps) {
+export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade }: WalletScreenProps) {
   const [hidden, setHidden] = useState(false);
   const canSend = account.available.greaterThan(0);
   // This visit's moves first, newest on top; then the seeded ledger in the order of Figma 1513:3048.
@@ -74,6 +77,7 @@ export function WalletScreen({ account, history, onAddFunds, onSend, onTab, onNe
           </h2>
           <dl className="flex flex-col gap-16">
             <Row term="Available" detail={dollars(account.available)} />
+            {account.reservedForOrders.greaterThan(0) ? <Row term="Reserved for orders" detail={dollars(account.reservedForOrders)} /> : null}
             <Row term="In positions" detail={dollars(account.marginInPositions)} />
             <Row term="Unrealised PnL" detail={signedDollars(account.unrealisedPnL)} />
             <Row term="Total equity" detail={dollars(account.equity)} />
@@ -93,8 +97,11 @@ export function WalletScreen({ account, history, onAddFunds, onSend, onTab, onNe
                     <span className="flex min-w-0 flex-1 items-center gap-12">
                       <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={32} />
                       <span className="flex min-w-0 flex-col">
-                        <span className="type-wide-label truncate text-text-primary">{entry.cash.title}</span>
-                        <span className="type-wide-caption truncate text-text-secondary">{entry.cash.detail}</span>
+                        <span className="type-wide-label break-words text-text-primary">{entry.cash.title}</span>
+                        <span className="type-wide-caption flex min-w-0 text-text-secondary">
+                          <span className="truncate">{entry.cash.detail}</span>
+                          {now === undefined ? null : <span className="shrink-0 whitespace-pre">{` · ${relativeTime(entry.at, now)}`}</span>}
+                        </span>
                       </span>
                     </span>
                     <span className="flex shrink-0 flex-col items-end whitespace-nowrap">

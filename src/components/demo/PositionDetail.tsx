@@ -2,7 +2,8 @@
 
 import { coinMark } from "@/core/coinIcons";
 import type { Decimal } from "@/core/decimal";
-import { dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { cautionThreshold } from "@/core/copy";
+import { dollars, effectiveLeverage, fundingPercent, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { returnForPrice, returnText } from "@/core/autoCloseForm";
 import type { PositionSnapshot } from "@/core/position";
@@ -15,8 +16,15 @@ import type { PricePoint } from "./priceHistory";
 import { DangerGlyph } from "./Sheet";
 import { StaleNote } from "./StaleNote";
 
-/** Reason line on the detail (flows.md §3): only Caution and Danger carry one. */
-const REASON = { safe: undefined, caution: "Under 5% from liquidation.", danger: "Under 2% from liquidation." } as const;
+/**
+ * Reason line on the detail (flows.md §3), Danger only: Caution states its threshold in the label
+ * itself (Abraham, 21 Dec 2026), so a second line would repeat it.
+ */
+function dangerReason(snapshot: PositionSnapshot): string | undefined {
+  if (snapshot.assessment.state !== "danger") return undefined;
+  if (snapshot.assessment.reason === "distanceUnder2") return "Under 2% from liquidation.";
+  return `Loss so far: ${dollars(snapshot.unrealisedPnL.abs())} of your ${dollars(snapshot.position.margin)} margin.`;
+}
 
 /** Distance figure width and weight by state (Distance/Display at the state width). */
 const DISPLAY_AXES = { safe: '"wdth" 125, "wght" 400', caution: '"wdth" 106, "wght" 520', danger: '"wdth" 88, "wght" 680' } as const;
@@ -204,13 +212,13 @@ function Open({
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
   const basis = { direction: position.direction, referencePrice: snapshot.markPrice, leverage: position.leverage, liquidationPrice: snapshot.liquidationPrice, entryPrice: position.entryPrice };
-  const reason = REASON[state];
+  const reason = dangerReason(snapshot);
 
   return (
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
       <p className="type-wide-caption -mb-12 text-center text-text-secondary">
-        {position.direction === "long" ? "Long" : "Short"} · {leverage(position.leverage)}
+        {position.direction === "long" ? "Long" : "Short"} · {effectiveLeverage(snapshot.effectiveLeverage)}
       </p>
       <section aria-label="Distance to liquidation" className="demo-glass-card flex flex-col gap-8 rounded-[20px] px-16 py-16">
         <p className="flex items-baseline gap-8">
@@ -219,7 +227,7 @@ function Open({
           </span>
           <span className="type-body-default text-text-secondary">to liquidation</span>
         </p>
-        <StateWord state={state} />
+        <StateWord state={state} threshold={cautionThreshold(snapshot.assessment)} />
         {reason ? <p className="type-wide-caption text-text-secondary">{reason}</p> : null}
         <MeterTrack distance={snapshot.risk.distanceToLiquidation} state={state} entryGap={snapshot.entryGap} />
         <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}</p>

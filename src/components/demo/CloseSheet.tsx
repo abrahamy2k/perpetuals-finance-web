@@ -93,6 +93,9 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClos
           <output aria-live="polite" className="type-wide-balance text-text-primary">
             {AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount)}
           </output>
+          {valid ? (
+            <p className="type-body-strong text-text-primary">Back to available {dollars(estimate.returnedToAvailable)}</p>
+          ) : null}
           <p className="type-wide-caption text-text-secondary">
             {word && !overSize ? `${word} of the ${dollars(size)} size` : `Of the ${dollars(size)} size`}
           </p>
@@ -118,7 +121,6 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onClos
         <dl className="flex flex-col gap-12 rounded-[16px] bg-bg-raised px-16 py-16">
           <Row term="Result after fees" detail={resultText} tone={result.isZero() ? undefined : result.isPositive() ? "gain" : "loss"} />
           <Row term="Fee" detail={dollars(estimate.fee)} />
-          <Row term="Back to available" detail={dollars(estimate.returnedToAvailable)} />
           {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
           <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
         </dl>

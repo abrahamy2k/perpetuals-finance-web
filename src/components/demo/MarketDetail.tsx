@@ -1,7 +1,8 @@
 "use client";
 
 import type { Decimal } from "@/core/decimal";
-import { compactDollars, dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { compactDollars, dollars, effectiveLeverage, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { rowStateLabel } from "@/core/copy";
 import type { HistoryEntry } from "@/core/history";
 import type { LiveMarket } from "@/core/live";
 import type { PositionSnapshot } from "@/core/position";
@@ -91,7 +92,7 @@ export function MarketDetail({
                     <span className="flex items-baseline gap-8">
                       <span className="type-wide-label whitespace-nowrap text-text-primary">{market.symbol}</span>
                       <span className="type-wide-caption whitespace-nowrap text-text-secondary">
-                        {snapshot.position.direction === "long" ? "Long" : "Short"} {leverage(snapshot.position.leverage)}
+                        {snapshot.position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
                       </span>
                     </span>
                     <span className="flex items-baseline gap-8">
@@ -106,7 +107,7 @@ export function MarketDetail({
                     <span className="type-wide-caption text-text-secondary">
                       Liquidation at {liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}
                     </span>
-                    {state !== "safe" ? <StateWord state={state} /> : null}
+                    {state === "danger" ? <StateWord state={state} /> : state === "caution" ? <span className="type-wide-caption text-text-secondary">{rowStateLabel(snapshot.assessment)}</span> : null}
                   </span>
                 </button>
               );

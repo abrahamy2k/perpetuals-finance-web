@@ -62,7 +62,7 @@ describe("positions list (P1)", () => {
     expect(rows[1]?.textContent).toContain("+$8.85");
     expect(rows[1]?.textContent).toContain("21.4%");
     expect(screen.getByText("Closed long")).toBeTruthy();
-    expect(screen.getByText(/2 days ago/)).toBeTruthy();
+    expect(screen.getByText("· 2d ago")).toBeTruthy();
   });
 });
 

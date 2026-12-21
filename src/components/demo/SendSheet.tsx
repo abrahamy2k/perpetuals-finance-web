@@ -108,12 +108,12 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
       <Outcome
         icon="/app/icons/ui/check.svg"
         title={`${dollars(review.amount)} sent`}
+        display
         primary={{ label: "Done", onClick: onClose }}
       >
-        <p className="type-wide-label text-text-secondary">Available</p>
-        <p className="type-wide-balance text-text-primary">{dollars(review.availableAfter)}</p>
         <dl className="mt-24 flex w-full flex-col gap-16">
           <Row term="To" detail={shortAddress(address)} />
+          <Row term="Available" detail={dollars(review.availableAfter)} />
           <Row term="Network" detail={SEND_NETWORK} />
           <Row term="Network fee" detail={dollars(review.fee)} />
           <Row term="Total" detail={dollars(review.total)} />
@@ -237,7 +237,8 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
             </div>
             <PasteButton onPaste={setAddress} label={addressCheck === "empty" ? "Paste" : "Paste a different address"} />
             <p className="type-wide-caption demo-note rounded-[16px] px-16 py-12 text-text-secondary">
-              Sends cannot be reversed. Check the address and that it accepts {SEND_NETWORK}.
+              Arbitrum is the network this USDC moves on. Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot
+              be reversed.
             </p>
             <PrimaryButton disabled={addressCheck !== "valid"} onClick={() => setStep("review")}>
               Continue
@@ -271,7 +272,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, stale = fals
               <Row term="Network" detail={SEND_NETWORK} />
               <Row term="Total" detail={dollars(review.total)} />
             </dl>
-            <p className="type-wide-caption text-center text-text-secondary">Sends cannot be reversed. Tap the address to see it in full.</p>
+            {fullAddress ? null : <p className="type-wide-caption text-center text-text-secondary">Tap the address to see it in full.</p>}
             {stale && step !== "sending" ? <StaleWrites /> : null}
             <PrimaryButton
               disabled={step === "sending" || stale}
@@ -327,9 +328,12 @@ function Outcome({
   primary,
   secondary,
   children,
+  display = false,
 }: {
   readonly icon: string;
   readonly title: string;
+  /** The title is the display figure ("$250.00 sent"). */
+  readonly display?: boolean;
   readonly body?: string;
   readonly primary: { readonly label: string; readonly onClick: () => void };
   readonly secondary?: { readonly label: string; readonly onClick: () => void };
@@ -341,7 +345,7 @@ function Outcome({
         <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
           <Glyph icon={icon} size={24} />
         </span>
-        <h2 id="send-title" className="type-brand-button text-text-primary" tabIndex={-1} autoFocus>
+        <h2 id="send-title" className={`${display ? "type-wide-balance" : "type-brand-button"} text-text-primary`} tabIndex={-1} autoFocus>
           {title}
         </h2>
         {body ? <p className="type-wide-caption max-w-[300px] text-text-secondary">{body}</p> : null}

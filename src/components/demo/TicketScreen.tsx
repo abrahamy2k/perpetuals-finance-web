@@ -39,6 +39,8 @@ export interface TicketScreenProps {
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: writes pause until a fresh mark (flows.md §7). */
   readonly stale: boolean;
+  /** Market and side of every open position, to say when this order opens a second one (flows.md §5 J). */
+  readonly openSides?: ReadonlySet<string> | undefined;
 }
 
 function asMarket(market: LiveMarket): Market {
@@ -80,7 +82,7 @@ function noteFor(
   if (autoCloseNote) return { tone: "neutral" as const, text: `${autoCloseNote} Edit Auto close.` };
   if (!preview || preview.assessment.state === "safe") return undefined;
   const move = direction === "long" ? "drop" : "rise";
-  const base = `At ${preview.leverage}X, a ${riskPercent(preview.distanceToLiquidation)} ${move} closes this position.`;
+  const base = `At ${preview.leverage}X, a ${riskPercent(preview.distanceToLiquidation)} ${move} liquidates this position.`;
   return preview.assessment.state === "danger"
     ? { tone: "danger" as const, text: `${base} It opens in Danger.` }
     : { tone: "neutral" as const, text: base };
@@ -105,6 +107,7 @@ export function TicketScreen({
   onDone,
   onView,
   stale,
+  openSides,
 }: TicketScreenProps) {
   const [direction, setDirection] = useState<Direction>(initialDirection);
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
@@ -119,6 +122,8 @@ export function TicketScreen({
   const [isLimit, setIsLimit] = useState(false);
   const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, 6));
   const [target, setTarget] = useState<"amount" | "limit">("amount");
+  // The prefilled limit price is selected on focus: the first key replaces it (flows.md §5 C).
+  const [limitSelected, setLimitSelected] = useState(false);
 
   const shownLeverage = draftLeverage ?? leverage;
   const typedValue = AmountInput.value(amount);
@@ -132,6 +137,9 @@ export function TicketScreen({
     autoClose,
   };
   const state = evaluateTicket(ticket, available, market.rules);
+  const secondPosition = openSides?.has(`${market.symbol}:${direction}`)
+    ? `You already have a ${market.baseAsset} ${direction}. This opens a second position.`
+    : undefined;
   const preview = state.type === "empty" ? undefined : state.preview;
   const issues = state.type === "invalid" ? state.issues : [];
   // Auto close is checked against the reference price and the liquidation price, so it needs figures even
@@ -168,10 +176,18 @@ export function TicketScreen({
       setLimitPrice((current) => ({ ...current, text: rounded(market.price, scale).toFixed(scale) }));
     }
     setTarget(limit ? "limit" : "amount");
+    // The keypad now types into the prefilled price, which is selected: the first key replaces it.
+    setLimitSelected(limit);
+  }
+
+
+  function pressLimit(key: AmountKey) {
+    setLimitPrice((current) => AmountInput.pressSelected(current, key, limitSelected).state);
+    setLimitSelected(false);
   }
 
   function press(key: AmountKey) {
-    if (isLimit && target === "limit") setLimitPrice((current) => AmountInput.press(current, key).state);
+    if (isLimit && target === "limit") pressLimit(key);
     else setAmount((current) => AmountInput.press(current, key).state);
   }
 
@@ -216,25 +232,41 @@ export function TicketScreen({
               <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
                 Limit price
               </label>
-              <input
-                id="limit-price"
-                inputMode="none"
-                autoComplete="off"
-                value={AmountInput.isEmpty(limitPrice) ? "" : AmountInput.display(limitPrice)}
-                placeholder="$0.00"
-                onChange={() => undefined}
-                onFocus={() => setTarget("limit")}
-                onKeyDown={(event) => {
-                  const key = keypadKey(event);
-                  if (!key) return;
-                  event.preventDefault();
-                  setLimitPrice((current) => AmountInput.press(current, key).state);
-                }}
-                aria-describedby="limit-caption"
-                className={`demo-field-input type-wide-label h-[50px] rounded-[14px] px-16 text-text-primary placeholder:text-text-muted ${
-                  target === "limit" ? "outline-2 outline-brand-accent" : ""
-                }`}
-              />
+              <div className="relative">
+                <input
+                  id="limit-price"
+                  inputMode="none"
+                  autoComplete="off"
+                  value={AmountInput.isEmpty(limitPrice) ? "" : AmountInput.display(limitPrice)}
+                  placeholder="$0.00"
+                  onChange={() => undefined}
+                  onFocus={(event) => {
+                    setTarget("limit");
+                    if (!AmountInput.isEmpty(limitPrice)) {
+                      event.currentTarget.select();
+                      setLimitSelected(true);
+                    }
+                  }}
+                  onKeyDown={(event) => {
+                    const key = keypadKey(event);
+                    if (!key) return;
+                    event.preventDefault();
+                    pressLimit(key);
+                  }}
+                  aria-describedby="limit-caption"
+                  className={`demo-field-input type-wide-label h-[50px] w-full rounded-[14px] px-16 placeholder:text-text-muted ${limitSelected ? "text-transparent" : "text-text-primary"} ${
+                    target === "limit" ? "outline-2 outline-brand-accent" : ""
+                  }`}
+                />
+                {limitSelected && !AmountInput.isEmpty(limitPrice) ? (
+                  <span
+                    aria-hidden="true"
+                    className="type-wide-label pointer-events-none absolute top-1/2 left-16 -translate-y-1/2 rounded-[2px] bg-brand-accent/40 text-text-primary"
+                  >
+                    {AmountInput.display(limitPrice)}
+                  </span>
+                ) : null}
+              </div>
               <p id="limit-caption" className="type-wide-caption text-text-secondary">
                 {AmountInput.value(limitPrice)?.greaterThan(0)
                   ? `Opens if ${market.baseAsset} reaches ${price(AmountInput.value(limitPrice) ?? ZERO)}`
@@ -252,7 +284,7 @@ export function TicketScreen({
               {side} · {price(market.price)}
               <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={14} />
             </button>
-            <p className="sr-only">{mode === "margin" ? "Margin" : "Size"}</p>
+            <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
               onClick={() => setTarget("amount")}
@@ -266,8 +298,8 @@ export function TicketScreen({
             <p className="type-wide-caption min-h-20 text-text-secondary">
               {preview ? (
                 <>
-                  Liquidation <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span> ·{" "}
-                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> away
+                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> to liquidation at{" "}
+                  <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span>
                 </>
               ) : (
                 `${dollars(available)} available`
@@ -366,6 +398,11 @@ export function TicketScreen({
               </dd>
             </div>
           </dl>
+          {secondPosition ? (
+            <div className="mt-16">
+              <InlineNote>{secondPosition}</InlineNote>
+            </div>
+          ) : null}
         </div>
 
         <div className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
@@ -426,6 +463,7 @@ export function TicketScreen({
         onDone={onDone}
         onView={onView}
         stale={stale}
+        secondPosition={secondPosition}
         onClose={() => setReviewing(false)}
       />
     </div>

@@ -107,12 +107,22 @@ export interface HomeScreenProps {
   readonly onAction: (action: HomeAction) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
-  /** The riskiest position in Danger, if any: one compact line under the actions (flows.md §2). */
-  readonly danger?: { readonly ticker: string; readonly distance: string; readonly onAddMargin: () => void } | undefined;
+  /**
+   * The riskiest position when it is in Caution or Danger: one line under the actions (flows.md §2).
+   * Danger: triangle, colour and Add margin. Caution: grey, no triangle, View opens the position.
+   */
+  readonly risk?: HomeRiskLine | undefined;
+}
+
+export interface HomeRiskLine {
+  readonly state: "caution" | "danger";
+  readonly ticker: string;
+  readonly distance: string;
+  readonly onAction: () => void;
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, danger }: HomeScreenProps) {
+export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, risk }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const list = [...markets.values()];
   const { gainers, losers } = gainersAndLosers(list);
@@ -157,6 +167,11 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
               </span>
             </button>
           </div>
+          {account.available.greaterThan(0) ? (
+            <p className="type-wide-label text-text-secondary">
+              {hidden ? <span aria-label="Available hidden">••••</span> : dollars(account.available)} available
+            </p>
+          ) : null}
         </section>
 
         <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
@@ -176,19 +191,31 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, da
           ))}
         </ul>
 
-        {danger ? (
+        {risk ? (
           <div
             role="status"
+            data-state={risk.state}
             className="flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16"
           >
-            <p className="flex min-w-0 items-center gap-8 text-[14px] leading-[18px] tracking-[0.15px] whitespace-nowrap text-text-primary">
-              <DangerGlyph className="shrink-0" />
-              <span>
-                <span className="font-semibold tracking-[0.1px]">{danger.ticker}</span> {danger.distance} to liquidation
-              </span>
-            </p>
-            <button type="button" onClick={danger.onAddMargin} className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft">
-              Add margin
+            {risk.state === "danger" ? (
+              <p className="flex min-w-0 items-center gap-8 text-[14px] leading-[18px] tracking-[0.15px] whitespace-nowrap text-text-primary">
+                <DangerGlyph className="shrink-0" />
+                <span>
+                  <span className="font-semibold tracking-[0.1px]">{risk.ticker}</span> {risk.distance} to liquidation
+                </span>
+              </p>
+            ) : (
+              <p className="type-wide-label min-w-0 whitespace-nowrap text-text-secondary">
+                {risk.ticker} {risk.distance} to liquidation
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={risk.onAction}
+              aria-label={risk.state === "danger" ? `Add margin to ${risk.ticker}` : `View ${risk.ticker} position`}
+              className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft"
+            >
+              {risk.state === "danger" ? "Add margin" : "View"}
             </button>
           </div>
         ) : null}

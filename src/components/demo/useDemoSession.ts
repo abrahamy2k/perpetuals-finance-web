@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Decimal } from "@/core/decimal";
-import { ONE, exact } from "@/core/decimal";
+import { ONE, ZERO, exact } from "@/core/decimal";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
 import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
@@ -64,6 +64,7 @@ export function useDemoSession(
   positions: readonly Position[] = DEMO_POSITIONS,
   feed: FeedMode = "live",
   move?: ScriptedMove,
+  reserved: Decimal = ZERO,
 ): DemoSession {
   const [mode, setMode] = useState<FeedMode>(feed);
   const [started] = useState(() => Date.now());
@@ -133,7 +134,7 @@ export function useDemoSession(
       }),
     [markets, positions],
   );
-  const account = useMemo(() => accountSummary(available, snapshots), [available, snapshots]);
+  const account = useMemo(() => accountSummary(available, snapshots, reserved), [available, snapshots, reserved]);
 
   const isStale = (symbol: string) => {
     if (mode === "frozen") return false;

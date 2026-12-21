@@ -1,6 +1,9 @@
 "use client";
 
-import { dollars, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { useState } from "react";
+import { rowStateLabel } from "@/core/copy";
+import { ZERO } from "@/core/decimal";
+import { dollars, effectiveLeverage, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { relativeTime } from "@/core/history";
 import { coinMark } from "@/core/coinIcons";
@@ -10,9 +13,9 @@ import type { RestingOrder } from "@/core/account";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
-import { StateWord } from "./DistanceMeter";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { DangerGlyph } from "./Sheet";
 import { StaleNote } from "./StaleNote";
-
 
 export interface PositionsScreenProps {
   readonly snapshots: readonly PositionSnapshot[];
@@ -26,13 +29,31 @@ export interface PositionsScreenProps {
   readonly onNewTrade: () => void;
   /** Any open position's market is Stale: its row keeps the last reading under the banner. */
   readonly stale: boolean;
+  /** When each open position opened, to tell apart two positions in one market and side. */
+  readonly openedAt?: ReadonlyMap<string, number> | undefined;
 }
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
 /** P1 Positions (Figma 1507:2637 and 1589:7374): open positions riskiest first, orders with Cancel, then history. */
-export function PositionsScreen({ snapshots, account, orders, history, now, onOpenPosition, onCancelOrder, onTab, onNewTrade, stale }: PositionsScreenProps) {
+export function PositionsScreen({
+  snapshots,
+  account,
+  orders,
+  history,
+  now,
+  onOpenPosition,
+  onCancelOrder,
+  onTab,
+  onNewTrade,
+  stale,
+  openedAt,
+}: PositionsScreenProps) {
   const rows = sortedByRisk(snapshots);
+  const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
+  // Rows of one market and side carry a third line, entry and time, so each reads apart (flows.md §5 J).
+  const sameSide = (row: PositionSnapshot) =>
+    rows.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
@@ -54,7 +75,11 @@ export function PositionsScreen({ snapshots, account, orders, history, now, onOp
           <ul className="flex flex-col gap-12">
             {rows.map((row) => (
               <li key={row.position.id}>
-                <PositionRow snapshot={row} onOpen={() => onOpenPosition(row.position.id)} />
+                <PositionRow
+                  snapshot={row}
+                  onOpen={() => onOpenPosition(row.position.id)}
+                  opened={sameSide(row) ? relativeTime(openedAt?.get(row.position.id) ?? now, now) : undefined}
+                />
               </li>
             ))}
           </ul>
@@ -83,7 +108,7 @@ export function PositionsScreen({ snapshots, account, orders, history, now, onOp
                     </span>
                     <button
                       type="button"
-                      onClick={() => onCancelOrder(order.id)}
+                      onClick={() => setCancelling(order)}
                       aria-label={`Cancel limit ${p.direction} on ${p.marketSymbol} at ${price(p.entryPrice)}`}
                       className="type-brand-link min-h-44 px-8 text-brand-accent-soft"
                     >
@@ -104,11 +129,23 @@ export function PositionsScreen({ snapshots, account, orders, history, now, onOp
         </section>
       </main>
       <Dock selected="positions" onTab={onTab} onNewTrade={onNewTrade} />
+      <ConfirmDialog
+        open={cancelling !== undefined}
+        title="Cancel this order?"
+        message={`${dollars(cancelling?.preview.margin ?? ZERO)} margin returns to available.`}
+        confirmLabel="Cancel order"
+        cancelLabel="Keep"
+        onConfirm={() => {
+          if (cancelling) onCancelOrder(cancelling.id);
+          setCancelling(undefined);
+        }}
+        onCancel={() => setCancelling(undefined)}
+      />
     </div>
   );
 }
 
-function PositionRow({ snapshot, onOpen }: { readonly snapshot: PositionSnapshot; readonly onOpen: () => void }) {
+function PositionRow({ snapshot, onOpen, opened }: { readonly snapshot: PositionSnapshot; readonly onOpen: () => void; readonly opened?: string | undefined }) {
   const { position } = snapshot;
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
@@ -123,7 +160,7 @@ function PositionRow({ snapshot, onOpen }: { readonly snapshot: PositionSnapshot
         <span className="flex items-baseline gap-8">
           <span className="type-wide-label whitespace-nowrap text-text-primary">{position.marketSymbol}</span>
           <span className="type-wide-caption whitespace-nowrap text-text-secondary">
-            {position.direction === "long" ? "Long" : "Short"} {leverage(position.leverage)}
+            {position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
           </span>
         </span>
         <span className="flex items-baseline gap-8">
@@ -131,19 +168,29 @@ function PositionRow({ snapshot, onOpen }: { readonly snapshot: PositionSnapshot
           <span className={`type-wide-caption whitespace-nowrap ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </span>
       </span>
-      <span className="flex w-full items-baseline gap-6 whitespace-nowrap">
+      {/* Line two, one phrase and the short state label (flows.md §8 v2.3): two lines in every state. */}
+      <span className="flex w-full flex-wrap items-baseline gap-x-6 whitespace-nowrap">
         <span className="type-wide-label text-text-primary">
-          {riskPercent(snapshot.risk.distanceToLiquidation)} <span className="type-caption-default text-text-secondary">to liquidation</span>
-        </span>
-        <span className="type-caption-default text-text-secondary">
-          Liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}
-        </span>
-        {state !== "safe" ? (
-          <span className="type-caption-default ml-auto">
-            <StateWord state={state} />
+          {riskPercent(snapshot.risk.distanceToLiquidation)}{" "}
+          <span className="type-caption-default text-text-secondary">
+            to liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}
           </span>
+        </span>
+        {state === "danger" ? (
+          <span className="type-caption-default flex items-center gap-4 text-risk-danger">
+            <span className="text-text-secondary">·</span>
+            <DangerGlyph className="shrink-0" />
+            Danger
+          </span>
+        ) : state === "caution" ? (
+          <span className="type-caption-default text-text-secondary">· {rowStateLabel(snapshot.assessment)}</span>
         ) : null}
       </span>
+      {opened ? (
+        <span className="type-wide-caption text-text-secondary">
+          Entry {price(position.entryPrice)} · {opened}
+        </span>
+      ) : null}
     </button>
   );
 }
@@ -161,9 +208,11 @@ export function HistoryList({ entries, now }: { readonly entries: readonly Histo
               <span aria-hidden="true" className="size-36 shrink-0 rounded-full bg-surface-tint-strong-opaque" />
             )}
             <span className="flex min-w-0 flex-col">
-              <span className="type-wide-label truncate text-text-primary">{entry.title}</span>
-              <span className="type-wide-caption truncate text-text-secondary">
-                {entry.detail} · {relativeTime(entry.at, now)}
+              <span className="type-wide-label break-words text-text-primary">{entry.title}</span>
+              {/* One detail line: the market part truncates first, the time hugs and is never cut (flows.md §7). */}
+              <span className="type-wide-caption flex min-w-0 text-text-secondary">
+                <span className="truncate">{entry.detail}</span>
+                <span className="shrink-0 whitespace-pre">{` · ${relativeTime(entry.at, now)}`}</span>
               </span>
             </span>
           </span>

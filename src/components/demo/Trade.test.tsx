@@ -109,12 +109,12 @@ describe("order ticket (T1)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
     // The ticket behind the sheet follows the ruler before Done (motion.md §12).
     const behind = document.querySelector("main#main");
-    expect(behind?.textContent).toContain("3.5% away");
+    expect(behind?.textContent).toContain("3.5% to liquidation at $180.47");
     expect(behind?.textContent).toContain("$180.47");
     expect(behind?.textContent).toContain("25X");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onLeverageChosen).toHaveBeenCalledWith(25);
-    expect(note()).toBe("At 25X, a 3.5% drop closes this position.");
+    expect(note()).toBe("At 25X, a 3.5% drop liquidates this position.");
   });
 
   it("switches to typing size and keeps the order", () => {
@@ -242,8 +242,12 @@ describe("add funds (W2)", () => {
     const onAdded = vi.fn();
     const onClose = vi.fn();
     render(<AddFundsSheet open available={DEMO_AVAILABLE} outcome="added" onAdded={onAdded} onClose={onClose} />);
-    expect(screen.getByText("Available after: $2,950.14")).toBeTruthy();
+    // No preset is chosen for the person: the button waits for an amount.
+    expect(screen.getByRole("button", { name: "Add funds" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
+    expect(screen.getByText("$1,950.14 available")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "$500" }));
+    expect(screen.getByText("Available after adding $2,450.14")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add $500" }));
     expect(screen.getByRole("button", { name: "Adding $500…" }).hasAttribute("disabled")).toBe(true);
     act(() => vi.advanceTimersByTime(900));
@@ -256,6 +260,7 @@ describe("add funds (W2)", () => {
     const onAdded = vi.fn();
     const onFailed = vi.fn();
     render(<AddFundsSheet open available={exact("9500")} outcome="failed" onFailed={onFailed} onAdded={onAdded} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "$1,000" }));
     expect(note()).toBe("Available can be at most $10,000.00. You can add up to $500.00.");
     expect(screen.getByRole("button", { name: "Add $1,000" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "$100" }));

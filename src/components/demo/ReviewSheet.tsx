@@ -28,6 +28,8 @@ export interface ReviewSheetProps {
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
   readonly stale?: boolean | undefined;
+  /** "You already have a SOL long. This opens a second position.", repeated above the button. */
+  readonly secondPosition?: string | undefined;
   readonly onClose: () => void;
 }
 
@@ -40,7 +42,7 @@ export function ReviewSheet(props: ReviewSheetProps) {
   );
 }
 
-function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose, stale = false }: ReviewSheetProps & { readonly preview: OrderPreview }) {
+function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onView, onClose, stale = false, secondPosition }: ReviewSheetProps & { readonly preview: OrderPreview }) {
   const [state, dispatch] = useReducer(
     (current: OrderFlowState, event: OrderFlowEvent) => reduceOrderFlow(current, event),
     preview,
@@ -148,6 +150,7 @@ function ReviewFlow({ market, preview, answer, onAnswered, onOpened, onDone, onV
           </dl>
         ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
+        {secondPosition && !note ? <InlineNote>{secondPosition}</InlineNote> : null}
         <p className="type-wide-caption text-text-primary">
           You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
         </p>

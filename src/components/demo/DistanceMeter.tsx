@@ -50,13 +50,20 @@ export function MeterTrack({
   );
 }
 
-/** The state word, with the triangle and heat colour only for Danger; Caution is the grey word. */
-export function StateWord({ state }: { readonly state: RiskState }) {
+/** Caution's threshold when the distance floor set it: a new position on the ticket, and most rows. */
+export const DISTANCE_THRESHOLD = "under 5% to liquidation";
+
+/**
+ * The state word, with the triangle and heat colour only for Danger. Caution is the grey word with its
+ * threshold, always (Abraham, 21 Dec 2026): "Caution · under 5% to liquidation", in the same grey.
+ */
+export function StateWord({ state, threshold = DISTANCE_THRESHOLD }: { readonly state: RiskState; readonly threshold?: string }) {
   const danger = state === "danger";
   return (
-    <span className={`type-body-strong flex items-center gap-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
+    <span className={`type-body-strong flex flex-wrap items-center gap-x-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
       {danger ? <DangerGlyph /> : null}
       {riskWord(state)}
+      {state === "caution" ? <span className="type-body-default">· {threshold}</span> : null}
     </span>
   );
 }
