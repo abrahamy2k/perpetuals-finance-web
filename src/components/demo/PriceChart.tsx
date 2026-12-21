@@ -12,6 +12,10 @@ import { CHART_RANGES, inRange } from "./priceHistory";
 const WIDTH = 370;
 const HEIGHT = 168;
 const PAD = 6;
+/** P2 keeps its scale labels in a gutter right of the plot, so no series, reference line or mark can run through them. */
+const LABEL_GUTTER = 60;
+/** The current price mark, in CSS px: drawn as a round mark over the plot and held fully inside it. */
+const MARK = 6;
 
 /** The chart's path and area for a set of points, scaled into the box with a little headroom. */
 export function chartPaths(
@@ -81,6 +85,7 @@ export function PriceChart({
   return (
     <figure className={`flex flex-col ${scale && !scale.liquidationInside ? "gap-32" : "gap-16"}`}>
       <div className="relative">
+      <div className="relative" style={scale ? { marginRight: LABEL_GUTTER } : undefined}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-[168px] w-full" preserveAspectRatio="none" role="img" aria-label={summary}>
         {scale
           ? scale.gridlines.map((g) => (
@@ -120,20 +125,37 @@ export function PriceChart({
             ) : null}
           </>
         ) : null}
-        <circle cx={last.x} cy={last.y} r={3} fill="var(--color-text-primary)" />
       </svg>
+      {shown.length > 1 ? (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute rounded-full bg-text-primary"
+          style={{
+            width: MARK,
+            height: MARK,
+            left: `clamp(0px, calc(${((last.x / WIDTH) * 100).toFixed(2)}% - ${MARK / 2}px), calc(100% - ${MARK}px))`,
+            top: `clamp(0px, calc(${((last.y / HEIGHT) * 100).toFixed(2)}% - ${MARK / 2}px), calc(100% - ${MARK}px))`,
+          }}
+        />
+      ) : null}
+      </div>
       {references && scale ? (
         <div aria-hidden="true" className="type-wide-caption pointer-events-none absolute inset-0 tabular-nums">
-          {scale.gridlines.map((g) => (
-            <span key={g.toString()} className="absolute right-4 -translate-y-full text-text-muted" style={{ top: `${yOf(g)}%` }}>
-              {price(g)}
-            </span>
-          ))}
-          <span className="absolute left-0 -translate-y-full text-text-muted" style={{ top: `${yOf(references.entry)}%` }}>
+          {scale.gridlines.map((g) => {
+            const y = yOf(g);
+            // Centred on its gridline in the gutter, held inside the chart at the top and bottom.
+            const shift = y < 8 ? "" : y > 92 ? "-translate-y-full" : "-translate-y-1/2";
+            return (
+              <span key={g.toString()} className={`absolute right-0 text-text-muted ${shift}`} style={{ top: `${y}%` }}>
+                {price(g)}
+              </span>
+            );
+          })}
+          <span className="absolute left-0 -translate-y-full bg-bg-canvas/80 pr-4 text-text-muted" style={{ top: `${yOf(references.entry)}%` }}>
             Entry {price(references.entry)}
           </span>
           {scale.liquidationInside ? (
-            <span className="absolute left-0 -translate-y-full" style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}>
+            <span className="absolute left-0 -translate-y-full bg-bg-canvas/80 pr-4" style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}>
               Liquidation {liquidationPrice(references.liquidation, references.direction)}
             </span>
           ) : (

@@ -86,7 +86,8 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
   else if (tooSmallLeft) note = `What stays open must keep at least ${dollars(rules.minimumMargin)} of margin. Close all of it or less.`;
   else if (minimumNote) note = minimumNote;
 
-  const result = estimate.netPnL;
+  // The one result after fees (gross minus both fees), as the history and the summary say it.
+  const result = estimate.resultAfterFees;
   const resultText = signedDollars(result);
 
   return (

@@ -143,6 +143,26 @@ describe("3 the P2 chart reads against the position", () => {
     expect((screen.getByText("Liquidation $0.2118") as HTMLElement).style.color).toBe("var(--color-risk-danger)");
   });
 
+  it("keeps the scale labels in a gutter clear of the series and lines, and the mark whole inside the plot", () => {
+    const { container } = render(
+      <PriceChart
+        points={points(0.2205, 0.215)}
+        now={1_000_000 + 29 * 60_000}
+        label="DOGE-USD price"
+        references={{ entry: exact("0.2340"), liquidation: exact("0.2118"), mark: exact("0.2150"), direction: "long", danger: true }}
+      />,
+    );
+    const plot = container.querySelector("svg")!.parentElement as HTMLElement;
+    expect(plot.style.marginRight).toBe("60px");
+    const label = screen.getByText("$0.2200");
+    expect(plot.contains(label)).toBe(false);
+    expect(label.className).toContain("right-0");
+    expect(container.querySelector("circle")).toBeNull();
+    const mark = plot.querySelector("span.rounded-full") as HTMLElement;
+    expect(mark.style.left).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
+    expect(mark.style.top).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
+  });
+
   it("keeps a far liquidation off the plot as an edge label", () => {
     render(
       <PriceChart
@@ -196,7 +216,7 @@ describe("5 the context panel", () => {
     expect(figure?.textContent).toBe("1.5%");
     expect(figure?.style.fontVariationSettings).toBe('"wdth" 88, "wght" 680');
     expect(screen.getByText("Danger")).toBeTruthy();
-    expect(screen.getByText(/The figure narrows at each step\.$/)).toBeTruthy();
+    expect(screen.getByText(/keeps the state it had, so it never flickers between the two\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
     expect(screen.getByText("Demo data. Prices follow a scripted walk. No real orders or funds.")).toBeTruthy();
     expect(document.querySelector("button, a, input")).toBeNull();
   });

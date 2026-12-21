@@ -73,10 +73,10 @@ describe("close (P3)", () => {
     const closed: CloseEstimate[] = [];
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={(e) => closed.push(e)} onClose={() => {}} />);
     expect(screen.getByText("Half of the $350.00 size")).toBeTruthy();
-    expect(screen.getByText("+$4.33")).toBeTruthy();
+    expect(screen.getByText("+$4.24")).toBeTruthy();
     expect(screen.getByText("$35.00 margin")).toBeTruthy();
     expect(screen.getByText("$146.84, unchanged")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close 50% · about +$4.33 after fees" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close 50% · about +$4.24 after fees" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(closed).toHaveLength(1);
     expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");

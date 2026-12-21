@@ -276,8 +276,8 @@ function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone
 
 /**
  * The room coming back (Proposal A, accepted 21 Dec 2026): "4.3% → 6.9% to liquidation", each figure in its
- * state's width. The before figure is the past, in grey; the after one arrives in the before style and steps
- * to its own once, on duration/step (Reduce Motion snaps through the global rule).
+ * state's width. The before figure is the past, small and grey; the after one is set at Distance/Display (44 px),
+ * arrives in the before style and steps to its own once, on duration/step (Reduce Motion snaps through the global rule).
  */
 function RoomBack({ before, after }: { readonly before: PositionSnapshot; readonly after: PositionSnapshot }) {
   const [arrived, setArrived] = useState(false);
@@ -286,20 +286,22 @@ function RoomBack({ before, after }: { readonly before: PositionSnapshot; readon
     return () => window.cancelAnimationFrame(frame);
   }, []);
   return (
-    <p className="flex items-baseline justify-center gap-8 whitespace-nowrap" data-room-back>
-      <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
-        {riskPercent(before.risk.distanceToLiquidation)}
-      </span>
-      <span aria-hidden="true" className="text-text-secondary">
-        →
-      </span>
-      <span className="sr-only">to</span>
-      <span
-        className="demo-distance-figure text-[20px] leading-[24px] text-text-primary"
-        data-meter-state={after.assessment.state}
-        style={{ fontVariationSettings: meterAxes(arrived ? after.assessment.state : before.assessment.state) }}
-      >
-        {riskPercent(after.risk.distanceToLiquidation)}
+    <p className="flex flex-col items-center gap-2" data-room-back>
+      <span className="flex items-baseline justify-center gap-8 whitespace-nowrap">
+        <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
+          {riskPercent(before.risk.distanceToLiquidation)}
+        </span>
+        <span aria-hidden="true" className="text-text-secondary">
+          →
+        </span>
+        <span className="sr-only">to</span>
+        <span
+          className="demo-distance-figure text-[44px] leading-[52px] text-text-primary"
+          data-meter-state={after.assessment.state}
+          style={{ fontVariationSettings: meterAxes(arrived ? after.assessment.state : before.assessment.state) }}
+        >
+          {riskPercent(after.risk.distanceToLiquidation)}
+        </span>
       </span>
       <span className="type-body-default text-text-secondary">to liquidation</span>
     </p>
