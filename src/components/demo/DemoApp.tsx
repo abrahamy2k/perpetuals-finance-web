@@ -43,7 +43,7 @@ export function DemoApp({
   orderAnswer = "filled",
   closeAnswer = "done",
   marginAnswer = "done",
-  feed = "live",
+  feed = "walk",
   motion = "auto",
   contrast = "auto",
   move,

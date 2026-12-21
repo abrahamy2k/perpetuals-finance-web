@@ -128,7 +128,8 @@ describe("Caution label with its threshold", () => {
   it("says the short threshold on the row, set by the distance floor", () => {
     renderPositions();
     // Rows take the short label so they keep two lines (flows.md §8 v2.3).
-    expect(screen.getByText("· Caution · under 5%")).toBeTruthy();
+    // Drawn with an 8 pt gap and no dot (Figma 1507:2637); read as "· Caution · under 5%".
+    expect(screen.getByText("Caution · under 5%").textContent).toBe("· Caution · under 5%");
     expect(screen.getByText(/to liquidation at \$0\.2118/)).toBeTruthy();
   });
 
@@ -136,7 +137,7 @@ describe("Caution label with its threshold", () => {
     // SOL at $155.80: 5.7% to liquidation, buffer 25.2%, Caution by the buffer (flows.md §7).
     const solCaution = snapshot(solPosition, exact("155.80"), DEMO_RULES);
     renderPositions({ snapshots: [solCaution], account: accountSummary(DEMO_AVAILABLE, [solCaution]) });
-    expect(screen.getByText("· Caution · over half lost")).toBeTruthy();
+    expect(screen.getByText("Caution · over half lost").textContent).toBe("· Caution · over half lost");
   });
 
   it("says it on the position detail, with no repeated reason line", () => {
@@ -325,6 +326,7 @@ describe("Confirmation banners", () => {
     vi.useFakeTimers();
     const onDone = vi.fn();
     render(<ConfirmationBanner confirmation={{ text: "Order cancelled. $70.00 back to available.", key: 1 }} onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(20));
     expect(screen.getByRole("status").textContent).toBe("Order cancelled. $70.00 back to available.");
     act(() => vi.advanceTimersByTime(4000));
     act(() => vi.advanceTimersByTime(200));

@@ -135,10 +135,10 @@ describe("order ticket (T1)", () => {
     expect(screen.getByRole("button", { name: "Leverage 5X, change" })).toBeTruthy();
   });
 
-  it("switches direction from the toolbar", () => {
+  it("states the side and the price, with no side switch (the side is chosen on the market page)", () => {
     setupTicket();
-    fireEvent.click(screen.getByRole("button", { name: /Switch to short$/ }));
-    expect(screen.getByRole("button", { name: /Switch to long$/ })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Switch to/ })).toBeNull();
+    expect(screen.getByText(/^Long · \$187\.01$/)).toBeTruthy();
   });
 });
 

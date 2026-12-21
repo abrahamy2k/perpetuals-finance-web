@@ -145,23 +145,29 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
                 <span className="text-[20px] leading-[24px] tabular-nums">{riskPercent(after.risk.distanceToLiquidation)}</span>
                 <span className="type-body-default text-text-secondary">to liquidation</span>
               </p>
-              {preview.cardLines[1] ? <StateWord state={after.assessment.state} threshold={cautionThreshold(after.assessment)} /> : null}
+              {preview.cardLines[1] ? <StateWord state={after.assessment.state} threshold={cautionThreshold(after.assessment)} uniform /> : null}
             </div>
-            <MeterTrack distance={after.risk.distanceToLiquidation} state={after.assessment.state} before={snapshot.risk.distanceToLiquidation} />
+            <MeterTrack
+              distance={after.risk.distanceToLiquidation}
+              state={after.assessment.state}
+              before={snapshot.risk.distanceToLiquidation}
+              beforeState={snapshot.assessment.state}
+            />
             <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(after.liquidationPrice, direction)}</p>
             <p className="type-wide-caption text-text-secondary">
               Before: {riskPercent(snapshot.risk.distanceToLiquidation)} to liquidation at {liquidationPrice(snapshot.liquidationPrice, direction)}
             </p>
-            <dl className="mt-8 flex flex-col gap-12">
-              <Change term="Liquidation price" from={liquidationPrice(snapshot.liquidationPrice, direction)} to={liquidationPrice(after.liquidationPrice, direction)} />
-              <StateChange from={snapshot} to={after} />
-              <Change term="Margin" from={dollars(snapshot.position.margin)} to={dollars(after.position.margin)} />
-              <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
-            </dl>
           </div>
         ) : null}
         {/* Safe's rule, here and nowhere else, while Reach Safe is chosen (Abraham, 21 Dec 2026). */}
         {after && chip === "reachSafe" ? <p className="type-wide-label -mt-8 text-text-secondary">{SAFE_RULE}</p> : null}
+        {/* Two rows under the card (flows.md §5 F): the card already states the liquidation, the amount is the margin. */}
+        {after ? (
+          <dl className="flex flex-col gap-12">
+            <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
+            <StateChange from={snapshot} to={after} />
+          </dl>
+        ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
         {stale && !busy ? <StaleWrites /> : null}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>

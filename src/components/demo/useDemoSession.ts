@@ -62,7 +62,7 @@ export interface DemoSession {
 export function useDemoSession(
   available: Decimal = DEMO_AVAILABLE,
   positions: readonly Position[] = DEMO_POSITIONS,
-  feed: FeedMode = "live",
+  feed: FeedMode = "walk",
   move?: ScriptedMove,
   reserved: Decimal = ZERO,
 ): DemoSession {
@@ -150,7 +150,7 @@ export function useDemoSession(
     lastUpdate,
     isStale,
     feedError: mode === "error",
-    retry: () => setMode("live"),
+    retry: () => setMode("walk"),
     now,
   };
 }

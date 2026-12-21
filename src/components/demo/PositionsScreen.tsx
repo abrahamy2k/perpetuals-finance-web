@@ -169,7 +169,8 @@ function PositionRow({ snapshot, onOpen, opened }: { readonly snapshot: Position
         </span>
       </span>
       {/* Line two, one phrase and the short state label (flows.md §8 v2.3): two lines in every state. */}
-      <span className="flex w-full flex-wrap items-baseline gap-x-6 whitespace-nowrap">
+      {/* Figma 1507:2637: an 8 pt gap before the label, no dot (the dot sits inside the label); read as one phrase. */}
+      <span className="flex w-full flex-wrap items-baseline gap-x-8 whitespace-nowrap">
         <span className="type-wide-label text-text-primary">
           {riskPercent(snapshot.risk.distanceToLiquidation)}{" "}
           <span className="type-caption-default text-text-secondary">
@@ -178,12 +179,15 @@ function PositionRow({ snapshot, onOpen, opened }: { readonly snapshot: Position
         </span>
         {state === "danger" ? (
           <span className="type-caption-default flex items-center gap-4 text-risk-danger">
-            <span className="text-text-secondary">·</span>
+            <span className="sr-only">· </span>
             <DangerGlyph className="shrink-0" />
             Danger
           </span>
         ) : state === "caution" ? (
-          <span className="type-caption-default text-text-secondary">· {rowStateLabel(snapshot.assessment)}</span>
+          <span className="type-caption-default text-text-secondary">
+            <span className="sr-only">· </span>
+            {rowStateLabel(snapshot.assessment)}
+          </span>
         ) : null}
       </span>
       {opened ? (

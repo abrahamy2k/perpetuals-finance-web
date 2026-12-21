@@ -111,7 +111,7 @@ export function TicketScreen({
   stale,
   openSides,
 }: TicketScreenProps) {
-  const [direction, setDirection] = useState<Direction>(initialDirection);
+  const [direction] = useState<Direction>(initialDirection);
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [mode, setMode] = useState<AmountMode>("margin");
@@ -276,15 +276,10 @@ export function TicketScreen({
             </div>
           ) : null}
           <section aria-label="Amount" className="flex flex-col items-center gap-4 text-center">
-            <button
-              type="button"
-              onClick={() => setDirection(direction === "long" ? "short" : "long")}
-              aria-label={`${side}, ${price(market.price)}. Switch to ${direction === "long" ? "short" : "long"}`}
-              className="type-wide-caption flex min-h-24 items-center gap-4 rounded-full px-8 whitespace-nowrap text-text-secondary hover:text-text-primary"
-            >
+            {/* The side is chosen on the market page; the ticket states it (Figma, flows.md §4 T1). */}
+            <p className="type-wide-caption flex min-h-24 items-center whitespace-nowrap text-text-secondary">
               {side} · {price(market.price)}
-              <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={14} />
-            </button>
+            </p>
             <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
@@ -317,93 +312,98 @@ export function TicketScreen({
             {note ? <InlineNote tone={note.tone}>{note.text}</InlineNote> : null}
           </div>
 
-          <dl className="demo-ticket-rows mt-16 flex flex-col rounded-[20px] px-16 py-4">
-            <div className="flex h-44 items-center justify-between">
-              <dt className="type-wide-label text-text-secondary">Order type</dt>
-              <dd>
-                <div role="group" aria-label="Order type" className="flex h-32 items-center rounded-full bg-[rgba(255,255,255,0.06)] p-2">
-                  {(["Market", "Limit"] as const).map((kind) => {
-                    const selected = (kind === "Limit") === isLimit;
-                    return (
-                      <button
-                        key={kind}
-                        type="button"
-                        aria-pressed={selected}
-                        onClick={() => chooseKind(kind === "Limit")}
-                        className={`type-wide-caption h-28 rounded-full px-12 ${selected ? "bg-surface-glass-strong text-text-primary" : "text-text-secondary"}`}
-                      >
-                        {kind}
-                      </button>
-                    );
-                  })}
-                </div>
-              </dd>
-            </div>
-            <div className="flex h-44 items-center justify-between">
-              <dt className="type-wide-label text-text-secondary">Leverage</dt>
-              <dd>
-                <button
-                  type="button"
-                  onClick={() => setChoosingLeverage(true)}
-                  aria-label={`Leverage ${shownLeverage}X, change`}
-                  className="type-wide-label flex min-h-44 items-center gap-8 text-text-primary"
-                >
-                  {shownLeverage}X{preview && preview.assessment.state === "danger" ? <DangerGlyph /> : null}
-                  <Glyph icon="/app/icons/ui/chevron-down.svg" size={18} />
-                </button>
-              </dd>
-            </div>
-            <div className="flex h-44 items-center justify-between">
-              <dt className="type-wide-label text-text-secondary">{mode === "margin" ? "Size" : "Margin"}</dt>
-              <dd>
-                <button
-                  type="button"
-                  onClick={switchMode}
-                  aria-label={`${mode === "margin" ? "Size" : "Margin"} ${dollars(mode === "margin" ? figures.size : figures.margin)}. Type ${
-                    mode === "margin" ? "size" : "margin"
-                  } instead`}
-                  className="type-wide-label flex min-h-44 items-center gap-8 text-text-primary"
-                >
-                  {dollars(mode === "margin" ? figures.size : figures.margin)}
-                  <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={18} />
-                </button>
-              </dd>
-            </div>
-            <div className="flex min-h-44 items-center justify-between">
-              <dt className="type-wide-label text-text-secondary">Auto close</dt>
-              <dd className="flex items-center gap-12">
-                {autoClose.takeProfit || autoClose.stopLoss ? (
+          <div className="demo-ticket-rows mt-16 flex flex-col rounded-[20px] px-16 py-4">
+            <dl className="flex flex-col">
+              <div className="flex h-44 items-center justify-between">
+                <dt className="type-wide-label text-text-secondary">Order type</dt>
+                <dd>
+                  <div role="group" aria-label="Order type" className="flex h-32 items-center rounded-full bg-[rgba(255,255,255,0.06)] p-2">
+                    {(["Market", "Limit"] as const).map((kind) => {
+                      const selected = (kind === "Limit") === isLimit;
+                      return (
+                        <button
+                          key={kind}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => chooseKind(kind === "Limit")}
+                          className={`type-wide-caption h-28 rounded-full px-12 ${selected ? "bg-surface-glass-strong text-text-primary" : "text-text-secondary"}`}
+                        >
+                          {kind}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </dd>
+              </div>
+              <div className="flex h-44 items-center justify-between">
+                <dt className="type-wide-label text-text-secondary">Leverage</dt>
+                <dd>
                   <button
                     type="button"
-                    onClick={() => setSettingAutoClose(true)}
-                    aria-label={`${[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`].filter(Boolean).join(" · ")}, edit auto close`}
-                    className="type-wide-caption min-h-44 text-right text-text-primary underline-offset-4 hover:underline"
+                    onClick={() => setChoosingLeverage(true)}
+                    aria-label={`Leverage ${shownLeverage}X, change`}
+                    className="type-wide-label flex min-h-44 items-center gap-8 text-text-primary"
                   >
-                    {[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`]
-                      .filter(Boolean)
-                      .join(" · ")}
+                    {shownLeverage}X{preview && preview.assessment.state === "danger" ? <DangerGlyph /> : null}
+                    <Glyph icon="/app/icons/ui/chevron-down.svg" size={18} />
                   </button>
-                ) : null}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={Boolean(autoClose.takeProfit || autoClose.stopLoss)}
-                  aria-label="Auto close"
-                  onClick={() => (autoClose.takeProfit || autoClose.stopLoss ? setAutoClose({}) : setSettingAutoClose(true))}
-                  className="flex h-44 items-center"
-                >
-                  <span aria-hidden="true" className="demo-switch-track relative block h-[28px] w-[48px] rounded-full">
-                    <span className="demo-switch-thumb absolute top-[2px] left-[2px] block size-24 rounded-full bg-text-primary" />
-                  </span>
-                </button>
-              </dd>
-            </div>
-          </dl>
-          {secondPosition ? (
-            <div className="mt-16">
-              <InlineNote>{secondPosition}</InlineNote>
-            </div>
-          ) : null}
+                </dd>
+              </div>
+              <div className="flex h-44 items-center justify-between">
+                <dt className="type-wide-label text-text-secondary">{mode === "margin" ? "Size" : "Margin"}</dt>
+                <dd>
+                  <button
+                    type="button"
+                    onClick={switchMode}
+                    aria-label={`${mode === "margin" ? "Size" : "Margin"} ${dollars(mode === "margin" ? figures.size : figures.margin)}. Type ${
+                      mode === "margin" ? "size" : "margin"
+                    } instead`}
+                    className="type-wide-label flex min-h-44 items-center gap-8 text-text-primary"
+                  >
+                    {dollars(mode === "margin" ? figures.size : figures.margin)}
+                    <Glyph icon="/app/icons/ui/arrows-up-down.svg" size={18} />
+                  </button>
+                </dd>
+              </div>
+            </dl>
+            {/* Figma 1737:11786: Notice / Inline Neutral, no glyph, between Size and Auto close (flows.md §5 J). */}
+            {secondPosition ? (
+              <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
+                {secondPosition}
+              </p>
+            ) : null}
+            <dl className="flex flex-col">
+              <div className="flex min-h-44 items-center justify-between">
+                <dt className="type-wide-label text-text-secondary">Auto close</dt>
+                <dd className="flex items-center gap-12">
+                  {autoClose.takeProfit || autoClose.stopLoss ? (
+                    <button
+                      type="button"
+                      onClick={() => setSettingAutoClose(true)}
+                      aria-label={`${[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`].filter(Boolean).join(" · ")}, edit auto close`}
+                      className="type-wide-caption min-h-44 text-right text-text-primary underline-offset-4 hover:underline"
+                    >
+                      {[autoClose.takeProfit && `TP ${price(autoClose.takeProfit)}`, autoClose.stopLoss && `SL ${price(autoClose.stopLoss)}`]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={Boolean(autoClose.takeProfit || autoClose.stopLoss)}
+                    aria-label="Auto close"
+                    onClick={() => (autoClose.takeProfit || autoClose.stopLoss ? setAutoClose({}) : setSettingAutoClose(true))}
+                    className="flex h-44 items-center"
+                  >
+                    <span aria-hidden="true" className="demo-switch-track relative block h-[28px] w-[48px] rounded-full">
+                      <span className="demo-switch-thumb absolute top-[2px] left-[2px] block size-24 rounded-full bg-text-primary" />
+                    </span>
+                  </button>
+                </dd>
+              </div>
+            </dl>
+          </div>
         </div>
 
         <div data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">

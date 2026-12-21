@@ -141,7 +141,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
         <span className="demo-scrim-markets absolute top-[1172px] left-0 h-[307px] w-full" />
       </div>
 
-      <main id="main" className="flex flex-col items-center gap-32 pt-[99px] pb-[136px]">
+      <main id="main" className="flex flex-col items-center gap-24 pt-[99px] pb-[136px]">
         <h1 className="sr-only">Home</h1>
         <section aria-labelledby="equity-label" className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
           <p id="equity-label" className="type-wide-label text-text-secondary">
@@ -174,7 +174,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, ri
           ) : null}
         </section>
 
-        <ul aria-label="Actions" className="flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32 py-20">
+        <ul aria-label="Actions" className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32">
           {ACTIONS.filter((action) => account.equity.greaterThan(0) || action.key === "addFunds").map((action) => (
             <li key={action.label} className="w-[82px]">
               <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">

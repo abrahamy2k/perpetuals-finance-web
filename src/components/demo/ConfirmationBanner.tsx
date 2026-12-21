@@ -66,6 +66,28 @@ export function ConfirmationBanner({
     return () => window.removeEventListener("resize", place);
   }, [confirmation]);
 
+  // The scroll space is a property on <html>: never leave it behind when the banner itself goes away.
+  useEffect(
+    () => () => {
+      document.documentElement.style.removeProperty(BANNER_SPACE_PROPERTY);
+    },
+    [],
+  );
+
+  // A new confirmation with the same words as the one before is still announced: the region is emptied
+  // for one frame, then filled, so its text changes.
+  const [announced, setAnnounced] = useState("");
+  const [announcedKey, setAnnouncedKey] = useState<number | undefined>(undefined);
+  if (confirmation?.key !== announcedKey) {
+    setAnnouncedKey(confirmation?.key);
+    setAnnounced("");
+  }
+  useEffect(() => {
+    if (!confirmation) return;
+    const fill = window.requestAnimationFrame(() => setAnnounced(confirmation.text));
+    return () => window.cancelAnimationFrame(fill);
+  }, [confirmation]);
+
   // When it leaves, the space goes at once, unless the list is scrolled into it: then at the end of a scroll.
   useEffect(() => {
     if (confirmation) return;
@@ -105,16 +127,16 @@ export function ConfirmationBanner({
     >
       {/* The only live region for the line: announced once, at default priority. */}
       <span role="status" aria-live="polite" className="sr-only">
-        {confirmation?.text ?? ""}
+        {announced}
       </span>
       {confirmation ? (
         <div
           ref={banner}
           key={confirmation.key}
           data-leaving={leaving}
-          className="demo-banner demo-glass-card pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-full px-16 py-10 text-left text-text-primary"
+          className="demo-banner demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-full px-16 py-10 text-left text-text-primary"
         >
-          <Glyph icon="/app/icons/ui/check.svg" size={16} className="shrink-0" />
+          <Glyph icon="/app/icons/ui/circle-check.svg" size={16} className="shrink-0" />
           <span aria-hidden="true" className="type-body-default">
             {confirmation.text}
           </span>

@@ -28,6 +28,7 @@ Not in Abraham's Figma Tabler set; the Send frames use SF style glyphs, which ca
 | check.svg | check | Sent | checkmark |
 | wifi-off.svg | wifi-off | Not sent | wifi.slash |
 | info-circle.svg | info-circle | Rejected, inline notes | info.circle |
+| circle-check.svg | circle-check | Confirmation banner (verbatim, file SHA-256 `321fb0a26939c8bb1674e8a62c90d0538db23cbb9c46d4c1cce25e0ea313d5bd`) | checkmark.circle |
 | clock.svg | clock | Unknown result | clock |
 | backspace.svg | backspace | Keypad delete | delete.left |
 | chevron-left.svg | chevron-left | Back (ticket) | chevron.left |

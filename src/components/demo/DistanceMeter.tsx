@@ -16,11 +16,14 @@ export function MeterTrack({
   state,
   entryGap,
   before,
+  beforeState,
 }: {
   readonly distance: Decimal;
   readonly state: RiskState;
   readonly entryGap?: Decimal | undefined;
   readonly before?: Decimal | undefined;
+  /** The before marker takes Danger's colour only when the position was in Danger; Caution has no colour. */
+  readonly beforeState?: RiskState | undefined;
 }) {
   const danger = state === "danger";
   const at = (gap: Decimal) => meterPosition(gap).fraction.toNumber();
@@ -38,7 +41,8 @@ export function MeterTrack({
       <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
       {before ? (
         <i
-          className="absolute top-[6px] -ml-[4px] size-8 rounded-full border-[1.5px] border-risk-danger bg-bg-raised"
+          className={`absolute top-[6px] -ml-[4px] size-8 rounded-full border-[1.5px] bg-bg-raised ${beforeState === "danger" ? "border-risk-danger" : "border-text-secondary"}`}
+          data-before-state={beforeState}
           style={{ left: `calc(2px + (100% - 2px) * ${at(before)})` }}
         />
       ) : null}
@@ -57,13 +61,22 @@ export const DISTANCE_THRESHOLD = "under 5% to liquidation";
  * The state word, with the triangle and heat colour only for Danger. Caution is the grey word with its
  * threshold, always (Abraham, 21 Dec 2026): "Caution · under 5% to liquidation", in the same grey.
  */
-export function StateWord({ state, threshold = DISTANCE_THRESHOLD }: { readonly state: RiskState; readonly threshold?: string }) {
+export function StateWord({
+  state,
+  threshold = DISTANCE_THRESHOLD,
+  uniform = false,
+}: {
+  readonly state: RiskState;
+  readonly threshold?: string;
+  /** One style for the whole label (DistanceMeter stacked layout, Add margin preview). */
+  readonly uniform?: boolean;
+}) {
   const danger = state === "danger";
   return (
     <span className={`type-body-strong flex flex-wrap items-center gap-x-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
       {danger ? <DangerGlyph /> : null}
       {riskWord(state)}
-      {state === "caution" ? <span className="type-body-default">· {threshold}</span> : null}
+      {state === "caution" ? <span className={uniform ? undefined : "type-body-default"}>· {threshold}</span> : null}
     </span>
   );
 }

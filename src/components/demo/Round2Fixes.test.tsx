@@ -15,7 +15,7 @@ import type { ScriptedMove } from "./feedMode";
 import { PositionsScreen } from "./PositionsScreen";
 import { TicketScreen } from "./TicketScreen";
 
-/** Brief 18 (flows.md v2.4): round 2 fixes from the simulated persona sessions and Abraham's Safe rule. */
+/** Add margin chips and preview, Back, confirmation banners, the cancel dialog and activity order (flows.md v2.4). */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -93,6 +93,8 @@ describe("N8 and N7 the preview and Safe's rule", () => {
     for (const node of screen.queryAllByText(/Caution/)) expect(node.textContent).toMatch(/Caution ?· under 5%/);
     expect(screen.getByText("Liquidation at $0.2087")).toBeTruthy();
     expect(screen.getByText("8.8X")).toBeTruthy();
+    // Two key value rows only, Leverage and State: the card already says where liquidation is.
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Leverage", "State"]);
   });
 
   it("Reach Safe $171: Safe's rule under the card, gone once the amount is typed", () => {
@@ -256,6 +258,7 @@ describe("N3 and N11 the confirmation banner", () => {
     Object.defineProperty(window, "innerHeight", { configurable: true, value: 874 });
     const onDone = vi.fn();
     const { container } = render(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 1 }} onDone={onDone} />);
+    act(() => vi.advanceTimersByTime(20));
     const floating = container.firstElementChild as HTMLElement;
     expect(floating.style.bottom).toBe("104px");
     expect(floating.style.top).toBe("");
@@ -322,5 +325,84 @@ describe("item 13 Auto close on the margin now", () => {
     );
     fireEvent.click(within(screen.getByRole("group", { name: /Take profit return/ })).getByRole("button", { name: "+50%" }));
     expect((screen.getByLabelText(/Take profit price/) as HTMLInputElement).value).toBe("$0.2486");
+  });
+});
+
+describe("banner details", () => {
+  it("announces the same words again on a new confirmation", () => {
+    vi.useFakeTimers();
+    const { rerender } = render(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 1 }} onDone={() => {}} />);
+    act(() => vi.advanceTimersByTime(20));
+    rerender(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 2 }} onDone={() => {}} />);
+    expect(screen.getByRole("status").textContent).toBe("");
+    act(() => vi.advanceTimersByTime(20));
+    expect(screen.getByRole("status").textContent).toBe("Auto close set.");
+  });
+
+  it("leaves no scroll space behind when it unmounts", () => {
+    vi.useFakeTimers();
+    const { unmount } = render(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 1 }} onDone={() => {}} />);
+    expect(document.documentElement.style.getPropertyValue(BANNER_SPACE_PROPERTY)).not.toBe("");
+    unmount();
+    expect(document.documentElement.style.getPropertyValue(BANNER_SPACE_PROPERTY)).toBe("");
+  });
+
+  it("uses the circle check and the banner material, not the sheet glass", () => {
+    vi.useFakeTimers();
+    const { container } = render(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 1 }} onDone={() => {}} />);
+    const pill = container.querySelector(".demo-banner");
+    expect(pill?.className).toContain("demo-banner-surface");
+    expect(pill?.className).not.toContain("demo-glass-card");
+    expect(pill?.innerHTML).toContain("circle-check.svg");
+  });
+});
+
+describe("the before marker on the Add margin track", () => {
+  const marker = (container: HTMLElement) => container.querySelector("[data-before-state]");
+  it("is grey when the position was in Caution", () => {
+    render(<AddMarginSheet open snapshot={dogeCaution} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    expect(marker(document.body)?.className).toContain("border-text-secondary");
+    expect(marker(document.body)?.className).not.toContain("risk-danger");
+  });
+  it("takes Danger's colour when the position was in Danger", () => {
+    render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
+    expect(marker(document.body)?.className).toContain("border-risk-danger");
+  });
+  it("sets the whole Caution label in one style on the card", () => {
+    render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
+    expect(screen.getByText("· under 5% to liquidation").className).toBe("");
+  });
+});
+
+describe("the second position notice on the ticket", () => {
+  it("has no glyph and sits between Size and Auto close", () => {
+    const sol = createMarketData({ source: "demo", seed: 7n }).markets().find((m) => m.symbol === "SOL-USD")!;
+    render(
+      <TicketScreen
+        market={sol}
+        available={DEMO_AVAILABLE}
+        initialDirection="long"
+        initialLeverage={5}
+        onBack={() => {}}
+        onAddFunds={() => {}}
+        onLeverageChosen={() => {}}
+        answer="filled"
+        onAnswered={() => {}}
+        onOpened={() => {}}
+        onDone={() => {}}
+        onView={() => {}}
+        stale={false}
+        openSides={new Map([["SOL-USD:long", 1]])}
+      />,
+    );
+    const notice = screen.getByText("You already have a SOL long. This opens a second position.");
+    expect(notice.querySelector("img, svg, .demo-icon")).toBeNull();
+    const order = [...document.querySelectorAll("dt, p[role='status']")].map((n) => n.textContent);
+    const at = order.indexOf("You already have a SOL long. This opens a second position.");
+    expect(order[at - 1]).toBe("Size");
+    expect(order[at + 1]).toBe("Auto close");
   });
 });

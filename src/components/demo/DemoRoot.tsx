@@ -10,7 +10,7 @@ import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, DEMO_SOL_STATS } from "@/co
 import { dollars, effectiveLeverage, leverage, riskPercent, signedDollars } from "@/core/format";
 import { sortedByRisk } from "@/core/risk";
 import type { HistoryEntry } from "@/core/history";
-import { activityFor, cashAmount, newestFirst, seededAt, seededHistory } from "@/core/history";
+import { activityFor, cashAmount, newestFirst, seededHistory, seededOpenedAt } from "@/core/history";
 import type { ConfirmationKind } from "@/core/copy";
 import { confirmationBanner } from "@/core/copy";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
@@ -71,14 +71,6 @@ function stamp(prefix: string): { readonly id: string; readonly at: number } {
 
 const assetOf = (symbol: string) => symbol.replace(/-USD$/, "");
 
-const HOUR = 3_600_000;
-function seededOpenedAt(now: number): ReadonlyMap<string, number> {
-  return new Map([
-    ["demo-sol-long", seededAt("h-sol", now)],
-    ["demo-eth-short", seededAt("h-eth", now)],
-    ["demo-doge-long", now - 72 * HOUR],
-  ]);
-}
 const sideWord = (direction: "long" | "short") => (direction === "long" ? "long" : "short");
 /** The leverage an open position shows: size over the margin in it now (flows.md §7). */
 const shownLeverage = (position: Position) => effectiveLeverage(position.size.dividedBy(position.margin));
@@ -297,7 +289,8 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     setSheet("none");
     const done = closePosition(demo, position.id, sheetEstimate.share, detail.markPrice, DEMO_RULES);
     if (!done) return;
-    const { estimate, ending } = done;
+    // What returned to available, in cents, as the core credited it: the banner and the ledger read the same figure.
+    const { estimate, ending, returned } = done;
     setDemo(done.account);
     const all = ending !== undefined;
     if (ending) {
@@ -312,7 +305,6 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         }),
       );
     }
-    const returned = cents(position.margin.times(estimate.share).plus(estimate.netPnL));
     if (!all) confirm({ type: "closedPart", share: estimate.share, returned });
     record({
       positionId: position.id,

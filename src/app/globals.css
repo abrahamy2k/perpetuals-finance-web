@@ -908,6 +908,35 @@
 }
 
 /* Banner / Confirmation (flows.md §6): fades in, holds 4 s, fades out (the global Reduce Motion rule shortens both). */
+/*
+ * Confirmation banner material (Banner Kind=Confirmation, Figma 1741:3002): surface/tint-strong over a
+ * 40 px background blur, on a dark base so no text under it stays legible (material condition 1).
+ * Reduce Transparency and the solid glass choice use the opaque tint (Figma 1746:28405).
+ */
+.demo-banner-surface {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: rgba(4, 18, 30, 0.82);
+  background-image: linear-gradient(var(--color-surface-glass-strong), var(--color-surface-glass-strong));
+  -webkit-backdrop-filter: blur(40px) saturate(1.2);
+  backdrop-filter: blur(40px) saturate(1.2);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-banner-surface {
+    background-image: none;
+    background-color: var(--color-surface-tint-strong-opaque);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+[data-glass="solid"] .demo-banner-surface {
+  background-image: none;
+  background-color: var(--color-surface-tint-strong-opaque);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
 /* Confirmation banner (flows.md §6 v2.4): rises 8 px and fades in (duration/fade), fades out (duration/exit). */
 .demo-banner {
   animation: demo-banner-in 200ms ease-out both;
