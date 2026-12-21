@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "6270bbd84fe190c61e066f21360705a1048bcd6b3aa5e09c4241fb139d640280",
+    "specSha256": "4eada6a455df450aa27145e01e2a37e6e5fc4456a5ad825a2344850c4b22fe9c",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "3a840da8bfbc2a7393a0b9adec0fafab84f6811895de7e654bfafc259b7c7d3f",
-    "verifierResult": "222 of 222 checks passed.",
+    "verifierSha256": "14351427df2bb126004e1faa0c1c2669076c439dd353c7b1cf55106457029291",
+    "verifierResult": "267 of 267 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 501,
+  "count": 523,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -3860,14 +3860,18 @@
       "name": "DOGE Caution",
       "positionId": "demo-doge-long",
       "markPrice": "0.2214",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "caution",
         "leaveDanger": null,
         "reachSafe": {
           "amount": "50",
           "label": "Reach Safe $50"
-        }
+        },
+        "order": [
+          "Reach Safe $50"
+        ],
+        "selectedOnOpen": null
       }
     },
     {
@@ -3875,7 +3879,7 @@
       "name": "SOL danger scenario",
       "positionId": "demo-sol-long",
       "markPrice": "150.80",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3885,7 +3889,12 @@
         "reachSafe": {
           "amount": "67",
           "label": "Reach Safe $67"
-        }
+        },
+        "order": [
+          "Reach Safe $67",
+          "Leave Danger $13"
+        ],
+        "selectedOnOpen": null
       }
     },
     {
@@ -3893,7 +3902,7 @@
       "name": "DOGE danger on the build",
       "positionId": "demo-doge-long",
       "markPrice": "0.2150",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3903,7 +3912,12 @@
         "reachSafe": {
           "amount": "171",
           "label": "Reach Safe $171"
-        }
+        },
+        "order": [
+          "Reach Safe $171",
+          "Leave Danger $27"
+        ],
+        "selectedOnOpen": null
       }
     },
     {
@@ -3911,7 +3925,7 @@
       "name": "ETH short in Danger",
       "positionId": "demo-eth-short",
       "markPrice": "4150.00",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3921,7 +3935,12 @@
         "reachSafe": {
           "amount": "125",
           "label": "Reach Safe $125"
-        }
+        },
+        "order": [
+          "Reach Safe $125",
+          "Leave Danger $19"
+        ],
+        "selectedOnOpen": null
       }
     },
     {
@@ -3929,11 +3948,13 @@
       "name": "SOL Safe",
       "positionId": "demo-sol-long",
       "markPrice": "187.01",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "safe",
         "leaveDanger": null,
-        "reachSafe": null
+        "reachSafe": null,
+        "order": [],
+        "selectedOnOpen": null
       }
     },
     {
@@ -3941,11 +3962,13 @@
       "name": "ETH Safe",
       "positionId": "demo-eth-short",
       "markPrice": "3790.12",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger).",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "safe",
         "leaveDanger": null,
-        "reachSafe": null
+        "reachSafe": null,
+        "order": [],
+        "selectedOnOpen": null
       }
     }
   ],
@@ -4125,8 +4148,616 @@
           "rowLine": "21.4% to liquidation at $146.84"
         }
       }
+    ],
+    "secondPosition": [
+      {
+        "id": "copy.second-position.1-sol-long",
+        "asset": "SOL",
+        "direction": "long",
+        "openCount": 1,
+        "expected": "You already have a SOL long. This opens a second position."
+      },
+      {
+        "id": "copy.second-position.1-sol-short",
+        "asset": "SOL",
+        "direction": "short",
+        "openCount": 1,
+        "expected": "You already have a SOL short. This opens a second position."
+      },
+      {
+        "id": "copy.second-position.2-sol-long",
+        "asset": "SOL",
+        "direction": "long",
+        "openCount": 2,
+        "expected": "You already have 2 SOL longs. This opens another position."
+      },
+      {
+        "id": "copy.second-position.2-sol-short",
+        "asset": "SOL",
+        "direction": "short",
+        "openCount": 2,
+        "expected": "You already have 2 SOL shorts. This opens another position."
+      },
+      {
+        "id": "copy.second-position.3-sol-long",
+        "asset": "SOL",
+        "direction": "long",
+        "openCount": 3,
+        "expected": "You already have 3 SOL longs. This opens another position."
+      }
+    ],
+    "marginAdded": [
+      {
+        "id": "copy.margin-added.leave-danger-27-on-doge",
+        "positionId": "demo-doge-long",
+        "amount": "27",
+        "expected": "$27.00 added. Liquidation now $0.2087. PnL in dollars stays the same. Return % now uses $227.00 of margin."
+      },
+      {
+        "id": "copy.margin-added.doge-50",
+        "positionId": "demo-doge-long",
+        "amount": "50",
+        "expected": "$50.00 added. Liquidation now $0.2060. PnL in dollars stays the same. Return % now uses $250.00 of margin."
+      }
     ]
   },
+  "addMarginPreview": [
+    {
+      "id": "add-margin-preview.doge-danger-leave-danger-27",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2150",
+      "chip": "leaveDanger",
+      "amount": "27",
+      "expected": {
+        "liquidationPrice": "$0.2087",
+        "distanceToLiquidation": "2.9%",
+        "bufferLeft": "25.1%",
+        "stateAfter": "caution",
+        "cardLines": [
+          "2.9% to liquidation",
+          "Caution · under 5% to liquidation"
+        ],
+        "leverageRow": "10X → 8.8X",
+        "stateRow": "Danger → Caution · under 5%",
+        "safeRule": null
+      }
+    },
+    {
+      "id": "add-margin-preview.doge-danger-reach-safe-171",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2150",
+      "chip": "reachSafe",
+      "amount": "171",
+      "expected": {
+        "liquidationPrice": "$0.1918",
+        "distanceToLiquidation": "10.8%",
+        "bufferLeft": "55.0%",
+        "stateAfter": "safe",
+        "cardLines": [
+          "10.8% to liquidation",
+          null
+        ],
+        "leverageRow": "10X → 5.4X",
+        "stateRow": "Danger → Safe",
+        "safeRule": "Safe needs at least 5.5% to liquidation and under 45% lost"
+      }
+    },
+    {
+      "id": "add-margin-preview.doge-caution-reach-safe-50",
+      "positionId": "demo-doge-long",
+      "markPrice": "0.2214",
+      "chip": "reachSafe",
+      "amount": "50",
+      "expected": {
+        "liquidationPrice": "$0.2060",
+        "distanceToLiquidation": "6.9%",
+        "bufferLeft": "55.1%",
+        "stateAfter": "safe",
+        "cardLines": [
+          "6.9% to liquidation",
+          null
+        ],
+        "leverageRow": "10X → 8X",
+        "stateRow": "Caution · under 5% → Safe",
+        "safeRule": "Safe needs at least 5.5% to liquidation and under 45% lost"
+      }
+    }
+  ],
+  "activity": {
+    "order": [
+      {
+        "id": "activity.order.seeded-ledger",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          }
+        ],
+        "expected": {
+          "ids": [
+            "h-funding",
+            "h-eth",
+            "h-sol",
+            "h-xrp",
+            "h-trx",
+            "h-funds"
+          ],
+          "times": [
+            "1h ago",
+            "1d ago",
+            "2d ago",
+            "2d ago",
+            "3d ago",
+            "4d ago"
+          ]
+        }
+      },
+      {
+        "id": "activity.order.seeded-ledger-and-one-new-event",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          },
+          {
+            "id": "new-sol-open",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "expected": {
+          "ids": [
+            "new-sol-open",
+            "h-funding",
+            "h-eth",
+            "h-sol",
+            "h-xrp",
+            "h-trx",
+            "h-funds"
+          ],
+          "times": [
+            "Just now",
+            "1h ago",
+            "1d ago",
+            "2d ago",
+            "2d ago",
+            "3d ago",
+            "4d ago"
+          ]
+        }
+      },
+      {
+        "id": "activity.order.equal-times-later-recorded-first",
+        "entries": [
+          {
+            "id": "first",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          },
+          {
+            "id": "second",
+            "title": "Margin added",
+            "detail": "SOL-USD 4.1X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "expected": {
+          "ids": [
+            "second",
+            "first"
+          ],
+          "times": [
+            "Just now",
+            "Just now"
+          ]
+        }
+      }
+    ],
+    "byPosition": [
+      {
+        "id": "activity.position.two-sol-longs-demo-sol-long",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          },
+          {
+            "id": "new-sol-open",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "positionId": "demo-sol-long",
+        "expected": {
+          "ids": [
+            "h-sol"
+          ]
+        }
+      },
+      {
+        "id": "activity.position.two-sol-longs-opened-1",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          },
+          {
+            "id": "new-sol-open",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "positionId": "opened-1",
+        "expected": {
+          "ids": [
+            "new-sol-open"
+          ]
+        }
+      },
+      {
+        "id": "activity.position.two-sol-longs-demo-eth-short",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          },
+          {
+            "id": "new-sol-open",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "positionId": "demo-eth-short",
+        "expected": {
+          "ids": [
+            "h-funding",
+            "h-eth"
+          ]
+        }
+      },
+      {
+        "id": "activity.position.two-sol-longs-demo-doge-long",
+        "entries": [
+          {
+            "id": "h-sol",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "demo-sol-long",
+            "offsetHours": 48
+          },
+          {
+            "id": "h-eth",
+            "title": "Opened short",
+            "detail": "ETH-USD 10X",
+            "positionId": "demo-eth-short",
+            "offsetHours": 26
+          },
+          {
+            "id": "h-xrp",
+            "title": "Closed long",
+            "detail": "XRP-USD 10X",
+            "positionId": null,
+            "offsetHours": 54
+          },
+          {
+            "id": "h-trx",
+            "title": "Stop loss · short",
+            "detail": "TRX-USD 5X",
+            "positionId": null,
+            "offsetHours": 72
+          },
+          {
+            "id": "h-funding",
+            "title": "Funding",
+            "detail": "ETH-USD",
+            "positionId": "demo-eth-short",
+            "offsetHours": 1
+          },
+          {
+            "id": "h-funds",
+            "title": "Add funds",
+            "detail": "USDC",
+            "positionId": null,
+            "offsetHours": 96
+          },
+          {
+            "id": "new-sol-open",
+            "title": "Opened long",
+            "detail": "SOL-USD 5X",
+            "positionId": "opened-1",
+            "offsetHours": 0
+          }
+        ],
+        "positionId": "demo-doge-long",
+        "expected": {
+          "ids": []
+        }
+      }
+    ],
+    "seeded": [
+      {
+        "id": "activity.seeded.sol-open-at-2d",
+        "positionId": "demo-sol-long",
+        "offsetHours": 48,
+        "entryPrice": "182.40",
+        "expected": {
+          "time": "2d ago",
+          "rowLine": "Entry $182.40 · 2d ago"
+        }
+      }
+    ]
+  },
+  "autoCloseMarginNow": [
+    {
+      "id": "auto-close-margin-now.doge-50-tp-50-pct",
+      "positionId": "demo-doge-long",
+      "marginAdded": "50",
+      "marginNow": "250.00",
+      "target": "0.5",
+      "expected": {
+        "price": {
+          "value": "0.24862500",
+          "display": "$0.2486"
+        },
+        "result": {
+          "value": "125.00000000",
+          "display": "+$125.00"
+        }
+      }
+    },
+    {
+      "id": "auto-close-margin-now.doge-50-sl-minus-50-pct",
+      "positionId": "demo-doge-long",
+      "marginAdded": "50",
+      "marginNow": "250.00",
+      "target": "-0.5",
+      "expected": {
+        "price": {
+          "value": "0.21937500",
+          "display": "$0.2194"
+        },
+        "result": {
+          "value": "-125.00000000",
+          "display": "−$125.00"
+        }
+      }
+    },
+    {
+      "id": "auto-close-margin-now.doge-50-typed-tp-0-2500",
+      "positionId": "demo-doge-long",
+      "marginAdded": "50",
+      "marginNow": "250.00",
+      "price": "0.2500",
+      "expected": {
+        "returnOnMargin": {
+          "value": "0.54700855",
+          "display": "+54.70%"
+        },
+        "result": {
+          "value": "136.75213675",
+          "display": "+$136.75"
+        }
+      }
+    },
+    {
+      "id": "auto-close-margin-now.doge-no-margin-added-typed-tp-0-2500",
+      "positionId": "demo-doge-long",
+      "marginAdded": "0",
+      "marginNow": "200.00",
+      "price": "0.2500",
+      "expected": {
+        "returnOnMargin": {
+          "value": "0.68376068",
+          "display": "+68.38%"
+        },
+        "result": {
+          "value": "136.75213675",
+          "display": "+$136.75"
+        }
+      }
+    }
+  ],
   "autoClose": [
     {
       "id": "auto-close.sol-stop-at-185-00-keeps-a-profit",

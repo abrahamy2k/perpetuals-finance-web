@@ -19,6 +19,8 @@ export interface HistoryEntry {
   /** The base asset for the coin mark; undefined for cash rows. */
   readonly asset?: string | undefined;
   readonly at: number;
+  /** The open position the event belongs to, if any: P2 Recent activity lists by it, never by market (flows.md §5 J). */
+  readonly positionId?: string | undefined;
   /** How the row reads in Wallet's USDC activity, when it moved available (flows.md §7, ruling 11). */
   readonly cash?: { readonly title: string; readonly detail: string; readonly value: string; readonly note: string } | undefined;
 }
@@ -26,7 +28,23 @@ export interface HistoryEntry {
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
-/** The demo account's past, relative to when the visit starts, in the order of flows.md §7 and Figma 1507:2637. */
+/**
+ * When each seeded event happened, in hours before the visit started (flows.md §7 seeded ledger, v2.4).
+ * Shared with the iOS build through the vectors; the list is shown sorted by time, never in seed order.
+ */
+export const SEEDED_LEDGER_HOURS: Readonly<Record<string, number>> = {
+  "h-sol": 48,
+  "h-eth": 26,
+  "h-xrp": 54,
+  "h-trx": 72,
+  "h-funding": 1,
+  "h-funds": 96,
+};
+
+/** When a seeded event happened, for a visit that started at `now`. */
+export const seededAt = (id: string, now: number): number => now - (SEEDED_LEDGER_HOURS[id] ?? 0) * HOUR;
+
+/** The demo account's past, in seed order; `newestFirst` gives the order every list shows. */
 export function seededHistory(now: number): HistoryEntry[] {
   return [
     {
@@ -37,7 +55,8 @@ export function seededHistory(now: number): HistoryEntry[] {
       tone: "neutral",
       note: "Margin $70.00",
       asset: "SOL",
-      at: now - 2 * HOUR,
+      at: seededAt("h-sol", now),
+      positionId: "demo-sol-long",
       cash: { title: "Opened SOL long", detail: "SOL-USD 5X", value: "−$70.00", note: "From available" },
     },
     {
@@ -48,7 +67,8 @@ export function seededHistory(now: number): HistoryEntry[] {
       tone: "neutral",
       note: "Margin $150.00",
       asset: "ETH",
-      at: now - DAY - 2 * HOUR,
+      at: seededAt("h-eth", now),
+      positionId: "demo-eth-short",
       cash: { title: "Opened ETH short", detail: "ETH-USD 10X", value: "−$150.00", note: "From available" },
     },
     {
@@ -59,7 +79,7 @@ export function seededHistory(now: number): HistoryEntry[] {
       tone: "gain",
       note: "After fees",
       asset: "XRP",
-      at: now - 2 * DAY,
+      at: seededAt("h-xrp", now),
       cash: { title: "Margin and result returned", detail: "XRP-USD 10X", value: "+$134.28", note: "After fees" },
     },
     {
@@ -70,7 +90,7 @@ export function seededHistory(now: number): HistoryEntry[] {
       tone: "loss",
       note: "After fees",
       asset: "TRX",
-      at: now - 3 * DAY,
+      at: seededAt("h-trx", now),
     },
     {
       id: "h-funding",
@@ -80,7 +100,8 @@ export function seededHistory(now: number): HistoryEntry[] {
       tone: "loss",
       note: "On $1,500.00",
       asset: "ETH",
-      at: now - HOUR,
+      at: seededAt("h-funding", now),
+      positionId: "demo-eth-short",
     },
     {
       id: "h-funds",
@@ -89,10 +110,29 @@ export function seededHistory(now: number): HistoryEntry[] {
       value: signedDollars(exact("500")),
       tone: "neutral",
       note: "To available",
-      at: now - 4 * DAY,
+      at: seededAt("h-funds", now),
       cash: { title: "Add funds", detail: "USDC", value: "+$500.00", note: "To available" },
     },
   ];
+}
+
+/**
+ * Every activity list's order (flows.md §7, v2.4): by event time, newest first. `entries` is in the
+ * order the events were recorded; two events at the same time show the later recorded one first.
+ */
+export function newestFirst<T extends { readonly at: number }>(entries: readonly T[]): T[] {
+  return entries
+    .map((entry, index) => ({ entry, index }))
+    .sort((a, b) => b.entry.at - a.entry.at || b.index - a.index)
+    .map(({ entry }) => entry);
+}
+
+/** P2 Recent activity: that position's own events, newest first, matched by position id (flows.md §5 J). */
+export function activityFor<T extends { readonly at: number; readonly positionId?: string | undefined }>(
+  entries: readonly T[],
+  positionId: string,
+): T[] {
+  return newestFirst(entries).filter((entry) => entry.positionId === positionId);
 }
 
 /** The compact form only (flows.md §7, v2.3): "Just now", "12 min ago", "2h ago", "1d ago", "3d ago". */

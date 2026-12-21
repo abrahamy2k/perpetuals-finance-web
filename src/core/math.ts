@@ -91,6 +91,24 @@ export function returnOnMarginAtPrice(price: Decimal, direction: Direction, entr
   return direction === "long" ? result : result.negated();
 }
 
+/**
+ * The same two rules on the margin in the position now (flows.md §7, v2.4): after Add margin the size
+ * stays and the margin grows, so a return is measured on `M` and the price is `P × (1 ± r × M/S)`.
+ * At open `M/S` is `1/L`, so these agree with the two above.
+ */
+export function priceForReturnOnMarginNow(target: Decimal, direction: Direction, entryPrice: Decimal, margin: Decimal, positionSize: Decimal): Decimal {
+  if (positionSize.lessThanOrEqualTo(0)) return entryPrice;
+  const move = target.times(margin).dividedBy(positionSize);
+  return direction === "long" ? entryPrice.times(ONE.plus(move)) : entryPrice.times(ONE.minus(move));
+}
+
+/** Return on the margin now at `price`: PnL at that price over `M`. Inverse of `priceForReturnOnMarginNow`. */
+export function returnOnMarginNowAtPrice(price: Decimal, direction: Direction, entryPrice: Decimal, margin: Decimal, positionSize: Decimal): Decimal {
+  if (entryPrice.lessThanOrEqualTo(0) || margin.lessThanOrEqualTo(0)) return ZERO;
+  const result = price.dividedBy(entryPrice).minus(ONE).times(positionSize).dividedBy(margin);
+  return direction === "long" ? result : result.negated();
+}
+
 /** Largest loss before liquidation: `M − mmr × S`. */
 export function largestLoss(margin: Decimal, positionSize: Decimal, maintenanceMarginRate: Decimal): Decimal {
   return margin.minus(maintenanceMarginRate.times(positionSize));

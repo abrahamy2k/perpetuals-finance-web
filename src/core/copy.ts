@@ -1,5 +1,6 @@
 import type { Decimal } from "./decimal";
-import { dollars, liquidationPrice, riskPercent } from "./format";
+import { dollars, effectiveLeverage, liquidationPrice, riskPercent } from "./format";
+import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
 import type { Direction } from "./types";
 
@@ -55,4 +56,43 @@ export function rowStateLabel(assessment: RiskAssessment): string | undefined {
 /** One phrase where the distance and the price share a line (ticket, rows): "19.5% to liquidation at $150.55". */
 export function distanceLine(distance: Decimal, liquidation: Decimal, direction: Direction): string {
   return `${riskPercent(distance)} to liquidation at ${liquidationPrice(liquidation, direction)}`;
+}
+
+/** The State row word: the row label, or "Safe" (flows.md §5 F: Caution never without its threshold). */
+export function stateRowWord(assessment: RiskAssessment): string {
+  return rowStateLabel(assessment) ?? "Safe";
+}
+
+/** Safe's rule, shown only in Add margin under the preview while Reach Safe is chosen (Abraham, 21 Dec 2026). */
+export const SAFE_RULE = "Safe needs at least 5.5% to liquidation and under 45% lost";
+
+/** The Add margin preview (flows.md §5 F and §7, v2.4): the card's two lines and the two key value rows. */
+export interface AddMarginPreviewCopy {
+  /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the full label, none in Safe. */
+  readonly cardLines: readonly [string, string | undefined];
+  readonly leverageRow: string;
+  readonly stateRow: string;
+}
+
+export function addMarginPreviewCopy(before: PositionSnapshot, after: PositionSnapshot): AddMarginPreviewCopy {
+  return {
+    cardLines: [`${riskPercent(after.risk.distanceToLiquidation)} to liquidation`, stateLabel(after.assessment)],
+    leverageRow: `${effectiveLeverage(before.effectiveLeverage)} → ${effectiveLeverage(after.effectiveLeverage)}`,
+    stateRow: `${stateRowWord(before.assessment)} → ${stateRowWord(after.assessment)}`,
+  };
+}
+
+/** The Add margin result (flows.md §5 F, N9): the headline, then what changed and what did not. */
+export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { readonly headline: string; readonly note: string } {
+  return {
+    headline: `${dollars(amount)} added. Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.`,
+    note: `PnL in dollars stays the same. Return % now uses ${dollars(after.position.margin)} of margin.`,
+  };
+}
+
+/** The notice on a ticket for a market and side already open (flows.md §5 J), counting the open ones. */
+export function secondPositionNotice(asset: string, direction: Direction, openCount: number): string {
+  return openCount <= 1
+    ? `You already have a ${asset} ${direction}. This opens a second position.`
+    : `You already have ${openCount} ${asset} ${direction}s. This opens another position.`;
 }

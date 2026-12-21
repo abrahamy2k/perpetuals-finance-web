@@ -212,3 +212,13 @@ export function addMarginChips(position: Position, markPrice: Decimal, rules: Tr
         : smallestAmount(position, markPrice, rules, (r) => r.bufferLeft.greaterThan(safeBuffer) && r.distanceToLiquidation.greaterThanOrEqualTo(safeDistance)),
   };
 }
+
+export type AddMarginChipKey = "reachSafe" | "leaveDanger";
+
+/** The chips as shown (flows.md §5 F, v2.4): Reach Safe first, Leave Danger second; none is selected on open. */
+export function addMarginChipOrder(chips: AddMarginChips): readonly { readonly key: AddMarginChipKey; readonly label: string; readonly amount: Decimal }[] {
+  const list: { key: AddMarginChipKey; label: string; amount: Decimal }[] = [];
+  if (chips.reachSafe) list.push({ key: "reachSafe", label: `Reach Safe $${chips.reachSafe.toFixed(0)}`, amount: chips.reachSafe });
+  if (chips.leaveDanger) list.push({ key: "leaveDanger", label: `Leave Danger $${chips.leaveDanger.toFixed(0)}`, amount: chips.leaveDanger });
+  return list;
+}

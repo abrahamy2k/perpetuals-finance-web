@@ -26,17 +26,33 @@ export interface AutoCloseBasis {
    * A ticket leaves it out, since its entry is the reference price.
    */
   readonly entryPrice?: Decimal | undefined;
+  /**
+   * An open position's margin now. With the size, returns are measured on it (flows.md §7, v2.4), so a
+   * position that took margin reads its return on the larger margin, as its row and P2 do.
+   */
+  readonly margin?: Decimal | undefined;
 }
 
 const returnBase = (basis: AutoCloseBasis): Decimal => basis.entryPrice ?? basis.referencePrice;
 
 /** The price for a return, at the decimals the price shows: +50% at 5X on $187.01 is $205.71. */
 export function priceForReturn(target: Decimal, basis: AutoCloseBasis): Decimal {
-  const exactPrice = TradingMath.priceForReturnOnMargin(target, basis.direction, returnBase(basis), basis.leverage);
+  const exactPrice = exactPriceForReturn(target, basis);
   return rounded(exactPrice, priceScale(exactPrice));
 }
 
+/** The price for a return before display rounding: on the margin now when the basis has it, else on the leverage. */
+export function exactPriceForReturn(target: Decimal, basis: AutoCloseBasis): Decimal {
+  if (basis.margin !== undefined && basis.size !== undefined) {
+    return TradingMath.priceForReturnOnMarginNow(target, basis.direction, returnBase(basis), basis.margin, basis.size);
+  }
+  return TradingMath.priceForReturnOnMargin(target, basis.direction, returnBase(basis), basis.leverage);
+}
+
 export function returnForPrice(value: Decimal, basis: AutoCloseBasis): Decimal {
+  if (basis.margin !== undefined && basis.size !== undefined) {
+    return TradingMath.returnOnMarginNowAtPrice(value, basis.direction, returnBase(basis), basis.margin, basis.size);
+  }
   return TradingMath.returnOnMarginAtPrice(value, basis.direction, returnBase(basis), basis.leverage);
 }
 

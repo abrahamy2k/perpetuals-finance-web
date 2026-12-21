@@ -9,8 +9,10 @@ import * as Format from "./format";
 import { dollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
-import { accountSummary, addMargin, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
-import { confirmationBanner, distanceLine, rowStateLabel, stateLabel } from "./copy";
+import { accountSummary, addMargin, addMarginChipOrder, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
+import { SEEDED_LEDGER_HOURS, activityFor, newestFirst, relativeTime, seededHistory } from "./history";
+import { exactPriceForReturn, priceForReturn, returnForPrice } from "./autoCloseForm";
+import { SAFE_RULE, addMarginPreviewCopy, confirmationBanner, distanceLine, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
@@ -540,6 +542,28 @@ describe("add margin chips", () => {
       expect(chips.reachSafe?.toFixed(0)).toBe(c.expected.reachSafe?.amount);
       if (chips.leaveDanger) expect(`Leave Danger $${chips.leaveDanger.toFixed(0)}`).toBe(c.expected.leaveDanger?.label);
       if (chips.reachSafe) expect(`Reach Safe $${chips.reachSafe.toFixed(0)}`).toBe(c.expected.reachSafe?.label);
+      // v2.4: Reach Safe first, Leave Danger second; nothing is selected when the sheet opens (the sheet test covers it).
+      expect(addMarginChipOrder(chips).map((chip) => chip.label)).toEqual(c.expected.order);
+      expect(c.expected.selectedOnOpen).toBeNull();
+    });
+  }
+});
+
+describe("add margin preview", () => {
+  for (const c of vectors.addMarginPreview) {
+    it(c.id, () => {
+      const position = definedPosition(c.positionId);
+      const result = addMargin(position, d(c.amount), d("1950.14"), d(c.markPrice), rules);
+      if (result.type === "empty") throw new Error("expected a preview");
+      expect(Format.liquidationPrice(result.after.liquidationPrice, position.direction)).toBe(c.expected.liquidationPrice);
+      expect(Format.riskPercent(result.after.risk.distanceToLiquidation)).toBe(c.expected.distanceToLiquidation);
+      expect(Format.bufferPercent(result.after.risk.bufferLeft)).toBe(c.expected.bufferLeft);
+      expect(result.after.assessment.state).toBe(c.expected.stateAfter);
+      const copy = addMarginPreviewCopy(result.before, result.after);
+      expect([copy.cardLines[0], copy.cardLines[1] ?? null]).toEqual(c.expected.cardLines);
+      expect(copy.leverageRow).toBe(c.expected.leverageRow);
+      expect(copy.stateRow).toBe(c.expected.stateRow);
+      expect(c.chip === "reachSafe" ? SAFE_RULE : null).toBe(c.expected.safeRule);
     });
   }
 });
@@ -589,6 +613,20 @@ describe("copy", () => {
       expect(confirmationBanner(kind)).toBe(raw.expected);
     });
   }
+  for (const c of vectors.copy.secondPosition) {
+    it(c.id, () => {
+      expect(secondPositionNotice(c.asset, direction(c.direction), c.openCount)).toBe(c.expected);
+    });
+  }
+  for (const c of vectors.copy.marginAdded) {
+    it(c.id, () => {
+      const position = definedPosition(c.positionId);
+      const result = addMargin(position, d(c.amount), d("1950.14"), d("0.2150"), rules);
+      if (result.type === "empty") throw new Error("expected a result");
+      const { headline, note } = marginAddedResult(d(c.amount), result.after);
+      expect(`${headline} ${note}`).toBe(c.expected);
+    });
+  }
   for (const c of vectors.copy.stateLabel) {
     it(c.id, () => {
       const { assessment } = snapshot(definedPosition(c.positionId), d(c.markPrice), rules);
@@ -600,6 +638,77 @@ describe("copy", () => {
       const line = distanceLine(s.risk.distanceToLiquidation, s.liquidationPrice, s.position.direction);
       const label = rowStateLabel(assessment);
       expect(label ? `${line} · ${label}` : line).toBe(c.expected.rowLine);
+    });
+  }
+});
+
+describe("activity", () => {
+  const HOUR = 3_600_000;
+  const now = Date.UTC(2026, 11, 21, 12);
+  type Raw = { id: string; positionId: string | null; offsetHours: number };
+  const entries = (raw: readonly Raw[]) =>
+    raw.map((e) => ({ id: e.id, positionId: e.positionId ?? undefined, at: now - e.offsetHours * HOUR }));
+
+  for (const c of vectors.activity.order) {
+    it(c.id, () => {
+      const ordered = newestFirst(entries(c.entries));
+      expect(ordered.map((e) => e.id)).toEqual(c.expected.ids);
+      expect(ordered.map((e) => relativeTime(e.at, now))).toEqual(c.expected.times);
+    });
+  }
+  for (const c of vectors.activity.byPosition) {
+    it(c.id, () => {
+      expect(activityFor(entries(c.entries), c.positionId).map((e) => e.id)).toEqual(c.expected.ids);
+    });
+  }
+  for (const c of vectors.activity.seeded) {
+    it(c.id, () => {
+      const seeded = seededHistory(now);
+      const row = seeded.find((e) => e.positionId === c.positionId);
+      expect(row && relativeTime(row.at, now)).toBe(c.expected.time);
+      expect(`Entry ${Format.price(d(c.entryPrice))} · ${relativeTime(now - c.offsetHours * HOUR, now)}`).toBe(c.expected.rowLine);
+    });
+  }
+  it("seeded ledger matches the web seed (ids, hours and positions)", () => {
+    const ledger = vectors.activity.order[0]?.entries ?? [];
+    const seeded = seededHistory(now);
+    expect(seeded.map((e) => e.id)).toEqual(ledger.map((e) => e.id));
+    for (const e of ledger) {
+      expect(SEEDED_LEDGER_HOURS[e.id]).toBe(e.offsetHours);
+      expect(seeded.find((s) => s.id === e.id)?.positionId).toBe(e.positionId ?? undefined);
+    }
+  });
+});
+
+describe("auto close on the margin now", () => {
+  for (const c of vectors.autoCloseMarginNow) {
+    it(c.id, () => {
+      const position = definedPosition(c.positionId);
+      const basis = {
+        direction: position.direction,
+        referencePrice: d("0.2214"),
+        leverage: position.leverage,
+        liquidationPrice: d("0"),
+        size: position.size,
+        entryPrice: position.entryPrice,
+        margin: d(c.marginNow),
+      };
+      if ("target" in c && c.target !== undefined && "price" in c.expected) {
+        const exactPrice = exactPriceForReturn(d(c.target), basis);
+        expectScaled(exactPrice, c.expected.price.value, 8, "price");
+        expect(Format.price(priceForReturn(d(c.target), basis))).toBe(c.expected.price.display);
+        const pnl = TradingMath.unrealisedPnLForSize(position.direction, position.size, position.entryPrice, exactPrice);
+        expectScaled(pnl, c.expected.result.value, 8, "result");
+        expect(Format.signedDollars(pnl)).toBe(c.expected.result.display);
+      } else if ("price" in c && c.price !== undefined && "returnOnMargin" in c.expected) {
+        const ret = returnForPrice(d(c.price), basis);
+        expectScaled(ret, c.expected.returnOnMargin.value, 8, "return");
+        expect(Format.signedPercent(ret)).toBe(c.expected.returnOnMargin.display);
+        const pnl = TradingMath.unrealisedPnLForSize(position.direction, position.size, position.entryPrice, d(c.price));
+        expect(Format.signedDollars(pnl)).toBe(c.expected.result.display);
+      } else {
+        throw new Error(`unexpected case ${c.id}`);
+      }
     });
   }
 });
