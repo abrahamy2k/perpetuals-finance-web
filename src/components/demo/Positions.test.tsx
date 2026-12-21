@@ -84,6 +84,14 @@ describe("close (P3)", () => {
     expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");
   });
 
+  it("drops the liquidation row on a full close, since nothing is left open", () => {
+    render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />);
+    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    expect(screen.getByText("+$8.49")).toBeTruthy();
+    expect(screen.queryByText("Liquidation price")).toBeNull();
+    expect(screen.queryByText("Left open")).toBeNull();
+  });
+
   it("keeps the position unchanged when the close is not filled, and a retry closes it", () => {
     vi.useFakeTimers();
     const onClosed = vi.fn();

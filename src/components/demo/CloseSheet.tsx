@@ -130,7 +130,9 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
           <Row term="Result after fees" detail={resultText} tone={result.isZero() ? undefined : result.isPositive() ? "gain" : "loss"} />
           <Row term="Fees, open and close" detail={dollars(estimate.feesInResult)} />
           {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
-          <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
+          {estimate.share.lessThan(1) ? (
+            <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
+          ) : null}
         </dl>
         {note ? <InlineNote>{note}</InlineNote> : null}
         {write.phase === "unknown" && onUnknown ? (

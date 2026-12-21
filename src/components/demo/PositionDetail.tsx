@@ -194,7 +194,7 @@ function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; read
       <h2 className="type-brand-button text-text-primary">{title}</h2>
       {closed.price && closed.kind !== "closed" ? <p className="type-wide-caption text-text-secondary">At {price(closed.price)}</p> : null}
       <p className="type-wide-caption max-w-[300px] text-text-secondary">
-        Result {signedDollars(closed.result)} after fees. {dollars(closed.returned)} returned to available.
+        Result {signedDollars(closed.result)} after fees. {dollars(closed.returned)} back to available.
       </p>
     </main>
   );
