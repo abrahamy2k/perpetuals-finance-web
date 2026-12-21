@@ -245,15 +245,10 @@ function PositionRow({
 /** Row / Pending (design-system.md §18.4): two lines, text only, no glyph, no meter, no colour. */
 function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; readonly onOpen: () => void }) {
   const lines = pendingLines(pending);
-  const spoken =
-    pending.kind === "open" || pending.kind === "limit"
-      ? `${base(pending.preview.marketSymbol)} ${pending.preview.direction} ${pending.preview.leverage}X, pending. ${lines.detail.replace(" · ", ", ")}.`
-      : lines.detail;
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={spoken}
       className="demo-glass-card flex min-h-[72px] w-full flex-col justify-center gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
     >
       <span className="flex w-full items-baseline justify-between gap-8">

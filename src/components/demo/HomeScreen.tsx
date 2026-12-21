@@ -377,9 +377,17 @@ function HomeLineRow({ line }: { readonly line: HomeLine }) {
     </span>
   );
   if (line.delayed) {
+    // The name keeps the visible words and adds the state before them and the age after them.
     return (
-      <button type="button" data-state={line.state} data-delayed="true" onClick={line.onOpen} aria-label={label} className={`${box} pr-16 text-left`}>
-        {text}
+      <button type="button" data-state={line.state} data-delayed="true" onClick={line.onOpen} className={`${box} pr-16 text-left`}>
+        <span className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${danger ? "text-text-primary" : "text-text-secondary"}`}>
+          {danger ? <DangerGlyph className="shrink-0" /> : null}
+          <span className="sr-only">{danger ? "Danger. " : `Caution, ${line.threshold}. `}</span>
+          <span>
+            <span className="type-wide-card-title">{line.ticker}</span> {line.distance} to liquidation, delayed
+          </span>
+          <span className="sr-only">{line.lastUpdated ? `. ${line.lastUpdated}` : ""}</span>
+        </span>
         <Glyph icon="/app/icons/ui/chevron-left.svg" size={16} className="shrink-0 rotate-180 text-text-secondary" />
       </button>
     );

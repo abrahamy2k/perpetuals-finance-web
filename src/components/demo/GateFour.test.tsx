@@ -128,8 +128,8 @@ describe("V2 and P2 Home lines", () => {
   it("while delayed says so, ends in a chevron and opens P2 as a whole", () => {
     const onOpen = vi.fn();
     home({ line: line({ delayed: true, lastUpdated: "Last updated 2 min ago.", onOpen }), status: { kind: "stale" }, lastUpdated: "Last updated 2 min ago." });
-    const button = screen.getByRole("button", { name: "Danger. DOGE long, 1.5% to liquidation. Prices delayed, last updated 2 min ago." });
-    expect(button.textContent).toBe("DOGE 1.5% to liquidation, delayed");
+    const button = screen.getByRole("button", { name: /^Danger\.\s?DOGE 1\.5% to liquidation, delayed\. Last updated 2 min ago\.$/ });
+    expect(button.querySelector("span:not(.sr-only) > span:not(.sr-only)")?.textContent).toBe("DOGE 1.5% to liquidation, delayed");
     expect(screen.queryByRole("button", { name: "Add margin to DOGE" })).toBeNull();
     fireEvent.click(button);
     expect(onOpen).toHaveBeenCalled();
