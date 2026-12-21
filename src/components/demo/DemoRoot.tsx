@@ -223,7 +223,7 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
     go({ name: "ticket", symbol, direction });
   }
 
-  /** A filled market order becomes a position; a placed limit reserves its margin until it fills or is cancelled. */
+  /** A filled market order becomes a position; a placed limit reserves its margin until it fills or is cancelled. A reserve never leaves the account, so Wallet shows it as "Reserved for orders", not as a transfer. */
   function onOrderOpened(outcome: OrderOutcome) {
     const { preview } = outcome;
     if (outcome.type === "limitOrderPlaced") {
@@ -235,12 +235,6 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
         tone: "neutral",
         note: "Reserved",
         asset: assetOf(preview.marketSymbol),
-        cash: {
-          title: `Limit ${sideWord(preview.direction)} placed`,
-          detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
-          value: cashAmount(preview.margin.negated()),
-          note: "To reserved",
-        },
       });
       setLastOpened(undefined);
       return;
@@ -266,7 +260,6 @@ export function DemoRoot({ sendOutcome, addFundsOutcome, orderAnswer, closeAnswe
       tone: "neutral",
       note: "To available",
       asset: assetOf(order.preview.marketSymbol),
-      cash: { title, detail: what, value: cashAmount(order.preview.margin), note: "To available" },
     });
   }
 
