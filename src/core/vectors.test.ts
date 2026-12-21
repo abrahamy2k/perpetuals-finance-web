@@ -40,6 +40,9 @@ import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeRiskAction, h
 import { switchSide, openCount } from "./ticketSide";
 import { METER_STEP_MS, METER_STYLE, METER_SURFACES } from "./meterStyle";
 import { shortAddress } from "./send";
+import { closeCash, openCash } from "./ledger";
+import { chartScale } from "./chartScale";
+import { contextReading } from "./contextPanel";
 import vectors from "./vectors/test-vectors.json";
 import type { DemoAccount } from "./account";
 import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit, reservedForOrders } from "./account";
@@ -1261,6 +1264,158 @@ describe("meter style", () => {
       expect(f?.state, c.case).toBe(c.state);
     }
   });
+});
+
+// ---------- v2.6: cash ledger, history results, chart scale, context panel ----------
+
+describe("cash ledger", () => {
+  for (const c of vectors.cashLedger) {
+    it(c.id, () => {
+      const raw = c as { kind: string; inputs?: Record<string, string | number>; expected: Record<string, string> };
+      const e = raw.expected;
+      const i = raw.inputs ?? {};
+      const before = d(e.availableBefore ?? "0");
+      let moved: Decimal;
+      let note: string | undefined;
+      switch (raw.kind) {
+        case "walk": {
+          const ticket: OrderTicket = { market: testMarket("SOL-USD", "187.01", 25), direction: "long", kind: { type: "market" }, amountMode: "margin", leverage: 5, autoClose: {} };
+          let account: DemoAccount = { available: d(e.start), positions: [], orders: [] };
+          account = openPosition(account, orderPreview(ticket, d("70"), rules), "walk-1");
+          expect(account.available.toFixed(2)).toBe(e.afterOpen);
+          const closed = closePosition(account, "walk-1", d("1"), d("187.01"), rules);
+          expect(closed?.account.available.toFixed(2)).toBe(e.afterClose);
+          expect(closed?.ending?.result.toFixed(2)).toBe(e.result);
+          return;
+        }
+        case "open": {
+          const ticket: OrderTicket = { market: testMarket(String(i.marketSymbol), String(i.entryPrice), 80), direction: direction(i.direction), kind: { type: "market" }, amountMode: "margin", leverage: Number(i.leverage), autoClose: {} };
+          const preview = orderPreview(ticket, d(String(i.margin)), rules);
+          ({ amount: moved, note } = openCash(preview.margin, preview.fee));
+          expect(openPosition({ available: before, positions: [], orders: [] }, preview, "x").available.toFixed(2)).toBe(e.availableAfter);
+          break;
+        }
+        case "limitPlaced":
+          moved = placeLimit({ available: before, positions: [], orders: [] }, limitPreview(String(i.margin)), "o").available.minus(before);
+          note = "Reserved";
+          break;
+        case "limitFilled": {
+          const placed = placeLimit({ available: d("1950.14"), positions: [], orders: [] }, limitPreview(String(i.margin)), "o");
+          moved = applyMarks(placed, new Map([["SOL-USD", d("179.90")]]), rules, () => "filled").account.available.minus(placed.available);
+          note = "Fee at fill";
+          break;
+        }
+        case "limitCancelled": {
+          const placed = placeLimit({ available: d("1950.14"), positions: [], orders: [] }, limitPreview(String(i.margin)), "o");
+          moved = cancelLimit(placed, "o").available.minus(placed.available);
+          note = "To available";
+          break;
+        }
+        case "close": {
+          if (i.positionId === "seeded-xrp") {
+            const position: Position = { id: "xrp", marketSymbol: "XRP-USD", direction: "long", leverage: 10, margin: d("100"), size: d("1000"), entryPrice: d(String(i.entryPrice)), autoClose: {} };
+            const estimate = closeEstimate(snapshot(position, d(String(i.exitPrice)), rules), d("1"), rules);
+            ({ returned: moved, note } = closeCash(position, estimate, rules));
+          } else {
+            const position = definedPosition(String(i.positionId));
+            const closed = closePosition({ available: before, positions: [position], orders: [] }, position.id, d(String(i.share)), d(String(i.markPrice)), rules);
+            if (!closed) throw new Error("not closed");
+            moved = closed.returned;
+            note = closeCash(position, closed.estimate, rules).note;
+          }
+          break;
+        }
+        case "takeProfit":
+        case "stopLoss": {
+          const position = definedPosition(String(i.positionId));
+          const mark = raw.kind === "takeProfit" ? "200.70" : "173.20";
+          const ending = applyMarks({ available: d("0"), positions: [position], orders: [] }, new Map([["SOL-USD", d(mark)]]), rules, () => "x").events.endings[0];
+          if (!ending) throw new Error("no ending");
+          moved = ending.returned;
+          note = closeCash(position, closeEstimate(snapshot(position, d(String(i.price)), rules), d("1"), rules), rules).note;
+          break;
+        }
+        case "liquidated":
+          moved = d("0");
+          note = `Margin ${dollars(definedPosition(String(i.positionId)).margin)} lost`;
+          break;
+        case "addMargin": {
+          const account: DemoAccount = { available: before, positions: [definedPosition(String(i.positionId))], orders: [] };
+          moved = addMarginTo(account, String(i.positionId), d(String(i.amount))).available.minus(before);
+          note = "To position";
+          break;
+        }
+        case "funding":
+          moved = d("1500").times(d("-0.000041")).toDecimalPlaces(2);
+          note = "On $1,500.00";
+          break;
+        case "send":
+          moved = debit({ available: before, positions: [], orders: [] }, d(String(i.amount)).plus(d(String(i.fee)))).available.minus(before);
+          note = `Incl. ${dollars(d(String(i.fee)))} fee`;
+          break;
+        default:
+          moved = credit({ available: before, positions: [], orders: [] }, d(String(i.amount))).available.minus(before);
+          note = "To available";
+      }
+      expect(moved.toFixed(2)).toBe(e.amount);
+      expect(moved.isZero() ? dollars(moved) : Format.signedDollars(moved)).toBe(e.display);
+      expect(note).toBe(e.note);
+      expect(before.plus(moved).toFixed(2)).toBe(e.availableAfter);
+    });
+  }
+});
+
+describe("history results", () => {
+  for (const c of vectors.historyResult) {
+    it(c.id, () => {
+      if (c.historyId) {
+        const row = seededHistory(0).find((h) => h.id === c.historyId);
+        expect(row?.value).toBe(c.expected.display);
+        if (c.historyId === "h-xrp") expect(row?.cash?.value).toBe(`+$${c.expected.returned}`);
+        return;
+      }
+      const sol = definedPosition("demo-sol-long");
+      const closed = closePosition({ available: d("1950.14"), positions: [sol], orders: [] }, sol.id, d("1"), d("187.01"), rules);
+      if (!closed) throw new Error("not closed");
+      expect(closed.ending?.result.toFixed(2)).toBe(c.expected.result);
+      expect(closed.returned.toFixed(2)).toBe(c.expected.returned);
+      const cash = closeCash(sol, closed.estimate, rules);
+      expect([cash.gross.toFixed(2), cash.openFee.toFixed(2), cash.fee.toFixed(2)]).toEqual([c.expected.gross, c.expected.openFee, c.expected.closeFee]);
+    });
+  }
+});
+
+describe("chart scale", () => {
+  for (const c of vectors.chartScale) {
+    it(c.id, () => {
+      const scale = chartScale(d(c.dataLow), d(c.dataHigh), d(c.entry), d(c.liquidation), d(c.mark), direction(c.direction));
+      expectScaled(scale.low, c.expected.domainLow.value, 8, "low");
+      expectScaled(scale.high, c.expected.domainHigh.value, 8, "high");
+      expect(Format.price(scale.low)).toBe(c.expected.domainLow.display);
+      expect(scale.gridlines.map((x) => Format.price(x))).toEqual(c.expected.gridlines);
+      expect(scale.liquidationInside).toBe(c.expected.liquidationInside);
+      expect(scale.edgeLabel ?? null).toBe(c.expected.edgeLabel);
+    });
+  }
+});
+
+describe("context panel", () => {
+  for (const c of vectors.contextPanel) {
+    it(c.id, () => {
+      const marks = c.marks as Record<string, string>;
+      const snapshots = c.positionIds.map((id) => {
+        const p = definedPosition(id);
+        return snapshot(p, d(marks[p.marketSymbol] ?? SEEDED_MARKS[p.marketSymbol] ?? "0"), rules);
+      });
+      const reading = contextReading(snapshots);
+      const e = c.expected as Record<string, unknown>;
+      if (reading.positionId === undefined) {
+        expect(reading.empty).toBe(e.empty);
+        return;
+      }
+      expect({ positionId: reading.positionId, title: reading.title, figure: reading.figure, state: reading.state, label: reading.label ?? null, style: reading.style }).toEqual(e);
+    });
+  }
 });
 
 describe("coverage", () => {

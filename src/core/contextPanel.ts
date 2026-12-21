@@ -1,0 +1,43 @@
+import { stateLabel } from "./copy";
+import { riskPercent } from "./format";
+import { METER_STYLE } from "./meterStyle";
+import type { PositionSnapshot } from "./position";
+import type { RiskState } from "./risk";
+import { sortedByRisk } from "./risk";
+
+/**
+ * The 1440 context panel (flows.md §5 P, v2.6): presentation only, it reads what the core already knows,
+ * the riskiest open position as the app ranks it, its figure at its state width and its full label.
+ */
+export type ContextReading =
+  | {
+      readonly positionId: string;
+      readonly title: string;
+      readonly figure: string;
+      readonly state: RiskState;
+      readonly label: string | undefined;
+      readonly style: { readonly wdth: number; readonly wght: number };
+    }
+  | { readonly positionId: undefined; readonly empty: string };
+
+export function contextReading(snapshots: readonly PositionSnapshot[]): ContextReading {
+  const riskiest = sortedByRisk(snapshots)[0];
+  if (!riskiest) return { positionId: undefined, empty: "No open positions." };
+  const state = riskiest.assessment.state;
+  return {
+    positionId: riskiest.position.id,
+    title: `${riskiest.position.marketSymbol.replace(/-USD$/, "")} ${riskiest.position.direction}`,
+    figure: riskPercent(riskiest.risk.distanceToLiquidation),
+    state,
+    label: stateLabel(riskiest.assessment),
+    style: METER_STYLE[state],
+  };
+}
+
+/** The rule, in the panel's words. Safe's own rule stays only in Add margin (Abraham). */
+export const CONTEXT_RULE =
+  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. The figure narrows at each step.";
+
+export function contextDemoLine(live: boolean): string {
+  return live ? "Prices from Hyperliquid's public feed. Orders and funds are simulated." : "Demo data. Prices follow a scripted walk. No real orders or funds.";
+}

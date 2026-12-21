@@ -2,6 +2,7 @@ import type { Decimal } from "./decimal";
 import { ONE, ZERO, cents } from "./decimal";
 import type { CloseEstimate } from "./position";
 import { canClose, closeEstimate, snapshot } from "./position";
+import { closeCash } from "./ledger";
 import type { PendingWrite } from "./pending";
 import type { OrderPreview } from "./ticket";
 import type { Trigger } from "./triggers";
@@ -34,7 +35,7 @@ export interface Ending {
   readonly positionId: string;
   readonly position: Position;
   readonly kind: "closed" | "takeProfit" | "stopLoss" | "liquidated";
-  /** Result after fees, in cents; minus the margin for a liquidation. */
+  /** Result after fees, in cents (gross − open fee − close fee, flows.md §7 v2.6); minus the margin for a liquidation. */
   readonly result: Decimal;
   /** What went back to available, in cents. */
   readonly returned: Decimal;
@@ -95,13 +96,15 @@ export function closePosition(
   if (!position) return undefined;
   const estimate = closeEstimate(snapshot(position, markPrice, rules), share, rules);
   if (!canClose(position.margin, estimate.share, rules)) return undefined;
-  const returned = cents(position.margin.times(estimate.share).plus(estimate.netPnL));
+  // Settled in cents (src/core/ledger.ts): the closed margin, plus gross, minus this close's fee.
+  const cash = closeCash(position, estimate, rules);
+  const returned = cash.returned;
   const all = estimate.share.greaterThanOrEqualTo(ONE);
   const positions = all
     ? account.positions.filter((p) => p.id !== positionId)
     : account.positions.map((p) => (p.id === positionId ? { ...p, margin: estimate.remaining.margin, size: estimate.remaining.size } : p));
   const ending: Ending | undefined = all
-    ? { positionId, position, kind: "closed", result: cents(estimate.netPnL), returned, price: markPrice }
+    ? { positionId, position, kind: "closed", result: cash.result, returned, price: markPrice }
     : undefined;
   return { account: { ...account, available: account.available.plus(returned), positions }, estimate, returned, ending };
 }
@@ -174,14 +177,8 @@ export function applyMarks(
     if (trigger.type === "liquidated") {
       endings.push({ positionId: position.id, position, kind: "liquidated", result: position.margin.negated(), returned: ZERO, price: trigger.price });
     } else {
-      endings.push({
-        positionId: position.id,
-        position,
-        kind: trigger.type,
-        result: cents(trigger.estimate.netPnL),
-        returned: cents(trigger.estimate.returnedToAvailable),
-        price: trigger.price,
-      });
+      const cash = closeCash(position, trigger.estimate, rules);
+      endings.push({ positionId: position.id, position, kind: trigger.type, result: cash.result, returned: cash.returned, price: trigger.price });
     }
   }
   if (endings.length > 0) {

@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "786cfa42d811baf4df7ebef26770342dafa28d86e70e7a64fd4c12e39bae1cd5",
+    "specSha256": "1786081d4e6ca212161d7815688c0b8b5991599d5e6539f0dbfbe1f237b54c0d",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "1442cec89a70b45073be790bd3ceeccf09fc1bd4854786c7394b203f325ed246",
-    "verifierResult": "327 of 327 checks passed.",
+    "verifierSha256": "3304ef878ffa0d6eaf4abbafaa0a4547ff97ce3d47adfa03622f53a0db4c1efa",
+    "verifierResult": "365 of 365 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 588,
+  "count": 617,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -3382,7 +3382,7 @@
             "positions": 5,
             "orders": 0,
             "returned": "39.33",
-            "netPnL": "4.33"
+            "netPnL": "4.24"
           }
         },
         {
@@ -3435,7 +3435,7 @@
                 "positionId": "demo-sol-long",
                 "kind": "takeProfit",
                 "price": "200.64",
-                "result": "17.40",
+                "result": "17.31",
                 "returned": "52.40"
               }
             ]
@@ -6692,6 +6692,548 @@
           "state": "safe"
         }
       ]
+    }
+  ],
+  "cashLedger": [
+    {
+      "id": "cashLedger.open-sol-70-at-187-01",
+      "kind": "open",
+      "inputs": {
+        "marketSymbol": "SOL-USD",
+        "direction": "long",
+        "margin": "70",
+        "leverage": 5,
+        "entryPrice": "187.01"
+      },
+      "expected": {
+        "amount": "-70.18",
+        "display": "−$70.18",
+        "note": "Incl. $0.18 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "1879.96"
+      }
+    },
+    {
+      "id": "cashLedger.seeded-sol-open",
+      "kind": "open",
+      "inputs": {
+        "marketSymbol": "SOL-USD",
+        "direction": "long",
+        "margin": "70",
+        "leverage": 5,
+        "entryPrice": "182.40"
+      },
+      "expected": {
+        "amount": "-70.18",
+        "display": "−$70.18",
+        "note": "Incl. $0.18 fee",
+        "availableBefore": "2020.32",
+        "availableAfter": "1950.14"
+      }
+    },
+    {
+      "id": "cashLedger.seeded-eth-open",
+      "kind": "open",
+      "inputs": {
+        "marketSymbol": "ETH-USD",
+        "direction": "short",
+        "margin": "150",
+        "leverage": 10,
+        "entryPrice": "3842.50"
+      },
+      "expected": {
+        "amount": "-150.75",
+        "display": "−$150.75",
+        "note": "Incl. $0.75 fee",
+        "availableBefore": "2100.89",
+        "availableAfter": "1950.14"
+      }
+    },
+    {
+      "id": "cashLedger.limit-placed",
+      "kind": "limitPlaced",
+      "inputs": {
+        "margin": "70"
+      },
+      "expected": {
+        "amount": "-70.00",
+        "display": "−$70.00",
+        "note": "Reserved",
+        "availableBefore": "1950.14",
+        "availableAfter": "1880.14"
+      }
+    },
+    {
+      "id": "cashLedger.limit-filled",
+      "kind": "limitFilled",
+      "inputs": {
+        "margin": "70",
+        "leverage": 5,
+        "entryPrice": "180.00"
+      },
+      "expected": {
+        "amount": "-0.18",
+        "display": "−$0.18",
+        "note": "Fee at fill",
+        "availableBefore": "1880.14",
+        "availableAfter": "1879.96"
+      }
+    },
+    {
+      "id": "cashLedger.limit-cancelled",
+      "kind": "limitCancelled",
+      "inputs": {
+        "margin": "70"
+      },
+      "expected": {
+        "amount": "70.00",
+        "display": "+$70.00",
+        "note": "To available",
+        "availableBefore": "1880.14",
+        "availableAfter": "1950.14"
+      }
+    },
+    {
+      "id": "cashLedger.xrp-closed",
+      "kind": "close",
+      "inputs": {
+        "positionId": "seeded-xrp",
+        "entryPrice": "3.40",
+        "exitPrice": "3.52",
+        "margin": "100",
+        "leverage": 10,
+        "direction": "long",
+        "share": "1"
+      },
+      "expected": {
+        "amount": "134.77",
+        "display": "+$134.77",
+        "note": "After $0.52 fee",
+        "availableBefore": "1815.37",
+        "availableAfter": "1950.14"
+      }
+    },
+    {
+      "id": "cashLedger.sol-closed-in-full-at-187-01",
+      "kind": "close",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "1"
+      },
+      "expected": {
+        "amount": "78.67",
+        "display": "+$78.67",
+        "note": "After $0.18 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "2028.81"
+      }
+    },
+    {
+      "id": "cashLedger.sol-closed-50-pct-at-187-01",
+      "kind": "close",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "0.5"
+      },
+      "expected": {
+        "amount": "39.33",
+        "display": "+$39.33",
+        "note": "After $0.09 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "1989.47"
+      }
+    },
+    {
+      "id": "cashLedger.sol-take-profit",
+      "kind": "takeProfit",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "price": "200.64"
+      },
+      "expected": {
+        "amount": "104.81",
+        "display": "+$104.81",
+        "note": "After $0.19 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "2054.95"
+      }
+    },
+    {
+      "id": "cashLedger.sol-stop-loss",
+      "kind": "stopLoss",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "price": "173.28"
+      },
+      "expected": {
+        "amount": "52.33",
+        "display": "+$52.33",
+        "note": "After $0.17 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "2002.47"
+      }
+    },
+    {
+      "id": "cashLedger.doge-liquidated",
+      "kind": "liquidated",
+      "inputs": {
+        "positionId": "demo-doge-long"
+      },
+      "expected": {
+        "amount": "0.00",
+        "display": "$0.00",
+        "note": "Margin $200.00 lost",
+        "availableBefore": "1950.14",
+        "availableAfter": "1950.14"
+      }
+    },
+    {
+      "id": "cashLedger.doge-50-margin",
+      "kind": "addMargin",
+      "inputs": {
+        "positionId": "demo-doge-long",
+        "amount": "50"
+      },
+      "expected": {
+        "amount": "-50.00",
+        "display": "−$50.00",
+        "note": "To position",
+        "availableBefore": "1950.14",
+        "availableAfter": "1900.14"
+      }
+    },
+    {
+      "id": "cashLedger.eth-funding",
+      "kind": "funding",
+      "inputs": {
+        "positionId": "demo-eth-short"
+      },
+      "expected": {
+        "amount": "-0.06",
+        "display": "−$0.06",
+        "note": "On $1,500.00",
+        "availableBefore": "1950.14",
+        "availableAfter": "1950.08"
+      }
+    },
+    {
+      "id": "cashLedger.send-250",
+      "kind": "send",
+      "inputs": {
+        "amount": "250",
+        "fee": "1"
+      },
+      "expected": {
+        "amount": "-251.00",
+        "display": "−$251.00",
+        "note": "Incl. $1.00 fee",
+        "availableBefore": "1950.14",
+        "availableAfter": "1699.14"
+      }
+    },
+    {
+      "id": "cashLedger.add-funds-500",
+      "kind": "addFunds",
+      "inputs": {
+        "amount": "500"
+      },
+      "expected": {
+        "amount": "500.00",
+        "display": "+$500.00",
+        "note": "To available",
+        "availableBefore": "1950.14",
+        "availableAfter": "2450.14"
+      }
+    },
+    {
+      "id": "cashLedger.reward-5",
+      "kind": "reward",
+      "inputs": {
+        "amount": "5"
+      },
+      "expected": {
+        "amount": "5.00",
+        "display": "+$5.00",
+        "note": "To available",
+        "availableBefore": "1950.14",
+        "availableAfter": "1955.14"
+      }
+    },
+    {
+      "id": "cashLedger.open-then-close-at-the-same-price",
+      "kind": "walk",
+      "expected": {
+        "start": "1950.14",
+        "afterOpen": "1879.96",
+        "afterClose": "1949.78",
+        "result": "-0.36"
+      }
+    }
+  ],
+  "historyResult": [
+    {
+      "id": "historyResult.seeded-xrp-close",
+      "historyId": "h-xrp",
+      "expected": {
+        "result": "34.27",
+        "display": "+$34.27",
+        "gross": "35.29",
+        "openFee": "0.50",
+        "closeFee": "0.52",
+        "returned": "134.77"
+      }
+    },
+    {
+      "id": "historyResult.seeded-trx-stop-loss",
+      "historyId": "h-trx",
+      "expected": {
+        "result": "-5.65",
+        "display": "−$5.65",
+        "gross": "-5.39",
+        "openFee": "0.13",
+        "closeFee": "0.13",
+        "returned": "44.48"
+      }
+    },
+    {
+      "id": "historyResult.sol-closed-in-full-at-187-01",
+      "historyId": null,
+      "expected": {
+        "result": "8.49",
+        "display": "+$8.49",
+        "gross": "8.85",
+        "openFee": "0.18",
+        "closeFee": "0.18",
+        "returned": "78.67"
+      }
+    }
+  ],
+  "chartScale": [
+    {
+      "id": "chartScale.doge-caution",
+      "dataLow": "0.2214",
+      "dataHigh": "0.2340",
+      "entry": "0.2340",
+      "liquidation": "0.2118",
+      "mark": "0.2214",
+      "direction": "long",
+      "expected": {
+        "domainLow": {
+          "value": "0.21002400",
+          "display": "$0.2100"
+        },
+        "domainHigh": {
+          "value": "0.23577600",
+          "display": "$0.2358"
+        },
+        "gridlines": [
+          "$0.2150",
+          "$0.2200",
+          "$0.2250",
+          "$0.2300",
+          "$0.2350"
+        ],
+        "gridlineValues": [
+          "0.21500000",
+          "0.22000000",
+          "0.22500000",
+          "0.23000000",
+          "0.23500000"
+        ],
+        "liquidationInside": true,
+        "edgeLabel": null
+      }
+    },
+    {
+      "id": "chartScale.doge-danger",
+      "dataLow": "0.2150",
+      "dataHigh": "0.2340",
+      "entry": "0.2340",
+      "liquidation": "0.2118",
+      "mark": "0.2150",
+      "direction": "long",
+      "expected": {
+        "domainLow": {
+          "value": "0.21002400",
+          "display": "$0.2100"
+        },
+        "domainHigh": {
+          "value": "0.23577600",
+          "display": "$0.2358"
+        },
+        "gridlines": [
+          "$0.2150",
+          "$0.2200",
+          "$0.2250",
+          "$0.2300",
+          "$0.2350"
+        ],
+        "gridlineValues": [
+          "0.21500000",
+          "0.22000000",
+          "0.22500000",
+          "0.23000000",
+          "0.23500000"
+        ],
+        "liquidationInside": true,
+        "edgeLabel": null
+      }
+    },
+    {
+      "id": "chartScale.sol-danger-scenario",
+      "dataLow": "150.80",
+      "dataHigh": "187.01",
+      "entry": "182.40",
+      "liquidation": "146.84",
+      "mark": "150.80",
+      "direction": "long",
+      "expected": {
+        "domainLow": {
+          "value": "143.62640000",
+          "display": "$143.63"
+        },
+        "domainHigh": {
+          "value": "190.22360000",
+          "display": "$190.22"
+        },
+        "gridlines": [
+          "$150.00",
+          "$160.00",
+          "$170.00",
+          "$180.00",
+          "$190.00"
+        ],
+        "gridlineValues": [
+          "150.00000000",
+          "160.00000000",
+          "170.00000000",
+          "180.00000000",
+          "190.00000000"
+        ],
+        "liquidationInside": true,
+        "edgeLabel": null
+      }
+    },
+    {
+      "id": "chartScale.sol-safe",
+      "dataLow": "182.40",
+      "dataHigh": "187.01",
+      "entry": "182.40",
+      "liquidation": "146.84",
+      "mark": "187.01",
+      "direction": "long",
+      "expected": {
+        "domainLow": {
+          "value": "182.03120000",
+          "display": "$182.03"
+        },
+        "domainHigh": {
+          "value": "187.37880000",
+          "display": "$187.38"
+        },
+        "gridlines": [
+          "$183.00",
+          "$184.00",
+          "$185.00",
+          "$186.00",
+          "$187.00"
+        ],
+        "gridlineValues": [
+          "183.00000000",
+          "184.00000000",
+          "185.00000000",
+          "186.00000000",
+          "187.00000000"
+        ],
+        "liquidationInside": false,
+        "edgeLabel": "Liquidation $146.84 · 21.4% below"
+      }
+    },
+    {
+      "id": "chartScale.eth-safe",
+      "dataLow": "3790.12",
+      "dataHigh": "3842.50",
+      "entry": "3842.50",
+      "liquidation": "4207.53",
+      "mark": "3790.12",
+      "direction": "short",
+      "expected": {
+        "domainLow": {
+          "value": "3785.92960000",
+          "display": "$3,785.93"
+        },
+        "domainHigh": {
+          "value": "3846.69040000",
+          "display": "$3,846.69"
+        },
+        "gridlines": [
+          "$3,800.00",
+          "$3,820.00",
+          "$3,840.00"
+        ],
+        "gridlineValues": [
+          "3800.00000000",
+          "3820.00000000",
+          "3840.00000000"
+        ],
+        "liquidationInside": false,
+        "edgeLabel": "Liquidation $4,207.53 · 11.0% above"
+      }
+    }
+  ],
+  "contextPanel": [
+    {
+      "id": "contextPanel.seeded-account",
+      "marks": {},
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "positionId": "demo-doge-long",
+        "title": "DOGE long",
+        "figure": "4.3%",
+        "state": "caution",
+        "label": "Caution · under 5% to liquidation",
+        "style": {
+          "wdth": 106,
+          "wght": 520
+        }
+      }
+    },
+    {
+      "id": "contextPanel.danger-fixture",
+      "marks": {
+        "DOGE-USD": "0.2150"
+      },
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "positionId": "demo-doge-long",
+        "title": "DOGE long",
+        "figure": "1.5%",
+        "state": "danger",
+        "label": "Danger",
+        "style": {
+          "wdth": 88,
+          "wght": 680
+        }
+      }
+    },
+    {
+      "id": "contextPanel.no-positions",
+      "marks": {},
+      "positionIds": [],
+      "expected": {
+        "positionId": null,
+        "empty": "No open positions."
+      }
     }
   ],
   "autoClose": [
