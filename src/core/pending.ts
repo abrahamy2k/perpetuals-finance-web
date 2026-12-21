@@ -1,0 +1,303 @@
+import type { DemoAccount } from "./account";
+import { addMarginTo, cancelLimit, closePosition, credit, debit, openPosition, placeLimit } from "./account";
+import type { Decimal } from "./decimal";
+import { ZERO, cents } from "./decimal";
+import { dollars } from "./format";
+import type { OrderPreview } from "./ticket";
+import type { Direction, TradingRules } from "./types";
+
+/**
+ * Writes whose outcome is unknown (flows.md §5 K and §6, v2.5). A write that gets no answer belongs to
+ * the account, not to the sheet that sent it: it holds what its fill would take, it shows where the copy
+ * says it will, it blocks a repeat of itself, and it resolves by its client order ID to filled, rejected
+ * or not sent. Pure functions, mirrored by the Swift core and held to the `pendingWrite` vectors.
+ */
+
+export type PendingKind = "open" | "limit" | "close" | "addMargin" | "cancel" | "send" | "addFunds";
+export type PendingOutcome = "filled" | "rejected" | "notSent";
+export type PendingStatus = "checking" | "stillChecking";
+
+interface PendingBase {
+  /** The client order ID: a repeat of the same request is never a second order. */
+  readonly id: string;
+  /** When the write reached Unknown, in ms. */
+  readonly startedAt: number;
+  /** What left available while the outcome is unknown, in cents. */
+  readonly held: Decimal;
+  readonly status: PendingStatus;
+}
+
+export type PendingWrite = PendingBase &
+  (
+    | { readonly kind: "open" | "limit"; readonly preview: OrderPreview }
+    | { readonly kind: "close"; readonly positionId: string; readonly share: Decimal; readonly markPrice: Decimal; readonly returned: Decimal }
+    | { readonly kind: "addMargin"; readonly positionId: string; readonly amount: Decimal }
+    | { readonly kind: "cancel"; readonly orderId: string; readonly amount: Decimal }
+    | { readonly kind: "send"; readonly amount: Decimal; readonly fee: Decimal; readonly address: string }
+    | { readonly kind: "addFunds"; readonly amount: Decimal }
+  );
+
+/** A pending write before it holds anything: what was sent. */
+export type PendingRequest =
+  | { readonly kind: "open" | "limit"; readonly preview: OrderPreview }
+  | { readonly kind: "close"; readonly positionId: string; readonly share: Decimal; readonly markPrice: Decimal; readonly returned: Decimal }
+  | { readonly kind: "addMargin"; readonly positionId: string; readonly amount: Decimal }
+  | { readonly kind: "cancel"; readonly orderId: string; readonly amount: Decimal }
+  | { readonly kind: "send"; readonly amount: Decimal; readonly fee: Decimal; readonly address: string }
+  | { readonly kind: "addFunds"; readonly amount: Decimal };
+
+/**
+ * What the fill would take from available: an open its margin and its fee in cents, a limit its margin,
+ * add margin the amount, a send the amount and the network fee. Close, cancel and add funds hold nothing.
+ */
+export function heldFor(request: PendingRequest): Decimal {
+  switch (request.kind) {
+    case "open":
+      return request.preview.margin.plus(cents(request.preview.fee));
+    case "limit":
+      return request.preview.margin;
+    case "addMargin":
+      return request.amount;
+    case "send":
+      return request.amount.plus(request.fee);
+    default:
+      return ZERO;
+  }
+}
+
+/** Everything pending writes hold: out of available, still part of equity (flows.md §7). */
+export function heldWhileChecking(account: Pick<DemoAccount, "pending">): Decimal {
+  return (account.pending ?? []).reduce((sum, p) => sum.plus(p.held), ZERO);
+}
+
+/** The write reached Unknown: it joins the account and holds what its fill would take. */
+export function holdPending(account: DemoAccount, request: PendingRequest, id: string, startedAt: number): DemoAccount {
+  const held = heldFor(request);
+  const pending = { ...request, id, startedAt, held, status: "checking" } as PendingWrite;
+  return { ...account, available: account.available.minus(held), pending: [...(account.pending ?? []), pending] };
+}
+
+/** Sixty seconds of unanswered lookups: the item says so and the hold stays. */
+export function markStillChecking(account: DemoAccount, id: string): DemoAccount {
+  return { ...account, pending: (account.pending ?? []).map((p) => (p.id === id ? { ...p, status: "stillChecking" as const } : p)) };
+}
+
+/**
+ * The outcome is known. The hold goes back to available, then a filled write applies as if it had been
+ * answered at once (an open becomes a position with `positionId`, a send leaves, funds arrive).
+ */
+export function resolvePending(
+  account: DemoAccount,
+  id: string,
+  outcome: PendingOutcome,
+  rules: TradingRules,
+  positionId: string = id,
+): { readonly account: DemoAccount; readonly pending: PendingWrite } | undefined {
+  const pending = (account.pending ?? []).find((p) => p.id === id);
+  if (!pending) return undefined;
+  let next: DemoAccount = {
+    ...account,
+    available: account.available.plus(pending.held),
+    pending: (account.pending ?? []).filter((p) => p.id !== id),
+  };
+  if (outcome !== "filled") return { account: next, pending };
+  switch (pending.kind) {
+    case "open":
+      next = openPosition(next, pending.preview, positionId);
+      break;
+    case "limit":
+      next = placeLimit(next, pending.preview, positionId);
+      break;
+    case "close":
+      next = closePosition(next, pending.positionId, pending.share, pending.markPrice, rules)?.account ?? next;
+      break;
+    case "addMargin":
+      next = addMarginTo(next, pending.positionId, pending.amount);
+      break;
+    case "cancel":
+      next = cancelLimit(next, pending.orderId);
+      break;
+    case "send":
+      next = debit(next, pending.amount.plus(pending.fee));
+      break;
+    case "addFunds":
+      next = credit(next, pending.amount);
+      break;
+  }
+  return { account: next, pending };
+}
+
+// ---------- resolution by the client order ID (flows.md §6 step 5 and 7) ----------
+
+export interface ResolutionRules {
+  /** The venue drops an order it has not filled this long after submit, so no record past it means not sent. */
+  readonly expiryMs: number;
+  readonly lookupEveryMs: number;
+  /** Lookups unanswered this long: Still checking. */
+  readonly stillCheckingAfterMs: number;
+  readonly slowLookupEveryMs: number;
+}
+
+export const RESOLUTION_RULES: ResolutionRules = { expiryMs: 30_000, lookupEveryMs: 2_000, stillCheckingAfterMs: 60_000, slowLookupEveryMs: 10_000 };
+
+/** One lookup by the client order ID and what came back. `noAnswer`: the lookup itself failed (offline). */
+export interface Lookup {
+  readonly at: number;
+  readonly answer: "found" | "refused" | "noRecord" | "noAnswer";
+}
+
+export interface Resolution {
+  readonly status: PendingOutcome | "checking" | "stillChecking";
+  /** When the status was reached. */
+  readonly at: number;
+  /** How often the core asks while it is not resolved. */
+  readonly lookupEveryMs: number | undefined;
+}
+
+/** Reads the lookups in time order: the first answer that settles it wins (found, refused, or no record after the expiry). */
+export function resolveByLookups(submittedAt: number, unknownAt: number, lookups: readonly Lookup[], rules: ResolutionRules = RESOLUTION_RULES): Resolution {
+  let lastAnswer = unknownAt;
+  let status: Resolution = { status: "checking", at: unknownAt, lookupEveryMs: rules.lookupEveryMs };
+  for (const lookup of [...lookups].sort((a, b) => a.at - b.at)) {
+    if (lookup.answer === "found") return { status: "filled", at: lookup.at, lookupEveryMs: undefined };
+    if (lookup.answer === "refused") return { status: "rejected", at: lookup.at, lookupEveryMs: undefined };
+    if (lookup.answer === "noRecord") {
+      lastAnswer = lookup.at;
+      if (lookup.at - submittedAt >= rules.expiryMs) return { status: "notSent", at: lookup.at, lookupEveryMs: undefined };
+      continue;
+    }
+    if (status.status === "checking" && lookup.at - lastAnswer >= rules.stillCheckingAfterMs) {
+      status = { status: "stillChecking", at: lookup.at, lookupEveryMs: rules.slowLookupEveryMs };
+    }
+  }
+  return status;
+}
+
+// ---------- duplicates (flows.md §6 step 4) ----------
+
+export type DuplicateCandidate =
+  | { readonly kind: "order"; readonly marketSymbol: string; readonly direction: Direction; readonly orderType: "market" | "limit"; readonly margin: Decimal; readonly leverage: number }
+  | { readonly kind: "positionWrite"; readonly positionId: string }
+  | { readonly kind: "send"; readonly amount: Decimal; readonly address: string };
+
+export type DuplicateVerdict = "blocked" | "warned" | "none";
+
+/** The same write is blocked; another order in the same market and side is allowed with a warning. */
+export function duplicateCheck(pending: readonly PendingWrite[], candidate: DuplicateCandidate): DuplicateVerdict {
+  let verdict: DuplicateVerdict = "none";
+  for (const p of pending) {
+    if (candidate.kind === "positionWrite") {
+      if ((p.kind === "close" || p.kind === "addMargin") && p.positionId === candidate.positionId) return "blocked";
+    } else if (candidate.kind === "send") {
+      if (p.kind === "send" && p.amount.equals(candidate.amount) && p.address.toLowerCase() === candidate.address.toLowerCase()) return "blocked";
+    } else if (p.kind === "open" || p.kind === "limit") {
+      const same = p.preview.marketSymbol === candidate.marketSymbol && p.preview.direction === candidate.direction;
+      if (!same) continue;
+      const orderType = p.kind === "limit" ? "limit" : "market";
+      if (orderType === candidate.orderType && p.preview.margin.equals(candidate.margin) && p.preview.leverage === candidate.leverage) return "blocked";
+      verdict = "warned";
+    }
+  }
+  return verdict;
+}
+
+// ---------- copy (flows.md §8, v2.5) ----------
+
+const base = (symbol: string) => symbol.replace(/-USD$/, "");
+
+/** The T1 notice for a duplicate order. */
+export function duplicateNotice(verdict: DuplicateVerdict, asset: string, direction: Direction): string | undefined {
+  if (verdict === "blocked") return `A ${asset} ${direction} like this one is still being checked. Wait until it clears.`;
+  if (verdict === "warned") return `A ${asset} ${direction} is still being checked. If it opened, this opens another position.`;
+  return undefined;
+}
+
+/** The Send notice for a blocked repeat. */
+export function duplicateSendNotice(amount: Decimal, shortAddress: string): string {
+  return `A ${dollars(amount)} send to ${shortAddress} is still being checked. Wait until it clears.`;
+}
+
+/** The bottom banner when a pending write resolves; `kind` picks the glyph (confirmation or outcome). */
+export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): { readonly kind: "confirmation" | "outcome"; readonly text: string } {
+  const back = `${dollars(pending.held)} back to available.`;
+  if (outcome === "filled") {
+    let text: string;
+    switch (pending.kind) {
+      case "open":
+        text = `${base(pending.preview.marketSymbol)} ${pending.preview.direction} opened after a delay.`;
+        break;
+      case "limit":
+        text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} placed after a delay.`;
+        break;
+      case "close":
+        text = `Closed ${pending.share.times(100).toDecimalPlaces(0).toString()}% after a delay. ${dollars(pending.returned)} back to available.`;
+        break;
+      case "addMargin":
+        text = `${dollars(pending.amount)} added after a delay.`;
+        break;
+      case "cancel":
+        text = `Order cancelled after a delay. ${dollars(pending.amount)} back to available.`;
+        break;
+      case "send":
+        text = `${dollars(pending.amount)} sent after a delay.`;
+        break;
+      case "addFunds":
+        text = `${dollars(pending.amount)} added after a delay.`;
+        break;
+    }
+    return { kind: "confirmation", text };
+  }
+  const notSent = outcome === "notSent";
+  let text: string;
+  switch (pending.kind) {
+    case "open":
+      text = `${base(pending.preview.marketSymbol)} ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. Nothing was charged. ${back}`;
+      break;
+    case "limit":
+      text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. Nothing was charged. ${back}`;
+      break;
+    case "close":
+      text = notSent ? "Close not sent. Your position is unchanged." : "Not closed. Your position is unchanged.";
+      break;
+    case "addMargin":
+      text = `Margin not ${notSent ? "sent" : "added"}. Nothing was charged. ${back}`;
+      break;
+    case "cancel":
+      text = notSent ? "Cancel not sent. Your order is still open." : "Not cancelled. Your order is still open.";
+      break;
+    case "send":
+      text = `Send not ${notSent ? "sent" : "accepted"}. Nothing was charged. ${back}`;
+      break;
+    case "addFunds":
+      text = notSent ? "Add funds not sent. Nothing was added." : "Funds not added. Nothing was added.";
+      break;
+  }
+  return { kind: "outcome", text };
+}
+
+/** Pending item lines (flows.md §8): Positions for orders, the position's third line for a close or margin, Wallet for money. */
+export function pendingLines(pending: PendingWrite, leverageText?: string): { readonly title: string; readonly detail: string; readonly trailing: string } {
+  const still = pending.status === "stillChecking";
+  switch (pending.kind) {
+    case "open":
+    case "limit": {
+      const side = pending.preview.direction === "long" ? "Long" : "Short";
+      const what = pending.kind === "limit" ? "this limit order" : "this order";
+      return {
+        title: `${pending.preview.marketSymbol} ${side} ${leverageText ?? `${pending.preview.leverage}X`}`,
+        detail: still ? "Still checking. Do not place it again until this clears." : `Checking ${what} · ${dollars(pending.held)} held`,
+        trailing: "Pending",
+      };
+    }
+    case "close":
+      return { title: "", detail: `Checking your ${pending.share.times(100).toDecimalPlaces(0).toString()}% close`, trailing: "Pending" };
+    case "addMargin":
+      return { title: "", detail: `Checking ${dollars(pending.amount)} of margin`, trailing: "Pending" };
+    case "cancel":
+      return { title: "", detail: "Checking your cancel", trailing: "Pending" };
+    case "send":
+      return { title: "Sending USDC", detail: "Checking", trailing: `−${dollars(pending.held)}` };
+    case "addFunds":
+      return { title: "Adding USDC", detail: "USDC · Checking", trailing: `+${dollars(pending.amount)}` };
+  }
+}

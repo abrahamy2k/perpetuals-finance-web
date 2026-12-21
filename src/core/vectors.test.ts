@@ -33,6 +33,13 @@ import { parseMetaAndAssetCtxs } from "./live/venue";
 import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
+import type { PendingRequest } from "./pending";
+import { duplicateCheck, duplicateNotice, duplicateSendNotice, heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolveByLookups } from "./pending";
+import type { AwayEvent } from "./home";
+import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeRiskAction, homeRiskText, homeSlot } from "./home";
+import { switchSide, openCount } from "./ticketSide";
+import { METER_STEP_MS, METER_STYLE, METER_SURFACES } from "./meterStyle";
+import { shortAddress } from "./send";
 import vectors from "./vectors/test-vectors.json";
 import type { DemoAccount } from "./account";
 import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit, reservedForOrders } from "./account";
@@ -1037,6 +1044,223 @@ describe("demoAccount", () => {
       }
     });
   }
+});
+
+// ---------- v2.5: pending writes, away events, Home delayed, ticket side, meter style ----------
+
+const seededAccount = (orders: readonly string[] = []): DemoAccount => {
+  let account: DemoAccount = { available: d("1950.14"), positions: DEMO_IDS.map((id) => definedPosition(id)), orders: [] };
+  for (const [i, margin] of orders.entries()) account = placeLimit(account, limitPreview(margin), `order-${i + 1}`);
+  return account;
+};
+const DEMO_IDS = ["demo-sol-long", "demo-eth-short", "demo-doge-long"];
+const SEEDED_MARKS: Record<string, string> = { "SOL-USD": "187.01", "ETH-USD": "3790.12", "DOGE-USD": "0.2214" };
+function solTicket(kind: "market" | "limit", direction: Direction = "long", leverage = 5): OrderTicket {
+  return {
+    market: testMarket("SOL-USD", kind === "limit" ? "180.00" : "187.01", 25),
+    direction,
+    kind: kind === "limit" ? { type: "limit", price: d("180.00") } : { type: "market" },
+    amountMode: "margin",
+    leverage,
+    autoClose: {},
+  };
+}
+const limitPreview = (margin: string) => orderPreview(solTicket("limit", "long"), d(margin), rules);
+function equityOf(account: DemoAccount, marks: Record<string, string> = {}): Decimal {
+  const all = { ...SEEDED_MARKS, ...marks };
+  const snapshots = account.positions.map((p) => snapshot(p, d(all[p.marketSymbol] ?? "0"), rules));
+  return accountSummary(account.available, snapshots, reservedForOrders(account), heldWhileChecking(account)).equity;
+}
+function requestFrom(raw: Record<string, unknown>): PendingRequest {
+  const kind = String(raw.kind);
+  if (kind === "open" || kind === "limit") {
+    const ticket = solTicket(kind === "limit" ? "limit" : "market", direction(raw.direction), Number(raw.leverage));
+    return { kind, preview: orderPreview(ticket, d(raw.margin), rules) };
+  }
+  if (kind === "close") return { kind, positionId: String(raw.positionId), share: d(raw.share), markPrice: d(raw.markPrice), returned: d(raw.returned) };
+  if (kind === "addMargin") return { kind, positionId: String(raw.positionId), amount: d(raw.amount) };
+  if (kind === "cancel") return { kind, orderId: String(raw.orderId), amount: d(raw.amount) };
+  if (kind === "send") return { kind, amount: d(raw.amount), fee: d(raw.fee), address: String(raw.address) };
+  return { kind: "addFunds", amount: d(raw.amount) };
+}
+
+describe("pending writes", () => {
+  for (const c of vectors.pendingWrite.lifecycle) {
+    it(c.id, () => {
+      const start = seededAccount(c.request.kind === "cancel" ? ["70"] : []);
+      expect(start.available.toFixed(2)).toBe(c.start.available);
+      const request = requestFrom(c.request);
+      const held = holdPending(start, request, "pending-1", 0);
+      expect(held.available.toFixed(2)).toBe(c.expected.during.available);
+      expect(heldWhileChecking(held).toFixed(2)).toBe(c.expected.during.held);
+      expect(equityOf(held).toFixed(2)).toBe(c.expected.during.equity);
+      let after = held;
+      let banner: ReturnType<typeof pendingBanner> | undefined;
+      if (c.outcome === "stillChecking") after = markStillChecking(held, "pending-1");
+      else {
+        const resolved = resolvePending(held, "pending-1", c.outcome as "filled" | "rejected" | "notSent", rules);
+        if (!resolved) throw new Error("not resolved");
+        after = resolved.account;
+        banner = pendingBanner(resolved.pending, c.outcome as "filled" | "rejected" | "notSent");
+      }
+      expect(after.available.toFixed(2)).toBe(c.expected.after.available);
+      expect(reservedForOrders(after).toFixed(2)).toBe(c.expected.after.reserved);
+      expect(heldWhileChecking(after).toFixed(2)).toBe(c.expected.after.held);
+      expect(equityOf(after).toFixed(2)).toBe(c.expected.after.equity);
+      expect(after.positions.length).toBe(c.expected.after.positions);
+      expect((after.pending ?? []).length).toBe(c.expected.after.pending);
+      if (c.outcome === "stillChecking") expect(after.pending?.[0]?.status).toBe("stillChecking");
+      if ("margin" in c.expected.after) {
+        const id = c.request.kind === "close" ? "demo-sol-long" : "demo-doge-long";
+        expect(after.positions.find((p) => p.id === id)?.margin.toFixed(2)).toBe(c.expected.after.margin);
+      }
+      expect(banner ?? null).toEqual(c.expected.banner);
+    });
+  }
+  for (const c of vectors.pendingWrite.resolution) {
+    it(c.id, () => {
+      const result = resolveByLookups(c.submittedAt, c.unknownAt, c.lookups as never, c.rules);
+      expect({ status: result.status, at: result.at, lookupEveryMs: result.lookupEveryMs ?? null }).toEqual(c.expected);
+    });
+  }
+  for (const c of vectors.pendingWrite.duplicate) {
+    it(c.id, () => {
+      let account = seededAccount();
+      for (const [i, raw] of c.pending.entries()) account = holdPending(account, requestFrom(raw as Record<string, unknown>), `p-${i}`, 0);
+      const raw = c.candidate as Record<string, unknown>;
+      const candidate =
+        raw.kind === "order"
+          ? { kind: "order" as const, marketSymbol: String(raw.marketSymbol), direction: direction(raw.direction), orderType: raw.orderType === "limit" ? ("limit" as const) : ("market" as const), margin: d(raw.margin), leverage: Number(raw.leverage) }
+          : raw.kind === "send"
+            ? { kind: "send" as const, amount: d(raw.amount), address: String(raw.address) }
+            : { kind: "positionWrite" as const, positionId: String(raw.positionId) };
+      const verdict = duplicateCheck(account.pending ?? [], candidate);
+      expect(verdict).toBe(c.expected.verdict);
+      const notice =
+        candidate.kind === "order"
+          ? duplicateNotice(verdict, "SOL", candidate.direction)
+          : candidate.kind === "send" && verdict === "blocked"
+            ? duplicateSendNotice(candidate.amount, shortAddress((account.pending ?? []).flatMap((x) => (x.kind === "send" ? [x.address] : []))[0] ?? ""))
+            : undefined;
+      expect(notice ?? null).toBe(c.expected.notice);
+    });
+  }
+});
+
+describe("away events", () => {
+  for (const c of vectors.awayEvent) {
+    it(c.id, () => {
+      if (!("marks" in c)) {
+        const raw = c as { riskiestState: string; event: boolean | number; eventSeen: boolean; eventAgeHours: number; expected: { slot: string; homeLine?: string } };
+        const now = 100 * 3_600_000;
+        const one = (i: number): AwayEvent => ({ positionId: `p${i}`, marketSymbol: "DOGE-USD", direction: "long", kind: "liquidated", price: d("0.2118"), returned: d("0"), at: now - raw.eventAgeHours * 3_600_000, seen: raw.eventSeen });
+        const count = raw.event === true ? 1 : raw.event === false ? 0 : raw.event;
+        const events = Array.from({ length: count }, (_, i) => one(i));
+        const state = raw.riskiestState === "safe" ? undefined : { positionId: "x", state: raw.riskiestState as RiskState };
+        const slot = homeSlot(state, events, now);
+        expect(slot.kind).toBe(raw.expected.slot);
+        if (raw.expected.homeLine && slot.kind === "away") expect(awayHomeLine(slot.events)).toBe(raw.expected.homeLine);
+        return;
+      }
+      const marks = new Map(Object.entries({ ...SEEDED_MARKS, ...c.marks }).map(([k, v]) => [k, d(v)] as const));
+      const { account, events } = applyMarks(seededAccount(), new Map(Object.entries(c.marks).map(([k, v]) => [k, d(v)] as const)), rules, () => "none");
+      const ending = events.endings.find((e) => e.positionId === c.positionId);
+      if (!ending) throw new Error("no ending");
+      const event = awayEventFrom(ending, 0);
+      if (!event) throw new Error("no event");
+      expect(event.kind).toBe(c.expected.kind);
+      expect(event.kind === "liquidated" ? Format.liquidationPrice(event.price, event.direction) : Format.price(event.price)).toBe(c.expected.price);
+      expect(event.returned.toFixed(2)).toBe(c.expected.returned);
+      expect(account.available.toFixed(2)).toBe(c.expected.available);
+      const snapshots = account.positions.map((p) => snapshot(p, marks.get(p.marketSymbol) ?? d("0"), rules));
+      expect(accountSummary(account.available, snapshots).equity.toFixed(2)).toBe(c.expected.equity);
+      expect(awayBanner(event)).toBe(c.expected.banner);
+      expect(awayHomeLine([event])).toBe(c.expected.homeLine);
+    });
+  }
+});
+
+describe("Home delayed", () => {
+  for (const c of vectors.homeDelayed) {
+    it(c.id, () => {
+      if ("usedSymbols" in c) {
+        const now = 1_000_000;
+        const ages = c.readingAgeSeconds as Record<string, number>;
+        const stale = c.staleSymbols ?? [];
+        const result = homeDelayed(c.usedSymbols, (s) => stale.includes(s), c.feedError === true, (s) => (ages[s] === undefined ? undefined : now - ages[s] * 1000), now);
+        expect(result.delayed).toBe(c.expected.delayed);
+        expect(result.ageMs === undefined ? null : result.ageMs / 1000).toBe(c.expected.ageSeconds);
+        return;
+      }
+      expect(homeRiskText(c.ticker, c.distance, c.delayed)).toBe(c.expected.text);
+      expect(homeRiskAction(c.state as "danger" | "caution", c.delayed)).toBe(c.expected.action);
+    });
+  }
+});
+
+describe("ticket side", () => {
+  for (const c of vectors.ticketSide) {
+    it(c.id, () => {
+      const ticket: OrderTicket = {
+        market: testMarket("SOL-USD", c.ticket.marketPrice, c.ticket.maxLeverage),
+        direction: direction(c.ticket.direction),
+        kind: { type: "market" },
+        amountMode: "margin",
+        leverage: c.ticket.leverage,
+        autoClose: autoClose(c.ticket.autoClose as { takeProfit?: string; stopLoss?: string }),
+      };
+      const sides = new Map(Object.entries(c.openSides));
+      const before = orderPreview(ticket, d(c.ticket.amount), rules);
+      expect(Format.liquidationPrice(before.liquidationPrice, before.direction)).toBe(c.expected.before.liquidationPrice);
+      expect(Format.riskPercent(before.distanceToLiquidation)).toBe(c.expected.before.distanceToLiquidation);
+      expect(openCount(sides, "SOL-USD", ticket.direction)).toBe(c.expected.before.openCount);
+      const switched = switchSide(ticket, direction(c.to));
+      const after = orderPreview(switched.ticket, d(c.ticket.amount), rules);
+      expect(switched.ticket.leverage).toBe(c.expected.leverage);
+      expect(after.margin.toFixed(0)).toBe(c.expected.amount);
+      expect(Format.liquidationPrice(after.liquidationPrice, after.direction)).toBe(c.expected.after.liquidationPrice);
+      expect(Format.riskPercent(after.distanceToLiquidation)).toBe(c.expected.after.distanceToLiquidation);
+      expect(openCount(sides, "SOL-USD", switched.ticket.direction)).toBe(c.expected.after.openCount);
+      expect(switched.ticket.autoClose).toEqual(c.expected.autoClose);
+      expect(switched.notice ?? null).toBe(c.expected.notice);
+    });
+  }
+});
+
+describe("meter style", () => {
+  const [widths, named] = vectors.meterStyle;
+  it(widths?.id ?? "meterStyle.state-widths", () => {
+    const e = widths?.expected as { safe: unknown; caution: unknown; danger: unknown; stepMs: number; surfaces: string[] };
+    expect(METER_STYLE.safe).toEqual(e.safe);
+    expect(METER_STYLE.caution).toEqual(e.caution);
+    expect(METER_STYLE.danger).toEqual(e.danger);
+    expect(METER_STEP_MS).toBe(e.stepMs);
+    expect([...METER_SURFACES]).toEqual(e.surfaces);
+  });
+  it(named?.id ?? "meterStyle.named-figures", () => {
+    const cases = named?.expected as Array<{ case: string; figure: string; state: RiskState }>;
+    const ticketAt = (symbol: string, price: string, leverage: number, max: number) =>
+      orderPreview({ market: testMarket(symbol, price, max), direction: "long", kind: { type: "market" }, amountMode: "margin", leverage, autoClose: {} }, d("70"), rules);
+    const doge = definedPosition("demo-doge-long");
+    const at = (amount: string) => {
+      const r = addMargin(doge, d(amount), d("1950.14"), d("0.2150"), rules);
+      if (r.type === "empty") throw new Error("empty");
+      return r;
+    };
+    const figures: Record<string, { distance: Decimal; state: RiskState }> = {
+      "SOL $70 5X": { distance: ticketAt("SOL-USD", "187.01", 5, 25).distanceToLiquidation, state: ticketAt("SOL-USD", "187.01", 5, 25).assessment.state },
+      "SOL $70 25X": { distance: ticketAt("SOL-USD", "187.01", 25, 25).distanceToLiquidation, state: ticketAt("SOL-USD", "187.01", 25, 25).assessment.state },
+      "BTC $70 80X": { distance: ticketAt("BTC-USD", "118142.72", 80, 80).distanceToLiquidation, state: ticketAt("BTC-USD", "118142.72", 80, 80).assessment.state },
+      "DOGE at $0.2150": { distance: at("27").before.risk.distanceToLiquidation, state: at("27").before.assessment.state },
+      "Leave Danger $27": { distance: at("27").after.risk.distanceToLiquidation, state: at("27").after.assessment.state },
+      "Reach Safe $171": { distance: at("171").after.risk.distanceToLiquidation, state: at("171").after.assessment.state },
+    };
+    for (const c of cases) {
+      const f = figures[c.case];
+      expect(f && Format.riskPercent(f.distance), c.case).toBe(c.figure);
+      expect(f?.state, c.case).toBe(c.state);
+    }
+  });
 });
 
 describe("coverage", () => {

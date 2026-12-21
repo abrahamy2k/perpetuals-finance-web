@@ -59,6 +59,8 @@ export function snapshot(position: Position, markPrice: Decimal, rules: TradingR
 export interface AccountSummary {
   /** Margin held by resting limit orders: out of available, still part of equity (flows.md §7). */
   readonly reservedForOrders: Decimal;
+  /** What pending writes hold while their outcome is unknown: out of available, still part of equity (v2.5). */
+  readonly heldWhileChecking: Decimal;
   readonly available: Decimal;
   readonly marginInPositions: Decimal;
   readonly unrealisedPnL: Decimal;
@@ -73,6 +75,7 @@ export function accountSummary(
   available: Decimal,
   snapshots: readonly PositionSnapshot[],
   reservedForOrders: Decimal = ZERO,
+  heldWhileChecking: Decimal = ZERO,
 ): AccountSummary {
   let margin = ZERO;
   let pnl = ZERO;
@@ -83,9 +86,10 @@ export function accountSummary(
   return {
     available,
     reservedForOrders,
+    heldWhileChecking,
     marginInPositions: margin,
     unrealisedPnL: pnl,
-    equity: available.plus(reservedForOrders).plus(margin).plus(pnl),
+    equity: available.plus(reservedForOrders).plus(heldWhileChecking).plus(margin).plus(pnl),
   };
 }
 

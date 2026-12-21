@@ -2,6 +2,7 @@ import type { Decimal } from "./decimal";
 import { ONE, ZERO, cents } from "./decimal";
 import type { CloseEstimate } from "./position";
 import { canClose, closeEstimate, snapshot } from "./position";
+import type { PendingWrite } from "./pending";
 import type { OrderPreview } from "./ticket";
 import type { Trigger } from "./triggers";
 import { checkTrigger } from "./triggers";
@@ -24,6 +25,8 @@ export interface DemoAccount {
   readonly available: Decimal;
   readonly positions: readonly Position[];
   readonly orders: readonly RestingOrder[];
+  /** Writes whose outcome is unknown, each holding what its fill would take (src/core/pending.ts). */
+  readonly pending?: readonly PendingWrite[] | undefined;
 }
 
 /** How a position that is gone ended. */

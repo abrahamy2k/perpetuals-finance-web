@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "4eada6a455df450aa27145e01e2a37e6e5fc4456a5ad825a2344850c4b22fe9c",
+    "specSha256": "786cfa42d811baf4df7ebef26770342dafa28d86e70e7a64fd4c12e39bae1cd5",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "14351427df2bb126004e1faa0c1c2669076c439dd353c7b1cf55106457029291",
-    "verifierResult": "267 of 267 checks passed.",
+    "verifierSha256": "1442cec89a70b45073be790bd3ceeccf09fc1bd4854786c7394b203f325ed246",
+    "verifierResult": "327 of 327 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 525,
+  "count": 588,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -4779,6 +4779,1919 @@
           "display": "+$136.75"
         }
       }
+    }
+  ],
+  "pendingWrite": {
+    "lifecycle": [
+      {
+        "id": "pendingWrite.lifecycle.open-filled",
+        "request": {
+          "kind": "open",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "187.01"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1879.96",
+            "held": "70.18",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1879.96",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.57",
+            "positions": 4,
+            "pending": 0,
+            "status": "filled"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "SOL long opened after a delay."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.open-rejected",
+        "request": {
+          "kind": "open",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "187.01"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1879.96",
+            "held": "70.18",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "SOL long not placed. Nothing was charged. $70.18 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.open-notsent",
+        "request": {
+          "kind": "open",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "187.01"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1879.96",
+            "held": "70.18",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "SOL long not sent. Nothing was charged. $70.18 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.open-stillchecking",
+        "request": {
+          "kind": "open",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "187.01"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1879.96",
+            "held": "70.18",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1879.96",
+            "reserved": "0.00",
+            "held": "70.18",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.limit-filled",
+        "request": {
+          "kind": "limit",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "limit",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "180.00"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "70.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1880.14",
+            "reserved": "70.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "SOL limit long placed after a delay."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.limit-rejected",
+        "request": {
+          "kind": "limit",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "limit",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "180.00"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "70.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "SOL limit long not placed. Nothing was charged. $70.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.limit-notsent",
+        "request": {
+          "kind": "limit",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "limit",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "180.00"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "70.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "SOL limit long not sent. Nothing was charged. $70.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.limit-stillchecking",
+        "request": {
+          "kind": "limit",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "limit",
+          "margin": "70",
+          "leverage": 5,
+          "entryPrice": "180.00"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "70.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1880.14",
+            "reserved": "0.00",
+            "held": "70.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.close-filled",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1989.47",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.65",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled",
+            "margin": "35.00"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "Closed 50% after a delay. $39.33 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.close-rejected",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Not closed. Your position is unchanged."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.close-notsent",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Close not sent. Your position is unchanged."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.close-stillchecking",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addmargin-filled",
+        "request": {
+          "kind": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "27"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1923.14",
+            "held": "27.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1923.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled",
+            "margin": "227.00"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "$27.00 added after a delay."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addmargin-rejected",
+        "request": {
+          "kind": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "27"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1923.14",
+            "held": "27.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Margin not added. Nothing was charged. $27.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addmargin-notsent",
+        "request": {
+          "kind": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "27"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1923.14",
+            "held": "27.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Margin not sent. Nothing was charged. $27.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addmargin-stillchecking",
+        "request": {
+          "kind": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "27"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1923.14",
+            "held": "27.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1923.14",
+            "reserved": "0.00",
+            "held": "27.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.cancel-filled",
+        "request": {
+          "kind": "cancel",
+          "orderId": "order-1",
+          "amount": "70"
+        },
+        "start": {
+          "available": "1880.14",
+          "reserved": "70.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "Order cancelled after a delay. $70.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.cancel-rejected",
+        "request": {
+          "kind": "cancel",
+          "orderId": "order-1",
+          "amount": "70"
+        },
+        "start": {
+          "available": "1880.14",
+          "reserved": "70.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1880.14",
+            "reserved": "70.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Not cancelled. Your order is still open."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.cancel-notsent",
+        "request": {
+          "kind": "cancel",
+          "orderId": "order-1",
+          "amount": "70"
+        },
+        "start": {
+          "available": "1880.14",
+          "reserved": "70.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1880.14",
+            "reserved": "70.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Cancel not sent. Your order is still open."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.cancel-stillchecking",
+        "request": {
+          "kind": "cancel",
+          "orderId": "order-1",
+          "amount": "70"
+        },
+        "start": {
+          "available": "1880.14",
+          "reserved": "70.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1880.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1880.14",
+            "reserved": "70.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.send-filled",
+        "request": {
+          "kind": "send",
+          "amount": "250",
+          "fee": "1",
+          "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1699.14",
+            "held": "251.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1699.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2040.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "$250.00 sent after a delay."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.send-rejected",
+        "request": {
+          "kind": "send",
+          "amount": "250",
+          "fee": "1",
+          "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1699.14",
+            "held": "251.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Send not accepted. Nothing was charged. $251.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.send-notsent",
+        "request": {
+          "kind": "send",
+          "amount": "250",
+          "fee": "1",
+          "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1699.14",
+            "held": "251.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Send not sent. Nothing was charged. $251.00 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.send-stillchecking",
+        "request": {
+          "kind": "send",
+          "amount": "250",
+          "fee": "1",
+          "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1699.14",
+            "held": "251.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1699.14",
+            "reserved": "0.00",
+            "held": "251.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addfunds-filled",
+        "request": {
+          "kind": "addFunds",
+          "amount": "500"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "2450.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2791.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "filled"
+          },
+          "banner": {
+            "kind": "confirmation",
+            "text": "$500.00 added after a delay."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addfunds-rejected",
+        "request": {
+          "kind": "addFunds",
+          "amount": "500"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "rejected"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Funds not added. Nothing was added."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addfunds-notsent",
+        "request": {
+          "kind": "addFunds",
+          "amount": "500"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "notSent",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 0,
+            "status": "notSent"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Add funds not sent. Nothing was added."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lifecycle.addfunds-stillchecking",
+        "request": {
+          "kind": "addFunds",
+          "amount": "500"
+        },
+        "start": {
+          "available": "1950.14",
+          "reserved": "0.00"
+        },
+        "outcome": "stillChecking",
+        "expected": {
+          "during": {
+            "available": "1950.14",
+            "held": "0.00",
+            "equity": "2291.75"
+          },
+          "after": {
+            "available": "1950.14",
+            "reserved": "0.00",
+            "held": "0.00",
+            "equity": "2291.75",
+            "positions": 3,
+            "pending": 1,
+            "status": "stillChecking"
+          },
+          "banner": null
+        }
+      }
+    ],
+    "resolution": [
+      {
+        "id": "pendingWrite.resolution.found-on-the-third-lookup",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 12000,
+            "answer": "noRecord"
+          },
+          {
+            "at": 14000,
+            "answer": "noRecord"
+          },
+          {
+            "at": 16000,
+            "answer": "found"
+          }
+        ],
+        "expected": {
+          "status": "filled",
+          "at": 16000,
+          "lookupEveryMs": null
+        }
+      },
+      {
+        "id": "pendingWrite.resolution.refused-by-the-venue",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 12000,
+            "answer": "refused"
+          }
+        ],
+        "expected": {
+          "status": "rejected",
+          "at": 12000,
+          "lookupEveryMs": null
+        }
+      },
+      {
+        "id": "pendingWrite.resolution.no-record-before-the-expiry-keeps-checking",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 12000,
+            "answer": "noRecord"
+          },
+          {
+            "at": 28000,
+            "answer": "noRecord"
+          }
+        ],
+        "expected": {
+          "status": "checking",
+          "at": 10000,
+          "lookupEveryMs": 2000
+        }
+      },
+      {
+        "id": "pendingWrite.resolution.no-record-once-the-expiry-passed",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 12000,
+            "answer": "noRecord"
+          },
+          {
+            "at": 30000,
+            "answer": "noRecord"
+          }
+        ],
+        "expected": {
+          "status": "notSent",
+          "at": 30000,
+          "lookupEveryMs": null
+        }
+      },
+      {
+        "id": "pendingWrite.resolution.no-lookup-answer-for-60-s",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 12000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 14000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 16000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 18000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 20000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 22000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 24000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 26000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 28000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 30000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 32000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 34000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 36000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 38000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 40000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 42000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 44000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 46000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 48000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 50000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 52000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 54000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 56000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 58000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 60000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 62000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 64000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 66000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 68000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 70000,
+            "answer": "noAnswer"
+          }
+        ],
+        "expected": {
+          "status": "stillChecking",
+          "at": 70000,
+          "lookupEveryMs": 10000
+        }
+      },
+      {
+        "id": "pendingWrite.resolution.offline-then-found",
+        "rules": {
+          "expiryMs": 30000,
+          "lookupEveryMs": 2000,
+          "stillCheckingAfterMs": 60000,
+          "slowLookupEveryMs": 10000
+        },
+        "submittedAt": 0,
+        "unknownAt": 10000,
+        "lookups": [
+          {
+            "at": 30000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 70000,
+            "answer": "noAnswer"
+          },
+          {
+            "at": 80000,
+            "answer": "found"
+          }
+        ],
+        "expected": {
+          "status": "filled",
+          "at": 80000,
+          "lookupEveryMs": null
+        }
+      }
+    ],
+    "duplicate": [
+      {
+        "id": "pendingWrite.duplicate.same-order",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "order",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5
+        },
+        "expected": {
+          "verdict": "blocked",
+          "notice": "A SOL long like this one is still being checked. Wait until it clears."
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.same-market-and-side-other-amount",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "order",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "market",
+          "margin": "50",
+          "leverage": 5
+        },
+        "expected": {
+          "verdict": "warned",
+          "notice": "A SOL long is still being checked. If it opened, this opens another position."
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.same-market-other-side",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "order",
+          "marketSymbol": "SOL-USD",
+          "direction": "short",
+          "orderType": "market",
+          "margin": "70",
+          "leverage": 5
+        },
+        "expected": {
+          "verdict": "none",
+          "notice": null
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.a-limit-like-the-pending-market-order",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "order",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "orderType": "limit",
+          "margin": "70",
+          "leverage": 5
+        },
+        "expected": {
+          "verdict": "warned",
+          "notice": "A SOL long is still being checked. If it opened, this opens another position."
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.a-write-on-a-position-with-a-pending-close",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "positionWrite",
+          "positionId": "demo-sol-long"
+        },
+        "expected": {
+          "verdict": "blocked",
+          "notice": null
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.a-write-on-another-position",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "positionWrite",
+          "positionId": "demo-doge-long"
+        },
+        "expected": {
+          "verdict": "none",
+          "notice": null
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.same-send",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "send",
+          "amount": "250",
+          "address": "0x8f3c2b7e41d09a6c5b1e2f7d3a4c9e0b5d6aa91e"
+        },
+        "expected": {
+          "verdict": "blocked",
+          "notice": "A $250.00 send to 0x8f3C…A91e is still being checked. Wait until it clears."
+        }
+      },
+      {
+        "id": "pendingWrite.duplicate.another-send-amount",
+        "pending": [
+          {
+            "kind": "open",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "market",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01"
+          },
+          {
+            "kind": "close",
+            "positionId": "demo-sol-long",
+            "share": "0.5",
+            "markPrice": "187.01",
+            "returned": "39.33"
+          },
+          {
+            "kind": "send",
+            "amount": "250",
+            "fee": "1",
+            "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+          }
+        ],
+        "candidate": {
+          "kind": "send",
+          "amount": "100",
+          "address": "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e"
+        },
+        "expected": {
+          "verdict": "none",
+          "notice": null
+        }
+      }
+    ]
+  },
+  "awayEvent": [
+    {
+      "id": "awayEvent.doge-liquidated-while-away",
+      "positionId": "demo-doge-long",
+      "marks": {
+        "DOGE-USD": "0.2100"
+      },
+      "expected": {
+        "kind": "liquidated",
+        "price": "$0.2118",
+        "grossPnL": null,
+        "fee": null,
+        "returned": "0.00",
+        "available": "1950.14",
+        "equity": "2199.44",
+        "banner": "DOGE long was liquidated at $0.2118. $0.00 back to available.",
+        "homeLine": "DOGE liquidated · $0.00 back"
+      }
+    },
+    {
+      "id": "awayEvent.sol-take-profit-while-away",
+      "positionId": "demo-sol-long",
+      "marks": {
+        "SOL-USD": "200.70"
+      },
+      "expected": {
+        "kind": "takeProfit",
+        "price": "$200.64",
+        "grossPnL": "+$35.00",
+        "fee": "$0.19",
+        "returned": "104.81",
+        "available": "2054.95",
+        "equity": "2317.71",
+        "banner": "SOL take profit filled at $200.64. $104.81 back to available.",
+        "homeLine": "SOL take profit filled · $104.81 back"
+      }
+    },
+    {
+      "id": "awayEvent.sol-stop-loss-while-away",
+      "positionId": "demo-sol-long",
+      "marks": {
+        "SOL-USD": "173.20"
+      },
+      "expected": {
+        "kind": "stopLoss",
+        "price": "$173.28",
+        "grossPnL": "−$17.50",
+        "fee": "$0.17",
+        "returned": "52.33",
+        "available": "2002.47",
+        "equity": "2265.23",
+        "banner": "SOL stop loss filled at $173.28. $52.33 back to available.",
+        "homeLine": "SOL stop loss filled · $52.33 back"
+      }
+    },
+    {
+      "id": "awayEvent.slot.danger-beats-an-unseen-event",
+      "riskiestState": "danger",
+      "event": true,
+      "eventSeen": false,
+      "eventAgeHours": 1,
+      "expected": {
+        "slot": "danger"
+      }
+    },
+    {
+      "id": "awayEvent.slot.an-unseen-event-beats-caution",
+      "riskiestState": "caution",
+      "event": true,
+      "eventSeen": false,
+      "eventAgeHours": 1,
+      "expected": {
+        "slot": "away"
+      }
+    },
+    {
+      "id": "awayEvent.slot.a-seen-event-leaves-the-slot-to-caution",
+      "riskiestState": "caution",
+      "event": true,
+      "eventSeen": true,
+      "eventAgeHours": 1,
+      "expected": {
+        "slot": "caution"
+      }
+    },
+    {
+      "id": "awayEvent.slot.an-event-older-than-24-h-leaves-the-slot",
+      "riskiestState": "caution",
+      "event": true,
+      "eventSeen": false,
+      "eventAgeHours": 25,
+      "expected": {
+        "slot": "caution"
+      }
+    },
+    {
+      "id": "awayEvent.slot.nothing-in-safe",
+      "riskiestState": "safe",
+      "event": false,
+      "eventSeen": false,
+      "eventAgeHours": 1,
+      "expected": {
+        "slot": "none"
+      }
+    },
+    {
+      "id": "awayEvent.slot.two-unseen-events",
+      "riskiestState": "safe",
+      "event": 2,
+      "eventSeen": false,
+      "eventAgeHours": 1,
+      "expected": {
+        "slot": "away",
+        "homeLine": "2 positions closed"
+      }
+    }
+  ],
+  "homeDelayed": [
+    {
+      "id": "homeDelayed.nothing-stale",
+      "usedSymbols": [
+        "SOL-USD",
+        "ETH-USD",
+        "DOGE-USD"
+      ],
+      "staleSymbols": [],
+      "feedError": false,
+      "readingAgeSeconds": {
+        "DOGE-USD": 3,
+        "SOL-USD": 3,
+        "ETH-USD": 3
+      },
+      "expected": {
+        "delayed": false,
+        "ageSeconds": null
+      }
+    },
+    {
+      "id": "homeDelayed.a-market-the-account-uses-is-stale",
+      "usedSymbols": [
+        "SOL-USD",
+        "ETH-USD",
+        "DOGE-USD"
+      ],
+      "staleSymbols": [
+        "DOGE-USD"
+      ],
+      "feedError": false,
+      "readingAgeSeconds": {
+        "DOGE-USD": 120,
+        "SOL-USD": 3,
+        "ETH-USD": 3
+      },
+      "expected": {
+        "delayed": true,
+        "ageSeconds": 120
+      }
+    },
+    {
+      "id": "homeDelayed.only-a-market-the-account-does-not-use-is-stale",
+      "usedSymbols": [
+        "SOL-USD",
+        "ETH-USD",
+        "DOGE-USD"
+      ],
+      "staleSymbols": [
+        "BTC-USD"
+      ],
+      "feedError": false,
+      "readingAgeSeconds": {
+        "DOGE-USD": 3,
+        "SOL-USD": 3,
+        "ETH-USD": 3
+      },
+      "expected": {
+        "delayed": false,
+        "ageSeconds": null
+      }
+    },
+    {
+      "id": "homeDelayed.the-feed-failed",
+      "usedSymbols": [
+        "SOL-USD",
+        "ETH-USD",
+        "DOGE-USD"
+      ],
+      "staleSymbols": [],
+      "feedError": true,
+      "readingAgeSeconds": {
+        "DOGE-USD": 30,
+        "SOL-USD": 95,
+        "ETH-USD": 40
+      },
+      "expected": {
+        "delayed": true,
+        "ageSeconds": 95
+      }
+    },
+    {
+      "id": "homeDelayed.line.caution-line",
+      "ticker": "DOGE",
+      "state": "caution",
+      "distance": "4.3%",
+      "delayed": false,
+      "expected": {
+        "text": "DOGE 4.3% to liquidation",
+        "action": "View"
+      }
+    },
+    {
+      "id": "homeDelayed.line.caution-line-delayed",
+      "ticker": "DOGE",
+      "state": "caution",
+      "distance": "4.3%",
+      "delayed": true,
+      "expected": {
+        "text": "DOGE 4.3% to liquidation, delayed",
+        "action": "chevron"
+      }
+    },
+    {
+      "id": "homeDelayed.line.danger-line",
+      "ticker": "DOGE",
+      "state": "danger",
+      "distance": "1.5%",
+      "delayed": false,
+      "expected": {
+        "text": "DOGE 1.5% to liquidation",
+        "action": "Add margin"
+      }
+    },
+    {
+      "id": "homeDelayed.line.danger-line-delayed",
+      "ticker": "DOGE",
+      "state": "danger",
+      "distance": "1.5%",
+      "delayed": true,
+      "expected": {
+        "text": "DOGE 1.5% to liquidation, delayed",
+        "action": "chevron"
+      }
+    }
+  ],
+  "ticketSide": [
+    {
+      "id": "ticketSide.sol-70-5x-long-to-short",
+      "ticket": {
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5
+      },
+      "to": "short",
+      "openSides": {
+        "SOL-USD:long": 1
+      },
+      "expected": {
+        "amount": "70",
+        "leverage": 5,
+        "before": {
+          "liquidationPrice": "$150.55",
+          "distanceToLiquidation": "19.5%",
+          "openCount": 1
+        },
+        "after": {
+          "liquidationPrice": "$223.47",
+          "distanceToLiquidation": "19.5%",
+          "openCount": 0
+        },
+        "autoClose": {},
+        "notice": null
+      }
+    },
+    {
+      "id": "ticketSide.sol-70-5x-long-to-short-with-auto-close",
+      "ticket": {
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {
+          "takeProfit": "205.71",
+          "stopLoss": "177.66"
+        },
+        "amount": "70",
+        "leverage": 5
+      },
+      "to": "short",
+      "openSides": {
+        "SOL-USD:long": 1
+      },
+      "expected": {
+        "amount": "70",
+        "leverage": 5,
+        "before": {
+          "liquidationPrice": "$150.55",
+          "distanceToLiquidation": "19.5%",
+          "openCount": 1
+        },
+        "after": {
+          "liquidationPrice": "$223.47",
+          "distanceToLiquidation": "19.5%",
+          "openCount": 0
+        },
+        "autoClose": {},
+        "notice": "Auto close cleared. Set it again for this short."
+      }
+    }
+  ],
+  "meterStyle": [
+    {
+      "id": "meterStyle.state-widths",
+      "expected": {
+        "safe": {
+          "wdth": 125,
+          "wght": 400
+        },
+        "caution": {
+          "wdth": 106,
+          "wght": 520
+        },
+        "danger": {
+          "wdth": 88,
+          "wght": 680
+        },
+        "stepMs": 240,
+        "surfaces": [
+          "T2 Leverage sheet",
+          "T4 Review",
+          "P4 Add margin before",
+          "P4 Add margin after",
+          "P2 Position detail"
+        ]
+      }
+    },
+    {
+      "id": "meterStyle.named-figures",
+      "expected": [
+        {
+          "surface": "T4 Review",
+          "case": "SOL $70 5X",
+          "figure": "19.5%",
+          "state": "safe"
+        },
+        {
+          "surface": "T4 Review",
+          "case": "SOL $70 25X",
+          "figure": "3.5%",
+          "state": "caution"
+        },
+        {
+          "surface": "T4 Review",
+          "case": "BTC $70 80X",
+          "figure": "0.75%",
+          "state": "danger"
+        },
+        {
+          "surface": "P4 Add margin before",
+          "case": "DOGE at $0.2150",
+          "figure": "1.5%",
+          "state": "danger"
+        },
+        {
+          "surface": "P4 Add margin after",
+          "case": "Leave Danger $27",
+          "figure": "2.9%",
+          "state": "caution"
+        },
+        {
+          "surface": "P4 Add margin after",
+          "case": "Reach Safe $171",
+          "figure": "10.8%",
+          "state": "safe"
+        }
+      ]
     }
   ],
   "autoClose": [

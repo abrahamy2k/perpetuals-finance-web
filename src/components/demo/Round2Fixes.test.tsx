@@ -212,7 +212,7 @@ describe("N5 activity newest first", () => {
     render(
       <PositionsScreen
         snapshots={[]}
-        account={{ available: DEMO_AVAILABLE, marginInPositions: exact("0"), unrealisedPnL: exact("0"), equity: DEMO_AVAILABLE, reservedForOrders: exact("0") }}
+        account={{ available: DEMO_AVAILABLE, marginInPositions: exact("0"), unrealisedPnL: exact("0"), equity: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0") }}
         orders={[]}
         history={newestFirst(seededHistory(now))}
         now={now}
