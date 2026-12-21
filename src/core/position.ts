@@ -104,6 +104,12 @@ export interface CloseEstimate {
   /** `f × c × Q × K`: the fee on the closed quantity at the exit price. */
   readonly fee: Decimal;
   readonly netPnL: Decimal;
+  /**
+   * The one result after fees (flows.md §7, v2.6), the same on the sheet, the button, the banner, the
+   * history and the summary: gross minus this close's fee minus the closed share of the open fee, each in
+   * cents. SOL 50% at $187.01: +$4.42 − $0.09 − $0.09 = +$4.24.
+   */
+  readonly resultAfterFees: Decimal;
   /** The closed share of the margin plus the net result. */
   readonly returnedToAvailable: Decimal;
   /** Margin, size and quantity scale by `1 − c`; liquidation, distance and state do not change. */
@@ -117,12 +123,15 @@ export function closeEstimate(snapshot: PositionSnapshot, share: Decimal, rules:
   const grossPnL = snapshot.unrealisedPnL.times(c);
   const fee = TradingMath.fee(snapshot.quantity.times(c).times(snapshot.markPrice), rules.feeRate);
   const netPnL = grossPnL.minus(fee);
+  const openFeeShare = cents(size.times(c).times(rules.feeRate));
+  const resultAfterFees = cents(grossPnL).minus(cents(fee)).minus(openFeeShare);
   const keep = ONE.minus(c);
   return {
     share: c,
     grossPnL,
     fee,
     netPnL,
+    resultAfterFees,
     returnedToAvailable: margin.times(c).plus(netPnL),
     remaining: { margin: margin.times(keep), size: size.times(keep), quantity: snapshot.quantity.times(keep) },
     liquidationPrice: snapshot.liquidationPrice,

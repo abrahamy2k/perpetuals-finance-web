@@ -6,7 +6,7 @@ import { exact, rounded } from "./decimal";
 import * as AmountInput from "./amountInput";
 import type { AmountKey } from "./amountInput";
 import * as Format from "./format";
-import { dollars } from "./format";
+import { dollars, signedDollars } from "./format";
 import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, addMarginChipOrder, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
@@ -1381,6 +1381,23 @@ describe("history results", () => {
       expect(closed.returned.toFixed(2)).toBe(c.expected.returned);
       const cash = closeCash(sol, closed.estimate, rules);
       expect([cash.gross.toFixed(2), cash.openFee.toFixed(2), cash.fee.toFixed(2)]).toEqual([c.expected.gross, c.expected.openFee, c.expected.closeFee]);
+    });
+  }
+});
+
+describe("close result", () => {
+  for (const c of vectors.closeResult) {
+    it(c.id, () => {
+      const sol = definedPosition(c.inputs.positionId);
+      const estimate = closeEstimate(snapshot(sol, d(c.inputs.markPrice), rules), d(c.inputs.share), rules);
+      expect(estimate.resultAfterFees.toFixed(2)).toBe(c.expected.result);
+      expect(signedDollars(estimate.resultAfterFees)).toBe(c.expected.display);
+      const closed = closePosition({ available: d("1950.14"), positions: [sol], orders: [] }, sol.id, d(c.inputs.share), d(c.inputs.markPrice), rules);
+      if (!closed) throw new Error("not closed");
+      const cash = closeCash(sol, closed.estimate, rules);
+      expect([cash.gross.toFixed(2), cash.fee.toFixed(2), cash.openFee.toFixed(2), cash.result.toFixed(2)]).toEqual([c.expected.gross, c.expected.closeFee, c.expected.openFeeShare, c.expected.result]);
+      expect(closed.returned.toFixed(2)).toBe(c.expected.returned);
+      if (closed.ending) expect(closed.ending.result.toFixed(2)).toBe(c.expected.result);
     });
   }
 });

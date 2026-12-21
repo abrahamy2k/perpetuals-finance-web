@@ -43,5 +43,6 @@ export function closeCash(position: Position, estimate: CloseEstimate, rules: Tr
   const fee = cents(estimate.fee);
   const returned = cents(position.margin.times(estimate.share)).plus(gross).minus(fee);
   const openFee = cents(position.size.times(estimate.share).times(rules.feeRate));
-  return { gross, fee, returned, openFee, result: gross.minus(openFee).minus(fee), note: `After ${dollars(fee)} fee` };
+  // The result is the estimate's own result after fees: one definition for every place that shows it.
+  return { gross, fee, returned, openFee, result: estimate.resultAfterFees, note: `After ${dollars(fee)} fee` };
 }

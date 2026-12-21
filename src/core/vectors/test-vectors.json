@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 617,
+  "count": 619,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -7007,6 +7007,44 @@
         "openFee": "0.18",
         "closeFee": "0.18",
         "returned": "78.67"
+      }
+    }
+  ],
+  "closeResult": [
+    {
+      "id": "closeResult.sol-50-pct-at-187-01",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "0.5"
+      },
+      "expected": {
+        "gross": "4.42",
+        "closeFee": "0.09",
+        "openFeeShare": "0.09",
+        "result": "4.24",
+        "display": "+$4.24",
+        "button": "Close 50% · about +$4.24 after fees",
+        "returned": "39.33",
+        "returnedDisplay": "$39.33"
+      }
+    },
+    {
+      "id": "closeResult.sol-100-pct-at-187-01",
+      "inputs": {
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "share": "1"
+      },
+      "expected": {
+        "gross": "8.85",
+        "closeFee": "0.18",
+        "openFeeShare": "0.18",
+        "result": "8.49",
+        "display": "+$8.49",
+        "button": "Close 100% · about +$8.49 after fees",
+        "returned": "78.67",
+        "returnedDisplay": "$78.67"
       }
     }
   ],
