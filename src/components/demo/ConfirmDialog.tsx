@@ -3,7 +3,8 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Dialog / Confirm (design-system.md §17): a modal question with two answers, the web form of the
+ * Dialog / Confirm (design-system.md §17.3, Figma 1741:3041): an opaque `bg/sheet` card over the scrim, so
+ * nothing under it is legible, the same under Reduce Transparency. A modal question with two answers, the web form of the
  * iOS alert. Focus starts on the safe answer; Escape takes it. The destructive answer is not drawn in
  * Danger orange: cancelling an order is not a risk state.
  */
@@ -50,7 +51,7 @@ export function ConfirmDialog({
       className="demo-dialog m-auto w-[calc(100%-64px)] max-w-[300px] rounded-[28px] bg-transparent p-0 text-text-primary"
     >
       {open ? (
-        <div className="demo-glass-card flex flex-col gap-16 rounded-[28px] px-16 pt-20 pb-16 text-center">
+        <div className="flex flex-col gap-16 rounded-[28px] bg-bg-sheet px-16 pt-20 pb-16 text-center">
           <div className="flex flex-col gap-4">
             <h2 id="confirm-title" className="type-title-sheet">
               {title}

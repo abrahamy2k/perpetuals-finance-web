@@ -1,5 +1,6 @@
 "use client";
 
+import { secondPositionNotice } from "@/core/copy";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
@@ -40,7 +41,8 @@ export interface TicketScreenProps {
   /** The market is Stale: writes pause until a fresh mark (flows.md §7). */
   readonly stale: boolean;
   /** Market and side of every open position, to say when this order opens a second one (flows.md §5 J). */
-  readonly openSides?: ReadonlySet<string> | undefined;
+  /** Open positions per "{market}:{side}", for the second position notice (flows.md §5 J). */
+  readonly openSides?: ReadonlyMap<string, number> | undefined;
 }
 
 function asMarket(market: LiveMarket): Market {
@@ -137,9 +139,8 @@ export function TicketScreen({
     autoClose,
   };
   const state = evaluateTicket(ticket, available, market.rules);
-  const secondPosition = openSides?.has(`${market.symbol}:${direction}`)
-    ? `You already have a ${market.baseAsset} ${direction}. This opens a second position.`
-    : undefined;
+  const openCount = openSides?.get(`${market.symbol}:${direction}`) ?? 0;
+  const secondPosition = openCount > 0 ? secondPositionNotice(market.baseAsset, direction, openCount) : undefined;
   const preview = state.type === "empty" ? undefined : state.preview;
   const issues = state.type === "invalid" ? state.issues : [];
   // Auto close is checked against the reference price and the liquidation price, so it needs figures even
@@ -405,7 +406,7 @@ export function TicketScreen({
           ) : null}
         </div>
 
-        <div className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
+        <div data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
           {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
           {aboveAvailable ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>

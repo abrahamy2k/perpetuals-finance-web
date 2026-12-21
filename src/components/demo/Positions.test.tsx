@@ -62,7 +62,8 @@ describe("positions list (P1)", () => {
     expect(rows[1]?.textContent).toContain("+$8.85");
     expect(rows[1]?.textContent).toContain("21.4%");
     expect(screen.getByText("Closed long")).toBeTruthy();
-    expect(screen.getByText("· 2d ago")).toBeTruthy();
+    // The seeded SOL open and the XRP close both read 2d ago (48 h and 54 h, flows.md §7 seeded ledger).
+    expect(screen.getAllByText("· 2d ago")).toHaveLength(2);
   });
 });
 
@@ -109,7 +110,7 @@ describe("add margin (P4)", () => {
     vi.useFakeTimers();
     const onAdded = setup();
     type("50");
-    expect(screen.getByText("After: liquidation at $0.2060")).toBeTruthy();
+    expect(screen.getByText("Liquidation at $0.2060")).toBeTruthy();
     expect(screen.getByText("6.9%")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1000));

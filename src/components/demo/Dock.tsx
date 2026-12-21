@@ -25,7 +25,7 @@ export function Dock({
   return (
     <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
       <div className="demo-scroll-edge pointer-events-auto absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
-      <ul className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
+      <ul data-banner-anchor className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;
           return (

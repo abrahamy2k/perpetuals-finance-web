@@ -26,11 +26,8 @@ export interface WalletScreenProps {
 export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade }: WalletScreenProps) {
   const [hidden, setHidden] = useState(false);
   const canSend = account.available.greaterThan(0);
-  // This visit's moves first, newest on top; then the seeded ledger in the order of Figma 1513:3048.
-  const activity = [
-    ...history.filter((entry) => entry.cash && !entry.id.startsWith("h-")),
-    ...history.filter((entry) => entry.cash && entry.id.startsWith("h-")).toReversed(),
-  ];
+  // `history` comes newest first from the core (flows.md §7, v2.4); Wallet keeps the moves of available.
+  const activity = history.filter((entry) => entry.cash);
 
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">

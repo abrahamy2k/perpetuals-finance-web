@@ -6,14 +6,16 @@ import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
 import { dollars, effectiveLeverage, liquidationPrice, riskPercent } from "@/core/format";
-import { riskWord } from "@/core/leverage";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
-import { addMargin, addMarginChips } from "@/core/position";
-import { cautionThreshold } from "@/core/copy";
+import type { AddMarginChipKey } from "@/core/position";
+import { addMargin, addMarginChipOrder, addMarginChips } from "@/core/position";
+import { SAFE_RULE, addMarginPreviewCopy, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
+import type { RiskState } from "@/core/risk";
 import { Glyph } from "./Glyph";
 import type { TradingRules } from "@/core/types";
 import { MeterTrack, StateWord } from "./DistanceMeter";
+import { DangerGlyph } from "./Sheet";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 import { useWrite } from "./useWrite";
@@ -42,14 +44,15 @@ export function AddMarginSheet(props: AddMarginSheetProps) {
 
 interface Added {
   readonly amount: Decimal;
+  readonly before: PositionSnapshot;
   readonly after: PositionSnapshot;
-  readonly fromLeverage: Decimal;
 }
 
 function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded, onClose, stale = false }: AddMarginSheetProps) {
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   // The chip that filled the amount; typing clears it (flows.md §5 F).
-  const [chip, setChip] = useState<"leaveDanger" | "reachSafe" | undefined>(undefined);
+  // Nothing is chosen when the sheet opens (v2.4), so the button waits for an amount.
+  const [chip, setChip] = useState<AddMarginChipKey | undefined>(undefined);
   const [added, setAdded] = useState<Added | undefined>(undefined);
   // Chips come from the position as the sheet opened: a result keeps them from jumping.
   const [chips] = useState(() => addMarginChips(snapshot.position, snapshot.markPrice, rules));
@@ -59,7 +62,7 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
     answer,
     () => {
       if (!typed || state.type === "empty") return;
-      setAdded({ amount: typed, after: state.after, fromLeverage: snapshot.effectiveLeverage });
+      setAdded({ amount: typed, before: snapshot, after: state.after });
       onAdded(typed);
     },
     onAnswered,
@@ -95,12 +98,11 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
   const valid = state.type === "valid";
   const after = state.type === "valid" ? state.after : undefined;
 
-  if (added) return <AddedResult added={added} direction={direction} onDone={onClose} />;
+  if (added) return <AddedResult added={added} onDone={onClose} />;
 
-  const chipList = [
-    chips.leaveDanger ? { key: "leaveDanger" as const, label: "Leave Danger", amount: chips.leaveDanger } : undefined,
-    chips.reachSafe ? { key: "reachSafe" as const, label: "Reach Safe", amount: chips.reachSafe } : undefined,
-  ].flatMap((item) => (item ? [item] : []));
+  // Reach Safe first, Leave Danger second, the same style; order is the only emphasis (flows.md §5 F).
+  const chipList = addMarginChipOrder(chips);
+  const preview = after ? addMarginPreviewCopy(snapshot, after) : undefined;
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
@@ -116,7 +118,7 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
           <p className="type-wide-caption text-text-secondary">{dollars(available)} available</p>
         </div>
         {chipList.length > 0 ? (
-          <div role="group" aria-label="Suggested amounts" className="flex justify-center gap-8">
+          <div role="group" aria-label="Suggested amounts" className="flex flex-wrap gap-8">
             {chipList.map((item) => (
               <button
                 key={item.key}
@@ -130,39 +132,36 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
                 }}
                 className={`type-label-chip h-44 rounded-full px-16 ${chip === item.key ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
               >
-                {item.label} ${item.amount.toFixed(0)}
+                {item.label}
               </button>
             ))}
           </div>
         ) : null}
-        {after ? (
+        {after && preview ? (
           <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
-            <div className="flex items-center justify-between">
-              <StateWord state={after.assessment.state} threshold={cautionThreshold(after.assessment)} />
-              <span className="flex items-baseline gap-8">
+            {/* DistanceMeter Full, two lines: the figure and its phrase unbroken, then the full state label. */}
+            <div className="flex flex-col gap-4">
+              <p className="flex items-baseline gap-8 whitespace-nowrap">
                 <span className="text-[20px] leading-[24px] tabular-nums">{riskPercent(after.risk.distanceToLiquidation)}</span>
                 <span className="type-body-default text-text-secondary">to liquidation</span>
-              </span>
+              </p>
+              {preview.cardLines[1] ? <StateWord state={after.assessment.state} threshold={cautionThreshold(after.assessment)} /> : null}
             </div>
             <MeterTrack distance={after.risk.distanceToLiquidation} state={after.assessment.state} before={snapshot.risk.distanceToLiquidation} />
-            <p className="type-wide-caption text-text-secondary">After: liquidation at {liquidationPrice(after.liquidationPrice, direction)}</p>
+            <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(after.liquidationPrice, direction)}</p>
             <p className="type-wide-caption text-text-secondary">
               Before: {riskPercent(snapshot.risk.distanceToLiquidation)} to liquidation at {liquidationPrice(snapshot.liquidationPrice, direction)}
             </p>
             <dl className="mt-8 flex flex-col gap-12">
               <Change term="Liquidation price" from={liquidationPrice(snapshot.liquidationPrice, direction)} to={liquidationPrice(after.liquidationPrice, direction)} />
-              <Change
-                term="State"
-                from={riskWord(snapshot.assessment.state)}
-                to={riskWord(after.assessment.state)}
-                fromDanger={snapshot.assessment.state === "danger"}
-                toDanger={after.assessment.state === "danger"}
-              />
+              <StateChange from={snapshot} to={after} />
               <Change term="Margin" from={dollars(snapshot.position.margin)} to={dollars(after.position.margin)} />
               <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
             </dl>
           </div>
         ) : null}
+        {/* Safe's rule, here and nowhere else, while Reach Safe is chosen (Abraham, 21 Dec 2026). */}
+        {after && chip === "reachSafe" ? <p className="type-wide-label -mt-8 text-text-secondary">{SAFE_RULE}</p> : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
         {stale && !busy ? <StaleWrites /> : null}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
@@ -180,35 +179,56 @@ function AddMarginBody({ snapshot, available, rules, answer, onAnswered, onAdded
   );
 }
 
-function Change({
-  term,
-  from,
-  to,
-  fromDanger,
-  toDanger,
-}: {
-  readonly term: string;
-  readonly from: string;
-  readonly to: string;
-  readonly fromDanger?: boolean;
-  readonly toDanger?: boolean;
-}) {
+function Change({ term, from, to }: { readonly term: string; readonly from: string; readonly to: string }) {
   return (
     <div className="flex items-center justify-between gap-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
       <dd className="type-wide-label text-right text-text-primary">
-        <span className={fromDanger ? "text-risk-danger" : undefined}>{from}</span>
+        <span>{from}</span>
         <span className="text-text-secondary" aria-hidden="true"> → </span>
         <span className="sr-only"> to </span>
-        <span className={toDanger ? "text-risk-danger" : undefined}>{to}</span>
+        <span>{to}</span>
       </dd>
     </div>
   );
 }
 
-/** P4 Added (Figma Add margin result): the new reading and what the return is measured on now. */
-function AddedResult({ added, direction, onDone }: { readonly added: Added; readonly direction: "long" | "short"; readonly onDone: () => void }) {
-  const { after } = added;
+/** One state as the row label says it (§17.2): Danger with its triangle and colour, Caution grey with its threshold, Safe plain. */
+function RowState({ snapshot }: { readonly snapshot: PositionSnapshot }) {
+  const state: RiskState = snapshot.assessment.state;
+  const word = stateRowWord(snapshot.assessment);
+  if (state === "danger") {
+    return (
+      <span className="inline-flex items-center gap-4 text-risk-danger">
+        <DangerGlyph className="shrink-0" />
+        {word}
+      </span>
+    );
+  }
+  return <span className={state === "caution" ? "text-text-secondary" : "text-text-primary"}>{word}</span>;
+}
+
+/** "State Danger → Caution · under 5%": the word Caution never stands without its threshold (flows.md §5 F). */
+function StateChange({ from, to }: { readonly from: PositionSnapshot; readonly to: PositionSnapshot }) {
+  return (
+    <div className="flex items-center justify-between gap-16">
+      <dt className="type-wide-label text-text-secondary">State</dt>
+      <dd className="type-wide-label flex items-center justify-end gap-x-6 text-right whitespace-nowrap">
+        <RowState snapshot={from} />
+        <span className="text-text-secondary" aria-hidden="true">
+          →
+        </span>
+        <span className="sr-only"> to </span>
+        <RowState snapshot={to} />
+      </dd>
+    </div>
+  );
+}
+
+/** P4 Added (Figma 1737:11650): the new reading, and that the return is now measured on the larger margin. */
+function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone: () => void }) {
+  const { before, after } = added;
+  const { headline, note } = marginAddedResult(added.amount, after);
   return (
     <div className="flex min-h-full flex-col justify-end">
       <section className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-24 pb-24">
@@ -218,21 +238,18 @@ function AddedResult({ added, direction, onDone }: { readonly added: Added; read
           </span>
           <div role="status">
             <h2 id="add-margin-title" className="type-brand-button text-text-primary">
-              {dollars(added.amount)} added. Liquidation now {liquidationPrice(after.liquidationPrice, direction)}.
+              {headline}
             </h2>
           </div>
           <p className="type-wide-caption text-text-secondary">To liquidation</p>
           <p className="type-wide-balance text-text-primary">{riskPercent(after.risk.distanceToLiquidation)}</p>
         </div>
         <dl className="flex flex-col gap-12">
-          <Change term="Margin" from={dollars(after.position.margin.minus(added.amount))} to={dollars(after.position.margin)} />
-          <Change term="Leverage" from={effectiveLeverage(added.fromLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
-          <div className="flex items-center justify-between gap-16">
-            <dt className="type-wide-label text-text-secondary">State</dt>
-            <dd className="type-wide-label text-right text-text-primary">{riskWord(after.assessment.state)}</dd>
-          </div>
+          <Change term="Margin" from={dollars(before.position.margin)} to={dollars(after.position.margin)} />
+          <Change term="Leverage" from={effectiveLeverage(before.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
+          <StateChange from={before} to={after} />
         </dl>
-        <p className="type-wide-caption text-text-secondary">Return is now measured on {dollars(after.position.margin)} of margin.</p>
+        <p className="type-wide-caption text-text-secondary">{note}</p>
         <PrimaryButton onClick={onDone}>Done</PrimaryButton>
       </section>
     </div>

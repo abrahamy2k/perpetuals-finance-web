@@ -102,7 +102,7 @@ export function PositionDetail({
         <Ended closed={closed} activity={activity} now={now} />
       ) : null}
 
-      <footer className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
+      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
         {snapshot && stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
         <div className="flex gap-12">
           {snapshot ? (
@@ -211,7 +211,16 @@ function Open({
   const state = snapshot.assessment.state;
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
-  const basis = { direction: position.direction, referencePrice: snapshot.markPrice, leverage: position.leverage, liquidationPrice: snapshot.liquidationPrice, entryPrice: position.entryPrice };
+  // Returns on the margin now (flows.md §7, v2.4), as the PnL percent above them.
+  const basis = {
+    direction: position.direction,
+    referencePrice: snapshot.markPrice,
+    leverage: position.leverage,
+    liquidationPrice: snapshot.liquidationPrice,
+    entryPrice: position.entryPrice,
+    size: position.size,
+    margin: position.margin,
+  };
   const reason = dangerReason(snapshot);
 
   return (

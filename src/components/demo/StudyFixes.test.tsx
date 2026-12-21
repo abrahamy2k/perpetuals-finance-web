@@ -229,7 +229,7 @@ describe("Second position in one market", () => {
         onDone={() => {}}
         onView={() => {}}
         stale={false}
-        openSides={new Set(["SOL-USD:long"])}
+        openSides={new Map([["SOL-USD:long", 1]])}
       />,
     );
     keys("70");
@@ -298,7 +298,7 @@ describe("Effective leverage and the Add margin chips", () => {
     expect(screen.getByRole("button", { name: "Reach Safe $67" })).toBeTruthy();
   });
 
-  it("ends on a result that says what the return is measured on now", () => {
+  it("ends on a result that says the return is now on the larger margin (N9)", () => {
     vi.useFakeTimers();
     const onAdded = vi.fn();
     render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={onAdded} onClose={() => {}} />);
@@ -307,7 +307,8 @@ describe("Effective leverage and the Add margin chips", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(onAdded).toHaveBeenCalledTimes(1);
     expect(screen.getByText("$50.00 added. Liquidation now $0.2060.")).toBeTruthy();
-    expect(screen.getByText("Return is now measured on $250.00 of margin.")).toBeTruthy();
+    expect(screen.getByText("PnL in dollars stays the same. Return % now uses $250.00 of margin.")).toBeTruthy();
+    expect(screen.queryByText(/Return is now measured/)).toBeNull();
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
   });
 
@@ -324,7 +325,7 @@ describe("Confirmation banners", () => {
     vi.useFakeTimers();
     const onDone = vi.fn();
     render(<ConfirmationBanner confirmation={{ text: "Order cancelled. $70.00 back to available.", key: 1 }} onDone={onDone} />);
-    expect(screen.getByRole("button", { name: /Order cancelled\. \$70\.00 back to available\./ })).toBeTruthy();
+    expect(screen.getByRole("status").textContent).toBe("Order cancelled. $70.00 back to available.");
     act(() => vi.advanceTimersByTime(4000));
     act(() => vi.advanceTimersByTime(200));
     expect(onDone).toHaveBeenCalledTimes(1);
@@ -334,7 +335,7 @@ describe("Confirmation banners", () => {
     vi.useFakeTimers();
     const onDone = vi.fn();
     render(<ConfirmationBanner confirmation={{ text: "Auto close set.", key: 1 }} onDone={onDone} />);
-    fireEvent.click(screen.getByRole("button", { name: /Auto close set\./ }));
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss" }));
     act(() => vi.advanceTimersByTime(200));
     expect(onDone).toHaveBeenCalledTimes(1);
   });

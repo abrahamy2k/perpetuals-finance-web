@@ -908,18 +908,24 @@
 }
 
 /* Banner / Confirmation (flows.md §6): fades in, holds 4 s, fades out (the global Reduce Motion rule shortens both). */
+/* Confirmation banner (flows.md §6 v2.4): rises 8 px and fades in (duration/fade), fades out (duration/exit). */
 .demo-banner {
   animation: demo-banner-in 200ms ease-out both;
 }
 
 .demo-banner[data-leaving="true"] {
-  animation: demo-banner-out 200ms ease-in both;
+  animation: demo-banner-out 160ms ease-in both;
+}
+
+/* While a confirmation shows, the screen gets bottom scroll space of its height plus 8: scroll space only. */
+#main {
+  margin-bottom: var(--demo-banner-space, 0px);
 }
 
 @keyframes demo-banner-in {
   from {
     opacity: 0;
-    transform: translate3d(0, -4px, 0);
+    transform: translate3d(0, 8px, 0);
   }
   to {
     opacity: 1;

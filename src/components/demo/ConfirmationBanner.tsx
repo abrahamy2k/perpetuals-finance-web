@@ -1,11 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 
 /** How long a confirmation stays before it leaves (flows.md §6). */
 export const BANNER_HOLD_MS = 4000;
-const LEAVE_MS = 200;
+const LEAVE_MS = 160;
+/** Gap between the banner and the dock, or the pinned panel on a screen without the dock. */
+export const BANNER_GAP = 8;
+/** The scroll space the banner adds while it shows, read by `#main` (globals.css). */
+export const BANNER_SPACE_PROPERTY = "--demo-banner-space";
 
 export interface Confirmation {
   readonly text: string;
@@ -13,27 +17,74 @@ export interface Confirmation {
   readonly key: number;
 }
 
+/** The top of what the banner floats over: the dock's glass, or the pinned panel of a screen without the dock. */
+function anchorTop(): number {
+  const anchors = document.querySelectorAll<HTMLElement>("[data-banner-anchor]");
+  const anchor = anchors[anchors.length - 1];
+  return anchor ? anchor.getBoundingClientRect().top : window.innerHeight;
+}
+
+/** True when the list is scrolled into the space the banner added, so taking it away would move the content. */
+function scrolledIntoSpace(space: number): boolean {
+  const root = document.documentElement;
+  return window.scrollY > 0 && window.scrollY + window.innerHeight > root.scrollHeight - space;
+}
+
 /**
- * Banner / Confirmation (flows.md §6, design-system.md §17): one neutral line with a check, under the
- * toolbar of the screen a write returns to. Announced politely, gone after 4 seconds; a tap dismisses it.
- * No colour: a confirmation is not a gain.
+ * Banner / Confirmation (flows.md §6 v2.4, design-system.md §17.3): one neutral line with a check,
+ * floating 8 px above the dock (or the pinned panel), so it never covers a toolbar, a title or a heading.
+ * It overlays: nothing moves when it comes or goes. While it shows, `#main` gets bottom scroll space of
+ * its height plus 8, so the last row can scroll clear. Gone after 4 seconds; a tap dismisses it.
+ * Its text is in the accessibility tree once, in the only live region; the drawn line is hidden from it (N11). No colour.
  */
 export function ConfirmationBanner({
   confirmation,
   onDone,
-  top = 104,
 }: {
   readonly confirmation: Confirmation | undefined;
   readonly onDone: () => void;
-  /** Distance from the top of the screen: 8 px under the toolbar of the screen it sits on. */
-  readonly top?: number;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [shownKey, setShownKey] = useState(confirmation?.key);
+  const [bottom, setBottom] = useState<number | undefined>(undefined);
+  const banner = useRef<HTMLDivElement>(null);
   if (confirmation?.key !== shownKey) {
     setShownKey(confirmation?.key);
     setLeaving(false);
   }
+
+  // Place it over the anchor of the screen it confirms on, and give the list its scroll space.
+  useLayoutEffect(() => {
+    if (!confirmation) return;
+    const place = () => {
+      setBottom(Math.max(BANNER_GAP, window.innerHeight - anchorTop() + BANNER_GAP));
+      const height = banner.current?.offsetHeight ?? 44;
+      document.documentElement.style.setProperty(BANNER_SPACE_PROPERTY, `${height + BANNER_GAP}px`);
+    };
+    place();
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  }, [confirmation]);
+
+  // When it leaves, the space goes at once, unless the list is scrolled into it: then at the end of a scroll.
+  useEffect(() => {
+    if (confirmation) return;
+    const root = document.documentElement;
+    const space = Number.parseFloat(root.style.getPropertyValue(BANNER_SPACE_PROPERTY)) || 0;
+    if (space === 0) return;
+    const clear = () => root.style.removeProperty(BANNER_SPACE_PROPERTY);
+    if (!scrolledIntoSpace(space)) {
+      clear();
+      return;
+    }
+    const onScrollEnd = () => {
+      if (scrolledIntoSpace(space)) return;
+      clear();
+      window.removeEventListener("scrollend", onScrollEnd);
+    };
+    window.addEventListener("scrollend", onScrollEnd);
+    return () => window.removeEventListener("scrollend", onScrollEnd);
+  }, [confirmation]);
 
   useEffect(() => {
     if (!confirmation) return;
@@ -48,19 +99,28 @@ export function ConfirmationBanner({
   }, [leaving, onDone]);
 
   return (
-    <div role="status" aria-live="polite" className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-16" style={{ top }}>
+    <div
+      className="pointer-events-none fixed inset-x-0 z-40 flex justify-center px-16"
+      style={{ bottom: bottom ?? 104, visibility: confirmation && bottom === undefined ? "hidden" : undefined }}
+    >
+      {/* The only live region for the line: announced once, at default priority. */}
+      <span role="status" aria-live="polite" className="sr-only">
+        {confirmation?.text ?? ""}
+      </span>
       {confirmation ? (
-        <button
+        <div
+          ref={banner}
           key={confirmation.key}
-          type="button"
-          onClick={() => setLeaving(true)}
           data-leaving={leaving}
-          aria-label={`${confirmation.text} Dismiss`}
-          className="demo-banner demo-glass-card pointer-events-auto flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-full px-16 py-10 text-left text-text-primary"
+          className="demo-banner demo-glass-card pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-full px-16 py-10 text-left text-text-primary"
         >
           <Glyph icon="/app/icons/ui/check.svg" size={16} className="shrink-0" />
-          <span className="type-body-default">{confirmation.text}</span>
-        </button>
+          <span aria-hidden="true" className="type-body-default">
+            {confirmation.text}
+          </span>
+          {/* Tap anywhere dismisses. */}
+          <button type="button" onClick={() => setLeaving(true)} aria-label="Dismiss" className="absolute inset-0 rounded-full" />
+        </div>
       ) : null}
     </div>
   );
