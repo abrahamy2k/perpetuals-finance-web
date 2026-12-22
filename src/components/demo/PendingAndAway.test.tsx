@@ -423,7 +423,7 @@ describe("pending writes", () => {
   });
 
   const closeSheet = () => {
-    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    fireEvent.click(document.querySelector("dialog[open] header button") as HTMLElement);
     wait(600);
   };
   const banner = () => document.querySelector(".demo-banner")?.textContent;
@@ -479,7 +479,7 @@ describe("pending writes", () => {
     tap("Positions");
     tap(/SOL-USD/);
     tap("Close");
-    tap(/^Close 50%/);
+    tap("Close 50%");
     wait(1200);
     closeSheet();
     for (let i = 0; i < 9; i += 1) wait(1000);
@@ -495,7 +495,7 @@ describe("pending writes", () => {
     tap(/SOL-USD/);
     tap("Close");
     tap("100%");
-    tap(/^Close 100%/);
+    tap("Close 100%");
     wait(1200);
     closeSheet();
     tap("Back");
@@ -549,10 +549,10 @@ describe("pending writes", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /SOL-USD/ })[0]!);
     wait(600);
     tap("Close");
-    fireEvent.click(screen.getByRole("button", { name: /^Close 50%/ }));
+    tap("Close 50%");
     wait(1200);
     expect(screen.getByText("You can close this. The position shows Pending until it clears.")).toBeTruthy();
-    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", { name: "Cancel" }));
     wait(600);
     expect(screen.getByText("Checking your close. Changes to this position are paused until it clears.")).toBeTruthy();
     const footer = document.querySelector("footer");

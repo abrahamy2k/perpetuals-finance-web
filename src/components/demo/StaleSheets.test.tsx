@@ -53,7 +53,7 @@ describe("writes pause inside an open sheet while the market is Stale", () => {
 
   it("Close: the close is disabled", () => {
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={noop} onClosed={noop} onClose={noop} stale />);
-    expect(disabled(/^Close 50%/)).toBe(true);
+    expect(disabled("Close 50%")).toBe(true);
     expect(screen.getByText(STALE_WRITES)).toBeTruthy();
   });
 

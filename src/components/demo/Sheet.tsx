@@ -72,14 +72,27 @@ export function SheetDialog({
   );
 }
 
-/** The sheet's toolbar: a glass close button and the centred title. */
-export function SheetHeader({ id, title, onClose }: { readonly id: string; readonly title: string; readonly onClose: () => void }) {
+/**
+ * The sheet's toolbar: a glass button that leaves the sheet, and the centred title. The button is named
+ * "Close", except on a sheet whose own action is called Close: there it says what it does, "Cancel".
+ */
+export function SheetHeader({
+  id,
+  title,
+  onClose,
+  dismissLabel = "Close",
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly dismissLabel?: string;
+}) {
   return (
     <header className="relative flex h-44 shrink-0 items-center justify-center">
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={dismissLabel}
         className="demo-glass absolute top-0 left-0 flex size-44 items-center justify-center rounded-full text-icon-primary"
       >
         <Glyph icon="/app/icons/ui/x.svg" size={20} />
