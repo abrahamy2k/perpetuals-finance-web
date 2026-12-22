@@ -96,9 +96,10 @@ function ReviewFlow({
   const [refused, setRefused] = useState(false);
 
   // Each new price goes to the flow; it decides whether the move asks for new figures (0.50% or a state change).
+  // So does the price of now at each step: it may have moved while the answer was on its way.
   useEffect(() => {
     dispatch({ type: "priceUpdated", preview });
-  }, [preview]);
+  }, [preview, state.type]);
 
   useEffect(() => {
     if (state.type === "submitting") {
@@ -198,10 +199,10 @@ function ReviewFlow({
   // Only before the order is sent: once it is, its own margin leaves available, and the ticket behind this
   // sheet may no longer afford the same order again. That says nothing about the order in flight.
   const blocked = busy ? undefined : problem;
-  // What sends an order that opens in Danger is held, not tapped. A second try goes at the price of now, so it is
-  // held if either reading is in Danger. Accepting new figures sends nothing, so it is a tap.
+  // What sends an order that opens in Danger is held, not tapped; a second try too, by the figures it will go out on.
+  // Accepting new figures sends nothing, so it is a tap.
   const retrying = state.type === "rejected" || state.type === "notSent";
-  const danger = shown.assessment.state === "danger" || (retrying && preview.assessment.state === "danger");
+  const danger = shown.assessment.state === "danger";
   const what = `${limit ? `limit ${side}` : side} · ${margin}`;
 
   return (
@@ -251,7 +252,7 @@ function ReviewFlow({
             {danger && !move && !busy ? (
               <HoldButton
                 // Another order, or the same one at other figures, is another button: a hold or a question never outlives it.
-                key={[state.type, shown.entryPrice, shown.liquidationPrice, shown.size, preview.assessment.state].join(" ")}
+                key={[state.type, shown.entryPrice, shown.liquidationPrice, shown.size].join(" ")}
                 label={retrying ? "Hold to try again" : `Hold to ${limit ? "place" : "open"} ${what}`}
                 confirmLabel={`Confirm: ${limit ? "place" : "open"} ${what}`}
                 disabled={blocked !== undefined || stale}

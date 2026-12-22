@@ -385,4 +385,46 @@ describe("on Review", () => {
       cleanup();
     }
   });
+
+  it("tries again on the price of now: it shows the new figures, starts from rest, and opens at them", () => {
+    // $117,000 is past the liquidation price of the first try, $117,256.65.
+    const begun = performance.now();
+    review("BTC", { orderAnswer: "rejected", move: { symbol: "BTC-USD", price: "117000", afterMs: 9000 } });
+    const until = (ms: number) => wait(begun + ms - performance.now());
+    down();
+    wait(710);
+    wait(1300);
+    const dialog = () => within(document.querySelector<HTMLElement>("dialog[open]") as HTMLElement);
+    expect(dialog().getByText("Liquidation at $117,256.65")).toBeTruthy();
+    until(8700);
+    up();
+    down();
+    until(9100);
+    // The price moved under the hold: it ended, and the sheet shows what a second try would open.
+    expect(button().dataset.hold).toBe("rest");
+    expect(dialog().queryByText("Liquidation at $117,256.65")).toBeNull();
+    expect(dialog().getByText("$117,000.00")).toBeTruthy();
+    expect(dialog().getByText(/^Not placed\. Nothing was charged\./)).toBeTruthy();
+    wait(2000);
+    expect(screen.queryByRole("button", { name: "Opening long…" })).toBeNull();
+    down();
+    wait(710);
+    wait(1300);
+    const result = within(document.querySelector<HTMLElement>("[data-opened]") as HTMLElement);
+    expect(result.getByText("Entry price").nextElementSibling?.textContent).toBe("$117,000.00");
+  });
+
+  it("tries again on the price of now when it moved while the answer was on its way", () => {
+    const begun = performance.now();
+    review("SOL", { orderAnswer: "rejected", move: { symbol: "SOL-USD", price: "170", afterMs: 5000 } });
+    wait(begun + 4500 - performance.now());
+    press("Open long · $70");
+    wait(1300);
+    const dialog = within(document.querySelector<HTMLElement>("dialog[open]") as HTMLElement);
+    expect(dialog.getByText("$170.00")).toBeTruthy();
+    press("Try again");
+    wait(1300);
+    const result = within(document.querySelector<HTMLElement>("[data-opened]") as HTMLElement);
+    expect(result.getByText("Entry price").nextElementSibling?.textContent).toBe("$170.00");
+  });
 });
