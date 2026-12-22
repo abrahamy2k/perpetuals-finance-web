@@ -1,6 +1,6 @@
 "use client";
 
-import { availableNote, secondPositionNotice } from "@/core/copy";
+import { availableNote, limitPassedText, secondPositionNotice } from "@/core/copy";
 import type { PendingOutcome, PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateNotice } from "@/core/pending";
 import { switchSide } from "@/core/ticketSide";
@@ -16,7 +16,7 @@ import type { LiveMarket } from "@/core/live";
 import type { VenueAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
 import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/ticket";
-import { evaluateTicket, marginAndSize, orderPreview } from "@/core/ticket";
+import { evaluateTicket, isLimitPassed, marginAndSize, orderPreview } from "@/core/ticket";
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
 import { Glyph } from "./Glyph";
@@ -139,13 +139,25 @@ export function TicketScreen({
   const [target, setTarget] = useState<"amount" | "limit">("amount");
   // The prefilled limit price is selected on focus: the first key replaces it.
   const [limitSelected, setLimitSelected] = useState(false);
+  // Until it is edited the limit price is the current one. Under Review it holds still, as the order does.
+  const [limitEdited, setLimitEdited] = useState(false);
+  const [limitReviewed, setLimitReviewed] = useState<string | undefined>(undefined);
 
   const shownLeverage = draftLeverage ?? leverage;
   const typedValue = AmountInput.value(amount);
+  const prefill = () => {
+    const scale = priceScale(market.price);
+    return rounded(market.price, scale).toFixed(scale);
+  };
+  const limitInput = limitEdited ? limitPrice : { ...limitPrice, text: limitReviewed ?? prefill() };
+  const limitValue = AmountInput.value(limitInput);
+  // Said under the price itself, before any amount: "Opens if SOL reaches $60.00" would not be true.
+  const limitPassed = isLimit && limitValue?.greaterThan(0) && isLimitPassed(direction, limitValue, market.price) ? limitPassedText(market.baseAsset, direction, limitValue) : undefined;
+  const limitProblem = limitPassed && `${limitPassed.said} ${limitPassed.fix}`;
   const ticket: OrderTicket = {
     market: asMarket(market),
     direction,
-    kind: isLimit ? { type: "limit", price: AmountInput.value(limitPrice) ?? ZERO } : { type: "market" },
+    kind: isLimit ? { type: "limit", price: limitValue ?? ZERO } : { type: "market" },
     amount: typedValue,
     amountMode: mode,
     leverage: shownLeverage,
@@ -205,11 +217,7 @@ export function TicketScreen({
 
   function chooseKind(limit: boolean) {
     setIsLimit(limit);
-    if (limit && AmountInput.isEmpty(limitPrice)) {
-      // Prefilled with the mark at its displayed decimals.
-      const scale = priceScale(market.price);
-      setLimitPrice((current) => ({ ...current, text: rounded(market.price, scale).toFixed(scale) }));
-    }
+    if (limit && AmountInput.isEmpty(limitPrice)) setLimitEdited(false);
     setTarget(limit ? "limit" : "amount");
     // The keypad now types into the prefilled price, which is selected: the first key replaces it.
     setLimitSelected(limit);
@@ -217,7 +225,8 @@ export function TicketScreen({
 
 
   function pressLimit(key: AmountKey) {
-    setLimitPrice((current) => AmountInput.pressSelected(current, key, limitSelected).state);
+    setLimitPrice(AmountInput.pressSelected(limitInput, key, limitSelected).state);
+    setLimitEdited(true);
     setLimitSelected(false);
   }
 
@@ -231,6 +240,11 @@ export function TicketScreen({
     if (!key) return;
     press(key);
     event.preventDefault();
+  }
+
+  function openReview() {
+    if (isLimit && !limitEdited) setLimitReviewed(limitInput.text);
+    setReviewing(true);
   }
 
   function switchMode() {
@@ -270,7 +284,7 @@ export function TicketScreen({
         {/* The scroll content keeps 16 px above the Review bar. */}
         <div className={`flex flex-1 flex-col px-16 pb-16 ${isLimit ? "pt-12" : "pt-16"}`}>
           {isLimit ? (
-            <div className="mb-24 flex flex-col gap-8">
+            <div className="mb-8 flex flex-col gap-8">
               <label htmlFor="limit-price" className="type-wide-caption text-text-secondary">
                 Limit price
               </label>
@@ -279,12 +293,12 @@ export function TicketScreen({
                   id="limit-price"
                   inputMode="none"
                   autoComplete="off"
-                  value={AmountInput.isEmpty(limitPrice) ? "" : AmountInput.display(limitPrice)}
+                  value={AmountInput.isEmpty(limitInput) ? "" : AmountInput.display(limitInput)}
                   placeholder="$0.00"
                   onChange={() => undefined}
                   onFocus={(event) => {
                     setTarget("limit");
-                    if (!AmountInput.isEmpty(limitPrice)) {
+                    if (!AmountInput.isEmpty(limitInput)) {
                       event.currentTarget.select();
                       setLimitSelected(true);
                     }
@@ -295,24 +309,25 @@ export function TicketScreen({
                     event.preventDefault();
                     pressLimit(key);
                   }}
+                  aria-invalid={limitPassed !== undefined}
                   aria-describedby="limit-caption"
                   className={`demo-field-input type-wide-label h-[50px] w-full rounded-[14px] px-16 placeholder:text-text-muted ${limitSelected ? "text-transparent" : "text-text-primary"} ${
                     target === "limit" ? "outline-2 outline-brand-accent" : ""
                   }`}
                 />
-                {limitSelected && !AmountInput.isEmpty(limitPrice) ? (
+                {limitSelected && !AmountInput.isEmpty(limitInput) ? (
                   <span
                     aria-hidden="true"
                     className="type-wide-label pointer-events-none absolute top-1/2 left-16 -translate-y-1/2 rounded-[2px] bg-brand-accent/40 text-text-primary"
                   >
-                    {AmountInput.display(limitPrice)}
+                    {AmountInput.display(limitInput)}
                   </span>
                 ) : null}
               </div>
-              <p id="limit-caption" className="type-wide-caption text-text-secondary">
-                {AmountInput.value(limitPrice)?.greaterThan(0)
-                  ? `Opens if ${market.baseAsset} reaches ${price(AmountInput.value(limitPrice) ?? ZERO)}`
-                  : "The order opens when the price reaches this."}
+              {/* Room for two lines, so nothing under it moves while the price is typed. */}
+              <p id="limit-caption" className="type-wide-caption min-h-32 text-text-secondary">
+                {limitProblem ??
+                  (limitValue?.greaterThan(0) ? `Opens if ${market.baseAsset} reaches ${price(limitValue)}` : "The order opens when the price reaches this.")}
               </p>
             </div>
           ) : null}
@@ -455,10 +470,10 @@ export function TicketScreen({
 
         <div data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
           {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
-          {aboveAvailable ? (
+          {aboveAvailable && !limitPassed ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
           ) : (
-            <PrimaryButton disabled={state.type !== "valid" || stale || duplicate === "blocked"} onClick={() => setReviewing(true)}>
+            <PrimaryButton disabled={state.type !== "valid" || stale || duplicate === "blocked"} onClick={openReview}>
               Review
             </PrimaryButton>
           )}
@@ -505,7 +520,8 @@ export function TicketScreen({
         open={reviewing}
         market={market}
         preview={preview}
-        problem={state.type === "invalid" ? note?.text : undefined}
+        problem={limitProblem ?? (state.type === "invalid" ? note?.text : undefined)}
+        refusal={limitPassed?.said}
         answer={answer}
         onAnswered={onAnswered}
         onOpened={onOpened}
@@ -517,6 +533,7 @@ export function TicketScreen({
         resolutions={resolutions}
         onClose={() => {
           setReviewing(false);
+          setLimitReviewed(undefined);
           onReviewClosed?.();
         }}
       />

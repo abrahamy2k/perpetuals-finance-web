@@ -1,5 +1,5 @@
 import type { Decimal } from "./decimal";
-import { dollars, effectiveLeverage, liquidationPrice, riskPercent } from "./format";
+import { dollars, effectiveLeverage, liquidationPrice, price, riskPercent } from "./format";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
 import type { Direction } from "./types";
@@ -94,6 +94,13 @@ export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { r
     headline: `${dollars(amount)} added. Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.`,
     note: `PnL in dollars stays the same. Return % now uses ${dollars(after.position.margin)} of margin.`,
   };
+}
+
+/** A limit the market is already past: what is wrong, which the venue's refusal says too, and the two ways out. */
+export function limitPassedText(asset: string, direction: Direction, limit: Decimal): { readonly said: string; readonly fix: string } {
+  return direction === "long"
+    ? { said: `${asset} is already below ${price(limit)}.`, fix: "Set a lower price or use Market." }
+    : { said: `${asset} is already above ${price(limit)}.`, fix: "Set a higher price or use Market." };
 }
 
 /** The notice on a ticket for a market and side already open, counting the open ones. */
