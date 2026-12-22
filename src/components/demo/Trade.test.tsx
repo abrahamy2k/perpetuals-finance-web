@@ -242,7 +242,7 @@ describe("limit orders and auto close", () => {
     fireEvent.focus(stopLoss);
     for (let i = 0; i < 8; i += 1) fireEvent.keyDown(stopLoss, { key: "Backspace" });
     for (const key of "100") fireEvent.keyDown(stopLoss, { key });
-    expect(screen.getByText(/Liquidation comes first/)).toBeTruthy();
+    expect(screen.getByText(/^This position is liquidated at \$[\d.]+, before this stop loss\. Set it above \$[\d.]+\.$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Set" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "−25%" }));
     fireEvent.click(screen.getByRole("button", { name: "Set" }));

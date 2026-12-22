@@ -6,7 +6,7 @@ import type { TicketIssue } from "./ticket";
 import type { Direction } from "./types";
 
 /**
- * The Auto close sheet : each side takes a price or a return on margin, and
+ * The Auto close sheet: each side takes a price or a return on margin, and
  * the two stay linked. Returns are fractions (+50% is 0.5); the stop loss return is negative.
  */
 
@@ -74,16 +74,17 @@ export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefi
  */
 export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, at: Decimal, isLimit = false): string | undefined {
   const long = basis.direction === "long";
-  const reference = `${isLimit ? "the limit price" : "the price"}, ${price(basis.referencePrice)}`;
+  const side = long ? "long" : "short";
+  const reference = `${isLimit ? "the limit price" : "the current price"}, ${price(basis.referencePrice)}`;
   switch (issue.type) {
     case "stopLossBeyondLiquidation": {
       const liq = liquidationPrice(issue.liquidationPrice, basis.direction);
-      return `Liquidation comes first, at ${liq}. Set it ${long ? "above" : "below"}.`;
+      return `This position is liquidated at ${liq}, before this stop loss. Set it ${long ? "above" : "below"} ${liq}.`;
     }
     case "stopLossWrongSide":
-      return `Stop loss must be ${long ? "below" : "above"} ${reference}.`;
+      return `A stop loss on a ${side} must be ${long ? "below" : "above"} ${reference}. At ${price(at)} it would close at once.`;
     case "takeProfitWrongSide":
-      return `Take profit must be ${long ? "above" : "below"} ${reference}.`;
+      return `A take profit on a ${side} must be ${long ? "above" : "below"} ${reference}.`;
     default:
       return undefined;
   }
