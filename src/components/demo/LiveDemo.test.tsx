@@ -40,7 +40,7 @@ const tap = (name: string | RegExp) => act(async () => void fireEvent.click(scre
 const page = () => document.body.textContent ?? "";
 const frame = (coin: string, markPx: string, prevDayPx = "1") =>
   JSON.stringify({ channel: "activeAssetCtx", data: { coin, ctx: { markPx, prevDayPx, funding: "0.0000125", openInterest: "10", dayNtlVlm: "5" } } });
-const SEEN = "perpetuals-demo-notice";
+const SEEN = "perpetuals-demo-notice-live";
 
 async function openLive(transport = new FakeTransport()) {
   transport.answers.push(saved.answer);
@@ -91,6 +91,16 @@ describe("a visit on live prices", () => {
     await wait();
     expect(transport.infoRequests).toHaveLength(1);
     expect(page()).toContain("Getting live prices");
+  });
+
+  it("does not take another notice, or one read before live prices existed, for this one", async () => {
+    for (const key of ["perpetuals-demo-notice", "perpetuals-demo-notice-saved", "perpetuals-demo-notice-table"]) window.sessionStorage.setItem(key, "1");
+    const transport = new FakeTransport();
+    transport.answers.push(saved.answer);
+    render(<DemoApp glass="auto" transport={transport} />);
+    await wait(10_000);
+    expect(transport.infoRequests).toHaveLength(0);
+    expect(page()).toContain("Opening the demo connects your browser to Hyperliquid's public prices.");
   });
 
   it("opens where the browser blocks storage", async () => {

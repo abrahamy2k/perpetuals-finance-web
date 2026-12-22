@@ -12,7 +12,8 @@ import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode"
 import { LiveFeed } from "./liveFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
-const ACKNOWLEDGED = "perpetuals-demo-notice";
+/** One per notice: reading the notice of the example prices says nothing about the live ones. */
+const acknowledgedKey = (prices: Prices) => `perpetuals-demo-notice-${prices}`;
 const listeners = new Set<() => void>();
 
 function subscribe(onChange: () => void): () => void {
@@ -20,9 +21,9 @@ function subscribe(onChange: () => void): () => void {
   return () => listeners.delete(onChange);
 }
 
-function acknowledged(): boolean {
+function acknowledged(prices: Prices): boolean {
   try {
-    return window.sessionStorage.getItem(ACKNOWLEDGED) === "1";
+    return window.sessionStorage.getItem(acknowledgedKey(prices)) === "1";
   } catch {
     return false;
   }
@@ -77,9 +78,9 @@ function Framed({ children }: { readonly children: (slot: HTMLElement | null) =>
   );
 }
 
-function acknowledge(): void {
+function acknowledge(prices: Prices): void {
   try {
-    window.sessionStorage.setItem(ACKNOWLEDGED, "1");
+    window.sessionStorage.setItem(acknowledgedKey(prices), "1");
   } catch {
     // Storage can be blocked (private mode, embedded frames): the demo opens and the notice shows again next time.
   }
@@ -169,14 +170,14 @@ export function DemoApp({
   /** Review fixture: the scripted move ends a position as if the app were closed (While you were away). */
   readonly whileAway?: boolean;
 }) {
-  const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
+  const seen = useSyncExternalStore(subscribe, () => acknowledged(prices), () => false);
   const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
   const [phase, setPhase] = useState<Phase>({ name: "notice" });
   const visit = { sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, resolve, resolveAfterMs, whileAway };
   const framed = (root: (slot: HTMLElement | null) => ReactNode) => (wide ? <Framed>{root}</Framed> : root(null));
 
   function open() {
-    acknowledge();
+    acknowledge(prices);
     setPhase({ name: "waiting" });
   }
 
