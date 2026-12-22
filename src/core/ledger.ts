@@ -70,6 +70,26 @@ export function limitFilledRow({ direction, fee }: OrderLine): CashRow {
   return { title: `Limit ${direction} filled`, amount: cents(fee).negated(), note: "Fee at fill" };
 }
 
+/** "Limit long cancelled": the reserved margin comes back. */
+export function limitCancelledRow({ direction, margin }: Pick<OrderLine, "direction" | "margin">): CashRow {
+  return { title: `Limit ${direction} cancelled`, amount: margin, note: "To available" };
+}
+
+/** "Margin added": from available to the position. */
+export function marginAddedRow(amount: Decimal): CashRow {
+  return { title: "Margin added", amount: amount.negated(), note: "To position" };
+}
+
+/** "Sent USDC": the amount and the network fee leave together. */
+export function sentRow(amount: Decimal, fee: Decimal): CashRow {
+  return { title: "Sent USDC", amount: amount.plus(fee).negated(), note: `Incl. ${dollars(fee)} fee` };
+}
+
+/** "Add funds". */
+export function addFundsRow(amount: Decimal): CashRow {
+  return { title: "Add funds", amount, note: "To available" };
+}
+
 /** "Closed 50%", or "Margin and result back" when nothing stays open. */
 export function closedRow(share: Decimal, cash: Pick<CloseCash, "returned" | "note">): CashRow {
   const title = share.greaterThanOrEqualTo(ONE) ? "Margin and result back" : `Closed ${share.times(100).toDecimalPlaces(0).toString()}%`;

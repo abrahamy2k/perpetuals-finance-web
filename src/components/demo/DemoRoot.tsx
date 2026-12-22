@@ -40,7 +40,7 @@ import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
 import type { FeedMode, PendingResolve, ScriptedMove } from "./feedMode";
 import type { PendingOutcome, PendingRequest, PendingWrite } from "@/core/pending";
-import { heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending } from "@/core/pending";
+import { heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolvedRow } from "@/core/pending";
 import type { AwayEvent } from "@/core/home";
 import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
 import { cautionThreshold } from "@/core/copy";
@@ -50,7 +50,7 @@ import { contextReading } from "@/core/contextPanel";
 import { ContextPanel } from "./ContextPanel";
 import { scrollPosition, scrollToPosition } from "./frame";
 import type { CashRow } from "@/core/ledger";
-import { closeCash, closedRow, limitFilledRow, limitPlacedRow, openedRow, rewardRow } from "@/core/ledger";
+import { closeCash, closedRow, limitCancelledRow, limitFilledRow, limitPlacedRow, marginAddedRow, openedRow, rewardRow } from "@/core/ledger";
 import { rewardCards, rewardFor } from "@/core/rewards";
 import { closeEstimate, snapshot } from "@/core/position";
 import { useDemoSession } from "./useDemoSession";
@@ -152,6 +152,8 @@ export function DemoRoot({
     send: sendOutcome !== "sent",
     add: addFundsOutcome !== "added",
     order: orderAnswer !== "filled",
+    // The first cancel has a try of its own, since an order had to be placed before it.
+    cancel: orderAnswer === "unknown",
     close: closeAnswer !== "done",
     margin: marginAnswer !== "done",
   });
@@ -199,15 +201,18 @@ export function DemoRoot({
     demoRef.current = result.account;
     setDemo(result.account);
     setResolutions((current) => new Map(current).set(id, outcome));
-    recordResolution(result.pending, outcome, before, result.account);
+    const row = outcome === "filled" ? resolvedRow(before, result.pending, DEMO_RULES) : undefined;
+    // Filled with nothing left to act on (the order filled first, the position ended): that event has its own row.
+    if (outcome === "filled" && !row) return;
+    recordResolution(result.pending, row, outcome, before, result.account);
     // Review still open on this order shows the outcome itself: no banner.
     if (reviewPending.current === id) return;
     const banner = pendingBanner(result.pending, outcome);
     announce(banner.text, banner.kind);
   }
 
-  function recordResolution(p: PendingWrite, outcome: PendingOutcome, before: DemoAccount, after: DemoAccount) {
-    if (outcome !== "filled") {
+  function recordResolution(p: PendingWrite, row: CashRow | undefined, outcome: PendingOutcome, before: DemoAccount, after: DemoAccount) {
+    if (!row) {
       // Positions history only, at $0.00 (nothing moved), the same titles as iOS.
       const sent = outcome === "notSent";
       const titles: Record<PendingWrite["kind"], string> = {
@@ -244,14 +249,7 @@ export function DemoRoot({
         setLastOpened(p.id);
         break;
       case "limit":
-        record({
-          title: `Limit ${sideWord(p.preview.direction)} placed`,
-          detail: `${p.preview.marketSymbol} ${leverage(p.preview.leverage)}`,
-          value: dollars(p.preview.margin),
-          tone: "neutral",
-          note: "Reserved",
-          asset: assetOf(p.preview.marketSymbol),
-        });
+        recordLimitPlaced(p.preview);
         break;
       case "close": {
         const position = before.positions.find((x) => x.id === p.positionId);
@@ -267,7 +265,7 @@ export function DemoRoot({
               direction: position.direction,
               kind: "closed",
               result: net,
-              returned: p.returned,
+              returned: cash.returned,
               margin: position.margin,
             }),
           );
@@ -281,7 +279,7 @@ export function DemoRoot({
           tone: net.isZero() ? "neutral" : net.isPositive() ? "gain" : "loss",
           note: "After fees",
           asset: assetOf(position.marketSymbol),
-          cash: walletRow(closedRow(p.share, { returned: p.returned, note: cash.note }), detail),
+          cash: walletRow(row, detail),
         });
         break;
       }
@@ -298,22 +296,19 @@ export function DemoRoot({
           tone: "neutral",
           note: `Margin ${dollars(after.margin)}`,
           asset: assetOf(position.marketSymbol),
-          cash: { title: "Margin added", detail: what, value: cashAmount(p.amount.negated()), note: "To position" },
+          cash: walletRow(row, what),
         });
         break;
       }
-      case "cancel":
-        record({ title: "Limit order cancelled", detail: "Order", value: cashAmount(p.amount), tone: "neutral", note: "To available" });
-        break;
-      case "send": {
-        const value = cashAmount(p.amount.plus(p.fee).negated());
-        const detail = `To ${shortAddress(p.address)}`;
-        record({ title: "Sent USDC", detail, value, tone: "neutral", note: `Incl. ${dollars(p.fee)} fee`, cash: { title: "Sent USDC", detail, value, note: `Incl. ${dollars(p.fee)} fee` } });
+      case "cancel": {
+        const order = before.orders.find((o) => o.id === p.orderId);
+        if (order) recordCancelled(order.preview);
         break;
       }
+      case "send":
       case "addFunds": {
-        const value = cashAmount(p.amount);
-        record({ title: "Add funds", detail: "USDC", value, tone: "neutral", note: "To available", cash: { title: "Add funds", detail: "USDC", value, note: "To available" } });
+        const cash = walletRow(row, p.kind === "send" ? `To ${shortAddress(p.address)}` : "USDC");
+        record({ ...cash, tone: "neutral", cash });
         break;
       }
     }
@@ -328,6 +323,18 @@ export function DemoRoot({
   // Home's scroll when a person left it for P2, so Back lands where they were.
   const homeScroll = useRef(0);
   const restoreScroll = useRef<number | undefined>(undefined);
+
+  /** A placed limit, answered at once or late: its margin moves to reserved. */
+  function recordLimitPlaced(preview: OrderPreview) {
+    const cash = walletRow(limitPlacedRow(preview), `${preview.marketSymbol} ${leverage(preview.leverage)}`);
+    record({ ...cash, value: dollars(preview.margin), tone: "neutral", asset: assetOf(preview.marketSymbol), cash });
+  }
+
+  /** A cancelled limit, answered at once or late: its margin comes back. */
+  function recordCancelled(preview: OrderPreview) {
+    const cash = walletRow(limitCancelledRow(preview), `${preview.marketSymbol} ${leverage(preview.leverage)}`);
+    record({ ...cash, tone: "neutral", asset: assetOf(preview.marketSymbol), cash });
+  }
 
   /** An open or a limit fill, then the reward it earned: `after` is the account that holds both. */
   function recordOpened(after: DemoAccount, preview: OrderPreview, title: string, positionId: string, filledLimit = false) {
@@ -491,15 +498,7 @@ export function DemoRoot({
     const { preview } = outcome;
     if (outcome.type === "limitOrderPlaced") {
       setDemo((current) => placeLimit(current, preview, stamp("order").id));
-      record({
-        title: `Limit ${sideWord(preview.direction)} placed`,
-        detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
-        value: dollars(preview.margin),
-        tone: "neutral",
-        note: "Reserved",
-        asset: assetOf(preview.marketSymbol),
-        cash: walletRow(limitPlacedRow(preview), `${preview.marketSymbol} ${leverage(preview.leverage)}`),
-      });
+      recordLimitPlaced(preview);
       setLastOpened(undefined);
       return;
     }
@@ -516,24 +515,14 @@ export function DemoRoot({
     const order = orders.find((o) => o.id === id);
     if (!order) return;
     // A cancel with no answer is a pending write too: the order stays, reading "Checking your cancel".
-    if (forced.order && orderAnswer === "unknown") {
-      setForced((f) => ({ ...f, order: false }));
+    if (forced.cancel) {
+      setForced((f) => ({ ...f, cancel: false }));
       hold({ kind: "cancel", orderId: id, amount: order.preview.margin });
       return;
     }
     setDemo((current) => cancelLimit(current, id));
     confirm({ type: "orderCancelled", amount: order.preview.margin });
-    const what = `${order.preview.marketSymbol} ${leverage(order.preview.leverage)}`;
-    const title = `Limit ${sideWord(order.preview.direction)} cancelled`;
-    record({
-      title,
-      detail: what,
-      value: cashAmount(order.preview.margin),
-      tone: "neutral",
-      note: "To available",
-      asset: assetOf(order.preview.marketSymbol),
-      cash: { title, detail: what, value: cashAmount(order.preview.margin), note: "To available" },
-    });
+    recordCancelled(order.preview);
   }
 
   const detailId = screen.name === "position" ? screen.id : undefined;
@@ -593,7 +582,7 @@ export function DemoRoot({
       tone: "neutral",
       note: `Margin ${dollars(after.margin)}`,
       asset: assetOf(position.marketSymbol),
-      cash: { title: "Margin added", detail: what, value: cashAmount(amount.negated()), note: "To position" },
+      cash: walletRow(marginAddedRow(amount), what),
     });
   }
 
@@ -925,7 +914,7 @@ export function DemoRoot({
                 positionId: position.id,
                 share: estimate.share,
                 markPrice: detail.markPrice,
-                returned: cents(position.margin.times(estimate.share).plus(estimate.netPnL)),
+                returned: closeCash(position, estimate, DEMO_RULES).returned,
               });
             }}
             stale={session.isStale(detail.position.marketSymbol)}

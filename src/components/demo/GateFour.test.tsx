@@ -12,6 +12,7 @@ import { DemoRoot } from "./DemoRoot";
 import type { ScriptedMove } from "./feedMode";
 import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
+import { resolvedRow } from "@/core/pending";
 import { rewardCards } from "@/core/rewards";
 
 /** flows.md v2.5: meter widths, Home lines, pending writes, away events and the side control. */
@@ -37,6 +38,7 @@ afterEach(() => {
 });
 
 const markets = new Map(createMarketData({ source: "demo", seed: 7n }).markets().map((m) => [m.symbol, m]));
+const SEEDED = { available: DEMO_AVAILABLE, positions: DEMO_POSITIONS };
 const doge = DEMO_POSITIONS.find((p) => p.id === "demo-doge-long") ?? DEMO_POSITIONS[0]!;
 
 function renderRoot(props: Partial<ComponentProps<typeof DemoRoot>> = {}, move?: ScriptedMove) {
@@ -255,6 +257,45 @@ describe("P1 pending writes", () => {
     wait(8000);
     expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL long not placed. Nothing was charged. $70.18 back to available.");
     expect(screen.getByText("Long not placed")).toBeTruthy();
+  });
+
+  it("a limit and its cancel that clear late write the same Wallet rows as when they are answered at once", () => {
+    const rows = () => within(screen.getByRole("heading", { name: "USDC activity" }).parentElement as HTMLElement).getAllByRole("listitem").map((row) => row.textContent);
+    renderRoot({ orderAnswer: "unknown" });
+    openSolTicket();
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("70");
+    tap("Review");
+    tap(/^Place limit long/);
+    wait(1200);
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+    tap("Back");
+    tap("Wallet");
+    expect(rows()[0]).toContain("Funding");
+    wait(8000);
+    expect(screen.getAllByText("$1,880.14").length).toBeGreaterThan(0);
+    expect(rows()[0]).toBe("Limit long placedSOL-USD 5X · Just now−$70.00Reserved");
+
+    tap("Positions");
+    tap(/^Cancel limit long/);
+    tap("Cancel order");
+    expect(screen.getByText("Checking your cancel")).toBeTruthy();
+    tap("Wallet");
+    expect(rows()[0]).toContain("Limit long placed");
+    wait(8000);
+    expect(screen.getAllByText("$1,950.14").length).toBeGreaterThan(0);
+    expect(rows()[0]).toBe("Limit long cancelledSOL-USD 5X · Just now+$70.00To available");
+    tap("Positions");
+    expect(screen.getByText("Limit long cancelled")).toBeTruthy();
+  });
+
+  it("a cancel that clears after the order filled says nothing: the fill has its own row", () => {
+    const before = { ...SEEDED, orders: [] };
+    const pending = { id: "p", kind: "cancel", orderId: "gone", amount: exact("70"), startedAt: 0, held: exact("0"), status: "checking" } as const;
+    expect(resolvedRow(before, pending, DEMO_RULES)).toBeUndefined();
   });
 
   it("Review still open shows the outcome itself, with no banner", () => {

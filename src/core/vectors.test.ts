@@ -35,7 +35,7 @@ import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
 import type { PendingRequest } from "./pending";
-import { duplicateCheck, duplicateNotice, duplicateSendNotice, heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolveByLookups } from "./pending";
+import { duplicateCheck, duplicateNotice, duplicateSendNotice, heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolveByLookups, resolvedRow } from "./pending";
 import type { AwayEvent } from "./home";
 import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeRiskAction, homeRiskText, homeSlot } from "./home";
 import { switchSide, openCount } from "./ticketSide";
@@ -1108,6 +1108,9 @@ describe("pending writes", () => {
         if (!resolved) throw new Error("not resolved");
         after = resolved.account;
         banner = pendingBanner(resolved.pending, c.outcome as "filled" | "rejected" | "notSent");
+        // One Wallet row explains the whole change since before the write was sent; a refused write has none.
+        const row = c.outcome === "filled" ? resolvedRow(held, resolved.pending, rules) : undefined;
+        expect((row?.amount ?? d("0")).toFixed(2)).toBe(after.available.minus(start.available).toFixed(2));
       }
       expect(after.available.toFixed(2)).toBe(c.expected.after.available);
       expect(reservedForOrders(after).toFixed(2)).toBe(c.expected.after.reserved);

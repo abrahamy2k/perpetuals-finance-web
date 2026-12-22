@@ -3,6 +3,9 @@ import { addMarginTo, cancelLimit, closePosition, credit, debit, openPosition, p
 import type { Decimal } from "./decimal";
 import { ZERO, cents } from "./decimal";
 import { dollars } from "./format";
+import type { CashRow } from "./ledger";
+import { addFundsRow, closeCash, closedRow, limitCancelledRow, limitPlacedRow, marginAddedRow, openedRow, sentRow } from "./ledger";
+import { closeEstimate, snapshot } from "./position";
 import type { OrderPreview } from "./ticket";
 import type { Direction, TradingRules } from "./types";
 
@@ -125,6 +128,36 @@ export function resolvePending(
       break;
   }
   return { account: next, pending };
+}
+
+/**
+ * The Wallet row of a write that cleared as filled: the change in available it made, so a late answer is
+ * explained as an immediate one is. `before` is the account that still held the write. Undefined when there was
+ * nothing left to act on (the order filled first, the position ended), because then available did not move.
+ * An open's reward is a row of its own (`rewardFor`).
+ */
+export function resolvedRow(before: DemoAccount, pending: PendingWrite, rules: TradingRules): CashRow | undefined {
+  switch (pending.kind) {
+    case "open":
+      return openedRow(pending.preview);
+    case "limit":
+      return limitPlacedRow(pending.preview);
+    case "close": {
+      const position = before.positions.find((p) => p.id === pending.positionId);
+      if (!position) return undefined;
+      return closedRow(pending.share, closeCash(position, closeEstimate(snapshot(position, pending.markPrice, rules), pending.share, rules), rules));
+    }
+    case "addMargin":
+      return before.positions.some((p) => p.id === pending.positionId) ? marginAddedRow(pending.amount) : undefined;
+    case "cancel": {
+      const order = before.orders.find((o) => o.id === pending.orderId);
+      return order ? limitCancelledRow(order.preview) : undefined;
+    }
+    case "send":
+      return sentRow(pending.amount, pending.fee);
+    case "addFunds":
+      return addFundsRow(pending.amount);
+  }
 }
 
 // ---------- resolution by the client order ID (flows.md §6 step 5 and 7) ----------
