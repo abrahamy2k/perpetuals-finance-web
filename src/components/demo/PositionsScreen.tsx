@@ -176,24 +176,25 @@ export function PositionsScreen({
 }
 
 /**
- * The first line of a position: market, side and leverage on the left, result and return on the right. When it
- * does not fit, both sides give up the same share of the width, so both break together: the side goes under the
- * market and the return under the result. No figure is cut, and the right edge holds.
+ * The first line of a position: market, side and leverage on the left, result and return on the right. The demo's
+ * own rows fit on one line from 390 px up. When a row does not fit (a narrower card, a longer result), both sides
+ * give up the same share of the width, so both break together: the side goes under the market and the return
+ * under the result. No figure is cut, and the right edge holds.
  */
 export function PositionHeadline({ snapshot }: { readonly snapshot: PositionSnapshot }) {
   const { position, unrealisedPnL: pnl } = snapshot;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
   return (
-    <span data-headline className="flex w-full items-baseline justify-between gap-8 whitespace-nowrap">
+    <span data-headline className="flex w-full items-baseline justify-between gap-4 whitespace-nowrap">
       <span className="flex flex-wrap items-baseline gap-x-8 gap-y-4">
         <span className="type-wide-label text-text-primary">{position.marketSymbol}</span>
-        <span className="type-wide-caption text-text-secondary">
+        <span className="type-wide-change text-text-secondary">
           {position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
         </span>
       </span>
       <span className="flex flex-wrap items-baseline justify-end gap-x-8 gap-y-4">
         <span className={`type-wide-label ${tone}`}>{signedDollars(pnl)}</span>
-        <span className={`type-wide-caption ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
+        <span className={`type-wide-change ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
       </span>
     </span>
   );
@@ -232,7 +233,8 @@ function PositionRow({
           <span className="type-caption-default flex items-center gap-4 text-risk-danger">
             <span className="sr-only">· </span>
             <DangerGlyph className="shrink-0" />
-            Danger
+            {/* The word, not the triangle, sits on the row's baseline. */}
+            <span className="self-baseline">Danger</span>
           </span>
         ) : state === "caution" ? (
           <span className="type-caption-default text-text-secondary">
@@ -244,7 +246,7 @@ function PositionRow({
       {checking ? (
         <span className="type-wide-label text-text-secondary">{checking}</span>
       ) : opened ? (
-        <span className="type-wide-caption text-text-secondary">
+        <span className="type-wide-change text-text-secondary">
           Entry {price(position.entryPrice)} · {opened}
         </span>
       ) : null}
