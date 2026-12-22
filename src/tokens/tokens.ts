@@ -79,7 +79,7 @@ export const color = {
   "fill-primary-pressed": palette.teal700,
   "fill-long": palette.green500,
   "fill-short": palette.red500,
-  /** Safe and Caution carry no hue: Caution is the grey word only (Abraham's lock, motion.md §12). */
+  /** Safe and Caution carry no hue: Caution is the grey word only (motion.md §12). */
   "risk-safe": palette.whiteA64,
   "risk-caution": palette.whiteA64,
   "risk-danger": palette.heat500,

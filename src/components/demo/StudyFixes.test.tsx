@@ -22,7 +22,7 @@ import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
 import { WalletScreen } from "./WalletScreen";
 
-/** Brief 17 (flows.md v2.2): the fixes from the simulated persona study and Abraham's calls of 21 Dec 2026. */
+/** flows.md v2.2: Caution with its threshold, reserved margin, chips, banners and the copy around them. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -93,7 +93,7 @@ function renderPositions(props: Partial<Parameters<typeof PositionsScreen>[0]> =
   return onCancelOrder;
 }
 
-describe("Home (Abraham, 21 Dec 2026)", () => {
+describe("Home", () => {
   const riskLine = (state: "caution" | "danger", distance: string, onAction: () => void = () => {}): HomeLine => ({
     kind: "risk",
     state,
@@ -313,7 +313,7 @@ describe("Effective leverage and the Add margin chips", () => {
     expect(screen.getByRole("button", { name: "Reach Safe $67" })).toBeTruthy();
   });
 
-  it("ends on a result that says the return is now on the larger margin (N9)", () => {
+  it("ends on a result that says the return is now on the larger margin", () => {
     vi.useFakeTimers();
     const onAdded = vi.fn();
     render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={onAdded} onClose={() => {}} />);

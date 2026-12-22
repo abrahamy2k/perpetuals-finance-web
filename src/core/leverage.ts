@@ -64,7 +64,7 @@ export interface LeverageChip {
   readonly accessibleName: string;
 }
 
-/** Min, 2X, 5X, 10X and Max, as on Abraham's sheet. Steps above the market maximum are left out. */
+/** Min, 2X, 5X, 10X and Max. Steps above the market maximum are left out. */
 export function leverageChips(maxLeverage: number): LeverageChip[] {
   const steps = [2, 5, 10].filter((step) => step < maxLeverage);
   return [

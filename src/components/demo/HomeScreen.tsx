@@ -26,7 +26,7 @@ const HOME_MARKETS = [
   { symbol: "LTC-USD", subtitle: "Litecoin" },
 ] as const;
 
-/** Home actions with a balance (brief 14). Icons are Abraham's Tabler set in /app/icons/ui, swappable here. */
+/** Home actions with a balance (flows.md §8). Icons are the Tabler set in /app/icons/ui, swappable here. */
 const ACTIONS = [
   { key: "addFunds", label: "Add funds", icon: "/app/icons/ui/plus.svg" },
   { key: "send", label: "Send", icon: "/app/icons/ui/send.svg" },

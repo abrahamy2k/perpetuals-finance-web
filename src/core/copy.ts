@@ -31,7 +31,7 @@ export function confirmationBanner(kind: ConfirmationKind): string {
   }
 }
 
-/** The Caution threshold, after the word (Abraham, 21 Dec 2026): which reading set the state. */
+/** The Caution threshold, after the word: which reading set the state. */
 export function cautionThreshold(assessment: RiskAssessment): string {
   return assessment.reason === "bufferUnder50" ? "lost over half of what it can lose" : "under 5% to liquidation";
 }
@@ -63,7 +63,7 @@ export function stateRowWord(assessment: RiskAssessment): string {
   return rowStateLabel(assessment) ?? "Safe";
 }
 
-/** Safe's rule, shown only in Add margin under the preview while Reach Safe is chosen (Abraham, 21 Dec 2026). */
+/** Safe's rule, shown only in Add margin under the preview while Reach Safe is chosen. */
 export const SAFE_RULE = "Safe needs at least 5.5% to liquidation and under 45% lost";
 
 /** The Add margin preview (flows.md §5 F and §7, v2.4): the card's two lines and the two key value rows. */

@@ -56,7 +56,7 @@ function scrolledIntoSpace(space: number): boolean {
  * floating 8 px above the dock (or the pinned panel), so it never covers a toolbar, a title or a heading.
  * It overlays: nothing moves when it comes or goes. While it shows, `#main` gets bottom scroll space of
  * its height plus 8, so the last row can scroll clear. Gone after 4 seconds; a tap dismisses it.
- * Its text is in the accessibility tree once, in the only live region; the drawn line is hidden from it (N11). No colour.
+ * Its text is in the accessibility tree once, in the only live region; the drawn line is hidden from it. No colour.
  */
 export function ConfirmationBanner({
   confirmation,

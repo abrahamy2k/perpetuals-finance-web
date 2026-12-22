@@ -425,7 +425,7 @@ describe("live market data", () => {
     expect(second.transport.signals.every((s) => s?.aborted === true)).toBe(true);
   });
 
-  it("keeps backing off when a connection delivers one mark and drops before 30 s (N3)", async () => {
+  it("keeps backing off when a connection delivers one mark and drops before 30 s", async () => {
     const { scheduler, transport, data } = liveSession();
     const delays: number[] = [];
     data.subscribe((event) => {
@@ -489,7 +489,7 @@ describe("live market data", () => {
   });
 });
 
-describe("restored prices wait for the gap check (N2)", () => {
+describe("restored prices wait for the gap check", () => {
   const solLong: Position = {
     id: "sol-long",
     marketSymbol: "SOL-USD",

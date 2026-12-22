@@ -319,7 +319,7 @@ export function DemoRoot({
     }
   }
 
-  /** Events are kept in the order they happen; every list shows them newest first through the core (N5). */
+  /** Events are kept in the order they happen; every list shows them newest first through the core. */
   function record(entry: Omit<HistoryEntry, "id" | "at">) {
     const { id, at } = stamp("event");
     setHistory((current) => [...current, { ...entry, id, at }]);

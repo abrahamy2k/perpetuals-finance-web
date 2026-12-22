@@ -36,7 +36,7 @@ const isWide = () => window.matchMedia(WIDE).matches;
 
 /**
  * The framed presentation: the app in a 390 column with its own scroll, a context panel 64 to its right,
- * the pair centred, and Abraham's field drawn on the whole viewport. Sheets open over the column.
+ * the pair centred, and Home's field drawn on the whole viewport. Sheets open over the column.
  */
 function Framed({ children }: { readonly children: (slot: HTMLElement | null) => ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
@@ -85,7 +85,7 @@ function acknowledge(): void {
 
 /**
  * The demo shell. Before any figure is shown it says, once per visit, that the demo runs on demo data
- * with simulated funds (gate 3). The product screens themselves carry no demo labels.
+ * with simulated funds. The product screens themselves carry no demo labels.
  */
 export function DemoApp({
   glass,
@@ -109,7 +109,7 @@ export function DemoApp({
   readonly closeAnswer?: WriteAnswer;
   readonly marginAnswer?: WriteAnswer;
   readonly feed?: FeedMode;
-  /** Passed by an embedding page that knows the reader's setting (webflow-plan §C). */
+  /** Passed by an embedding page that knows the reader's setting (README, Embedding). */
   readonly motion?: "auto" | "reduce";
   readonly contrast?: "auto" | "more";
   readonly move?: ScriptedMove | undefined;

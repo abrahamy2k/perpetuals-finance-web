@@ -102,7 +102,7 @@ function noteFor(
 
 /**
  * T1, the order ticket (Figma Trade / Order ticket, 1493:2246 and 1492:2188). Market orders; the
- * amount is margin, or size after the switch on the Size row. Leverage opens Abraham's sheet (T2);
+ * amount is margin, or size after the switch on the Size row. Leverage opens its own sheet (T2);
  * Review opens T4, which ends on the T5 result.
  */
 export function TicketScreen({

@@ -33,7 +33,7 @@ export interface LeverageSheetProps {
 }
 
 /**
- * T2, Abraham's leverage sheet (design-system.md §14.4 and §14.5, motion.md §12 rev 5.5). One
+ * T2, the leverage sheet (design-system.md §14.4 and §14.5, motion.md §12 rev 5.5). One
  * fitted height, 588 px, in every state; the reading card is the only warning.
  */
 export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onChange, onClose }: LeverageSheetProps) {

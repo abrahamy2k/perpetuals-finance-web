@@ -14,7 +14,7 @@ import type { VenueAssetContext, VenueSnapshot } from "./venue";
  * units) and other dexes' names are not matched.
  */
 
-/** Live fee at each fill: the venue's base taker rate (PM ruling, 16 Dec 2026). */
+/** Live fee at each fill: the venue's base taker rate. */
 export const LIVE_FEE_RATE = exact("0.00045");
 export const LIVE_MINIMUM_MARGIN = exact("10");
 

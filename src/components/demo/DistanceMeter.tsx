@@ -60,7 +60,7 @@ export const DISTANCE_THRESHOLD = "under 5% to liquidation";
 
 /**
  * The state word, with the triangle and heat colour only for Danger. Caution is the grey word with its
- * threshold, always (Abraham, 21 Dec 2026): "Caution · under 5% to liquidation", in the same grey.
+ * threshold, always: "Caution · under 5% to liquidation", in the same grey.
  */
 export function StateWord({
   state,

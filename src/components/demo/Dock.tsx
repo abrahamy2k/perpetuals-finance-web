@@ -10,7 +10,7 @@ const TABS = [
 export type Tab = (typeof TABS)[number]["key"];
 
 /**
- * Abraham's glass dock (Figma Dock 1572:2631): four tabs in a glass pill and the + button for a new
+ * The glass dock (Figma Dock 1572:2631): four tabs in a glass pill and the + button for a new
  * trade. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
  */
 export function Dock({

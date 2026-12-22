@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: shared vectors, core, glass, tokens, embed policy
+npm test             # Vitest: 934 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -49,11 +49,11 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 node scripts/audit-
 
 The risk state is one rule: the worse of the buffer reading and a distance floor, so a position is never Safe within 5% of its liquidation price. Price driven changes go through a hysteresis band, so a mark wobbling on a threshold does not flicker the state or repeat an alert. Displayed figures round toward danger: the liquidation price toward the mark, distance and buffer down. Price decimals and the K, M, B or T unit are chosen from the value after the rounding used to display it, so 0.99999 reads $1.00, a long liquidation price of 0.99994 reads $1.00, 999.995 reads $1.00K and 999,999 reads $1.00M, and the demo price walk stores each price at the decimals it is shown with. Every formatter takes the region's decimal and grouping marks.
 
-Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (617 cases, each with a stable id, including a scripted visit on the demo account). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
+Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (635 cases, each with a stable id, including a scripted visit on the demo account and every way a reward can and cannot pay). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
 ### Live market data
 
-`src/core/live/` holds the read only market data client, as logic with no interface yet. A session uses one source, chosen when it starts: the venue's public info API and one WebSocket (`activeAssetCtx` per listed market), or the deterministic demo walk; the two are never mixed. In live mode a market with no valid mark for 10 s is Stale: its last reading stays and every write is refused until prices return. On return, the candles that cover the gap decide whether a simulated position was liquidated meanwhile, and that check is reported before the fresh price. Liquidation follows the venue's isolated rule with its maintenance tiers, and the fee at each fill is 0.045%. Funds and orders stay simulated. Tests run on fixtures derived from the venue's public docs (`src/core/live/fixtures/`, copied from the shared folder by `npm run vectors:sync`); `npm run probe:hyperliquid` checks the real responses where the host is reachable.
+`src/core/live/` holds a read only client for the venue's public market data. **No screen uses it yet**: the demo runs on the scripted walk below, and the client is exercised by tests only. A session uses one source, chosen when it starts: the venue's public info API and one WebSocket (`activeAssetCtx` per listed market), or the deterministic demo walk; the two are never mixed. In live mode a market with no valid mark for 10 s is Stale: its last reading stays and every write is refused until prices return. On return, the candles that cover the gap decide whether a simulated position was liquidated meanwhile, and that check is reported before the fresh price. Liquidation follows the venue's isolated rule with its maintenance tiers, and the fee at each fill is 0.045%. Funds and orders stay simulated. Tests run on fixtures derived from the venue's public docs (`src/core/live/fixtures/`, copied from the shared folder by `npm run vectors:sync`); `npm run probe:hyperliquid` checks the real responses where the host is reachable.
 
 ### Coin icons
 
@@ -117,6 +117,10 @@ The page must check `event.origin`; the demo ignores messages from any origin bu
 ## Demo data
 
 Prices come from a seeded random walk over the 22 markets of the demo and move one step every 3 seconds. They are not real prices, and nothing on this site places orders or holds funds.
+
+The markets are BTC, ETH, XRP, SOL, LTC, UNI, ADA, TRX, DOGE, PENGU, JUP, DOT, BNB, LINK, ARB, SUSHI, SUI, AVAX, NEAR, RENDER, LDO and TIA. Opening prices, 24 hour changes, balances, positions and each market's maximum leverage are demo figures. The leverage limits are not a venue's limits, and the 0.5% maintenance margin and 0.05% fee are assumptions of the demo.
+
+The reward cards on Home are demo money too. Each pays once, when the first position in its market opens: the core credits it after the open and its fee, the card reads Paid, and Wallet lists it as a row of its own.
 
 ## Licences
 

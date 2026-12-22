@@ -14,7 +14,7 @@ import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
 import { rewardCards } from "@/core/rewards";
 
-/** Gate 4 fix cycle 1 (flows.md v2.5): meter widths, Home lines, pending writes, away events and the side control. */
+/** flows.md v2.5: meter widths, Home lines, pending writes, away events and the side control. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

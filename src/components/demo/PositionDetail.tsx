@@ -20,7 +20,7 @@ import { StaleNote } from "./StaleNote";
 
 /**
  * Reason line on the detail (flows.md §3), Danger only: Caution states its threshold in the label
- * itself (Abraham, 21 Dec 2026), so a second line would repeat it.
+ * itself, so a second line would repeat it.
  */
 function dangerReason(snapshot: PositionSnapshot): string | undefined {
   if (snapshot.assessment.state !== "danger") return undefined;

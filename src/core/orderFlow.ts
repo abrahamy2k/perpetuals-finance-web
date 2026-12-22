@@ -55,7 +55,7 @@ export type OrderFlowEvent =
 export const EDITING: OrderFlowState = { type: "editing" };
 
 export interface OrderFlowRules {
-  /** Relative move of the mark from the reviewed price that asks for new figures: 0.50% (PM ruling, 20 Dec 2026). */
+  /** Relative move of the mark from the reviewed price that asks for new figures: 0.50%. */
   readonly priceMovedThreshold: Decimal;
   /** Limit the order carries from the accepted price: 0.5%. */
   readonly slippageTolerance: Decimal;

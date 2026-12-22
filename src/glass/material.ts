@@ -5,7 +5,7 @@ import type { LensMaterial } from "./lensRenderer";
  * Material variants, named after the native API (`Glass.regular`, `Glass.clear`,
  * and `.tint` for the one prominent action). The Figma effect styles that will carry
  * these (`Glass/Regular`, `Glass/Clear`, `Glass/Tinted Primary`) are still pending,
- * so the strengths below are a starting point for the Design System lead to tune.
+ * so the strengths below are a starting point, tuned by eye.
  */
 export type GlassVariant = "regular" | "clear" | "tinted";
 

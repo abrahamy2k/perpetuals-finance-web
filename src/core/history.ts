@@ -21,7 +21,7 @@ export interface HistoryEntry {
   readonly at: number;
   /** The open position the event belongs to, if any: P2 Recent activity lists by it, never by market (flows.md §5 J). */
   readonly positionId?: string | undefined;
-  /** How the row reads in Wallet's USDC activity, when it moved available (flows.md §7, ruling 11). */
+  /** How the row reads in Wallet's USDC activity, when it moved available (flows.md §7). */
   readonly cash?: { readonly title: string; readonly detail: string; readonly value: string; readonly note: string } | undefined;
 }
 

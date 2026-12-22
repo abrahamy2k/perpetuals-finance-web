@@ -248,7 +248,7 @@ function AddMarginForm({
           </div>
         </div>
         <Unfold>
-          {/* Safe's rule, here and nowhere else, while Reach Safe is chosen (Abraham, 21 Dec 2026). */}
+          {/* Safe's rule, here and nowhere else, while Reach Safe is chosen. */}
           {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{SAFE_RULE}</p> : null}
           {/* Two rows under the card (flows.md §5 F): the card already states the liquidation, the amount is the margin. */}
           {after ? (
