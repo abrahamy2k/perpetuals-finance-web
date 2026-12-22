@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "f8b9fd79c9df6f526a2c6112db790210b8eb8d0f591857aba74893ad8bb13eac",
+    "specSha256": "29fea7960ba697a036d7849eaa00988f747ce24195504ebb55dd07a0b971f597",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "7b47048e368fbade61a36a49540ff544c7487575d35f11f12144284a0959566e",
-    "verifierResult": "387 of 387 checks passed.",
+    "verifierSha256": "a111c50a6237e953b4e4d397e781b9313ce3e23e8dcd0dc696446a00de6c5ee8",
+    "verifierResult": "405 of 405 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 635,
+  "count": 645,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -6302,6 +6302,224 @@
           "notice": null
         }
       }
+    ],
+    "lateClose": [
+      {
+        "id": "pendingWrite.lateClose.50-percent-close-the-mark-moved-before-the-answer",
+        "start": {
+          "available": "1950.14"
+        },
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "marksAtAnswer": {
+          "SOL-USD": "190.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "line": "Checking your 50% close",
+          "returned": "39.33",
+          "available": "1989.47",
+          "positions": 3,
+          "equity": "2294.52",
+          "banner": {
+            "kind": "confirmation",
+            "text": "Closed 50% after a delay. $39.33 back to available."
+          }
+        }
+      },
+      {
+        "id": "pendingWrite.lateClose.full-close",
+        "start": {
+          "available": "1950.14"
+        },
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "1",
+          "markPrice": "187.01",
+          "returned": "78.67"
+        },
+        "marksAtAnswer": {
+          "SOL-USD": "187.01"
+        },
+        "outcome": "filled",
+        "expected": {
+          "line": "Checking your close",
+          "returned": "78.67",
+          "available": "2028.81",
+          "positions": 2,
+          "equity": "2291.57",
+          "banner": {
+            "kind": "confirmation",
+            "text": "Closed after a delay. $78.67 back to available."
+          }
+        }
+      }
+    ],
+    "nothingLeft": [
+      {
+        "id": "pendingWrite.nothingLeft.close-filled-after-the-take-profit",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "marksWhileUnknown": {
+          "SOL-USD": "200.70"
+        },
+        "ended": {
+          "kind": "takeProfit",
+          "positionId": "demo-sol-long",
+          "returned": "104.81"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "2054.95",
+            "held": "0.00"
+          },
+          "after": {
+            "available": "2054.95",
+            "held": "0.00",
+            "reserved": "0.00",
+            "positions": 2,
+            "equity": "2317.71"
+          },
+          "banner": null,
+          "rows": []
+        }
+      },
+      {
+        "id": "pendingWrite.nothingLeft.close-rejected-after-the-take-profit",
+        "request": {
+          "kind": "close",
+          "positionId": "demo-sol-long",
+          "share": "0.5",
+          "markPrice": "187.01",
+          "returned": "39.33"
+        },
+        "marksWhileUnknown": {
+          "SOL-USD": "200.70"
+        },
+        "ended": {
+          "kind": "takeProfit",
+          "positionId": "demo-sol-long",
+          "returned": "104.81"
+        },
+        "outcome": "rejected",
+        "expected": {
+          "during": {
+            "available": "2054.95",
+            "held": "0.00"
+          },
+          "after": {
+            "available": "2054.95",
+            "held": "0.00",
+            "reserved": "0.00",
+            "positions": 2,
+            "equity": "2317.71"
+          },
+          "banner": null,
+          "rows": []
+        }
+      },
+      {
+        "id": "pendingWrite.nothingLeft.add-margin-filled-after-the-liquidation",
+        "request": {
+          "kind": "addMargin",
+          "positionId": "demo-doge-long",
+          "amount": "27"
+        },
+        "marksWhileUnknown": {
+          "DOGE-USD": "0.2100"
+        },
+        "ended": {
+          "kind": "liquidated",
+          "positionId": "demo-doge-long",
+          "returned": "0.00"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1923.14",
+            "held": "27.00"
+          },
+          "after": {
+            "available": "1950.14",
+            "held": "0.00",
+            "reserved": "0.00",
+            "positions": 2,
+            "equity": "2199.44"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Margin not added. Your DOGE long ended first. $27.00 back to available."
+          },
+          "rows": [
+            {
+              "title": "Margin not added",
+              "amount": "0.00",
+              "display": "$0.00"
+            }
+          ]
+        }
+      },
+      {
+        "id": "pendingWrite.nothingLeft.cancel-filled-after-the-limit-filled",
+        "request": {
+          "kind": "cancel",
+          "orderId": "order-1",
+          "amount": "70",
+          "order": {
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "orderType": "limit",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "180.00"
+          }
+        },
+        "marksWhileUnknown": {
+          "SOL-USD": "179.90"
+        },
+        "ended": {
+          "kind": "limitFilled",
+          "orderId": "order-1",
+          "positionId": "filled-1"
+        },
+        "outcome": "filled",
+        "expected": {
+          "during": {
+            "available": "1879.96",
+            "held": "0.00"
+          },
+          "after": {
+            "available": "1879.96",
+            "held": "0.00",
+            "reserved": "0.00",
+            "positions": 4,
+            "equity": "2277.73"
+          },
+          "banner": {
+            "kind": "outcome",
+            "text": "Not cancelled. Your SOL limit long filled first."
+          },
+          "rows": [
+            {
+              "title": "Cancel not done",
+              "amount": "0.00",
+              "display": "$0.00"
+            }
+          ]
+        }
+      }
     ]
   },
   "awayEvent": [
@@ -6544,6 +6762,40 @@
       "expected": {
         "text": "DOGE 1.5% to liquidation, delayed",
         "action": "chevron"
+      }
+    }
+  ],
+  "homeActions": [
+    {
+      "id": "homeActions.equity-above-zero-with-nothing-available",
+      "available": "0.00",
+      "positionIds": [
+        "demo-sol-long",
+        "demo-eth-short",
+        "demo-doge-long"
+      ],
+      "expected": {
+        "equity": "341.61",
+        "equityDisplay": "$341.61",
+        "actions": [
+          "addFunds",
+          "send",
+          "trade"
+        ],
+        "caption": "$0.00 available"
+      }
+    },
+    {
+      "id": "homeActions.zero-equity",
+      "available": "0.00",
+      "positionIds": [],
+      "expected": {
+        "equity": "0.00",
+        "equityDisplay": "$0.00",
+        "actions": [
+          "addFunds"
+        ],
+        "caption": null
       }
     }
   ],
@@ -8900,6 +9152,57 @@
           ],
           "margin": "5.00000000",
           "size": "25.00000000"
+        }
+      },
+      {
+        "id": "ticket.the-margin-and-its-fee-fit-available-to-the-cent",
+        "name": "The margin and its fee fit available to the cent",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "1945.28",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "1945.28000000",
+          "size": "9726.40000000"
+        }
+      },
+      {
+        "id": "ticket.only-the-fee-does-not-fit-available",
+        "name": "Only the fee does not fit available",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "market"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "1950",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "aboveAvailableWithFee",
+              "value": "1950.14",
+              "needed": "1954.88",
+              "message": "You have $1,950.14 available. This order needs $1,954.88 with its fee. Add funds or lower the amount."
+            }
+          ],
+          "margin": "1950.00000000",
+          "size": "9750.00000000"
         }
       }
     ],

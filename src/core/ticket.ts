@@ -1,6 +1,6 @@
 import { liquidation, moveToLiquidation } from "./liquidationModel";
 import type { Decimal } from "./decimal";
-import { ONE } from "./decimal";
+import { ONE, cents } from "./decimal";
 import * as TradingMath from "./math";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
@@ -99,6 +99,8 @@ export function orderPreview(ticket: OrderTicket, amount: Decimal, rules: Tradin
 /** A reason a ticket or an auto close edit cannot go ahead. Each carries the figure its message needs. */
 export type TicketIssue =
   | { readonly type: "aboveAvailable"; readonly available: Decimal }
+  /** The margin fits and its opening fee does not: `needed` is both, in cents. */
+  | { readonly type: "aboveAvailableWithFee"; readonly available: Decimal; readonly needed: Decimal }
   | { readonly type: "belowMinimum"; readonly minimumMargin: Decimal }
   | { readonly type: "leverageOutOfRange"; readonly maximum: number }
   | { readonly type: "limitPriceMissing" }
@@ -138,6 +140,9 @@ export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: T
   const issues: TicketIssue[] = [];
   if (preview.margin.greaterThan(available)) {
     issues.push({ type: "aboveAvailable", available });
+  } else {
+    const needed = preview.margin.plus(cents(preview.fee));
+    if (needed.greaterThan(available)) issues.push({ type: "aboveAvailableWithFee", available, needed });
   }
   if (preview.margin.lessThan(rules.minimumMargin)) {
     issues.push({ type: "belowMinimum", minimumMargin: rules.minimumMargin });

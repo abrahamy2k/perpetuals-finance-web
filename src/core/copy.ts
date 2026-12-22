@@ -31,6 +31,12 @@ export function confirmationBanner(kind: ConfirmationKind): string {
   }
 }
 
+/** The ticket's note when available does not cover the order, on its own or with its fee. */
+export function availableNote(issue: { readonly available: Decimal; readonly needed?: Decimal | undefined }): string {
+  const needs = issue.needed ? ` This order needs ${dollars(issue.needed)} with its fee.` : "";
+  return `You have ${dollars(issue.available)} available.${needs} Add funds or lower the amount.`;
+}
+
 /** The Caution threshold, after the word: which reading set the state. */
 export function cautionThreshold(assessment: RiskAssessment): string {
   return assessment.reason === "bufferUnder50" ? "lost over half of what it can lose" : "under 5% to liquidation";

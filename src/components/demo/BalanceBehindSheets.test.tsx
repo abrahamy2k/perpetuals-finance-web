@@ -191,13 +191,14 @@ describe("other writes while the balance moves", () => {
     fireEvent.change(sheet().getByPlaceholderText("Search"), { target: { value: "XRP" } });
     press(/^XRP/);
     wait(600);
-    keys("1880");
+    // $1,880.02 with its fee, of $1,880.14.
+    keys("1877.2");
     press("Review");
     while (Date.now() - started < 59_500) wait(100);
     press(/^Open long/);
     // The limit fills between the tap and the answer, with a draw in between.
     for (let i = 0; i < 12; i += 1) wait(100);
     expect(sheet().getByText("Not placed. Nothing was charged.")).toBeTruthy();
-    expect(sheet().getByText("You have $1,879.96 available. Add funds or lower the amount.")).toBeTruthy();
+    expect(sheet().getByText("You have $1,879.96 available. This order needs $1,880.02 with its fee. Add funds or lower the amount.")).toBeTruthy();
   });
 });

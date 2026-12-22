@@ -3,6 +3,8 @@
 import Image from "next/image";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
+import type { HomeAction } from "@/core/home";
+import { awayCardLinkName, homeActions, homeCaption } from "@/core/home";
 import { dollars, leverage, price, signedPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
@@ -34,7 +36,6 @@ const ACTIONS = [
   { key: "trade", label: "Trade", icon: "/app/icons/ui/trade.svg" },
 ] as const;
 
-export type HomeAction = (typeof ACTIONS)[number]["key"];
 
 function Change({ value }: { readonly value: Decimal | undefined }) {
   if (value === undefined) return null;
@@ -113,7 +114,7 @@ export interface HomeScreenProps {
   /** "Last updated 2 min ago.", under the available caption while delayed. */
   readonly lastUpdated?: string | undefined;
   /** Card / WhileYouWereAway: what ended while the app was closed, until View. */
-  readonly awayCard?: { readonly text: string; readonly onView: () => void } | undefined;
+  readonly awayCard?: { readonly text: string; readonly count: number; readonly onView: () => void } | undefined;
 }
 
 export type HomeStatus = { readonly kind: "stale" } | { readonly kind: "error"; readonly onRetry: () => void };
@@ -164,6 +165,7 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
 export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
+  const caption = homeCaption(account.equity, account.available);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
   const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
   const [spoken, setSpoken] = useState({ key: slotKey, text: "" });
@@ -221,10 +223,8 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               </span>
             </button>
           </div>
-          {account.available.greaterThan(0) ? (
-            <p className="type-wide-label text-text-secondary">
-              {hidden ? <span aria-label="Available hidden">••••</span> : dollars(account.available)} available
-            </p>
+          {caption ? (
+            <p className="type-wide-label text-text-secondary">{hidden ? <><span aria-label="Available hidden">••••</span> available</> : caption}</p>
           ) : null}
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
@@ -234,7 +234,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           aria-label="Actions"
           className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-[clamp(8px,calc((100%-246px)/2),32px)]"
         >
-          {ACTIONS.filter((action) => account.equity.greaterThan(0) || action.key === "addFunds").map((action) => (
+          {ACTIONS.filter((action) => homeActions(account.equity).includes(action.key)).map((action) => (
             <li key={action.label} className="w-[82px] min-[294px]:shrink-0">
               <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">
                 <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
@@ -260,7 +260,12 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               While you were away
             </h2>
             <p className="type-wide-label text-text-secondary">{awayCard.text}</p>
-            <button type="button" onClick={awayCard.onView} className="type-brand-link min-h-44 self-start text-brand-accent-soft">
+            <button
+              type="button"
+              onClick={awayCard.onView}
+              aria-label={awayCardLinkName(awayCard.count)}
+              className="type-brand-link min-h-44 self-start text-brand-accent-soft"
+            >
               View
             </button>
           </section>

@@ -1,6 +1,6 @@
 "use client";
 
-import { secondPositionNotice } from "@/core/copy";
+import { availableNote, secondPositionNotice } from "@/core/copy";
 import type { PendingOutcome, PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateNotice } from "@/core/pending";
 import { switchSide } from "@/core/ticketSide";
@@ -79,12 +79,8 @@ function noteFor(
   autoCloseNote: string | undefined,
 ) {
   if (issues.some((issue) => issue.type === "limitPriceMissing")) return { tone: "neutral" as const, text: "Enter a limit price." };
-  const above = issues.find((issue) => issue.type === "aboveAvailable");
-  if (above)
-    return {
-      tone: "neutral" as const,
-      text: `You have ${dollars(above.available)} available. Add funds or lower the amount.`,
-    };
+  const above = issues.find((issue) => issue.type === "aboveAvailable" || issue.type === "aboveAvailableWithFee");
+  if (above) return { tone: "neutral" as const, text: availableNote(above) };
   const below = issues.find((issue) => issue.type === "belowMinimum");
   if (below)
     return {
@@ -184,7 +180,7 @@ export function TicketScreen({
         )
       : undefined;
   const note = noteFor(issues, preview, direction, autoCloseNote);
-  const aboveAvailable = issues.some((issue) => issue.type === "aboveAvailable");
+  const aboveAvailable = issues.some((issue) => issue.type === "aboveAvailable" || issue.type === "aboveAvailableWithFee");
   const figures =
     typedValue === undefined || typedValue.isZero() ? { margin: ZERO, size: ZERO } : marginAndSize(typedValue, mode, shownLeverage);
 

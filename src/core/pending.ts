@@ -1,8 +1,8 @@
 import type { DemoAccount } from "./account";
 import { addMarginTo, cancelLimit, closePosition, credit, debit, openPosition, placeLimit } from "./account";
 import type { Decimal } from "./decimal";
-import { ZERO, cents } from "./decimal";
-import { dollars } from "./format";
+import { ONE, ZERO, cents, exact } from "./decimal";
+import { dollars, effectiveLeverage } from "./format";
 import type { CashRow } from "./ledger";
 import { addFundsRow, closeCash, closedRow, limitCancelledRow, limitPlacedRow, marginAddedRow, openedRow, sentRow } from "./ledger";
 import { closeEstimate, snapshot } from "./position";
@@ -28,6 +28,15 @@ interface PendingBase {
   /** What left available while the outcome is unknown, in cents. */
   readonly held: Decimal;
   readonly status: PendingStatus;
+  /** What a close, added margin or a cancel is about, kept because it can end before the answer comes. */
+  readonly subject?: PendingSubject | undefined;
+}
+
+export interface PendingSubject {
+  readonly marketSymbol: string;
+  readonly direction: Direction;
+  /** Effective leverage of the position, or the order's own. */
+  readonly leverage: Decimal;
 }
 
 export type PendingWrite = PendingBase &
@@ -68,6 +77,18 @@ export function heldFor(request: PendingRequest): Decimal {
   }
 }
 
+function subjectOf(account: DemoAccount, request: PendingRequest): PendingSubject | undefined {
+  if (request.kind === "close" || request.kind === "addMargin") {
+    const position = account.positions.find((p) => p.id === request.positionId);
+    return position && { marketSymbol: position.marketSymbol, direction: position.direction, leverage: position.size.dividedBy(position.margin) };
+  }
+  if (request.kind === "cancel") {
+    const order = account.orders.find((o) => o.id === request.orderId)?.preview;
+    return order && { marketSymbol: order.marketSymbol, direction: order.direction, leverage: exact(String(order.leverage)) };
+  }
+  return undefined;
+}
+
 /** Everything pending writes hold: out of available, still part of equity. */
 export function heldWhileChecking(account: Pick<DemoAccount, "pending">): Decimal {
   return (account.pending ?? []).reduce((sum, p) => sum.plus(p.held), ZERO);
@@ -76,7 +97,7 @@ export function heldWhileChecking(account: Pick<DemoAccount, "pending">): Decima
 /** The write reached Unknown: it joins the account and holds what its fill would take. */
 export function holdPending(account: DemoAccount, request: PendingRequest, id: string, startedAt: number): DemoAccount {
   const held = heldFor(request);
-  const pending = { ...request, id, startedAt, held, status: "checking" } as PendingWrite;
+  const pending = { ...request, id, startedAt, held, status: "checking", subject: subjectOf(account, request) } as PendingWrite;
   return { ...account, available: account.available.minus(held), pending: [...(account.pending ?? []), pending] };
 }
 
@@ -158,6 +179,65 @@ export function resolvedRow(before: DemoAccount, pending: PendingWrite, rules: T
     case "addFunds":
       return addFundsRow(pending.amount);
   }
+}
+
+/** The position or the order ended while the write was unknown, so no answer can change anything. */
+export function nothingLeft(before: Pick<DemoAccount, "positions" | "orders">, pending: PendingWrite): boolean {
+  if (pending.kind === "close" || pending.kind === "addMargin") return !before.positions.some((p) => p.id === pending.positionId);
+  if (pending.kind === "cancel") return !before.orders.some((o) => o.id === pending.orderId);
+  return false;
+}
+
+/** What a resolution tells the person: a history row, and one banner. Never money that did not move. */
+export interface ResolutionReport {
+  readonly banner?: PendingBanner | undefined;
+  /** The Wallet row of a write that went through. */
+  readonly row?: CashRow | undefined;
+  /** The title of the $0.00 history row of one that did not. */
+  readonly notCompleted?: string | undefined;
+}
+
+/**
+ * `before` is the account that still held the write. With nothing left to act on, a close says nothing, because
+ * the ending was already announced; added margin comes back, and a cancel says the order filled first.
+ */
+export function resolutionReport(before: DemoAccount, pending: PendingWrite, outcome: PendingOutcome, rules: TradingRules): ResolutionReport {
+  if (nothingLeft(before, pending)) {
+    if (pending.kind === "close") return {};
+    const name = pending.subject ? `${base(pending.subject.marketSymbol)} ${pending.kind === "cancel" ? "limit " : ""}${pending.subject.direction}` : pending.kind === "cancel" ? "order" : "position";
+    const text =
+      pending.kind === "cancel"
+        ? `Not cancelled. Your ${name} filled first.`
+        : `Margin not added. Your ${name} ended first. ${dollars(pending.held)} back to available.`;
+    return { banner: { kind: "outcome", text }, notCompleted: notCompletedTitle(pending, "rejected") };
+  }
+  const banner = pendingBanner(pending, outcome);
+  return outcome === "filled" ? { banner, row: resolvedRow(before, pending, rules) } : { banner, notCompleted: notCompletedTitle(pending, outcome) };
+}
+
+/** The history title of a write that did not go through. */
+export function notCompletedTitle(pending: PendingWrite, outcome: Exclude<PendingOutcome, "filled">): string {
+  const sent = outcome === "notSent";
+  switch (pending.kind) {
+    case "open":
+    case "limit":
+      return `${pending.preview.direction === "long" ? "Long" : "Short"} not ${sent ? "sent" : "placed"}`;
+    case "close":
+      return sent ? "Close not sent" : "Close not done";
+    case "addMargin":
+      return sent ? "Margin not sent" : "Margin not added";
+    case "cancel":
+      return sent ? "Cancel not sent" : "Cancel not done";
+    case "send":
+      return sent ? "Send not sent" : "Send not accepted";
+    case "addFunds":
+      return "Add funds not done";
+  }
+}
+
+/** "SOL-USD 5X": the market and leverage a close, added margin or a cancel is about. */
+export function subjectDetail(subject: PendingSubject): string {
+  return `${subject.marketSymbol} ${effectiveLeverage(subject.leverage)}`;
 }
 
 // ---------- resolution by the client order ID ----------
@@ -250,8 +330,15 @@ export function duplicateSendNotice(amount: Decimal, shortAddress: string): stri
   return `A ${dollars(amount)} send to ${shortAddress} is still being checked. Wait until it clears.`;
 }
 
+export interface PendingBanner {
+  readonly kind: "confirmation" | "outcome";
+  readonly text: string;
+}
+
+const percent = (share: Decimal) => `${share.times(100).toDecimalPlaces(0).toString()}%`;
+
 /** The bottom banner when a pending write resolves; `kind` picks the glyph (confirmation or outcome). */
-export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): { readonly kind: "confirmation" | "outcome"; readonly text: string } {
+export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): PendingBanner {
   const back = `${dollars(pending.held)} back to available.`;
   if (outcome === "filled") {
     let text: string;
@@ -263,7 +350,7 @@ export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): {
         text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} placed after a delay.`;
         break;
       case "close":
-        text = `Closed ${pending.share.times(100).toDecimalPlaces(0).toString()}% after a delay. ${dollars(pending.returned)} back to available.`;
+        text = `Closed${pending.share.greaterThanOrEqualTo(ONE) ? "" : ` ${percent(pending.share)}`} after a delay. ${dollars(pending.returned)} back to available.`;
         break;
       case "addMargin":
         text = `${dollars(pending.amount)} added after a delay.`;
@@ -323,7 +410,7 @@ export function pendingLines(pending: PendingWrite, leverageText?: string): { re
       };
     }
     case "close":
-      return { title: "", detail: `Checking your ${pending.share.times(100).toDecimalPlaces(0).toString()}% close`, trailing: "Pending" };
+      return { title: "", detail: `Checking your ${pending.share.greaterThanOrEqualTo(ONE) ? "" : `${percent(pending.share)} `}close`, trailing: "Pending" };
     case "addMargin":
       return { title: "", detail: `Checking ${dollars(pending.amount)} of margin`, trailing: "Pending" };
     case "cancel":

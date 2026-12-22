@@ -63,6 +63,23 @@ export function awayHomeLine(events: readonly AwayEvent[]): string {
   return `${asset(event.marketSymbol)} ${what} · ${dollars(event.returned)} back`;
 }
 
+export type HomeAction = "addFunds" | "send" | "trade";
+
+/** Home's actions follow total equity, the balance Home shows: with none, only Add funds makes sense. */
+export function homeActions(equity: Decimal): readonly HomeAction[] {
+  return equity.greaterThan(0) ? ["addFunds", "send", "trade"] : ["addFunds"];
+}
+
+/** The caption under total equity, whenever there is equity, so it can read "$0.00 available". */
+export function homeCaption(equity: Decimal, available: Decimal): string | undefined {
+  return equity.greaterThan(0) ? `${dollars(available)} available` : undefined;
+}
+
+/** The away card's link says "View"; its accessible name says what opens. */
+export function awayCardLinkName(count: number): string {
+  return count > 1 ? "View positions" : "View position";
+}
+
 export type HomeSlot =
   | { readonly kind: "danger" | "caution"; readonly positionId: string }
   | { readonly kind: "away"; readonly events: readonly AwayEvent[] }

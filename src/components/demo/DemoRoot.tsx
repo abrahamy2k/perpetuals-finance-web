@@ -28,7 +28,7 @@ import { AddMarginSheet } from "./AddMarginSheet";
 import { AutoCloseSheet } from "./AutoCloseSheet";
 import { CloseSheet } from "./CloseSheet";
 import type { Tab } from "./Dock";
-import type { HomeAction, HomeLine, HomeStatus } from "./HomeScreen";
+import type { HomeLine, HomeStatus } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
 import { MarketDetail } from "./MarketDetail";
 import { MarketPicker } from "./MarketPicker";
@@ -39,9 +39,9 @@ import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
 import type { FeedMode, PendingResolve, ScriptedMove } from "./feedMode";
-import type { PendingOutcome, PendingRequest, PendingWrite } from "@/core/pending";
-import { heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolvedRow } from "@/core/pending";
-import type { AwayEvent } from "@/core/home";
+import type { PendingOutcome, PendingRequest, PendingWrite, ResolutionReport } from "@/core/pending";
+import { heldWhileChecking, holdPending, markStillChecking, resolutionReport, resolvePending, subjectDetail } from "@/core/pending";
+import type { AwayEvent, HomeAction } from "@/core/home";
 import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
 import { cautionThreshold } from "@/core/copy";
 import { lastUpdatedText } from "./StaleNote";
@@ -204,47 +204,30 @@ export function DemoRoot({
     if (!result) return;
     change(() => result.account);
     setResolutions((current) => new Map(current).set(id, outcome));
-    const row = outcome === "filled" ? resolvedRow(before, result.pending, DEMO_RULES) : undefined;
-    // Filled with nothing left to act on (the order filled first, the position ended): that event has its own row.
-    if (outcome === "filled" && !row) return;
-    recordResolution(result.pending, row, outcome, before, result.account);
+    const report = resolutionReport(before, result.pending, outcome, DEMO_RULES);
+    recordResolution(result.pending, report, before, result.account);
     // Review still open on this order shows the outcome itself: no banner.
-    if (reviewPending.current === id) return;
-    const banner = pendingBanner(result.pending, outcome);
-    announce(banner.text, banner.kind);
+    if (reviewPending.current === id || !report.banner) return;
+    announce(report.banner.text, report.banner.kind);
   }
 
-  function recordResolution(p: PendingWrite, row: CashRow | undefined, outcome: PendingOutcome, before: DemoAccount, after: DemoAccount) {
-    if (!row) {
-      // Positions history only, at $0.00 (nothing moved), the same titles as iOS.
-      const sent = outcome === "notSent";
-      const titles: Record<PendingWrite["kind"], string> = {
-        open: "",
-        limit: "",
-        close: sent ? "Close not sent" : "Close not done",
-        addMargin: sent ? "Margin not sent" : "Margin not added",
-        cancel: sent ? "Cancel not sent" : "Cancel not done",
-        send: sent ? "Send not sent" : "Send not accepted",
-        addFunds: "Add funds not done",
-      };
-      const title =
-        p.kind === "open" || p.kind === "limit" ? `${p.preview.direction === "long" ? "Long" : "Short"} not ${sent ? "sent" : "placed"}` : titles[p.kind];
-      const what =
-        p.kind === "open" || p.kind === "limit"
-          ? { detail: `${p.preview.marketSymbol} ${leverage(p.preview.leverage)}`, asset: assetOf(p.preview.marketSymbol), positionId: undefined }
-          : p.kind === "close" || p.kind === "addMargin"
-            ? (() => {
-                const position = before.positions.find((x) => x.id === p.positionId);
-                return {
-                  detail: position ? `${position.marketSymbol} ${shownLeverage(position)}` : "Position",
-                  asset: position ? assetOf(position.marketSymbol) : undefined,
-                  positionId: position?.id,
-                };
-              })()
-            : { detail: "USDC", asset: undefined, positionId: undefined };
-      record({ title, detail: what.detail, value: dollars(ZERO), tone: "neutral", note: "Nothing charged", asset: what.asset, positionId: what.positionId });
+  function recordResolution(p: PendingWrite, { row, notCompleted }: ResolutionReport, before: DemoAccount, after: DemoAccount) {
+    if (notCompleted) {
+      // Positions history only, at $0.00: nothing moved.
+      const symbol = p.kind === "open" || p.kind === "limit" ? p.preview.marketSymbol : p.subject?.marketSymbol;
+      const detail = p.kind === "open" || p.kind === "limit" ? `${p.preview.marketSymbol} ${leverage(p.preview.leverage)}` : p.subject ? subjectDetail(p.subject) : "USDC";
+      record({
+        title: notCompleted,
+        detail,
+        value: dollars(ZERO),
+        tone: "neutral",
+        note: "Nothing charged",
+        asset: symbol ? assetOf(symbol) : undefined,
+        positionId: p.kind === "close" || p.kind === "addMargin" ? p.positionId : undefined,
+      });
       return;
     }
+    if (!row) return;
     switch (p.kind) {
       case "open":
         recordOpened(after, p.preview, `Opened ${sideWord(p.preview.direction)}`, p.id);
@@ -794,6 +777,7 @@ export function DemoRoot({
           awayCard
             ? {
                 text: awayCard.text,
+                count: awayCard.events.length,
                 onView: () => {
                   const events = awayCard.events;
                   setAwayCard(undefined);

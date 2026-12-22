@@ -5,7 +5,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exact } from "@/core/decimal";
 import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES } from "@/core/demoData";
 import { createMarketData } from "@/core/live";
-import { snapshot } from "@/core/position";
+import { accountSummary, snapshot } from "@/core/position";
 import { AddMarginSheet } from "./AddMarginSheet";
 import { BANNER_SPACE_PROPERTY } from "./ConfirmationBanner";
 import { DemoRoot } from "./DemoRoot";
@@ -187,6 +187,87 @@ describe("events while away", () => {
     wait(4000);
     expect(screen.getByText("While the app was closed, DOGE long was liquidated at $0.2118. $0.00 back to available.")).toBeTruthy();
     expect(document.querySelector("[data-kind='away']")).toBeNull();
+    // The link reads "View"; its name says what opens.
+    expect(screen.getByRole("button", { name: "View position" }).textContent).toBe("View");
+  });
+
+  it("the card's link names two or more positions as such", () => {
+    const { container } = render(
+      <HomeScreen
+        markets={markets}
+        account={accountSummary(DEMO_AVAILABLE, [])}
+        rewards={rewardCards({})}
+        onAction={() => {}}
+        onTab={() => {}}
+        onOpenMarket={() => {}}
+        awayCard={{ text: "Two sentences.", count: 2, onView: () => {} }}
+      />,
+    );
+    expect(within(container).getByRole("button", { name: "View positions" }).textContent).toBe("View");
+  });
+});
+
+describe("Home with nothing available", () => {
+  const home = (positions: typeof DEMO_POSITIONS) =>
+    render(
+      <HomeScreen
+        markets={markets}
+        account={accountSummary(exact("0"), positions.map((p) => snapshot(p, markets.get(p.marketSymbol)!.price, DEMO_RULES)))}
+        rewards={rewardCards({})}
+        onAction={() => {}}
+        onTab={() => {}}
+        onOpenMarket={() => {}}
+      />,
+    );
+  const actions = () => within(screen.getByRole("list", { name: "Actions" })).getAllByRole("button").map((b) => b.textContent);
+
+  it("with equity, keeps the three actions and says $0.00 available", () => {
+    home(DEMO_POSITIONS);
+    expect(screen.getByText("$0.00 available")).toBeTruthy();
+    expect(actions()).toEqual(["Add funds", "Send", "Trade"]);
+  });
+
+  it("with no equity, offers only Add funds and no caption", () => {
+    home([]);
+    expect(screen.queryByText(/available$/)).toBeNull();
+    expect(actions()).toEqual(["Add funds"]);
+  });
+});
+
+describe("the ticket leaves room for the fee", () => {
+  const review = () => screen.queryByRole("button", { name: "Review" }) as HTMLButtonElement | null;
+
+  it("the last cent that fits goes through and leaves $0.00", () => {
+    renderRoot();
+    openSolTicket();
+    for (const key of "1945.28") tap(key === "." ? "Decimal point" : key);
+    expect(review()?.disabled).toBe(false);
+    tap("Review");
+    tap(/^Open long/);
+    wait(1200);
+    tap("Done");
+    expect(screen.getByText("$0.00 available")).toBeTruthy();
+  });
+
+  it("when only the fee does not fit, says what the order needs and offers Add funds", () => {
+    renderRoot();
+    openSolTicket();
+    keys("1950");
+    expect(screen.getByText("You have $1,950.14 available. This order needs $1,954.88 with its fee. Add funds or lower the amount.")).toBeTruthy();
+    expect(review()).toBeNull();
+    tap("Add funds");
+    expect(screen.getByRole("dialog", { name: "Add funds" })).toBeTruthy();
+  });
+
+  it("checks a limit order the same way", () => {
+    renderRoot();
+    openSolTicket();
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("1950");
+    expect(screen.getByText(/This order needs \$1,954\.88 with its fee\./)).toBeTruthy();
+    expect(review()).toBeNull();
   });
 });
 
@@ -293,10 +374,91 @@ describe("pending writes", () => {
     expect(screen.getByText("Limit long cancelled")).toBeTruthy();
   });
 
-  it("a cancel that clears after the order filled says nothing: the fill has its own row", () => {
+  it("a cancel that clears after the order filled moves no money: the fill has its own Wallet row", () => {
     const before = { ...SEEDED, orders: [] };
     const pending = { id: "p", kind: "cancel", orderId: "gone", amount: exact("70"), startedAt: 0, held: exact("0"), status: "checking" } as const;
     expect(resolvedRow(before, pending, DEMO_RULES)).toBeUndefined();
+  });
+
+  const closeSheet = () => {
+    fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
+    wait(600);
+  };
+  const banner = () => document.querySelector(".demo-banner")?.textContent;
+
+  it("a cancel that clears after its order filled says the order filled first", () => {
+    renderRoot({ orderAnswer: "unknown", resolveAfterMs: 8000 }, { symbol: "SOL-USD", price: "179.90", afterMs: 40_000 });
+    const started = Date.now();
+    openSolTicket();
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("70");
+    tap("Review");
+    tap(/^Place limit long/);
+    wait(1200);
+    closeSheet();
+    tap("Back");
+    wait(8000);
+    tap("Positions");
+    while (Date.now() - started < 36_000) wait(200);
+    tap(/^Cancel limit long/);
+    tap("Cancel order");
+    wait(6000);
+    expect(screen.queryByText("Checking your cancel")).toBeNull();
+    wait(3000);
+    expect(banner()).toContain("Not cancelled. Your SOL limit long filled first.");
+    expect(screen.getByText("Cancel not done").closest("li")?.textContent).toContain("SOL-USD 5X");
+    expect(screen.queryByText("Limit long cancelled")).toBeNull();
+    tap("Wallet");
+    expect(screen.getAllByText("$1,879.96").length).toBeGreaterThan(0);
+  });
+
+  it("margin that clears after a liquidation comes back, and says the position ended first", () => {
+    renderRoot({ marginAnswer: "unknown", resolveAfterMs: 8000 }, { symbol: "DOGE-USD", price: "0.2100", afterMs: 9000 });
+    tap("Positions");
+    tap(/DOGE-USD/);
+    tap("Add margin");
+    tap("Reach Safe $50");
+    tap("Add $50");
+    wait(1200);
+    closeSheet();
+    for (let i = 0; i < 9; i += 1) wait(1000);
+    expect(banner()).toContain("Margin not added. Your DOGE long ended first. $50.00 back to available.");
+    tap("Back");
+    expect(screen.getByText("Margin not added").closest("li")?.textContent).toContain("$0.00");
+    tap("Wallet");
+    expect(screen.getAllByText("$1,950.14").length).toBeGreaterThan(0);
+  });
+
+  it("a close that clears after the take profit adds nothing: that ending was already announced", () => {
+    renderRoot({ closeAnswer: "unknown", resolve: "rejected", resolveAfterMs: 8000 }, { symbol: "SOL-USD", price: "200.70", afterMs: 9000 });
+    tap("Positions");
+    tap(/SOL-USD/);
+    tap("Close");
+    tap(/^Close 50%/);
+    wait(1200);
+    closeSheet();
+    for (let i = 0; i < 9; i += 1) wait(1000);
+    expect(banner()).toBeUndefined();
+    tap("Back");
+    expect(screen.queryByText("Close not done")).toBeNull();
+    expect(screen.getByText("Take profit · long")).toBeTruthy();
+  });
+
+  it("a late full close says so without a share", () => {
+    renderRoot({ closeAnswer: "unknown" });
+    tap("Positions");
+    tap(/SOL-USD/);
+    tap("Close");
+    tap("100%");
+    tap(/^Close 100%/);
+    wait(1200);
+    closeSheet();
+    tap("Back");
+    expect(screen.getByText("Checking your close")).toBeTruthy();
+    wait(8000);
+    expect(banner()).toContain("Closed after a delay. $78.67 back to available.");
   });
 
   it("Review still open shows the outcome itself, with no banner", () => {

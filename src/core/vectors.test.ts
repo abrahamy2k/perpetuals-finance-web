@@ -13,7 +13,7 @@ import * as TradingMath from "./math";
 import { accountSummary, addMargin, addMarginChipOrder, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
 import { SEEDED_LEDGER_HOURS, SEEDED_OPEN_HOURS, activityFor, newestFirst, relativeTime, seededHistory, seededOpenedAt } from "./history";
 import { exactPriceForReturn, priceForReturn, returnForPrice } from "./autoCloseForm";
-import { SAFE_RULE, addMarginPreviewCopy, confirmationBanner, distanceLine, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
+import { SAFE_RULE, addMarginPreviewCopy, availableNote, confirmationBanner, distanceLine, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
@@ -35,9 +35,9 @@ import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
 import type { PendingRequest } from "./pending";
-import { duplicateCheck, duplicateNotice, duplicateSendNotice, heldWhileChecking, holdPending, markStillChecking, pendingBanner, resolvePending, resolveByLookups, resolvedRow } from "./pending";
+import { duplicateCheck, duplicateNotice, duplicateSendNotice, heldWhileChecking, holdPending, markStillChecking, pendingBanner, pendingLines, resolutionReport, resolvePending, resolveByLookups, resolvedRow } from "./pending";
 import type { AwayEvent } from "./home";
-import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeRiskAction, homeRiskText, homeSlot } from "./home";
+import { awayBanner, awayEventFrom, awayHomeLine, homeActions, homeCaption, homeDelayed, homeRiskAction, homeRiskText, homeSlot } from "./home";
 import { switchSide, openCount } from "./ticketSide";
 import { METER_STEP_MS, METER_STYLE, METER_SURFACES } from "./meterStyle";
 import { shortAddress } from "./send";
@@ -387,6 +387,7 @@ describe("account", () => {
 function issueValue(issue: TicketIssue): string | undefined {
   switch (issue.type) {
     case "aboveAvailable":
+    case "aboveAvailableWithFee":
       return at8(issue.available);
     case "belowMinimum":
       return at8(issue.minimumMargin);
@@ -421,6 +422,13 @@ describe("ticket", () => {
       expect(result.type).toBe(c.expected.state);
       const issues = result.type === "invalid" ? result.issues : [];
       expect(issues.map((i) => ({ type: i.type, value: issueValue(i) }))).toEqual(expectedIssues(c.expected.issues));
+      for (const [index, expected] of c.expected.issues.entries()) {
+        if (!("needed" in expected && "message" in expected)) continue;
+        const issue = issues[index];
+        if (issue?.type !== "aboveAvailableWithFee") throw new Error("Expected the fee issue");
+        expect(issue.needed.toFixed(2)).toBe(expected.needed);
+        expect(availableNote(issue)).toBe(expected.message);
+      }
       const preview = result.type === "empty" ? undefined : result.preview;
       if ("margin" in c.expected && "size" in c.expected && preview) {
         expectScaled(preview.margin, String(c.expected.margin), 8, "margin");
@@ -1132,6 +1140,56 @@ describe("pending writes", () => {
       expect({ status: result.status, at: result.at, lookupEveryMs: result.lookupEveryMs ?? null }).toEqual(c.expected);
     });
   }
+  for (const c of vectors.pendingWrite.lateClose) {
+    it(c.id, () => {
+      const start = seededAccount();
+      expect(start.available.toFixed(2)).toBe(c.start.available);
+      const held = holdPending(start, requestFrom(c.request), "pending-1", 0);
+      expect(held.pending?.map((p) => pendingLines(p).detail)).toEqual([c.expected.line]);
+      // The marks move before the answer: the close keeps the price of its fill.
+      const marks = c.marksAtAnswer as Record<string, string>;
+      const moved = applyMarks(held, new Map(Object.entries(marks).map(([k, v]) => [k, d(v)] as const)), rules, () => "unexpected");
+      expect(moved.events).toEqual({ filled: [], endings: [] });
+      const resolved = resolvePending(moved.account, "pending-1", c.outcome as "filled", rules);
+      if (!resolved) throw new Error("not resolved");
+      const report = resolutionReport(moved.account, resolved.pending, c.outcome as "filled", rules);
+      expect(report.row?.amount.toFixed(2)).toBe(c.expected.returned);
+      expect(resolved.account.available.toFixed(2)).toBe(c.expected.available);
+      expect(resolved.account.positions.length).toBe(c.expected.positions);
+      expect(equityOf(resolved.account, marks).toFixed(2)).toBe(c.expected.equity);
+      expect(report.banner).toEqual(c.expected.banner);
+    });
+  }
+  for (const c of vectors.pendingWrite.nothingLeft) {
+    it(c.id, () => {
+      const start = seededAccount("order" in c.request && c.request.order ? [c.request.order.margin] : []);
+      const held = holdPending(start, requestFrom(c.request), "pending-1", 0);
+      const marks = c.marksWhileUnknown as Record<string, string>;
+      const { account: during, events } = applyMarks(held, new Map(Object.entries(marks).map(([k, v]) => [k, d(v)] as const)), rules, () => "filled-1");
+      if (c.ended.kind === "limitFilled") expect(events.filled.map((f) => [f.order.id, f.positionId])).toEqual([[c.ended.orderId, c.ended.positionId]]);
+      else expect(events.endings.map((e) => [e.kind, e.positionId, e.returned.toFixed(2)])).toEqual([[c.ended.kind, c.ended.positionId, c.ended.returned]]);
+      expect(during.available.toFixed(2)).toBe(c.expected.during.available);
+      expect(heldWhileChecking(during).toFixed(2)).toBe(c.expected.during.held);
+      const expected = c.expected.after;
+      // The same whatever the answer; the case names one.
+      for (const outcome of ["filled", "rejected", "notSent"] as const) {
+        const resolved = resolvePending(during, "pending-1", outcome, rules);
+        if (!resolved) throw new Error("not resolved");
+        const after = resolved.account;
+        expect({
+          available: after.available.toFixed(2),
+          held: heldWhileChecking(after).toFixed(2),
+          reserved: reservedForOrders(after).toFixed(2),
+          positions: after.positions.length,
+          equity: equityOf(after, marks).toFixed(2),
+        }).toEqual(expected);
+        const report = resolutionReport(during, resolved.pending, outcome, rules);
+        expect(report.banner ?? null).toEqual(c.expected.banner);
+        expect(report.row).toBeUndefined();
+        expect(report.notCompleted === undefined ? [] : [{ title: report.notCompleted, amount: "0.00", display: dollars(d("0")) }]).toEqual(c.expected.rows);
+      }
+    });
+  }
   for (const c of vectors.pendingWrite.duplicate) {
     it(c.id, () => {
       let account = seededAccount();
@@ -1152,6 +1210,20 @@ describe("pending writes", () => {
             ? duplicateSendNotice(candidate.amount, shortAddress((account.pending ?? []).flatMap((x) => (x.kind === "send" ? [x.address] : []))[0] ?? ""))
             : undefined;
       expect(notice ?? null).toBe(c.expected.notice);
+    });
+  }
+});
+
+describe("home actions", () => {
+  for (const c of vectors.homeActions) {
+    it(c.id, () => {
+      const all = seededAccount();
+      const account: DemoAccount = { ...all, available: d(c.available), positions: all.positions.filter((p) => (c.positionIds as string[]).includes(p.id)) };
+      const equity = equityOf(account);
+      expect(equity.toFixed(2)).toBe(c.expected.equity);
+      expect(dollars(equity)).toBe(c.expected.equityDisplay);
+      expect(homeActions(equity)).toEqual(c.expected.actions);
+      expect(homeCaption(equity, account.available) ?? null).toBe(c.expected.caption);
     });
   }
 });
