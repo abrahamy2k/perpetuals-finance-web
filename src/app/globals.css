@@ -1361,6 +1361,26 @@ html[data-framed] .demo-dialog.m-auto {
 }
 
 /*
+ * Auto close by hand. The line follows the finger from one 5% step to the next; 80 ms joins two steps so a slow drag
+ * reads as one movement, and a new step starts from wherever the line is.
+ */
+.demo-auto-line {
+  transition: transform 80ms ease-out;
+}
+
+.demo-auto-grip {
+  transition: scale 100ms ease-out;
+}
+
+.demo-auto-grip[data-held] {
+  scale: 1.12;
+}
+
+.demo-auto-reference {
+  transition: opacity 120ms ease-out;
+}
+
+/*
  * The end of a position the person closed. Times are CLOSED_MS in motion.ts. On its detail the line of its distance
  * goes first, because there is no distance left, then the rest. On Positions its row fades in its place.
  */

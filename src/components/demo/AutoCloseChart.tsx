@@ -1,0 +1,277 @@
+"use client";
+
+import type { KeyboardEvent, PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import type { AutoCloseSide } from "@/core/autoCloseDrag";
+import { RETURN_STEP, dragRange, dragTo, nextStep, priceAtStep, restStep, topStep } from "@/core/autoCloseDrag";
+import type { AutoCloseBasis } from "@/core/autoCloseForm";
+import { resultAt, returnForPrice, returnText } from "@/core/autoCloseForm";
+import type { Decimal } from "@/core/decimal";
+import { rounded } from "@/core/decimal";
+import { liquidationPrice, price } from "@/core/format";
+import type { PricePoint } from "./priceHistory";
+
+/** The plot, in CSS px. With the line for the reason under it, it is as tall as the chips and the keypad. */
+const PLOT = 220;
+/** Room past the highest return for the whole grip, and past liquidation for its label, as returns. */
+const MARGIN = 0.15;
+const LABEL_MARGIN = 0.22;
+/** The strip at the right the finger holds the lines by, and how far from a line it still takes it. */
+const GRIPS = 72;
+const REACH = 28;
+/** A finger that rests on a line and trembles has not moved it. */
+const SLOP = 4;
+/** A typed take profit past this return waits at the top edge, so it does not flatten the rest. */
+const TYPED_TOP = 3;
+const STEP = RETURN_STEP.toNumber();
+
+const SIDES: readonly AutoCloseSide[] = ["takeProfit", "stopLoss"];
+const NAME = { takeProfit: "Take profit", stopLoss: "Stop loss" } as const;
+
+/** The returns at the top and at the bottom of the plot of a long; a short is the other way up, as its price is. */
+interface Scale {
+  readonly best: number;
+  readonly worst: number;
+}
+
+interface Drag {
+  readonly side: AutoCloseSide;
+  readonly pointer: number;
+  /** From the finger to the line when it was taken: the line never jumps to the finger. */
+  readonly offset: number;
+  readonly from: number;
+  readonly moving: boolean;
+}
+
+/**
+ * Take profit and stop loss as two lines over the day's price, moved by hand. The scale is still: it runs from
+ * liquidation to +100% on the margin. A line rests on round returns (5% steps); it stops at the current price
+ * and at liquidation, and says why. Nothing is sent from here: Set does that.
+ */
+export function AutoCloseChart({
+  basis,
+  values,
+  refused,
+  points,
+  danger,
+  disabled,
+  onMove,
+}: {
+  readonly basis: AutoCloseBasis;
+  readonly values: Readonly<Record<AutoCloseSide, Decimal | undefined>>;
+  /** The price of now has gone past this line, or it was typed where it cannot be: its field says why. */
+  readonly refused: Readonly<Record<AutoCloseSide, boolean>>;
+  readonly points: readonly PricePoint[];
+  readonly danger: boolean;
+  readonly disabled: boolean;
+  readonly onMove: (side: AutoCloseSide, price: Decimal) => void;
+}) {
+  const plot = useRef<HTMLDivElement>(null);
+  const drag = useRef<Drag | undefined>(undefined);
+  /** While a line is held the scale does not move, even if the price or the other line would ask for another one. */
+  const [held, setHeld] = useState<{ readonly side: AutoCloseSide; readonly scale: Scale } | undefined>(undefined);
+  /** What was asked of a line last, as a return: why it stopped is worked out at the price of now. */
+  const [asked, setAsked] = useState<{ readonly side: AutoCloseSide; readonly target: number } | undefined>(undefined);
+  // Prices went stale under the finger: the line stays where it is, and the finger must take it again.
+  if (disabled && held) setHeld(undefined);
+  useEffect(() => {
+    if (disabled) drag.current = undefined;
+  }, [disabled]);
+
+  const long = basis.direction === "long";
+  const entry = basis.entryPrice ?? basis.referencePrice;
+  const ranges = { takeProfit: dragRange("takeProfit", basis), stopLoss: dragRange("stopLoss", basis) };
+  const askedRange = asked && ranges[asked.side];
+  const stop = asked && askedRange && !refused[asked.side] ? dragTo(asked.side, asked.target, basis, askedRange) : undefined;
+
+  const typed = values.takeProfit ? Math.min(TYPED_TOP, returnForPrice(values.takeProfit, basis).toNumber()) : 0;
+  const { best, worst } = held?.scale ?? {
+    best: Math.max(topStep(basis) * STEP, typed) + MARGIN,
+    worst: returnForPrice(basis.liquidationPrice, basis).toNumber() - LABEL_MARGIN,
+  };
+  const share = (ret: number) => (long ? (best - ret) / (best - worst) : (ret - worst) / (best - worst));
+  const yOf = (value: Decimal) => Math.min(1, Math.max(0, share(returnForPrice(value, basis).toNumber()))) * PLOT;
+  const returnAt = (y: number) => (long ? best - (y / PLOT) * (best - worst) : worst + (y / PLOT) * (best - worst));
+
+  // A return is a straight line in the price, so the day needs one slope and not a decimal for each point.
+  const entryNumber = entry.toNumber();
+  const slope = returnForPrice(entry.times("1.1"), basis).toNumber() / (entryNumber * 0.1);
+  const series = useMemo(() => {
+    const first = points[0]?.t ?? 0;
+    const span = (points.at(-1)?.t ?? 1) - first || 1;
+    return points.map((point) => ({ x: ((point.t - first) / span) * 100, ret: (point.p - entryNumber) * slope }));
+  }, [points, entryNumber, slope]);
+  const path = series.length > 1 ? `M${series.map((point) => `${point.x.toFixed(2)},${(share(point.ret) * PLOT).toFixed(2)}`).join("L")}` : "";
+
+  /** Where a line is drawn: its price, or where it waits until it is set. */
+  const placeOf = (side: AutoCloseSide): Decimal | undefined => {
+    const range = ranges[side];
+    return values[side] ?? (range && priceAtStep(restStep(side, range), basis));
+  };
+
+  const ask = (side: AutoCloseSide, target: number) => {
+    const range = ranges[side];
+    if (!range) return;
+    setAsked({ side, target });
+    const next = priceAtStep(dragTo(side, target, basis, range).step, basis);
+    if (!values[side]?.equals(next)) onMove(side, next);
+  };
+
+  const onPointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const box = plot.current?.getBoundingClientRect();
+    if (disabled || drag.current || !box || event.button !== 0) return;
+    const y = event.clientY - box.top;
+    // The nearest line, so two that are close never fight over the finger.
+    const near = SIDES.flatMap((side) => {
+      const value = placeOf(side);
+      return value && ranges[side] ? [{ side, at: yOf(value) }] : [];
+    }).toSorted((a, b) => Math.abs(a.at - y) - Math.abs(b.at - y))[0];
+    if (!near || Math.abs(near.at - y) > REACH) return;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    drag.current = { side: near.side, pointer: event.pointerId, offset: near.at - y, from: y, moving: false };
+    setHeld({ side: near.side, scale: { best, worst } });
+    setAsked(undefined);
+  };
+  const onPointerMove = (event: PointerEvent) => {
+    const box = plot.current?.getBoundingClientRect();
+    const current = drag.current;
+    if (!current || !box || current.pointer !== event.pointerId) return;
+    const y = event.clientY - box.top;
+    if (!current.moving && Math.abs(y - current.from) < SLOP) return;
+    drag.current = { ...current, moving: true };
+    ask(current.side, returnAt(y + current.offset));
+  };
+  // Lifted or taken by the system: the line stays on the step it rests on.
+  const release = (event: PointerEvent) => {
+    if (drag.current?.pointer !== event.pointerId) return;
+    drag.current = undefined;
+    setHeld(undefined);
+  };
+
+  const onKeyDown = (side: AutoCloseSide, event: KeyboardEvent) => {
+    const range = ranges[side];
+    if (!range || disabled) return;
+    const value = values[side];
+    const rest = restStep(side, range);
+    const from = value ?? priceAtStep(rest, basis);
+    // Up is the higher return, on a short too: the value that is read goes up.
+    const steps: Partial<Record<string, () => number>> = {
+      ArrowUp: () => nextStep(from, 1, basis, range),
+      ArrowRight: () => nextStep(from, 1, basis, range),
+      ArrowDown: () => nextStep(from, -1, basis, range),
+      ArrowLeft: () => nextStep(from, -1, basis, range),
+      PageUp: () => nextStep(from, 1, basis, range) + 4,
+      PageDown: () => nextStep(from, -1, basis, range) - 4,
+      Home: () => range.low,
+      End: () => range.high,
+    };
+    const to = steps[event.key];
+    if (!to) return;
+    event.preventDefault();
+    const edge = event.key === "Home" || event.key === "End";
+    // The first key takes an unset line where it waits.
+    ask(side, (value || edge ? to() : rest) * STEP);
+  };
+
+  const entryY = yOf(entry);
+  const liquidationY = yOf(basis.liquidationPrice);
+  const markY = yOf(basis.referencePrice);
+
+  return (
+    <div className="flex h-[264px] flex-col gap-8">
+      <div ref={plot} data-auto-plot className="relative overflow-clip rounded-[16px] bg-bg-raised" style={{ height: PLOT }}>
+        <svg viewBox={`0 0 100 ${PLOT}`} preserveAspectRatio="none" aria-hidden="true" className="absolute inset-y-0 left-0 h-full" style={{ width: `calc(100% - ${GRIPS}px)` }}>
+          <path d={path} fill="none" stroke="var(--color-brand-accent)" strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+        </svg>
+        <span
+          aria-hidden="true"
+          className={`absolute size-6 -translate-1/2 rounded-full bg-text-primary ${stop?.against === "current" ? "ring-4 ring-text-muted" : ""}`}
+          style={{ left: `calc(100% - ${GRIPS}px)`, top: markY }}
+        />
+
+        {/* The references. The one a line runs into lights while more is asked of it. */}
+        <div aria-hidden="true">
+          <i className="absolute inset-x-0 border-t border-dashed border-text-primary opacity-60" style={{ top: entryY }} />
+          <i
+            className={`demo-auto-reference absolute inset-x-0 h-px ${danger ? "bg-risk-danger" : "bg-text-primary"} ${stop?.against === "liquidation" ? "opacity-100" : "opacity-60"}`}
+            style={{ top: liquidationY }}
+          />
+        </div>
+
+        {SIDES.map((side) => {
+          const range = ranges[side];
+          const at = placeOf(side);
+          if (!at) return null;
+          const set = values[side] !== undefined;
+          const y = yOf(at);
+          const upper = (side === "takeProfit") === long;
+          // Away from the entry; at the edges of the plot, on the side with room.
+          const above = upper ? y > 28 && (long || y > liquidationY + 24) : long ? y > liquidationY - 24 : y > PLOT - 28;
+          const ret = rounded(returnForPrice(at, basis), 4);
+          const now = Math.round(ret.toNumber() * 100);
+          const result = refused[side] ? undefined : resultAt(at, basis);
+          return (
+            <div key={side} className="absolute inset-x-0 top-0 h-0">
+              <div data-auto-line={side} className="demo-auto-line absolute inset-x-0 top-0 h-0" style={{ transform: `translateY(${y}px)` }}>
+                {set ? <i className={`absolute right-0 left-0 -mt-[0.5px] h-px bg-text-primary ${refused[side] ? "opacity-60" : ""}`} /> : null}
+                <span
+                  aria-hidden="true"
+                  className={`type-wide-caption absolute right-[72px] flex gap-6 bg-bg-raised/90 pl-6 whitespace-nowrap tabular-nums ${above ? "bottom-3" : "top-3"} ${set && !refused[side] ? "text-text-primary" : "text-text-secondary"}`}
+                >
+                  {NAME[side]}
+                  {set && result ? <span>{result.replace(" before fees", "")}</span> : null}
+                </span>
+                {range ? (
+                  <span
+                    role="slider"
+                    tabIndex={0}
+                    aria-orientation="vertical"
+                    aria-disabled={disabled || undefined}
+                    aria-label={`${NAME[side]} line`}
+                    aria-valuemin={Math.min(now, range.low * 5)}
+                    aria-valuemax={Math.max(now, range.high * 5)}
+                    aria-valuenow={now}
+                    aria-valuetext={set ? `${price(at)}, ${returnText(ret)}${result ? `, ${result}` : ""}` : "Not set"}
+                    onKeyDown={(event) => onKeyDown(side, event)}
+                    data-held={held?.side === side ? "" : undefined}
+                    className={`demo-auto-grip absolute right-12 flex h-24 w-40 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent ${set ? "bg-text-primary" : "border border-text-secondary bg-bg-raised"} ${disabled ? "opacity-40" : ""}`}
+                  >
+                    <i aria-hidden="true" className={`h-px w-12 shadow-[0_-3px_0_currentColor,0_3px_0_currentColor] ${set ? "bg-bg-canvas text-bg-canvas" : "bg-text-secondary text-text-secondary"}`} />
+                  </span>
+                ) : null}
+              </div>
+            </div>
+          );
+        })}
+        {/* Over the lines, on the ground's own colour: a line that passes a label goes behind it. */}
+        <div aria-hidden="true" className="type-wide-caption tabular-nums">
+          <span className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary ${markY <= entryY ? "mt-2" : "-mt-2 -translate-y-full"}`} style={{ top: entryY }}>
+            Entry {price(entry)}
+          </span>
+          <span
+            className={`absolute left-12 bg-bg-raised pr-4 ${long ? "mt-2" : "-mt-2 -translate-y-full"} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
+            style={{ top: liquidationY }}
+          >
+            Liquidation {liquidationPrice(basis.liquidationPrice, basis.direction)}
+          </span>
+        </div>
+        {/* The finger takes a line anywhere on this strip, near the line: a wider target than the grip that is drawn. */}
+        <div
+          aria-hidden="true"
+          data-grips
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={release}
+          onPointerCancel={release}
+          onLostPointerCapture={release}
+          className={`absolute inset-y-0 right-0 touch-none select-none ${disabled ? "" : "cursor-ns-resize"}`}
+          style={{ width: GRIPS }}
+        />
+      </div>
+      {/* A fixed height: the reason comes and goes, and nothing moves under the finger. */}
+      <p aria-live="polite" data-auto-reason className="type-caption-default h-36 pr-48 text-text-secondary">
+        {stop?.reason ?? (ranges.stopLoss ? "" : "No 5% step fits a stop loss here. Type its price.")}
+      </p>
+    </div>
+  );
+}

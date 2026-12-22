@@ -16,10 +16,12 @@ import {
 } from "@/core/autoCloseForm";
 import type { Decimal } from "@/core/decimal";
 import { exact, rounded } from "@/core/decimal";
-import { fixed, price } from "@/core/format";
+import { fixed, price, priceScale } from "@/core/format";
 import { checkAutoClose } from "@/core/ticket";
 import type { AutoClose } from "@/core/types";
+import { AutoCloseChart } from "./AutoCloseChart";
 import { Keypad, keypadKey } from "./Keypad";
+import type { PricePoint } from "./priceHistory";
 import { PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 
 type Side = "takeProfit" | "stopLoss";
@@ -35,8 +37,9 @@ const HUNDRED = exact("100");
 const priceInput = () => AmountInput.amountInput(7, 6);
 const returnInput = () => AmountInput.amountInput(5, 2);
 
+/** A price that is set or placed, with every decimal it is shown with: $67.10, not $67.1. */
 function fromPrice(value: Decimal | undefined): SideInput {
-  return { source: "price", text: { ...priceInput(), text: value === undefined ? "" : value.toString() } };
+  return { source: "price", text: { ...priceInput(), text: value === undefined ? "" : value.toFixed(Math.max(priceScale(value), value.decimalPlaces())) } };
 }
 
 export interface AutoCloseSheetProps {
@@ -47,10 +50,14 @@ export interface AutoCloseSheetProps {
   readonly onSet: (autoClose: AutoClose) => void;
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
+  /** The day's price, to set the two lines by hand. Without it, on a ticket, the sheet has its keypad only. */
+  readonly points?: readonly PricePoint[] | undefined;
+  /** The position is in Danger: its liquidation line takes the colour. */
+  readonly danger?: boolean | undefined;
   readonly onClose: () => void;
 }
 
-/** Auto close: take profit and stop loss, each as a price or a return. */
+/** Auto close: take profit and stop loss, moved by hand on the chart of an open position, or typed as a price or a return. */
 export function AutoCloseSheet(props: AutoCloseSheetProps) {
   return (
     <SheetDialog open={props.open} labelledBy="auto-close-title" onClose={props.onClose}>
@@ -59,13 +66,16 @@ export function AutoCloseSheet(props: AutoCloseSheetProps) {
   );
 }
 
-function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false }: AutoCloseSheetProps) {
+function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false, points, danger = false }: AutoCloseSheetProps) {
   const editing = current.takeProfit !== undefined || current.stopLoss !== undefined;
   const [inputs, setInputs] = useState<Record<Side, SideInput>>({
     takeProfit: fromPrice(current.takeProfit),
     stopLoss: fromPrice(current.stopLoss),
   });
   const [active, setActive] = useState<Field>("takeProfit.price");
+  // One place, two ways to say the same thing: the lines, or the keypad once a field is touched.
+  const [typing, setTyping] = useState(false);
+  const chart = points !== undefined && !typing;
 
   /** The side's price and return, one typed and one derived. */
   function read(side: Side): { price?: Decimal; ret?: Decimal } {
@@ -105,6 +115,11 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
     });
   }
 
+  function moved(side: Side, to: Decimal) {
+    setInputs((now) => ({ ...now, [side]: fromPrice(to) }));
+    setActive(`${side}.price`);
+  }
+
   function press(key: AmountKey) {
     edit(active, (state) => AmountInput.press(state, key).state);
   }
@@ -113,11 +128,13 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
     const key = keypadKey(event);
     if (!key) return;
     event.preventDefault();
+    setTyping(true);
     edit(field, (state) => AmountInput.press(state, key).state);
   }
 
   function onFieldPaste(field: Field, event: ClipboardEvent<HTMLInputElement>) {
     event.preventDefault();
+    setTyping(true);
     const text = event.clipboardData.getData("text").replace(/[%+−-]/g, "");
     edit(field, (state) => AmountInput.paste(state, text).state);
   }
@@ -149,7 +166,14 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24">
-        <SheetHeader id="auto-close-title" title="Auto close" onClose={onClose} />
+        <div className="relative">
+          <SheetHeader id="auto-close-title" title="Auto close" onClose={onClose} />
+          {points ? (
+            <button type="button" onClick={() => setTyping(chart)} className="type-brand-link absolute top-0 right-0 min-h-44 px-8 text-brand-accent-soft">
+              {chart ? "Type" : "Chart"}
+            </button>
+          ) : null}
+        </div>
         <div className="demo-ticket-rows flex flex-col rounded-[20px] px-16">
           {sections.map(({ side, title }) => {
             const values = side === "takeProfit" ? tp : sl;
@@ -157,7 +181,8 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
             const result = values.price && !error ? resultAt(values.price, basis) : undefined;
             const id = `auto-close-${side}-price`;
             const isActive = active.startsWith(side);
-            const ret = fieldText(side, "return");
+            // Beside its line a side reads the return of its real price; typed, it reads what was typed.
+            const ret = chart && values.price ? returnText(rounded(returnForPrice(values.price, basis), 4)) : fieldText(side, "return");
             return (
               <div key={side} className="flex flex-col gap-12 py-8">
                 <div className="flex items-center justify-between gap-12">
@@ -173,17 +198,21 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
                     placeholder="$0.00"
                     onChange={() => undefined}
                     onFocus={() => setActive(`${side}.price`)}
-                    onClick={() => setActive(`${side}.price`)}
+                    onClick={() => {
+                      setActive(`${side}.price`);
+                      setTyping(true);
+                    }}
                     onKeyDown={(event) => onFieldKey(`${side}.price`, event)}
                     onPaste={(event) => onFieldPaste(`${side}.price`, event)}
                     aria-invalid={Boolean(error)}
                     aria-describedby={`${side}-note`}
                     className={`demo-field-input type-wide-label h-40 w-[148px] rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
-                      isActive ? "outline-2 outline-brand-accent" : ""
+                      isActive && !chart ? "outline-2 outline-brand-accent" : ""
                     }`}
                   />
                 </div>
-                <p id={`${side}-note`} aria-live="polite" className="type-caption-default -mt-8 text-right text-text-muted empty:hidden">
+                {/* A line that is moved reads its own figures; here only what is wrong is said then. */}
+                <p id={`${side}-note`} aria-live={chart && !error ? "off" : "polite"} className="type-caption-default -mt-8 text-right text-text-muted empty:hidden">
                   {error ? (
                     <span className="text-text-secondary">{error}</span>
                   ) : result ? (
@@ -196,7 +225,17 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
             );
           })}
         </div>
-        {(() => {
+        {chart ? (
+          <AutoCloseChart
+            basis={basis}
+            values={{ takeProfit: tp.price, stopLoss: sl.price }}
+            refused={{ takeProfit: errors.takeProfit !== undefined, stopLoss: errors.stopLoss !== undefined }}
+            points={points}
+            danger={danger}
+            disabled={stale}
+            onMove={moved}
+          />
+        ) : (() => {
           const side: Side = active.startsWith("stopLoss") ? "stopLoss" : "takeProfit";
           const section = sections.find((item) => item.side === side) ?? sections[0];
           const values = side === "takeProfit" ? tp : sl;
@@ -219,6 +258,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
             </div>
           );
         })()}
+        {points && typing ? <Keypad onPress={press} /> : null}
         {stale ? <StaleWrites /> : null}
         <div className="flex gap-12">
           {editing ? (
@@ -237,7 +277,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false 
             </PrimaryButton>
           </div>
         </div>
-        <Keypad onPress={press} />
+        {points ? null : <Keypad onPress={press} />}
       </section>
     </div>
   );
