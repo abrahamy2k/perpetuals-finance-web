@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import type { DemoAccount } from "@/core/account";
@@ -9,7 +9,7 @@ import type { LiveTransport } from "@/core/live";
 import { SAVED_DAY, browserTransport, startLive } from "@/core/live";
 import { DemoRoot, LiveRoot } from "./DemoRoot";
 import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode";
-import { useFramed } from "./frame";
+import { scrollPosition, scrollToPosition, useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
@@ -62,6 +62,22 @@ function Shell({ framed, children }: { readonly framed: boolean; readonly childr
       delete root.dataset.framed;
     };
   }, [framed, frame]);
+  // Where the person was reading goes with them: the column and the page are two scroll hosts.
+  const reading = useRef(0);
+  const wasFramed = useRef(framed);
+  useEffect(() => {
+    const host: EventTarget = framed && frame ? frame : window;
+    const remember = () => {
+      reading.current = scrollPosition();
+    };
+    host.addEventListener("scroll", remember, { passive: true });
+    return () => host.removeEventListener("scroll", remember);
+  }, [framed, frame]);
+  useLayoutEffect(() => {
+    if (wasFramed.current === framed) return;
+    wasFramed.current = framed;
+    scrollToPosition(reading.current);
+  }, [framed]);
   // Unframed, the two boxes are not there for layout: the screens sit on the page as if nothing held them.
   return (
     <div className={framed ? "demo-shell flex min-h-dvh items-center justify-center gap-64" : "contents"}>

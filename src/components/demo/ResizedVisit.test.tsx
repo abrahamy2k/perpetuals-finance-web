@@ -125,6 +125,24 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
     expect(roots.at(-1)).toBeNull();
   });
 
+  it("carries the place the person was reading to the new scroll host", async () => {
+    const column = vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(() => {});
+    const page = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    render(<DemoApp glass="auto" prices="table" feed="frozen" />);
+    await tap("Open the demo");
+    await tap("Markets");
+    vi.spyOn(window, "scrollY", "get").mockReturnValue(240);
+    fireEvent.scroll(window);
+    column.mockClear();
+    resize("wide");
+    expect(column).toHaveBeenCalledWith({ top: 240 });
+    vi.spyOn(frame() as HTMLElement, "scrollTop", "get").mockReturnValue(96);
+    fireEvent.scroll(frame() as HTMLElement);
+    page.mockClear();
+    resize("narrow");
+    expect(page).toHaveBeenCalledWith({ top: 96 });
+  });
+
   it("keeps the one connection of a live visit, and the positions where they were placed", async () => {
     const transport = new FakeTransport();
     transport.answers.push(saved.answer);
