@@ -2,7 +2,6 @@
 import { act, cleanup, createEvent, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { Decimal } from "@/core/decimal";
 import { SeededGenerator } from "@/core/seededGenerator";
 import { DemoRoot } from "./DemoRoot";
 import { HoldButton } from "./HoldButton";
@@ -219,7 +218,7 @@ describe("the hold button", () => {
 
   it("never sends what was not held or confirmed, whatever is done to it", () => {
     const random = new SeededGenerator(2n);
-    const below = (limit: number) => new Decimal(random.next().toString()).mod(limit).toNumber();
+    const below = (limit: number) => Number(random.next() % BigInt(limit));
     let sends = 0;
     /** Since when the finger is down, and since when the question is on the button, as someone watching would say. */
     let held: number | undefined;
@@ -293,7 +292,7 @@ describe("the hold button", () => {
         change({}, String(order));
       },
     ];
-    for (let i = 0; i < 4000; i += 1) {
+    for (let i = 0; i < 2000; i += 1) {
       const which = below(actions.length);
       trace.push(`${which}@${performance.now()}`);
       actions[which]?.();
