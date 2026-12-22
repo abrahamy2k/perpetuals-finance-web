@@ -36,7 +36,7 @@ export function contextReading(snapshots: readonly PositionSnapshot[]): ContextR
 
 /** The rule, in the panel's words. Safe's own rule stays only in Add margin. */
 export const CONTEXT_RULE =
-  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. Between 45% and half lost, a position keeps the state it had, so it never flickers between the two. The figure narrows on the Leverage, Review, Position and Add margin screens.";
+  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. In the Positions list, a position between 45% and half lost keeps the form it had. The figure narrows on the Leverage, Review, Position and Add margin screens.";
 
 /** Where a visit's prices come from: live, the saved prices of the venue, or the fixed table of the tests. */
 export type PriceSource = "live" | "saved" | "table";

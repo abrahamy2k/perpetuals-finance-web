@@ -307,7 +307,7 @@ describe("the context panel", () => {
     expect(figure?.textContent).toBe("1.5%");
     expect(figure?.style.fontVariationSettings).toBe('"wdth" 88, "wght" 680');
     expect(screen.getByText("Danger")).toBeTruthy();
-    expect(screen.getByText(/keeps the state it had, so it never flickers between the two\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
+    expect(screen.getByText(/In the Positions list, a position between 45% and half lost keeps the form it had\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
     expect(screen.getByText("Demo data. Prices follow a scripted walk. No real orders or funds.")).toBeTruthy();
     expect(document.querySelector("button, a, input")).toBeNull();
   });

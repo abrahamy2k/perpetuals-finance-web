@@ -63,6 +63,28 @@ describe("the form of an open position", () => {
     expect(form("DOGE")).toBe("row");
   });
 
+  it("says what the buffer says now on a card it still holds", () => {
+    const at = (mark: string) => snapshot(solPosition, exact(mark), DEMO_RULES);
+    const label = () => button("SOL").querySelector(".min-h-16");
+    // Held in Caution with 52% of its buffer left: no longer over half lost, so the line is empty.
+    const view = render(screenWith([at("164.30")]));
+    expect(label()?.textContent).toBe("· Caution · over half lost");
+    view.rerender(screenWith([at("165.40")]));
+    expect(form("SOL")).toBe("card");
+    expect(label()?.textContent).toBe("");
+    view.rerender(screenWith([at("166.44")]));
+    expect(form("SOL")).toBe("row");
+    // Held in Danger with 22% left: the word is Caution's, in grey, without the triangle.
+    view.rerender(screenWith([at("153.60"), doge("0.2214")]));
+    expect(label()?.textContent).toBe("· Danger");
+    expect(label()?.querySelector("svg")).toBeTruthy();
+    view.rerender(screenWith([at("154.70"), doge("0.2214")]));
+    expect(label()?.textContent).toBe("· Caution · over half lost");
+    expect(label()?.querySelector("svg, .text-risk-danger")).toBeNull();
+    // And it keeps its place above a position in Caution that is closer to liquidation.
+    expect(order()).toEqual(["SOL", "DOGE"]);
+  });
+
   it("waits while a finger is on the list, so the tap opens what was under it", () => {
     vi.useFakeTimers();
     const view = render(screenWith([sol, doge("0.2260")]));

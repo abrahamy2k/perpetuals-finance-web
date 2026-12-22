@@ -29,6 +29,26 @@ describe("held rows", () => {
     expect(seen).toEqual(["caution", "caution", "caution", "caution", "safe"]);
   });
 
+  it("holds through the band of the buffer too, far from liquidation", () => {
+    // SOL has lost half of what it can lose at $164.62, and 80% at $153.95: 49%, 52%, 54.9%, 55.1% left.
+    let rows = heldRows([], [at("164.30", sol)]);
+    const seen: string[] = [];
+    for (const mark of ["165.40", "166.36", "166.44"]) {
+      rows = heldRows(rows, [at(mark, sol)]);
+      seen.push(...states(rows));
+    }
+    expect(seen).toEqual(["caution", "caution", "safe"]);
+    // 19%, 22%, 24.9%, 25.1% left.
+    rows = heldRows([], [at("153.60", sol)]);
+    expect(states(rows)).toEqual(["danger"]);
+    seen.length = 0;
+    for (const mark of ["154.70", "155.69", "155.77"]) {
+      rows = heldRows(rows, [at(mark, sol)]);
+      seen.push(...states(rows));
+    }
+    expect(seen).toEqual(["danger", "danger", "caution"]);
+  });
+
   it("reads the state fresh once margin is added", () => {
     const rows = heldRows([], [at("0.2227")]);
     expect(states(heldRows(rows, [at("0.2235")]))).toEqual(["caution"]);
