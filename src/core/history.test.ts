@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { exact } from "./decimal";
 import { cashAmount, relativeTime, seededHistory } from "./history";
 
-describe("history (flows.md §7)", () => {
+describe("history", () => {
   const now = 1_000_000_000_000;
   it("seeds the demo account's past with relative times", () => {
     const rows = seededHistory(now);

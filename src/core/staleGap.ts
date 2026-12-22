@@ -3,7 +3,7 @@ import type { Direction } from "./types";
 
 /**
  * Live mode: did a simulated position reach its liquidation price while prices were Stale?
- * (live-data.md §7, flows.md §7 Live mode.)
+ *
  *
  * On Restored the core reads the venue's candles that cover the gap. The first candle whose
  * low (long) or high (short) reaches the liquidation price liquidates the position at that

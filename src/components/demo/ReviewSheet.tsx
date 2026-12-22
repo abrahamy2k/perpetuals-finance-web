@@ -28,12 +28,12 @@ export interface ReviewSheetProps {
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: () => void;
   readonly onView: (outcome: OrderOutcome) => void;
-  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   /** "You already have a SOL long. This opens a second position.", repeated above the button. */
   readonly secondPosition?: string | undefined;
   /**
-   * An order with no answer becomes a pending write in the account (flows.md §6, v2.5). Returns its
+   * An order with no answer becomes a pending write in the account. Returns its
    * client order ID. Without it, the sheet finds the order by itself a moment later.
    */
   readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
@@ -42,7 +42,7 @@ export interface ReviewSheetProps {
   readonly onClose: () => void;
 }
 
-/** T4 Review (Figma Trade / Review, 1495:2372 and the review states) and T5 result (1528:4348). */
+/** Review: the order's figures before it is sent, then its result. */
 export function ReviewSheet(props: ReviewSheetProps) {
   return (
     <SheetDialog open={props.open} labelledBy="review-title" onClose={props.onClose}>
@@ -219,7 +219,7 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
   );
 }
 
-/** T5: the order's real figures, then Done or View position (View order for a placed limit). */
+/** The result: the order's real figures, then Done or View position (View order for a placed limit). */
 function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; readonly onDone: () => void; readonly onView: () => void }) {
   const { preview } = outcome;
   const side = preview.direction === "long" ? "Long" : "Short";
@@ -232,7 +232,7 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
         : `${side} ${base} opened`;
   return (
     <section className="demo-outcome relative isolate mx-auto flex h-full w-full max-w-[402px] flex-col overflow-hidden bg-bg-canvas px-16 pb-32">
-      {/* Full screens stand on the grain field (bg1), as Home does (flows.md §4 T5, v2.5). */}
+      {/* Full screens stand on the grain field (bg1), as Home does. */}
       <div aria-hidden="true" className="demo-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[650px]">
         <Image src="/app/bg-home-top.png" alt="" width={402} height={650} className="absolute top-0 left-0 w-full" />
       </div>
@@ -255,7 +255,7 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
           <Row term={outcome.type === "limitOrderPlaced" ? "Limit price" : "Entry price"} detail={price(preview.entryPrice)} />
           <Row term={outcome.type === "limitOrderPlaced" ? "Fee at the fill" : "Fee"} detail={dollars(preview.fee)} />
           <Row term="Liquidation price" detail={liquidationPrice(preview.liquidationPrice, preview.direction)} />
-          {/* One phrase, as the ticket says it (flows.md §8, v2.5). */}
+          {/* One phrase, as the ticket says it. */}
           <div className="flex items-center justify-end">
             <dt className="sr-only">Distance</dt>
             <dd className="type-wide-label text-right text-text-primary">

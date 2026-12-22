@@ -10,7 +10,7 @@ import type { Market, MarketStats, Position, TradingRules } from "./types";
  */
 export const DEMO_LABEL = "Demo data";
 
-/** Demo assumptions (flows.md §7): 0.5 percent maintenance margin, 0.05 percent fee at each fill, $10 minimum margin. */
+/** Demo assumptions: 0.5 percent maintenance margin, 0.05 percent fee at each fill, $10 minimum margin. */
 export const DEMO_RULES: TradingRules = {
   maintenanceMarginRate: exact("0.005"),
   feeRate: exact("0.0005"),
@@ -37,7 +37,7 @@ export const DEMO_MARKETS: readonly Market[] = [
 ];
 
 /**
- * Every market of the flows.md §7 demo dataset, in its order: the ten above plus the Home rewards,
+ * Every market of the demo dataset, in its order: the ten above plus the Home rewards,
  * banner and Top gainers and losers markets. The scripted demo session walks all of them.
  * The walk draws by position, so a market added or swapped here keeps the order of the others. Maximum
  * leverage is a demo figure for each market, not a venue's limit.
@@ -71,7 +71,7 @@ export const DEMO_SOL_STATS: MarketStats = {
   fundingRatePerHour: exact("0.000041"),
 };
 
-/** ETH-USD funding per hour: negative, so shorts pay (flows.md §0). */
+/** ETH-USD funding per hour: negative, so shorts pay. */
 export const DEMO_ETH_FUNDING_RATE_PER_HOUR = exact("-0.000041");
 
 export const DEMO_POSITIONS: readonly Position[] = [
@@ -108,7 +108,7 @@ export const DEMO_POSITIONS: readonly Position[] = [
 ];
 
 /**
- * Brand book frame 05 pair (flows.md §7): risk and outcome side by side, a losing
+ * A pair for the brand book: risk and outcome side by side, a losing
  * position that is Safe and a winning one in Danger. Not part of the demo account.
  */
 export const DEMO_FRAME_PAIR: readonly Position[] = [

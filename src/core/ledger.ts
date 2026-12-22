@@ -6,7 +6,7 @@ import type { OrderPreview } from "./ticket";
 import type { Position, TradingRules } from "./types";
 
 /**
- * The cash ledger (flows.md §7, v2.6): every fill moves cents. Gross PnL and each fee round half up to
+ * The cash ledger: every fill moves cents. Gross PnL and each fee round half up to
  * the cent and the fee is charged at its own fill, so a Wallet row is exactly the change in available it
  * caused, and a position's result after fees is the sum of its cash rows (gross − open fee − close fee).
  */

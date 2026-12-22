@@ -12,7 +12,7 @@ import { CHART_RANGES, inRange } from "./priceHistory";
 const WIDTH = 370;
 const HEIGHT = 168;
 const PAD = 6;
-/** P2 keeps its scale labels in a gutter right of the plot, so no series, reference line or mark can run through them. */
+/** The position chart keeps its scale labels in a gutter right of the plot, so no series, reference line or mark can run through them. */
 const LABEL_GUTTER = 60;
 /** The current price mark, in CSS px: drawn as a round mark over the plot and held fully inside it. */
 const MARK = 6;
@@ -39,7 +39,7 @@ export function chartPaths(
 }
 
 /**
- * The M2 and P2 price chart (Figma 1487:2244, 1506:2564): an area in the brand teal, the last price
+ * The price chart of a market and of a position: an area in the brand teal, the last price
  * marked, and range chips. The points are the demo's scripted prices; Stale draws it in grey.
  */
 export function PriceChart({
@@ -53,7 +53,7 @@ export function PriceChart({
   readonly now: number;
   readonly label: string;
   readonly stale?: boolean;
-  /** P2 (flows.md §5 N, v2.6): a quiet scale, the entry dashed, the liquidation line (Danger colour only in Danger). */
+  /** On a position: a quiet scale, the entry dashed, the liquidation line (Danger colour only in Danger). */
   readonly references?:
     | { readonly entry: Decimal; readonly liquidation: Decimal; readonly mark: Decimal; readonly direction: Direction; readonly danger: boolean }
     | undefined;

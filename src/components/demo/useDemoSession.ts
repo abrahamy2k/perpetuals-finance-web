@@ -26,7 +26,7 @@ export const DEMO_STEP_MS = 3_000;
 const OPENING: ReadonlyMap<string, Decimal> = new Map(SPEC_DEMO_MARKETS.map((m) => [m.symbol, m.price]));
 
 /**
- * 24h change kept consistent with the walk: the §7 change applies to the opening price, and the
+ * 24h change kept consistent with the walk: the market's opening change applies to the opening price, and the
  * walk's move since then compounds on it, so the figure never contradicts the price beside it.
  */
 function walkedChange(market: LiveMarket): Decimal | undefined {
@@ -36,7 +36,7 @@ function walkedChange(market: LiveMarket): Decimal | undefined {
   return ONE.plus(base).times(market.price.dividedBy(opening)).minus(ONE);
 }
 
-/** Ten seconds without a valid mark makes a market Stale (flows.md §7). */
+/** Ten seconds without a valid mark makes a market Stale. */
 export const STALE_AFTER_MS = 10_000;
 
 export type { FeedMode } from "./feedMode";
@@ -58,7 +58,7 @@ export interface DemoSession {
   readonly now: number;
 }
 
-/** The scripted demo: the deterministic walk over the §7 markets, and the demo account valued at its marks. `available` moves when a send goes through; `positions` is the account as it stands in this visit. */
+/** The scripted demo: the deterministic walk over every demo market, and the demo account valued at its marks. `available` moves when a send goes through; `positions` is the account as it stands in this visit. */
 export function useDemoSession(
   available: Decimal = DEMO_AVAILABLE,
   positions: readonly Position[] = DEMO_POSITIONS,

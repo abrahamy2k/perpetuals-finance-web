@@ -1,5 +1,5 @@
 /**
- * The demo's scroll host. At 1100 px and wider the app runs in a framed column (flows.md §5 P, v2.6),
+ * The demo's scroll host. At 1100 px and wider the app runs in a framed column,
  * which is its own scroll container and the containing block of its fixed layers; otherwise the window.
  */
 export function frameElement(): HTMLElement | null {

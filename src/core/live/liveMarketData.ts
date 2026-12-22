@@ -31,7 +31,7 @@ import {
 } from "./venue";
 
 /**
- * Live market data (live-data.md §2 and §7): a `metaAndAssetCtxs` snapshot on start, on every
+ * Live market data: a `metaAndAssetCtxs` snapshot on start, on every
  * reconnect and once a minute; one WebSocket with an `activeAssetCtx` subscription per listed
  * market. Read only, no key. Nothing here signs a request, places an order or reads an account.
  */
@@ -401,7 +401,7 @@ export class LiveMarketData implements MarketData {
   }
 
   /**
-   * Prices are back after a gap. The gap check runs first (live-data.md §7): `restored`, then one
+   * Prices are back after a gap. The gap check runs first: `restored`, then one
    * `gapChecked` per open position, and only then the fresh price. A market with no open position
    * needs no candles and is restored at once; one with positions waits for its candles (at most 5 s,
    * then the restored mark alone decides) and stays Stale meanwhile. Other markets are never held.

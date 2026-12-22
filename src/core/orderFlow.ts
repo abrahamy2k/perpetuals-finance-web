@@ -4,7 +4,7 @@ import * as TradingMath from "./math";
 import type { OrderPreview } from "./ticket";
 
 /**
- * The path of an order from the ticket to its result (flows.md §6):
+ * The path of an order from the ticket to its result:
  * editing → reviewing → submitting → filled | rejected | not sent | unknown.
  * Events that do not apply to the current state leave it unchanged.
  * Mirrors `OrderFlow` in the Swift core.

@@ -39,7 +39,7 @@ export interface Ending {
   readonly positionId: string;
   readonly position: Position;
   readonly kind: "closed" | "takeProfit" | "stopLoss" | "liquidated";
-  /** Result after fees, in cents (gross − open fee − close fee, flows.md §7 v2.6); minus the margin for a liquidation. */
+  /** Result after fees, in cents (gross − open fee − close fee); minus the margin for a liquidation. */
   readonly result: Decimal;
   /** What went back to available, in cents. */
   readonly returned: Decimal;
@@ -59,7 +59,7 @@ export function positionFrom(preview: OrderPreview, id: string): Position {
   };
 }
 
-/** Margin held by resting limits: out of available, still part of equity (flows.md §7). */
+/** Margin held by resting limits: out of available, still part of equity. */
 export function reservedForOrders(account: Pick<DemoAccount, "orders">): Decimal {
   return account.orders.reduce((sum, order) => sum.plus(order.preview.margin), ZERO);
 }

@@ -33,14 +33,14 @@ export interface PositionsScreenProps {
   readonly stale: boolean;
   /** When each open position opened, to tell apart two positions in one market and side. */
   readonly openedAt?: ReadonlyMap<string, number> | undefined;
-  /** Writes still being checked (flows.md §6, v2.5): orders on top, a close or margin as a position's third line. */
+  /** Writes still being checked: orders on top, a close or margin as a position's third line. */
   readonly pending?: readonly PendingWrite[] | undefined;
   readonly onOpenPending?: ((id: string) => void) | undefined;
 }
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
-/** P1 Positions (Figma 1507:2637 and 1589:7374): open positions riskiest first, orders with Cancel, then history. */
+/** Positions: open positions riskiest first, orders with Cancel, then history. */
 export function PositionsScreen({
   snapshots,
   account,
@@ -60,7 +60,7 @@ export function PositionsScreen({
   const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
   const rows = sortedByRisk(snapshots);
   const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
-  // Rows of one market and side carry a third line, entry and time, so each reads apart (flows.md §5 J).
+  // Rows of one market and side carry a third line, entry and time, so each reads apart.
   const sameSide = (row: PositionSnapshot) =>
     rows.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
   return (
@@ -209,8 +209,8 @@ function PositionRow({
           <span className={`type-wide-caption whitespace-nowrap ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </span>
       </span>
-      {/* Line two, one phrase and the short state label (flows.md §8 v2.3): two lines in every state. */}
-      {/* Figma 1507:2637: an 8 pt gap before the label, no dot (the dot sits inside the label); read as one phrase. */}
+      {/* Line two, one phrase and the short state label: two lines in every state. */}
+      {/* an 8 pt gap before the label, no dot (the dot sits inside the label); read as one phrase. */}
       <span className="flex w-full flex-wrap items-baseline gap-x-8 whitespace-nowrap">
         <span className="type-wide-label text-text-primary">
           {riskPercent(snapshot.risk.distanceToLiquidation)}{" "}
@@ -242,7 +242,7 @@ function PositionRow({
   );
 }
 
-/** Row / Pending (design-system.md §18.4): two lines, text only, no glyph, no meter, no colour. */
+/** Row / Pending: two lines, text only, no glyph, no meter, no colour. */
 function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; readonly onOpen: () => void }) {
   const lines = pendingLines(pending);
   return (
@@ -274,7 +274,7 @@ export function HistoryList({ entries, now }: { readonly entries: readonly Histo
             )}
             <span className="flex min-w-0 flex-col">
               <span className="type-wide-label break-words text-text-primary">{entry.title}</span>
-              {/* One detail line: the market part truncates first, the time hugs and is never cut (flows.md §7). */}
+              {/* One detail line: the market part truncates first, the time hugs and is never cut. */}
               <span className="type-wide-caption flex min-w-0 text-text-secondary">
                 <span className="truncate">{entry.detail}</span>
                 <span className="shrink-0 whitespace-pre">{` · ${relativeTime(entry.at, now)}`}</span>

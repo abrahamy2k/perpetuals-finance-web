@@ -7,7 +7,7 @@ import type { RiskAssessment } from "./risk";
 import { assessRisk } from "./risk";
 import type { AutoClose, Direction, Market, OrderKind, TradingRules } from "./types";
 
-/** Leverage a ticket opens at when the remembered one would not open Safe (flows.md §3). */
+/** Leverage a ticket opens at when the remembered one would not open Safe. */
 export const DEFAULT_LEVERAGE = 3;
 
 /** Which field was typed last. It holds when leverage changes; the other is derived. */
@@ -166,7 +166,7 @@ export interface AutoCloseCheck {
 }
 
 /**
- * Take profit and stop loss rules (flows.md §6). Long: Liq < SL < reference, TP > reference.
+ * Take profit and stop loss rules. Long: Liq < SL < reference, TP > reference.
  * Short: reference < SL < Liq, TP < reference. A valid order past the entry gets a notice.
  */
 export function checkAutoClose(check: AutoCloseCheck): { issues: TicketIssue[]; notices: AutoCloseNotice[] } {

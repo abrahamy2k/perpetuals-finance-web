@@ -5,7 +5,7 @@ import type { RiskAssessment } from "./risk";
 import type { Direction } from "./types";
 
 /**
- * Lines the product writes from figures (flows.md §6 and §8): the confirmation banners shown after a
+ * Lines the product writes from figures: the confirmation banners shown after a
  * write that closes its sheet without a result screen, and the state label with its threshold.
  */
 
@@ -46,7 +46,7 @@ export function stateLabel(assessment: RiskAssessment): string | undefined {
   return `Caution · ${cautionThreshold(assessment)}`;
 }
 
-/** The short label rows carry (v2.3, so a row keeps two lines): "Caution · under 5%", "Caution · over half lost". */
+/** The short label rows carry (so a row keeps two lines): "Caution · under 5%", "Caution · over half lost". */
 export function rowStateLabel(assessment: RiskAssessment): string | undefined {
   if (assessment.state === "safe") return undefined;
   if (assessment.state === "danger") return "Danger";
@@ -58,7 +58,7 @@ export function distanceLine(distance: Decimal, liquidation: Decimal, direction:
   return `${riskPercent(distance)} to liquidation at ${liquidationPrice(liquidation, direction)}`;
 }
 
-/** The State row word: the row label, or "Safe" (flows.md §5 F: Caution never without its threshold). */
+/** The State row word: the row label, or "Safe" (Caution never without its threshold). */
 export function stateRowWord(assessment: RiskAssessment): string {
   return rowStateLabel(assessment) ?? "Safe";
 }
@@ -66,7 +66,7 @@ export function stateRowWord(assessment: RiskAssessment): string {
 /** Safe's rule, shown only in Add margin under the preview while Reach Safe is chosen. */
 export const SAFE_RULE = "Safe needs at least 5.5% to liquidation and under 45% lost";
 
-/** The Add margin preview (flows.md §5 F and §7, v2.4): the card's two lines and the two key value rows. */
+/** The Add margin preview: the card's two lines and the two key value rows. */
 export interface AddMarginPreviewCopy {
   /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the full label, none in Safe. */
   readonly cardLines: readonly [string, string | undefined];
@@ -82,7 +82,7 @@ export function addMarginPreviewCopy(before: PositionSnapshot, after: PositionSn
   };
 }
 
-/** The Add margin result (flows.md §5 F, N9): the headline, then what changed and what did not. */
+/** The Add margin result: the headline, then what changed and what did not. */
 export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { readonly headline: string; readonly note: string } {
   return {
     headline: `${dollars(amount)} added. Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.`,
@@ -90,7 +90,7 @@ export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { r
   };
 }
 
-/** The notice on a ticket for a market and side already open (flows.md §5 J), counting the open ones. */
+/** The notice on a ticket for a market and side already open, counting the open ones. */
 export function secondPositionNotice(asset: string, direction: Direction, openCount: number): string {
   return openCount <= 1
     ? `You already have a ${asset} ${direction}. This opens a second position.`

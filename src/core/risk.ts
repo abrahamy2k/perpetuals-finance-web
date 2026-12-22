@@ -2,7 +2,7 @@ import type { Decimal } from "./decimal";
 import { ONE, exact } from "./decimal";
 
 /**
- * The risk rule (flows.md §3): one rule, used on every screen.
+ * The risk rule: one rule, used on every screen.
  *
  * The state is the worse of two readings, on unrounded values. The buffer reading:
  * above 50% Safe, 20 to 50% Caution, below 20% Danger. The distance floor: under 5%

@@ -17,7 +17,7 @@ function at(readings: readonly LeverageReading[], leverage: number): LeverageRea
   return reading;
 }
 
-describe("leverage readings (flows.md §3 and §7, motion.md §12)", () => {
+describe("leverage readings", () => {
   const sol = leverageReadings(ticket("SOL-USD"), exact("70"), DEMO_RULES);
 
   it("covers 1X to the market maximum", () => {

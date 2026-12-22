@@ -10,7 +10,7 @@ import type { OrderPreview } from "./ticket";
 import type { Direction, TradingRules } from "./types";
 
 /**
- * Writes whose outcome is unknown (flows.md §5 K and §6, v2.5). A write that gets no answer belongs to
+ * Writes whose outcome is unknown. A write that gets no answer belongs to
  * the account, not to the sheet that sent it: it holds what its fill would take, it shows where the copy
  * says it will, it blocks a repeat of itself, and it resolves by its client order ID to filled, rejected
  * or not sent. Pure functions, mirrored by the Swift core and held to the `pendingWrite` vectors.
@@ -68,7 +68,7 @@ export function heldFor(request: PendingRequest): Decimal {
   }
 }
 
-/** Everything pending writes hold: out of available, still part of equity (flows.md §7). */
+/** Everything pending writes hold: out of available, still part of equity. */
 export function heldWhileChecking(account: Pick<DemoAccount, "pending">): Decimal {
   return (account.pending ?? []).reduce((sum, p) => sum.plus(p.held), ZERO);
 }
@@ -160,7 +160,7 @@ export function resolvedRow(before: DemoAccount, pending: PendingWrite, rules: T
   }
 }
 
-// ---------- resolution by the client order ID (flows.md §6 step 5 and 7) ----------
+// ---------- resolution by the client order ID ----------
 
 export interface ResolutionRules {
   /** The venue drops an order it has not filled this long after submit, so no record past it means not sent. */
@@ -206,7 +206,7 @@ export function resolveByLookups(submittedAt: number, unknownAt: number, lookups
   return status;
 }
 
-// ---------- duplicates (flows.md §6 step 4) ----------
+// ---------- duplicates ----------
 
 export type DuplicateCandidate =
   | { readonly kind: "order"; readonly marketSymbol: string; readonly direction: Direction; readonly orderType: "market" | "limit"; readonly margin: Decimal; readonly leverage: number }
@@ -234,11 +234,11 @@ export function duplicateCheck(pending: readonly PendingWrite[], candidate: Dupl
   return verdict;
 }
 
-// ---------- copy (flows.md §8, v2.5) ----------
+// ---------- copy ----------
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
-/** The T1 notice for a duplicate order. */
+/** The ticket's notice for a duplicate order. */
 export function duplicateNotice(verdict: DuplicateVerdict, asset: string, direction: Direction): string | undefined {
   if (verdict === "blocked") return `A ${asset} ${direction} like this one is still being checked. Wait until it clears.`;
   if (verdict === "warned") return `A ${asset} ${direction} is still being checked. If it opened, this opens another position.`;
@@ -308,7 +308,7 @@ export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): {
   return { kind: "outcome", text };
 }
 
-/** Pending item lines (flows.md §8): Positions for orders, the position's third line for a close or margin, Wallet for money. */
+/** Pending item lines: Positions for orders, the position's third line for a close or margin, Wallet for money. */
 export function pendingLines(pending: PendingWrite, leverageText?: string): { readonly title: string; readonly detail: string; readonly trailing: string } {
   const still = pending.status === "stillChecking";
   switch (pending.kind) {

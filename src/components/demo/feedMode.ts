@@ -1,7 +1,7 @@
 /**
  * How the price feed behaves in this visit. `walk` is the scripted demo walk (the default; no venue data). The others exist for review:
  * `stale` stops after the first steps so markets go Stale; `error` never connects; `frozen` holds every
- * market at its flows.md §7 price, so screenshots show the agreed figures (?feed=frozen).
+ * market at its opening price, so screenshots always show the same figures (?feed=frozen).
  */
 export type FeedMode = "walk" | "stale" | "error" | "frozen";
 
@@ -28,7 +28,7 @@ export function parseMoveAfter(value: string | undefined): number | undefined {
   return seconds <= 60 ? seconds * 1000 : undefined;
 }
 
-/** How an unknown write clears in the demo (flows.md §6 step 8); `stuck` never clears. */
+/** How an unknown write clears in the demo; `stuck` never clears. */
 export type PendingResolve = "filled" | "rejected" | "notSent" | "stuck";
 
 export function isPendingResolve(value: string | undefined): value is PendingResolve {

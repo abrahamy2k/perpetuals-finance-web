@@ -6,7 +6,7 @@ import type { TicketIssue } from "./ticket";
 import type { Direction } from "./types";
 
 /**
- * The Auto close sheet (T3, flows.md §6 and §8): each side takes a price or a return on margin, and
+ * The Auto close sheet : each side takes a price or a return on margin, and
  * the two stay linked. Returns are fractions (+50% is 0.5); the stop loss return is negative.
  */
 
@@ -27,8 +27,8 @@ export interface AutoCloseBasis {
    */
   readonly entryPrice?: Decimal | undefined;
   /**
-   * An open position's margin now. With the size, returns are measured on it (flows.md §7, v2.4), so a
-   * position that took margin reads its return on the larger margin, as its row and P2 do.
+   * An open position's margin now. With the size, returns are measured on it, so a
+   * position that took margin reads its return on the larger margin, as its row and its detail do.
    */
   readonly margin?: Decimal | undefined;
 }
@@ -69,7 +69,7 @@ export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefi
 }
 
 /**
- * The message for an Auto close issue (flows.md §8). `at` is the price that was typed. A limit ticket
+ * The message for an Auto close issue. `at` is the price that was typed. A limit ticket
  * is checked against its limit price, so the message names that price instead of the current one.
  */
 export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, at: Decimal, isLimit = false): string | undefined {

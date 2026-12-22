@@ -2,7 +2,7 @@ import type { OrderTicket } from "./ticket";
 import type { Direction } from "./types";
 
 /**
- * Switching side on the ticket (flows.md §5 B, v2.5): amount, leverage and order type stay; liquidation,
+ * Switching side on the ticket: amount, leverage and order type stay; liquidation,
  * distance, state and the second position count recompute for the new side. Auto close prices belong to
  * one side, so a set Auto close is cleared and the ticket says so.
  */

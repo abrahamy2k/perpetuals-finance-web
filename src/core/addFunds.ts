@@ -2,7 +2,7 @@ import type { Decimal } from "./decimal";
 import { ZERO, exact, max } from "./decimal";
 
 /**
- * Add funds, W2 (flows.md §7 and §8). The demo credits USDC at once; nothing real moves. Available
+ * Add funds. The demo credits USDC at once; nothing real moves. Available
  * can reach $10,000.00; above that the sheet says how much can still be added.
  */
 export const AVAILABLE_CAP = exact("10000");

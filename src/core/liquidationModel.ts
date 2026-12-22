@@ -5,7 +5,7 @@ import { pricedTiers, venueLiquidation, venueMoveToLiquidation } from "./venueMa
 
 /**
  * One entry point for the liquidation price under the rules in force: the demo rule on entry
- * notional (flows.md §7), or the venue's isolated rule with its tiers in live mode.
+ * notional, or the venue's isolated rule with its tiers in live mode.
  */
 
 export interface LiquidationResult {

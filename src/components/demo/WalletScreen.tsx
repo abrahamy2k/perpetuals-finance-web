@@ -17,22 +17,22 @@ import { Glyph } from "./Glyph";
 export interface WalletScreenProps {
   readonly account: AccountSummary;
   readonly history: readonly HistoryEntry[];
-  /** For the relative time on every activity row (flows.md §7). */
+  /** For the relative time on every activity row. */
   readonly now?: number | undefined;
   readonly onAddFunds: () => void;
   readonly onSend: () => void;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
-  /** Sends and credits still being checked: on top of the activity (flows.md §6, v2.5). */
+  /** Sends and credits still being checked: on top of the activity. */
   readonly pending?: readonly PendingWrite[] | undefined;
 }
 
-/** W1 Wallet (Figma 1513:3048, Empty 1513:3297): available, Add funds and Send, the balance, USDC activity. */
+/** Wallet: available, Add funds and Send, the balance, USDC activity. */
 export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade, pending = [] }: WalletScreenProps) {
   const pendingMoney = pending.filter((p) => p.kind === "send" || p.kind === "addFunds");
   const [hidden, setHidden] = useState(false);
   const canSend = account.available.greaterThan(0);
-  // `history` comes newest first from the core (flows.md §7, v2.4); Wallet keeps the moves of available.
+  // `history` comes newest first from the core; Wallet keeps the moves of available.
   const activity = history.filter((entry) => entry.cash);
 
   return (

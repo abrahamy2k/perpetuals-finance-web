@@ -19,7 +19,7 @@ import { DangerGlyph } from "./Sheet";
 import { StaleNote } from "./StaleNote";
 
 /**
- * Reason line on the detail (flows.md §3), Danger only: Caution states its threshold in the label
+ * Reason line on the detail, Danger only: Caution states its threshold in the label
  * itself, so a second line would repeat it.
  */
 function dangerReason(snapshot: PositionSnapshot): string | undefined {
@@ -57,13 +57,13 @@ export interface PositionDetailProps {
   readonly points: readonly PricePoint[];
   readonly stale: boolean;
   readonly lastUpdate: number | undefined;
-  /** A close or margin on this position is still being checked: the banner says so and writes pause (flows.md §6). */
+  /** A close or margin on this position is still being checked: the banner says so and writes pause. */
   readonly pendingNote?: string | undefined;
-  /** An unknown open with no position yet: P2 Pending order (order rows, no meter, no actions). */
+  /** An unknown open with no position yet: a pending order (order rows, no meter, no actions). */
   readonly pendingOrder?: PendingWrite | undefined;
 }
 
-/** P2 Position detail (Figma 1506:2564 Safe, 1506:2758 Caution, 1506:2955 Danger, 1589:6439 Closed). */
+/** Position detail. */
 export function PositionDetail({
   snapshot,
   closed,
@@ -115,7 +115,7 @@ export function PositionDetail({
       ) : null}
 
       {/*
-        The action bar (flows.md §5 O, v2.6): a 24 px fade, then an opaque band with the paused line, then the
+        The action bar: a 24 px fade, then an opaque band with the paused line, then the
         actions. Paused actions are hollow and identical, stay focusable and say why through the band.
       */}
       {order && !snapshot && !closed ? null : (
@@ -158,7 +158,7 @@ export function PositionDetail({
   );
 }
 
-/** After the position ended: the liquidated card (Figma 1589:6275), or the closed summary (1589:6439). */
+/** After the position ended: the liquidated card, or the closed summary. */
 function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; readonly activity: readonly HistoryEntry[]; readonly now: number }) {
   const side = closed.direction;
   const asset = closed.marketSymbol.replace(/-USD$/, "");
@@ -225,7 +225,7 @@ function Open({
   const state = snapshot.assessment.state;
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
-  // Returns on the margin now (flows.md §7, v2.4), as the PnL percent above them.
+  // Returns on the margin now, as the PnL percent above them.
   const basis = {
     direction: position.direction,
     referencePrice: snapshot.markPrice,
@@ -345,7 +345,7 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
 }
 
 /**
- * P2 Pending order (flows.md §4, v2.5): an open whose answer did not come. No position is confirmed, so no
+ * A pending order: an open whose answer did not come. No position is confirmed, so no
  * meter and no actions: the banner says what is held, the rows say what it would be.
  */
 function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { kind: "open" | "limit" }> }) {
@@ -375,7 +375,7 @@ function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { k
 }
 
 /**
- * Add margin and Close (design-system.md §19.2). Paused: no glass, a 1 px subtle outline and the muted
+ * Add margin and Close. Paused: no glass, a 1 px subtle outline and the muted
  * label (5.3:1), the same for both; still focusable with `aria-disabled`, described by the reason.
  */
 function ActionButton({

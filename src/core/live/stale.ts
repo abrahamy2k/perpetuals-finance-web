@@ -1,5 +1,5 @@
 /**
- * Per market freshness (live-data.md §7). A market whose last valid mark is 10 s old or more is
+ * Per market freshness. A market whose last valid mark is 10 s old or more is
  * Stale: its last reading stays, writes stop. The first valid mark after that restores it and
  * hands back the gap for the liquidation check.
  */

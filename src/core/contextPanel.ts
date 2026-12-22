@@ -6,7 +6,7 @@ import type { RiskState } from "./risk";
 import { sortedByRisk } from "./risk";
 
 /**
- * The 1440 context panel (flows.md §5 P, v2.6): presentation only, it reads what the core already knows,
+ * The 1440 context panel: presentation only, it reads what the core already knows,
  * the riskiest open position as the app ranks it, its figure at its state width and its full label.
  */
 export type ContextReading =

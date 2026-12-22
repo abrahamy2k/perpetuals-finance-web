@@ -1,7 +1,7 @@
 import type { RiskState } from "./risk";
 
 /**
- * The signature rule (flows.md §3, v2.5): wherever a Distance meter appears, its figure takes its
+ * The signature rule: wherever a Distance meter appears, its figure takes its
  * state's width and weight, stepped, never continuous. The component owns the mapping, so a new meter
  * surface inherits it.
  */
@@ -11,7 +11,7 @@ export const METER_STYLE: Readonly<Record<RiskState, { readonly wdth: number; re
   danger: { wdth: 88, wght: 680 },
 };
 
-/** Every surface with a Distance meter, and so with the stepped figure. */
+/** Every surface with a Distance meter, and so with the stepped figure, named as the shared vectors name them. */
 export const METER_SURFACES = ["T2 Leverage sheet", "T4 Review", "P4 Add margin before", "P4 Add margin after", "P2 Position detail"] as const;
 
 /** The step between states, `duration/step`. */

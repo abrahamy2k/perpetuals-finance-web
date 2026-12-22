@@ -30,7 +30,7 @@ export interface MarketDetailProps {
   readonly lastUpdate: number | undefined;
 }
 
-/** M2 Market detail (Figma 1487:2091 and 1487:2244): price and change, your position, info, Long and Short. */
+/** Market detail: price and change, your position, info, Long and Short. */
 export function MarketDetail({
   market,
   high24h,

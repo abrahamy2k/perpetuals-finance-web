@@ -41,11 +41,11 @@ export interface TicketScreenProps {
   readonly onDone: () => void;
   /** From the result: View position, or View order for a placed limit. */
   readonly onView: (outcome: OrderOutcome) => void;
-  /** The market is Stale: writes pause until a fresh mark (flows.md §7). */
+  /** The market is Stale: writes pause until a fresh mark. */
   readonly stale: boolean;
-  /** Open positions per "{market}:{side}", for the second position notice (flows.md §5 J). */
+  /** Open positions per "{market}:{side}", for the second position notice. */
   readonly openSides?: ReadonlyMap<string, number> | undefined;
-  /** Writes still being checked: the same order is blocked, another in this market and side warned (flows.md §6). */
+  /** Writes still being checked: the same order is blocked, another in this market and side warned. */
   readonly pendingWrites?: readonly PendingWrite[] | undefined;
   /** An unknown order becomes a Pending item in the account; Review keeps showing it until it clears. */
   readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
@@ -71,7 +71,7 @@ function typed(state: AmountInput.AmountInputState): string {
   return AmountInput.display(state);
 }
 
-/** The note under the figures (flows.md §8). One at a time, the most pressing first. */
+/** The note under the figures. One at a time, the most pressing first. */
 function noteFor(
   issues: readonly TicketIssue[],
   preview: OrderPreview | undefined,
@@ -101,9 +101,9 @@ function noteFor(
 }
 
 /**
- * T1, the order ticket (Figma Trade / Order ticket, 1493:2246 and 1492:2188). Market orders; the
- * amount is margin, or size after the switch on the Size row. Leverage opens its own sheet (T2);
- * Review opens T4, which ends on the T5 result.
+ * The order ticket. Market orders; the
+ * amount is margin, or size after the switch on the Size row. Leverage opens its own sheet;
+ * Review opens its sheet, which ends on the result.
  */
 export function TicketScreen({
   market,
@@ -126,7 +126,7 @@ export function TicketScreen({
   onReviewClosed,
 }: TicketScreenProps) {
   const [direction, setDirection] = useState<Direction>(initialDirection);
-  // "Auto close cleared. Set it again for this short." after a switch with Auto close set (flows.md §5 B).
+  // "Auto close cleared. Set it again for this short." after a switch with Auto close set.
   const [sideNotice, setSideNotice] = useState<string | undefined>(undefined);
   const [sideSpoken, setSideSpoken] = useState("");
   const [leverage, setLeverage] = useState(Math.min(initialLeverage, market.maxLeverage));
@@ -141,7 +141,7 @@ export function TicketScreen({
   const [isLimit, setIsLimit] = useState(false);
   const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, 6));
   const [target, setTarget] = useState<"amount" | "limit">("amount");
-  // The prefilled limit price is selected on focus: the first key replaces it (flows.md §5 C).
+  // The prefilled limit price is selected on focus: the first key replaces it.
   const [limitSelected, setLimitSelected] = useState(false);
 
   const shownLeverage = draftLeverage ?? leverage;
@@ -210,7 +210,7 @@ export function TicketScreen({
   function chooseKind(limit: boolean) {
     setIsLimit(limit);
     if (limit && AmountInput.isEmpty(limitPrice)) {
-      // Prefilled with the mark at its displayed decimals (flows.md C).
+      // Prefilled with the mark at its displayed decimals.
       const scale = priceScale(market.price);
       setLimitPrice((current) => ({ ...current, text: rounded(market.price, scale).toFixed(scale) }));
     }
@@ -271,7 +271,7 @@ export function TicketScreen({
             {sideSpoken}
           </span>
         </div>
-        {/* The scroll content keeps 16 px above the Review bar (flows.md §4 T1, v2.6). */}
+        {/* The scroll content keeps 16 px above the Review bar. */}
         <div className={`flex flex-1 flex-col px-16 pb-16 ${isLimit ? "pt-12" : "pt-16"}`}>
           {isLimit ? (
             <div className="mb-24 flex flex-col gap-8">
@@ -407,7 +407,7 @@ export function TicketScreen({
                 </dd>
               </div>
             </dl>
-            {/* Figma 1737:11786: Notice / Inline Neutral, no glyph, between Size and Auto close (flows.md §5 J). */}
+            {/* Notice / Inline Neutral, no glyph, between Size and Auto close. */}
             {duplicateText ? (
               <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
                 {duplicateText}
@@ -528,7 +528,7 @@ export function TicketScreen({
 }
 
 /**
- * Segmented / Side (design-system.md §18.3): Long or Short at the top of the ticket, normal width,
+ * Segmented / Side: Long or Short at the top of the ticket, normal width,
  * a radio group with arrow keys; the selection follows focus. No direction colour: the word carries the side.
  */
 function SidePicker({ side, onChange }: { readonly side: Direction; readonly onChange: (side: Direction) => void }) {

@@ -38,7 +38,7 @@ const ticket: OrderTicket = {
 const noop = () => {};
 const disabled = (name: string | RegExp) => screen.getByRole("button", { name }).hasAttribute("disabled");
 
-describe("writes pause inside an open sheet while the market is Stale (live-data.md §7)", () => {
+describe("writes pause inside an open sheet while the market is Stale", () => {
   it("Review: Open long is disabled and says why", () => {
     const { rerender } = render(
       <ReviewSheet open market={market} preview={orderPreview(ticket, exact("70"), DEMO_RULES)} answer="filled" onAnswered={noop} onOpened={noop} onDone={noop} onView={noop} onClose={noop} />,

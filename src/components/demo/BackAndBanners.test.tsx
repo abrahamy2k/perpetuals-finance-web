@@ -15,7 +15,7 @@ import type { ScriptedMove } from "./feedMode";
 import { PositionsScreen } from "./PositionsScreen";
 import { TicketScreen } from "./TicketScreen";
 
-/** Add margin chips and preview, Back, confirmation banners, the cancel dialog and activity order (flows.md v2.4). */
+/** Add margin chips and preview, Back, confirmation banners, the cancel dialog and activity order. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -59,7 +59,7 @@ const keys = (text: string) => {
 };
 const onHome = () => screen.queryByRole("heading", { name: "Home" }) !== null;
 
-describe("N1 Add margin chips", () => {
+describe("Add margin chips", () => {
   it("shows Reach Safe first and Leave Danger second, none chosen, the button waiting for an amount", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     const chips = within(screen.getByRole("group", { name: "Suggested amounts" })).getAllByRole("button");
@@ -76,7 +76,7 @@ describe("N1 Add margin chips", () => {
   });
 });
 
-describe("N8 and N7 the preview and Safe's rule", () => {
+describe("the preview and Safe's rule", () => {
   const rule = "Safe needs at least 5.5% to liquidation and under 45% lost";
 
   it("Leave Danger $27: two lines on the card, the State row keeps Caution's threshold, no Safe rule", () => {
@@ -107,7 +107,7 @@ describe("N8 and N7 the preview and Safe's rule", () => {
   });
 });
 
-describe("N9 the Add margin result", () => {
+describe("the Add margin result", () => {
   it("says the dollars stay and the return now uses the larger margin", () => {
     vi.useFakeTimers();
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
@@ -119,8 +119,8 @@ describe("N9 the Add margin result", () => {
   });
 });
 
-describe("N2 Back returns to where the person came from", () => {
-  it("Home Caution line, View, P2, Back lands on Home", () => {
+describe("Back returns to where the person came from", () => {
+  it("Home Caution line, View, position, Back lands on Home", () => {
     renderRoot();
     tap("View DOGE");
     expect(screen.getByRole("button", { name: "Back" })).toBeTruthy();
@@ -128,7 +128,7 @@ describe("N2 Back returns to where the person came from", () => {
     expect(onHome()).toBe(true);
   });
 
-  it("Home Danger line, Add margin, P2, Back lands on Home", () => {
+  it("Home Danger line, Add margin, position, Back lands on Home", () => {
     renderRoot({ symbol: "DOGE-USD", price: "0.2150", afterMs: 0 });
     act(() => vi.advanceTimersByTime(4000));
     tap("Add margin to DOGE");
@@ -137,7 +137,7 @@ describe("N2 Back returns to where the person came from", () => {
     expect(onHome()).toBe(true);
   });
 
-  it("Positions, P2, Back lands on Positions", () => {
+  it("Positions, position, Back lands on Positions", () => {
     renderRoot();
     tap("Positions");
     fireEvent.click(screen.getAllByRole("button", { name: /DOGE-USD/ })[0]!);
@@ -147,7 +147,7 @@ describe("N2 Back returns to where the person came from", () => {
   });
 });
 
-describe("item 4 and 5 a second and a third SOL long", () => {
+describe("a second and a third SOL long", () => {
   it("counts the open positions in the notice", () => {
     const sol = createMarketData({ source: "demo", seed: 7n }).markets().find((m) => m.symbol === "SOL-USD")!;
     const ticket = (count: number) => (
@@ -174,7 +174,7 @@ describe("item 4 and 5 a second and a third SOL long", () => {
     expect(screen.getByText("You already have 2 SOL longs. This opens another position.")).toBeTruthy();
   });
 
-  it("lists only that position's events in P2, and the seeded SOL reads 2d ago", () => {
+  it("lists only that position's events in its detail, and the seeded SOL reads 2d ago", () => {
     renderRoot();
     tap("New trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
@@ -206,7 +206,7 @@ describe("item 4 and 5 a second and a third SOL long", () => {
   });
 });
 
-describe("N5 activity newest first", () => {
+describe("activity newest first", () => {
   it("Positions history reads 1h, 1d, 2d, 2d, 3d, 4d on the seeded ledger", () => {
     const now = Date.now();
     render(
@@ -248,7 +248,7 @@ function order(text: string | undefined): number {
   return text.includes("d ago") ? n * 1440 : text.includes("h ago") ? n * 60 : n;
 }
 
-describe("N3 and N11 the confirmation banner", () => {
+describe("the confirmation banner", () => {
   it("floats 8 px above the dock, adds scroll space while shown, and is read once", () => {
     vi.useFakeTimers();
     const anchor = document.createElement("ul");
@@ -281,7 +281,7 @@ describe("N3 and N11 the confirmation banner", () => {
     expect(document.documentElement.style.getPropertyValue(BANNER_SPACE_PROPERTY)).toBe("");
   });
 
-  it("on P2, Auto close set is announced once in the whole page", () => {
+  it("on the position detail, Auto close set is announced once in the whole page", () => {
     renderRoot();
     tap("Positions");
     fireEvent.click(screen.getAllByRole("button", { name: /SOL-USD/ })[0]!);
@@ -293,7 +293,7 @@ describe("N3 and N11 the confirmation banner", () => {
   });
 });
 
-describe("N6 the cancel dialog", () => {
+describe("the cancel dialog", () => {
   it("is an opaque sheet card over the scrim, Keep focused", () => {
     render(<ConfirmDialog open title="Cancel this order?" message="$70.00 margin returns to available." confirmLabel="Cancel order" cancelLabel="Keep" onConfirm={() => {}} onCancel={() => {}} />);
     const card = screen.getByRole("heading", { name: "Cancel this order?" }).parentElement?.parentElement;
@@ -303,7 +303,7 @@ describe("N6 the cancel dialog", () => {
   });
 });
 
-describe("item 13 Auto close on the margin now", () => {
+describe("Auto close on the margin now", () => {
   it("TP +50% on DOGE after + $50 is $0.2486, on the $250.00 margin", () => {
     render(
       <AutoCloseSheet

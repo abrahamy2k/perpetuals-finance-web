@@ -3,7 +3,7 @@ import { CONTEXT_RULE, contextDemoLine } from "@/core/contextPanel";
 import { DangerGlyph } from "./Sheet";
 
 /**
- * The 1440 context panel (flows.md §5 P, v2.6): presentation of the web demo, not a product screen. It reads
+ * The 1440 context panel: presentation of the web demo, not a product screen. It reads
  * the core: the screen, the riskiest open position at its state width with its full label, the rule and the
  * demo line. A complementary landmark with no controls, and not a live region (the app announces changes).
  */

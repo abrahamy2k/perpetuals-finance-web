@@ -25,7 +25,7 @@ function acknowledged(): boolean {
   }
 }
 
-/** 1100 px and wider: the framed column and the context panel (flows.md §5 P, v2.6). */
+/** 1100 px and wider: the framed column and the context panel. */
 const WIDE = "(min-width: 1100px)";
 function subscribeWide(onChange: () => void): () => void {
   const query = window.matchMedia(WIDE);
@@ -113,7 +113,7 @@ export function DemoApp({
   readonly motion?: "auto" | "reduce";
   readonly contrast?: "auto" | "more";
   readonly move?: ScriptedMove | undefined;
-  /** How an unknown write clears, and when (review fixtures, flows.md §6 step 8). */
+  /** How an unknown write clears, and when (review fixtures). */
   readonly resolve?: PendingResolve;
   readonly resolveAfterMs?: number;
   /** Review fixture: the scripted move ends a position as if the app were closed (While you were away). */
@@ -148,7 +148,7 @@ export function DemoApp({
       ) : (
         <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
           <h1 className="sr-only">Perpetuals Finance, web demo</h1>
-          {/* Demo data first, before any figure; then the product's phrase as its specimen (design-system.md §18.7). */}
+          {/* Demo data first, before any figure; then the product's phrase as its specimen. */}
           <p className="type-wide-label text-text-primary">Every figure here is demo data. No real orders or funds exist.</p>
           <p className="flex items-baseline gap-8" aria-hidden="true">
             <span className="demo-distance-figure text-[20px] leading-[24px] text-text-primary" style={{ fontVariationSettings: meterAxes("safe") }}>

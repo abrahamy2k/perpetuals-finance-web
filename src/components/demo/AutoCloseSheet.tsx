@@ -45,12 +45,12 @@ export interface AutoCloseSheetProps {
   readonly isLimit: boolean;
   readonly current: AutoClose;
   readonly onSet: (autoClose: AutoClose) => void;
-  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
-/** T3 Auto close (Figma 1500:2360, 1584:5489, 1501:2463): take profit and stop loss, each as a price or a return. */
+/** Auto close: take profit and stop loss, each as a price or a return. */
 export function AutoCloseSheet(props: AutoCloseSheetProps) {
   return (
     <SheetDialog open={props.open} labelledBy="auto-close-title" onClose={props.onClose}>

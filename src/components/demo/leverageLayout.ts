@@ -1,7 +1,7 @@
 import type { RiskState } from "@/core/risk";
 
 /**
- * Leverage sheet geometry, design-system.md §14.6 (supersedes §14.4's heights). The reading card hugs
+ * Leverage sheet geometry. The reading card hugs
  * its content: 104 px at Safe, 132 px with a reason line. The sheet is bottom anchored and grows upward
  * by the same 28 px, so the ruler, the chips and Done never move.
  */

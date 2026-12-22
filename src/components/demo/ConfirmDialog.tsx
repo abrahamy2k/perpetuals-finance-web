@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Dialog / Confirm (design-system.md §17.3, Figma 1741:3041): an opaque `bg/sheet` card over the scrim, so
+ * Dialog / Confirm: an opaque `bg/sheet` card over the scrim, so
  * nothing under it is legible, the same under Reduce Transparency. A modal question with two answers, the web form of the
  * iOS alert. Focus starts on the safe answer; Escape takes it. The destructive answer is not drawn in
  * Danger orange: cancelling an order is not a risk state.

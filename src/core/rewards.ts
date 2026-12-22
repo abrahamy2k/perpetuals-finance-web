@@ -3,7 +3,7 @@ import type { Decimal } from "./decimal";
 import { exact } from "./decimal";
 
 /**
- * Rewards (flows.md §7): each card pays once per account, on the first position opened in its market while
+ * Rewards: each card pays once per account, on the first position opened in its market while
  * the card is unpaid, long or short. The account pays it inside its own open and fill path
  * (src/core/account.ts), as a step after the open and its fee, so no screen can pay one or miss one.
  * Closing, losing or liquidation never takes it back. Held to the `rewards` cases in the shared vectors.

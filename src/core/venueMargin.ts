@@ -4,7 +4,7 @@ import type { Direction, MarginTier } from "./types";
 
 /**
  * The venue's maintenance rule for isolated margin (Hyperliquid docs: margining, margin tiers,
- * liquidations). flows.md §7 Live mode and live-data.md §6.
+ * liquidations).
  *
  * Rate of tier n: half the initial margin at that tier's maximum leverage, `1 ÷ (2 × maxLeverage)`.
  * Maintenance margin at a position value v: `v × rate − deduction`, where tier 0 has no deduction

@@ -7,8 +7,8 @@ import { orderPreview } from "./ticket";
 import type { TradingRules } from "./types";
 
 /**
- * Everything the Leverage sheet (T2) shows at one ruler step, worked out once per step when the
- * sheet opens so a drag only paints. Figures follow flows.md §3: the liquidation price rounds
+ * Everything the Leverage sheet shows at one ruler step, worked out once per step when the
+ * sheet opens so a drag only paints. The liquidation price rounds
  * toward the mark and the distance rounds down, so no figure reads safer than the exact one.
  */
 export interface LeverageReading {
@@ -21,7 +21,7 @@ export interface LeverageReading {
   readonly meter: number;
   /** Reason line, reserved slot: empty at Safe. */
   readonly reason: string;
-  /** What the slider reads aloud (flows.md §9). */
+  /** What the slider reads aloud. */
   readonly valueText: string;
 }
 
@@ -79,7 +79,7 @@ export type LeverageHaptic = "selection" | "impactLight" | "decrease" | "increas
 const RANK: Record<RiskState, number> = { safe: 0, caution: 1, danger: 2 };
 
 /**
- * The haptic for a detent (motion.md §12): entering a worse state is `decrease`, leaving one is
+ * The haptic for a detent: entering a worse state is `decrease`, leaving one is
  * `increase`, each replacing that detent's `selection`; 1X and the market maximum are `impactLight`.
  */
 export function leverageHaptic(from: LeverageReading, to: LeverageReading, maxLeverage: number): LeverageHaptic {

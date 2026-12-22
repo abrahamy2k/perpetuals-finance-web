@@ -15,7 +15,7 @@ import { Glyph } from "./Glyph";
 import type { RewardCard } from "@/core/rewards";
 import { RewardsCarousel } from "./RewardsCarousel";
 
-/** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
+/** Markets shown on Home, in the order of the approved frame (Home / Overview / Default). */
 const HOME_MARKETS = [
   { symbol: "BTC-USD", subtitle: "Bitcoin" },
   { symbol: "ETH-USD", subtitle: "Ethereum" },
@@ -26,7 +26,7 @@ const HOME_MARKETS = [
   { symbol: "LTC-USD", subtitle: "Litecoin" },
 ] as const;
 
-/** Home actions with a balance (flows.md §8). Icons are the Tabler set in /app/icons/ui, swappable here. */
+/** Home actions with a balance. Icons are the Tabler set in /app/icons/ui, swappable here. */
 const ACTIONS = [
   { key: "addFunds", label: "Add funds", icon: "/app/icons/ui/plus.svg" },
   { key: "send", label: "Send", icon: "/app/icons/ui/send.svg" },
@@ -103,11 +103,11 @@ export interface HomeScreenProps {
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
   /**
-   * The one line under the actions (flows.md §2, v2.5): the riskiest position in Danger, then an unseen
-   * away event, then Caution. While prices are delayed the risk line says so and opens P2 as a whole.
+   * The one line under the actions: the riskiest position in Danger, then an unseen
+   * away event, then Caution. While prices are delayed the risk line says so and opens the position as a whole.
    */
   readonly line?: HomeLine | undefined;
-  /** Prices delayed or not updating: the status banner, first in the layout (flows.md §5 M). */
+  /** Prices delayed or not updating: the status banner, first in the layout. */
   readonly status?: HomeStatus | undefined;
   /** "Last updated 2 min ago.", under the available caption while delayed. */
   readonly lastUpdated?: string | undefined;
@@ -131,7 +131,7 @@ export type HomeLine =
       readonly lastUpdated?: string | undefined;
       /** Add margin (Danger) or View (Caution). */
       readonly onAction: () => void;
-      /** While delayed the whole line opens P2. */
+      /** While delayed the whole line opens the position. */
       readonly onOpen: () => void;
     }
   | {
@@ -160,7 +160,7 @@ function lineAnnouncement(line: HomeLine | undefined): string {
     : `${line.ticker} ${line.side} entered Caution. ${line.distance} to liquidation.`;
 }
 
-/** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
+/** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
 export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
@@ -340,7 +340,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
 }
 
 /**
- * Home's one line (flows.md §3, §5 L and M, design-system.md §18.2): `Wide/Label` with the ticker in
+ * Home's one line: `Wide/Label` with the ticker in
  * `Wide/Card Title`, the Danger triangle only for Danger and a liquidation. Delayed, the whole line is the
  * button and ends in a chevron, because Add margin would start a write while writes are paused.
  */

@@ -456,7 +456,7 @@ describe("live market data", () => {
     data.stop();
   });
 
-  it("keeps a healthy socket when a periodic refresh fails (M1)", async () => {
+  it("keeps a healthy socket when a periodic refresh fails", async () => {
     const { scheduler, transport, data, events } = liveSession();
     transport.answers.push(metaFixture.response, new Error("REST down"));
     data.start();
@@ -613,7 +613,7 @@ describe("demo market data", () => {
     data.stop();
   });
 
-  it("starts from every §7 market and its fixtures, in the spec's order", () => {
+  it("starts from every demo market and its fixtures, in the spec's order", () => {
     const data = createMarketData({ source: "demo", seed: 7n }, new ManualScheduler(T0));
     expect(data.markets().map((m) => m.baseAsset)).toEqual([
       "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",

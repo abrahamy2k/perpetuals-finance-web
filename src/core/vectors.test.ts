@@ -52,7 +52,7 @@ import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, ope
 
 /**
  * Drives the TypeScript core from the vectors shared with the Swift core.
- * The vectors are generated from out/flows.md with the functions of the script
+ * The vectors are generated from the product spec with the functions of the script
  * that verifies every figure in it, so they cannot drift from the spec unnoticed.
  */
 
@@ -555,7 +555,7 @@ describe("add margin chips", () => {
       expect(chips.reachSafe?.toFixed(0)).toBe(c.expected.reachSafe?.amount);
       if (chips.leaveDanger) expect(`Leave Danger $${chips.leaveDanger.toFixed(0)}`).toBe(c.expected.leaveDanger?.label);
       if (chips.reachSafe) expect(`Reach Safe $${chips.reachSafe.toFixed(0)}`).toBe(c.expected.reachSafe?.label);
-      // v2.4: Reach Safe first, Leave Danger second; nothing is selected when the sheet opens (the sheet test covers it).
+      // Reach Safe first, Leave Danger second; nothing is selected when the sheet opens (the sheet test covers it).
       expect(addMarginChipOrder(chips).map((chip) => chip.label)).toEqual(c.expected.order);
       expect(c.expected.selectedOnOpen).toBeNull();
     });
@@ -1052,7 +1052,7 @@ describe("demoAccount", () => {
   }
 });
 
-// ---------- v2.5: pending writes, away events, Home delayed, ticket side, meter style ----------
+// ---------- pending writes, away events, Home delayed, ticket side, meter style ----------
 
 const seededAccount = (orders: readonly string[] = []): DemoAccount => {
   let account: DemoAccount = { available: d("1950.14"), positions: DEMO_IDS.map((id) => definedPosition(id)), orders: [] };
@@ -1272,7 +1272,7 @@ describe("meter style", () => {
   });
 });
 
-// ---------- v2.6: cash ledger, history results, chart scale, context panel ----------
+// ---------- cash ledger, history results, chart scale, context panel ----------
 
 describe("cash ledger", () => {
   for (const c of vectors.cashLedger) {

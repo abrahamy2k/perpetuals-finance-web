@@ -22,7 +22,7 @@ import { SendSheet } from "./SendSheet";
 import { TicketScreen } from "./TicketScreen";
 import { WalletScreen } from "./WalletScreen";
 
-/** flows.md v2.2: Caution with its threshold, reserved margin, chips, banners and the copy around them. */
+/** Caution with its threshold, reserved margin, chips, banners and the copy around them. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -141,14 +141,14 @@ describe("Home", () => {
 describe("Caution label with its threshold", () => {
   it("says the short threshold on the row, set by the distance floor", () => {
     renderPositions();
-    // Rows take the short label so they keep two lines (flows.md §8 v2.3).
-    // Drawn with an 8 pt gap and no dot (Figma 1507:2637); read as "· Caution · under 5%".
+    // Rows take the short label so they keep two lines.
+    // Drawn with an 8 pt gap and no dot; read as "· Caution · under 5%".
     expect(screen.getByText("Caution · under 5%").textContent).toBe("· Caution · under 5%");
     expect(screen.getByText(/to liquidation at \$0\.2118/)).toBeTruthy();
   });
 
   it("says the short buffer threshold when the loss set it", () => {
-    // SOL at $155.80: 5.7% to liquidation, buffer 25.2%, Caution by the buffer (flows.md §7).
+    // SOL at $155.80: 5.7% to liquidation, buffer 25.2%, Caution by the buffer.
     const solCaution = snapshot(solPosition, exact("155.80"), DEMO_RULES);
     renderPositions({ snapshots: [solCaution], account: accountSummary(DEMO_AVAILABLE, [solCaution]) });
     expect(screen.getByText("Caution · over half lost").textContent).toBe("· Caution · over half lost");

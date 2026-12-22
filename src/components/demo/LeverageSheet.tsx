@@ -27,14 +27,14 @@ export interface LeverageSheetProps {
   /** The size line when it is not margin × leverage: a size typed on the ticket holds, and nothing typed reads $0.00. */
   readonly sizeLabel?: ((leverage: number) => string) | undefined;
   readonly onDone: (leverage: number) => void;
-  /** Every detent, so the ticket behind the sheet updates live (motion.md §12). */
+  /** Every detent, so the ticket behind the sheet updates live. */
   readonly onChange?: ((leverage: number) => void) | undefined;
   readonly onClose: () => void;
 }
 
 /**
- * T2, the leverage sheet (design-system.md §14.4 and §14.5, motion.md §12 rev 5.5). One
- * fitted height, 588 px, in every state; the reading card is the only warning.
+ * The leverage sheet. It fits its content and grows upward by the reason line's 28 px in Caution and Danger,
+ * so the ruler and the buttons never move; the reading card is the only warning.
  */
 export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onChange, onClose }: LeverageSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);

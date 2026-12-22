@@ -3,7 +3,7 @@ import { Decimal, exact, rounded } from "./decimal";
 import type { Direction } from "./types";
 
 /**
- * One place that turns numbers into the text the interface shows (flows.md §3 and §7).
+ * One place that turns numbers into the text the interface shows.
  *
  * Money and prices round half up. Two figures round toward danger instead: the
  * liquidation price rounds toward the mark, and distance and buffer round down,

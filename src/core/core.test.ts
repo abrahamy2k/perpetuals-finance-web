@@ -7,7 +7,7 @@ import { DemoPriceWalk } from "./priceWalk";
 import { RISK_RULE, assessRisk, sortedByRisk } from "./risk";
 
 describe("demo data", () => {
-  it("agrees with the demo dataset in flows.md", () => {
+  it("agrees with the demo dataset", () => {
     const rows = demoSnapshots().map((s) => [
       s.position.marketSymbol,
       Format.signedDollars(s.unrealisedPnL),

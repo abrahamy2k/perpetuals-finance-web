@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { frameElement, hostBottom, scrollMetrics } from "./frame";
 import { Glyph } from "./Glyph";
 
-/** How long a confirmation stays before it leaves (flows.md §6). */
+/** How long a confirmation stays before it leaves. */
 export const BANNER_HOLD_MS = 4000;
 const LEAVE_MS = 160;
 /** Gap between the banner and the dock, or the pinned panel on a screen without the dock. */
@@ -21,11 +21,11 @@ export interface Confirmation {
    * or an event while away (circle check, or the Danger triangle for a liquidation; held until tapped).
    */
   readonly tone?: "confirmation" | "outcome" | "event" | "liquidated" | undefined;
-  /** An event banner opens what it reports (the P2 summary). */
+  /** An event banner opens what it reports (the position's summary). */
   readonly onOpen?: (() => void) | undefined;
 }
 
-/** How long each kind holds (flows.md §6, §5 L): events stay until tapped or dismissed. */
+/** How long each kind holds: events stay until tapped or dismissed. */
 export function holdFor(tone: Confirmation["tone"]): number | undefined {
   if (tone === "event" || tone === "liquidated") return undefined;
   return tone === "outcome" ? 6000 : BANNER_HOLD_MS;
@@ -52,7 +52,7 @@ function scrolledIntoSpace(space: number): boolean {
 }
 
 /**
- * Banner / Confirmation (flows.md §6 v2.4, design-system.md §17.3): one neutral line with a check,
+ * Banner / Confirmation: one neutral line with a check,
  * floating 8 px above the dock (or the pinned panel), so it never covers a toolbar, a title or a heading.
  * It overlays: nothing moves when it comes or goes. While it shows, `#main` gets bottom scroll space of
  * its height plus 8, so the last row can scroll clear. Gone after 4 seconds; a tap dismisses it.

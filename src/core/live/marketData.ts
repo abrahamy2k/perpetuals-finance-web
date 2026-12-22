@@ -4,7 +4,7 @@ import type { Position } from "../types";
 import type { LiveMarket } from "./markets";
 
 /**
- * One source of market data per session (live-data.md §1): `live` (the venue's public info API
+ * One source of market data per session: `live` (the venue's public info API
  * and one WebSocket) or `demo` (the deterministic walk). A session picks one when it starts and
  * never mixes them: live mode has no demo fallback; a feed failure is Stale with writes disabled.
  */

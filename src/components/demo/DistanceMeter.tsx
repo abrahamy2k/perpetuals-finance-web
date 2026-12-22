@@ -8,7 +8,7 @@ import type { Direction } from "@/core/types";
 import { DangerGlyph } from "./Sheet";
 
 /**
- * The Distance meter track (flows.md §3): the line at the left, ticks at 2% and 5%, the fill and the
+ * The Distance meter track: the line at the left, ticks at 2% and 5%, the fill and the
  * marker at the distance, over 0 to 20% of the mark. Optional: the entry tick (an open position) and a
  * hollow marker where the position was before an edit (Add margin).
  */
@@ -123,7 +123,7 @@ export function DistanceCard({
 }
 
 /**
- * The Distance meter figure (flows.md §3, v2.5): its width and weight follow the state on every meter
+ * The Distance meter figure: its width and weight follow the state on every meter
  * surface, stepped on `duration/step`. It sits in a fixed slot, so the phrase beside it never moves.
  */
 export function MeterFigure({

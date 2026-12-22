@@ -31,14 +31,14 @@ export interface AddMarginSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onAdded: (amount: Decimal) => void;
-  /** No answer: the margin becomes a pending write on the position (flows.md §6, v2.5). */
+  /** No answer: the margin becomes a pending write on the position. */
   readonly onUnknown?: ((amount: Decimal) => void) | undefined;
-  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
-/** P4 Add margin (Figma 1508:3257): the amount, then before and after on one track; the liquidation price moves away. */
+/** Add margin: the amount, then before and after on one track; the liquidation price moves away. */
 export function AddMarginSheet(props: AddMarginSheetProps) {
   return (
     <SheetDialog open={props.open} labelledBy="add-margin-title" onClose={props.onClose}>
@@ -126,8 +126,8 @@ function AddMarginForm({
   titleId,
 }: Omit<AddMarginSheetProps, "onAdded"> & { readonly titleId: string; readonly onAdded: (added: Added) => void }) {
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
-  // The chip that filled the amount; typing clears it (flows.md §5 F).
-  // Nothing is chosen when the sheet opens (v2.4), so the button waits for an amount.
+  // The chip that filled the amount; typing clears it.
+  // Nothing is chosen when the sheet opens, so the button waits for an amount.
   const [chip, setChip] = useState<AddMarginChipKey | undefined>(undefined);
   // Chips come from the position as the sheet opened: a result keeps them from jumping.
   const [chips] = useState(() => addMarginChips(snapshot.position, snapshot.markPrice, rules));
@@ -173,7 +173,7 @@ function AddMarginForm({
   const valid = state.type === "valid";
   const after = state.type === "valid" ? state.after : undefined;
 
-  // Reach Safe first, Leave Danger second, the same style; order is the only emphasis (flows.md §5 F).
+  // Reach Safe first, Leave Danger second, the same style; order is the only emphasis.
   const chipList = addMarginChipOrder(chips);
   // The card's reading: the position now until a valid amount, then the position after it.
   const reading = after ?? snapshot;
@@ -213,7 +213,7 @@ function AddMarginForm({
       */}
       <div>
         {/*
-          DistanceMeter Full, stacked (flows.md §3, v2.5): on open it shows the position now; a valid amount
+          DistanceMeter Full, stacked: on open it shows the position now; a valid amount
           replaces it in place with the after reading, and the figure steps to the after state's width.
         */}
         <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
@@ -250,7 +250,7 @@ function AddMarginForm({
         <Unfold>
           {/* Safe's rule, here and nowhere else, while Reach Safe is chosen. */}
           {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{SAFE_RULE}</p> : null}
-          {/* Two rows under the card (flows.md §5 F): the card already states the liquidation, the amount is the margin. */}
+          {/* Two rows under the card: the card already states the liquidation, the amount is the margin. */}
           {after ? (
             <dl className="demo-row-in flex flex-col gap-12 pt-16">
               <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
@@ -300,7 +300,7 @@ function Change({ term, from, to }: { readonly term: string; readonly from: stri
   );
 }
 
-/** One state as the row label says it (§17.2): Danger with its triangle and colour, Caution grey with its threshold, Safe plain. */
+/** One state as the row label says it: Danger with its triangle and colour, Caution grey with its threshold, Safe plain. */
 function RowState({ snapshot }: { readonly snapshot: PositionSnapshot }) {
   const state: RiskState = snapshot.assessment.state;
   const word = stateRowWord(snapshot.assessment);
@@ -315,7 +315,7 @@ function RowState({ snapshot }: { readonly snapshot: PositionSnapshot }) {
   return <span className={state === "caution" ? "text-text-secondary" : "text-text-primary"}>{word}</span>;
 }
 
-/** "State Danger → Caution · under 5%": the word Caution never stands without its threshold (flows.md §5 F). */
+/** "State Danger → Caution · under 5%": the word Caution never stands without its threshold. */
 function StateChange({ from, to }: { readonly from: PositionSnapshot; readonly to: PositionSnapshot }) {
   return (
     <div className="flex items-center justify-between gap-16">
@@ -332,7 +332,7 @@ function StateChange({ from, to }: { readonly from: PositionSnapshot; readonly t
   );
 }
 
-/** P4 Added (Figma 1737:11650): the new reading, and that the return is now measured on the larger margin. */
+/** Margin added: the new reading, and that the return is now measured on the larger margin. */
 function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone: () => void }) {
   const { before, after } = added;
   const { headline, note } = marginAddedResult(added.amount, after);

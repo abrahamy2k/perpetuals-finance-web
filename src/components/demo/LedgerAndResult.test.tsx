@@ -15,7 +15,7 @@ import { RESULT_MS } from "./motion";
 import { PriceChart } from "./PriceChart";
 import type { PricePoint } from "./priceHistory";
 
-/** flows.md v2.6: the cash ledger, the P2 bar and chart, the ticket title, the room coming back, the context panel. */
+/** The cash ledger, the position detail's bar and chart, the ticket title, the room coming back, the context panel. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -52,7 +52,7 @@ const tap = (name: string | RegExp) => {
   wait(600);
 };
 
-describe("1 the Wallet ledger reconciles with available", () => {
+describe("the Wallet ledger reconciles with available", () => {
   it("reads the seeded rows as changes in available, with what is inside them", () => {
     renderRoot();
     tap("Wallet");
@@ -92,7 +92,7 @@ describe("1 the Wallet ledger reconciles with available", () => {
   });
 });
 
-describe("2 P2 while Stale", () => {
+describe("the position detail while Stale", () => {
   it("puts the paused line in a band above hollow, focusable, described actions", () => {
     renderRoot({ feed: "stale" });
     wait(45_000);
@@ -114,7 +114,7 @@ describe("2 P2 while Stale", () => {
   });
 });
 
-describe("3 the P2 chart reads against the position", () => {
+describe("the position chart reads against the position", () => {
   const points = (from: number, to: number): PricePoint[] => Array.from({ length: 30 }, (_, i) => ({ t: 1_000_000 + i * 60_000, p: from + ((to - from) * i) / 29 }));
 
   it("draws gridlines, the entry dashed and a grey liquidation line in Caution", () => {
@@ -178,7 +178,7 @@ describe("3 the P2 chart reads against the position", () => {
   });
 });
 
-describe("4 the ticket title carries the price", () => {
+describe("the ticket title carries the price", () => {
   it("shows SOL and $187.01 in the toolbar, not above the amount", () => {
     renderRoot();
     tap("New trade");
@@ -285,7 +285,7 @@ describe("from the Add margin form to its result, with motion", () => {
   });
 });
 
-describe("5 the context panel", () => {
+describe("the context panel", () => {
   it("reads the riskiest position at its state width with its label, the rule and the demo line", () => {
     const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, exact({ "SOL-USD": "187.01", "ETH-USD": "3790.12", "DOGE-USD": "0.2150" }[p.marketSymbol] ?? "1"), DEMO_RULES));
     render(<ContextPanel screen="Home" reading={contextReading(snapshots)} />);

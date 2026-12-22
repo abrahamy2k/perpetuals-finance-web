@@ -50,11 +50,11 @@ export interface MarketsScreenProps {
   readonly now: number;
 }
 
-/** M1 Markets (Figma 1485:1775): search, Gainers, Losers and 80X filters, every market. */
+/** Markets: search, Gainers, Losers and 80X filters, every market. */
 export function MarketsScreen({ markets, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
-  // Search (Figma 1514:3095 to 1514:4373): focusing the field gives the screen to the results, with Cancel.
+  // Search: focusing the field gives the screen to the results, with Cancel.
   const [searching, setSearching] = useState(false);
   const list = filterMarkets([...markets.values()], query, filters);
   const active = FILTERS.filter((f) => filters.has(f.key)).map((f) => f.label);

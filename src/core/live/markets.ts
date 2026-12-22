@@ -8,7 +8,7 @@ import { maintenanceRate } from "../venueMargin";
 import type { VenueAssetContext, VenueSnapshot } from "./venue";
 
 /**
- * Markets in live mode (live-data.md §5, flows.md §7 Live mode): the spec's markets that the
+ * Markets in live mode: the spec's markets that the
  * venue lists under the same name and has not delisted, in the spec's order. A market the venue
  * does not list is hidden, never shown with a demo price. `k`-prefixed names (priced per 1,000
  * units) and other dexes' names are not matched.

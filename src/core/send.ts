@@ -2,7 +2,7 @@ import type { Decimal } from "./decimal";
 import { ZERO, exact, max } from "./decimal";
 
 /**
- * Send USDC, flow I (flows.md §7 and §8). USDC goes out on Arbitrum, the network the venue uses
+ * Send USDC. USDC goes out on Arbitrum, the network the venue uses
  * for USDC deposits and withdrawals. The venue's flat $1.00 network fee is added to the amount,
  * so the most you can send is the available balance less the fee.
  */

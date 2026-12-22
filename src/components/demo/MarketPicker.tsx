@@ -37,7 +37,7 @@ export interface MarketPickerProps {
   readonly onClose: () => void;
 }
 
-/** New trade (flows.md §2, Figma Trade / Market picker 1508:3733): recent markets, then top movers, with search. */
+/** New trade: recent markets, then top movers, with search. */
 export function MarketPicker({ open, markets, recent, onPick, onClose }: MarketPickerProps) {
   return (
     <SheetDialog open={open} labelledBy="picker-title" onClose={onClose}>

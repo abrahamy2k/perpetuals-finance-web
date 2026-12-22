@@ -23,13 +23,13 @@ export interface AddFundsSheetProps {
   /** Told when a try fails, so a forced failure is used once per visit. */
   readonly onFailed?: (() => void) | undefined;
   readonly onAdded: (amount: Decimal) => void;
-  /** No answer: the credit becomes a pending write in Wallet (flows.md §6, v2.5). */
+  /** No answer: the credit becomes a pending write in Wallet. */
   readonly onUnknown?: ((amount: Decimal) => void) | undefined;
   readonly onViewWallet?: (() => void) | undefined;
   readonly onClose: () => void;
 }
 
-/** W2 Add funds (Figma 1587:6152): presets, the available after, one button. Opens over Home or the ticket. */
+/** Add funds: presets, the available after, one button. Opens over Home or the ticket. */
 export function AddFundsSheet({ open, available, outcome, onFailed, onAdded, onUnknown, onViewWallet, onClose }: AddFundsSheetProps) {
   return (
     <SheetDialog open={open} labelledBy="add-funds-title" onClose={onClose}>
@@ -49,7 +49,7 @@ export function AddFundsSheet({ open, available, outcome, onFailed, onAdded, onU
 type Phase = "idle" | "adding" | "failed" | "unknown";
 
 function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onViewWallet, onClose }: Omit<AddFundsSheetProps, "open">) {
-  // No preset is chosen for the person (flows.md §5 H): the button waits for an amount.
+  // No preset is chosen for the person: the button waits for an amount.
   const [amount, setAmount] = useState<Decimal | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("idle");
   const [attempt, setAttempt] = useState(0);

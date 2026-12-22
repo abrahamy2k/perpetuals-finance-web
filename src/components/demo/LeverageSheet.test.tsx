@@ -84,7 +84,7 @@ describe("ruler physics", () => {
   });
 });
 
-describe("sheet geometry (design-system.md §14.6)", () => {
+describe("sheet geometry", () => {
   it("is 548 at Safe and 576 with a warning, and the ruler never moves", async () => {
     const { sheetHeight, rulerTopFromBottom, cardHeight } = await import("./leverageLayout");
     expect(sheetHeight("safe")).toBe(548);

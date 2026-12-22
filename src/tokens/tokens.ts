@@ -1,6 +1,6 @@
 /**
  * Design tokens. Values come from the Figma variables (collections Primitives,
- * Color, Spacing and Radius in file JvOn1cMMcK0boYYS7o1qOx) and match the Swift
+ * Color, Spacing and Radius) and match the Swift
  * token files one to one. Do not edit a value here without changing Figma first.
  * `src/app/globals.css` declares the same values as CSS custom properties;
  * `tokens.test.ts` fails when the two drift apart.
@@ -31,7 +31,7 @@ export const palette = {
   red500: rgba("#D93A42"),
   red400: rgba("#FF6168"),
   amber400: rgba("#FFB547"),
-  /** Heat risk family (design-system.md, Brand v4). Only Danger takes a hue: `color/risk/danger` is heat/500. */
+  /** Heat risk family (Brand v4). Only Danger takes a hue: `color/risk/danger` is heat/500. */
   heat200: rgba("#FFE8A0"),
   heat300: rgba("#FFD84D"),
   heat400: rgba("#FF8457"),
@@ -79,7 +79,7 @@ export const color = {
   "fill-primary-pressed": palette.teal700,
   "fill-long": palette.green500,
   "fill-short": palette.red500,
-  /** Safe and Caution carry no hue: Caution is the grey word only (motion.md §12). */
+  /** Safe and Caution carry no hue: Caution is the grey word only. */
   "risk-safe": palette.whiteA64,
   "risk-caution": palette.whiteA64,
   "risk-danger": palette.heat500,
@@ -166,7 +166,7 @@ export const textStyles = {
 export type TextStyleToken = keyof typeof textStyles;
 
 /**
- * Ambient backgrounds from direction.md section 3 (pending as Figma paint styles):
+ * Ambient backgrounds:
  * one radial glow from the top of the screen fading to the canvas.
  */
 export const ambient = {

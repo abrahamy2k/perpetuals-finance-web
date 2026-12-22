@@ -71,13 +71,13 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 
 ## Market changes, 20 Dec 2026
 
-Abraham replaced five markets: POLS by DOT (already listed, now a top gainer), MINA by SKY, RARI by RENDER,
+Five markets were replaced: POLS by DOT (already listed, now a top gainer), MINA by SKY, RARI by RENDER,
 FUN by PUMP, and HIVE kept. RENDER uses the package's `RNDR` art, the Render token's earlier ticker.
 `pols.svg`, `mina.svg`, `rari.svg` and `fun.svg` are no longer used; they are kept, unchanged, in `archive/` with the same licence.
 
 ## Market changes, 20 Dec 2026 (later the same day)
 
-Abraham ruled that a market with no openly licensed coin mark is replaced by another real ticker, never shown
+From here on, a market with no openly licensed coin mark is replaced by another real ticker, never shown
 as a letter monogram. SKY and PUMP had no mark and are removed: SUI and NEAR join the top gainers, TIA the top
 losers, and DOT returns to its earlier figure. No SKY or PUMP file was ever added, so nothing is archived for them.
 `sui.svg`, `near.svg` and `tia.svg` were extracted from the same tarball (SHA-1 checked again, `d3f74774…`) with
@@ -85,12 +85,12 @@ the same method; re-extracting `RNDR.svg.js` that way reproduces the `rndr.svg` 
 
 ## USDC mark, 21 Dec 2026
 
-USDC is the only collateral, so Wallet and Add funds rows lead with its mark (brief 17 item 19). `usdc.svg` comes from the
+USDC is the only collateral, so Wallet and Add funds rows lead with its mark. `usdc.svg` comes from the
 same tarball by the same method; rendered on the dark surface it is Circle's USD Coin mark (white dollar sign in rings on blue).
 
 ## Market changes, 22 Dec 2026
 
-The venue does not list RAY and HIVE and has delisted OM, so the PM replaced them: AVAX takes RAY's slot, LDO takes HIVE's
+The venue does not list RAY and HIVE and has delisted OM, so all three were replaced: AVAX takes RAY's slot, LDO takes HIVE's
 and LINK takes OM's. `avax.svg`, `link.svg` and `ldo.svg` come from the same tarball by the same method (SHA-1 and integrity
 checked again; re-extracting BTC, DOGE, SUI, NEAR, RNDR, RAY, HIVE and OM that way reproduces their files byte for byte).
 `ray.svg`, `hive.svg` and `om.svg` are no longer used; they are kept, unchanged, in `archive/` with the same licence:

@@ -5,7 +5,7 @@ import { ONE } from "./decimal";
 import type { Position, TradingRules } from "./types";
 
 /**
- * What a new mark does to an open position (flows.md §3 and §6): liquidation first, then the stop
+ * What a new mark does to an open position: liquidation first, then the stop
  * loss and the take profit, which trigger on the mark. A triggered auto close fills at its own price.
  */
 export type Trigger =

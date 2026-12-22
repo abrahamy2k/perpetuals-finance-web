@@ -7,7 +7,7 @@ import type { CandleInterval, VenueCandle } from "./venue";
 import { candleSnapshotRequest } from "./venue";
 
 /**
- * Candles (live-data.md §2 and §7): one request when market detail opens, for the chart and the
+ * Candles: one request when market detail opens, for the chart and the
  * 24h high; one request on Restored, for the liquidation check across the gap.
  */
 

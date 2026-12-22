@@ -1,5 +1,5 @@
 /**
- * The leverage ruler's physics (motion.md §12). One bar per 1X, 36 px
+ * The leverage ruler's physics. One bar per 1X, 36 px
  * apart. The ruler follows the finger 1:1, rubber bands past 1X and the market maximum, projects the
  * fling and settles on the nearest whole step with a critically damped spring, so it never overshoots.
  * It paints bars directly (transform, height, opacity, colour) and tells the sheet only when the

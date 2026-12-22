@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { DemoRoot } from "./DemoRoot";
 
-/** Rewards on the screens (flows.md §7): the card, the Wallet and Positions rows, and what the market and the position list. */
+/** Rewards on the screens: the card, the Wallet and Positions rows, and what the market and the position list. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {

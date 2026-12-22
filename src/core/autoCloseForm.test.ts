@@ -13,7 +13,7 @@ const sol: AutoCloseBasis = {
   size: exact("350"),
 };
 
-describe("auto close form (flows.md §6 and §8)", () => {
+describe("auto close form", () => {
   it("links price and return: +50% is $205.71 and −25% is $177.66", () => {
     const tp = priceForReturn(exact("0.5"), sol);
     const sl = priceForReturn(exact("-0.25"), sol);

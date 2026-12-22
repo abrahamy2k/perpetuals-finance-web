@@ -3,7 +3,7 @@ import { exact } from "./decimal";
 import { dollars, signedDollars } from "./format";
 
 /**
- * Positions history and its rows (flows.md §7 and §8). The seeded rows are the demo account's past;
+ * Positions history and its rows. The seeded rows are the demo account's past;
  * rows added in a visit carry their own time. Times are relative, never a hardcoded date.
  */
 export interface HistoryEntry {
@@ -19,9 +19,9 @@ export interface HistoryEntry {
   /** The base asset for the coin mark; undefined for cash rows. */
   readonly asset?: string | undefined;
   readonly at: number;
-  /** The open position the event belongs to, if any: P2 Recent activity lists by it, never by market (flows.md §5 J). */
+  /** The open position the event belongs to, if any: the position's Recent activity lists by it, never by market. */
   readonly positionId?: string | undefined;
-  /** How the row reads in Wallet's USDC activity, when it moved available (flows.md §7). */
+  /** How the row reads in Wallet's USDC activity, when it moved available. */
   readonly cash?: { readonly title: string; readonly detail: string; readonly value: string; readonly note: string } | undefined;
 }
 
@@ -29,7 +29,7 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 
 /**
- * When each seeded event happened, in hours before the visit started (flows.md §7 seeded ledger, v2.4).
+ * When each seeded event happened, in hours before the visit started.
  * Shared with the iOS build through the vectors; the list is shown sorted by time, never in seed order.
  */
 export const SEEDED_LEDGER_HOURS: Readonly<Record<string, number>> = {
@@ -87,7 +87,7 @@ export function seededHistory(now: number): HistoryEntry[] {
       id: "h-xrp",
       title: "Closed long",
       detail: "XRP-USD 10X",
-      // The result is the sum of its cash rows: −$100.50 at open, +$134.77 at close (flows.md §7, v2.6).
+      // The result is the sum of its cash rows: −$100.50 at open, +$134.77 at close.
       value: signedDollars(exact("34.27")),
       tone: "gain",
       note: "After fees",
@@ -131,7 +131,7 @@ export function seededHistory(now: number): HistoryEntry[] {
 }
 
 /**
- * Every activity list's order (flows.md §7, v2.4): by event time, newest first. `entries` is in the
+ * Every activity list's order: by event time, newest first. `entries` is in the
  * order the events were recorded; two events at the same time show the later recorded one first.
  */
 export function newestFirst<T extends { readonly at: number }>(entries: readonly T[]): T[] {
@@ -141,7 +141,7 @@ export function newestFirst<T extends { readonly at: number }>(entries: readonly
     .map(({ entry }) => entry);
 }
 
-/** P2 Recent activity: that position's own events, newest first, matched by position id (flows.md §5 J). */
+/** A position's Recent activity: its own events, newest first, matched by position id. */
 export function activityFor<T extends { readonly at: number; readonly positionId?: string | undefined }>(
   entries: readonly T[],
   positionId: string,
@@ -149,7 +149,7 @@ export function activityFor<T extends { readonly at: number; readonly positionId
   return newestFirst(entries).filter((entry) => entry.positionId === positionId);
 }
 
-/** The compact form only (flows.md §7, v2.3): "Just now", "12 min ago", "2h ago", "1d ago", "3d ago". */
+/** The compact form only: "Just now", "12 min ago", "2h ago", "1d ago", "3d ago". */
 export function relativeTime(at: number, now: number): string {
   const elapsed = Math.max(0, now - at);
   if (elapsed < 60_000) return "Just now";

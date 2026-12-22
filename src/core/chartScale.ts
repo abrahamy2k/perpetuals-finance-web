@@ -3,7 +3,7 @@ import { liquidationPrice, riskPercent } from "./format";
 import type { Direction } from "./types";
 
 /**
- * The P2 chart's quiet references (flows.md §5 N, v2.6): a domain that includes the entry and, within 10%
+ * The position chart's quiet references: a domain that includes the entry and, within 10%
  * of the mark, the liquidation price; 3 to 5 gridlines at nice prices; and, when liquidation is further,
  * an edge label instead of a crushed scale.
  */

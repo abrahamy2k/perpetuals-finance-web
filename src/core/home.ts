@@ -5,9 +5,9 @@ import type { RiskState } from "./risk";
 import type { Direction } from "./types";
 
 /**
- * Home's one risk line and what may take its slot (flows.md §2, §5 L and M, v2.5): a position in Danger,
+ * Home's one risk line and what may take its slot: a position in Danger,
  * then an unseen away event, then Caution. While prices are delayed the line says so and its action
- * becomes a chevron: the whole line opens P2, because writes are paused.
+ * becomes a chevron: the whole line opens the position, because writes are paused.
  */
 
 /** A position the system ended while the person was elsewhere. */
@@ -45,7 +45,7 @@ export function isUnseen(event: AwayEvent, now: number): boolean {
 
 const asset = (symbol: string) => symbol.replace(/-USD$/, "");
 
-/** The bottom banner, anywhere but that position's P2. */
+/** The bottom banner, anywhere but that position's own detail. */
 export function awayBanner(event: AwayEvent): string {
   const back = `${dollars(event.returned)} back to available.`;
   if (event.kind === "liquidated") {
@@ -103,7 +103,7 @@ export function homeRiskText(ticker: string, distance: string, delayed: boolean)
   return `${ticker} ${distance} to liquidation${delayed ? ", delayed" : ""}`;
 }
 
-/** What the line's action is: the word, or a chevron while delayed (the whole line opens P2). */
+/** What the line's action is: the word, or a chevron while delayed (the whole line opens the position). */
 export function homeRiskAction(state: "danger" | "caution", delayed: boolean): "Add margin" | "View" | "chevron" {
   if (delayed) return "chevron";
   return state === "danger" ? "Add margin" : "View";

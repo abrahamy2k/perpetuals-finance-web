@@ -98,7 +98,7 @@ describe("keypad", () => {
   });
 });
 
-describe("order ticket (T1)", () => {
+describe("order ticket", () => {
   it("asks for an amount, then shows the liquidation line", () => {
     setupTicket();
     expect(screen.getByText("$1,950.14 available")).toBeTruthy();
@@ -122,7 +122,7 @@ describe("order ticket (T1)", () => {
     type("70");
     fireEvent.click(screen.getByRole("button", { name: "Leverage 5X, change" }));
     fireEvent.click(screen.getByRole("button", { name: "Max, 25X" }));
-    // The ticket behind the sheet follows the ruler before Done (motion.md §12).
+    // The ticket behind the sheet follows the ruler before Done.
     const behind = document.querySelector("main#main");
     expect(behind?.textContent).toContain("3.5% to liquidation at $180.47");
     expect(behind?.textContent).toContain("$180.47");
@@ -160,7 +160,7 @@ describe("order ticket (T1)", () => {
   });
 });
 
-describe("review (T4) and result (T5)", () => {
+describe("review and result", () => {
   it("reviews, opens the position and shows its real figures", () => {
     vi.useFakeTimers();
     const { onOpened } = setupTicket();
@@ -254,7 +254,7 @@ describe("limit orders and auto close", () => {
   });
 });
 
-describe("add funds (W2)", () => {
+describe("add funds", () => {
   it("adds the chosen preset and closes", () => {
     vi.useFakeTimers();
     const onAdded = vi.fn();

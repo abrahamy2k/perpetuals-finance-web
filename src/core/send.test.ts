@@ -14,7 +14,7 @@ import {
 
 const ADDRESS = "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e";
 
-describe("send amount (flows.md §7)", () => {
+describe("send amount", () => {
   it("leaves room for the $1.00 fee", () => {
     expect(dollars(maxSend(DEMO_AVAILABLE))).toBe("$1,949.14");
     expect(dollars(maxSend(exact("0.40")))).toBe("$0.00");

@@ -61,7 +61,7 @@ export function press(state: AmountInputState, key: AmountKey): AmountInputResul
 }
 
 /**
- * Replaces the amount with pasted text, read with the region's separators (flows.md §7):
+ * Replaces the amount with pasted text, read with the region's separators:
  * `$1,950.14` in the US, `1.950,14` where the comma is the decimal mark. Spaces and the
  * dollar sign are ignored. Leaves the amount untouched and reports a refusal when the text
  * is not an amount in that region.
@@ -135,7 +135,7 @@ function countOf(text: string, character: string): number {
 }
 
 /**
- * A prefilled field whose whole value is selected (the limit price, flows.md §5 C): the first digit or
+ * A prefilled field whose whole value is selected (the limit price): the first digit or
  * decimal separator replaces the value, as typing over a selection does; Delete edits it one character
  * at a time. After the first key the field is no longer selected.
  */

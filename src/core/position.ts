@@ -57,9 +57,9 @@ export function snapshot(position: Position, markPrice: Decimal, rules: TradingR
 }
 
 export interface AccountSummary {
-  /** Margin held by resting limit orders: out of available, still part of equity (flows.md §7). */
+  /** Margin held by resting limit orders: out of available, still part of equity. */
   readonly reservedForOrders: Decimal;
-  /** What pending writes hold while their outcome is unknown: out of available, still part of equity (v2.5). */
+  /** What pending writes hold while their outcome is unknown: out of available, still part of equity. */
   readonly heldWhileChecking: Decimal;
   readonly available: Decimal;
   readonly marginInPositions: Decimal;
@@ -69,7 +69,7 @@ export interface AccountSummary {
 
 /**
  * Totals add the displayed row values: each position's PnL is settled to the cent
- * before it is added, so the column always adds up (flows.md §7).
+ * before it is added, so the column always adds up.
  */
 export function accountSummary(
   available: Decimal,
@@ -93,7 +93,7 @@ export function accountSummary(
   };
 }
 
-/** Shares the close sheet offers (flows.md §5 G). */
+/** Shares the close sheet offers. */
 export const CLOSE_SHARES: readonly Decimal[] = [exact("0.25"), exact("0.5"), exact("0.75"), ONE];
 
 /** Estimate of closing a share of a position at the current mark. Values are exact. */
@@ -105,7 +105,7 @@ export interface CloseEstimate {
   readonly fee: Decimal;
   readonly netPnL: Decimal;
   /**
-   * The one result after fees (flows.md §7, v2.6), the same on the sheet, the button, the banner, the
+   * The one result after fees, the same on the sheet, the button, the banner, the
    * history and the summary: gross minus this close's fee minus the closed share of the open fee, each in
    * cents. SOL 50% at $187.01: +$4.42 − $0.09 − $0.09 = +$4.24.
    */
@@ -186,7 +186,7 @@ export function addMargin(
   };
 }
 
-/** The Add margin chips (flows.md §7): whole dollar amounts, each `undefined` when it does not apply. */
+/** The Add margin chips: whole dollar amounts, each `undefined` when it does not apply. */
 export interface AddMarginChips {
   /** Danger only: the smallest amount that leaves Danger through the band (b ≥ 25%, d ≥ 2.5%). */
   readonly leaveDanger: Decimal | undefined;
@@ -232,7 +232,7 @@ export function addMarginChips(position: Position, markPrice: Decimal, rules: Tr
 
 export type AddMarginChipKey = "reachSafe" | "leaveDanger";
 
-/** The chips as shown (flows.md §5 F, v2.4): Reach Safe first, Leave Danger second; none is selected on open. */
+/** The chips as shown: Reach Safe first, Leave Danger second; none is selected on open. */
 export function addMarginChipOrder(chips: AddMarginChips): readonly { readonly key: AddMarginChipKey; readonly label: string; readonly amount: Decimal }[] {
   const list: { key: AddMarginChipKey; label: string; amount: Decimal }[] = [];
   if (chips.reachSafe) list.push({ key: "reachSafe", label: `Reach Safe $${chips.reachSafe.toFixed(0)}`, amount: chips.reachSafe });

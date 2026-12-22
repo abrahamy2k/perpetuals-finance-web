@@ -2,7 +2,7 @@
 // Prints, for each market of the spec, whether the venue lists it and the fields live mode would use.
 // Run: node scripts/probe-hyperliquid.mjs
 const ENDPOINT = "https://api.hyperliquid.xyz/info";
-// The markets of flows.md §7, in their order (same list as COIN_TICKERS in src/core/coinIcons.ts).
+// The demo's markets, in their order (same list as COIN_TICKERS in src/core/coinIcons.ts).
 const TICKERS = [
   "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
   "DOT", "BNB", "LINK", "ARB", "SUSHI", "SUI", "AVAX", "NEAR", "RENDER", "LDO", "TIA",

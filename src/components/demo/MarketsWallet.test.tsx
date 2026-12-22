@@ -14,7 +14,7 @@ afterEach(cleanup);
 const markets = new Map(createMarketData({ source: "demo", seed: 7n }).markets().map((m) => [m.symbol, m]));
 const list = [...markets.values()];
 
-describe("markets (M1)", () => {
+describe("markets", () => {
   it("filters gainers, losers and 80X, and searches", () => {
     const gainers = filterMarkets(list, "", new Set(["gainers"]));
     expect(gainers.every((m) => m.change24h?.isPositive())).toBe(true);
@@ -42,7 +42,7 @@ describe("markets (M1)", () => {
   });
 });
 
-describe("wallet (W1)", () => {
+describe("wallet", () => {
   it("shows the balance and USDC activity, and disables Send at $0", () => {
     const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, markets.get(p.marketSymbol)?.price ?? exact("1"), DEMO_RULES));
     const now = 1_700_000_000_000;

@@ -15,7 +15,7 @@ import { HomeScreen } from "./HomeScreen";
 import { resolvedRow } from "@/core/pending";
 import { rewardCards } from "@/core/rewards";
 
-/** flows.md v2.5: meter widths, Home lines, pending writes, away events and the side control. */
+/** Meter widths, Home lines, pending writes, away events and the side control. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -75,7 +75,7 @@ function openSolTicket() {
   wait(600);
 }
 
-describe("V1 the figure takes its state width on every meter surface", () => {
+describe("the figure takes its state width on every meter surface", () => {
   it("Add margin shows the position now on open, then steps to the after reading", () => {
     render(
       <AddMarginSheet open snapshot={snapshot(doge, exact("0.2150"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
@@ -102,7 +102,7 @@ describe("V1 the figure takes its state width on every meter surface", () => {
   });
 });
 
-describe("V2 and P2 Home lines", () => {
+describe("the Home line", () => {
   const line = (over: Partial<Extract<HomeLine, { kind: "risk" }>> = {}): HomeLine => ({
     kind: "risk",
     state: "danger",
@@ -128,7 +128,7 @@ describe("V2 and P2 Home lines", () => {
     expect(row?.getAttribute("role")).toBeNull();
   });
 
-  it("while delayed says so, ends in a chevron and opens P2 as a whole", () => {
+  it("while delayed says so, ends in a chevron and opens the position as a whole", () => {
     const onOpen = vi.fn();
     home({ line: line({ delayed: true, lastUpdated: "Last updated 2 min ago.", onOpen }), status: { kind: "stale" }, lastUpdated: "Last updated 2 min ago." });
     const button = screen.getByRole("button", { name: /^Danger\.\s?DOGE 1\.5% to liquidation, delayed\. Last updated 2 min ago\.$/ });
@@ -158,7 +158,7 @@ describe("V2 and P2 Home lines", () => {
   });
 });
 
-describe("P3 events while away", () => {
+describe("events while away", () => {
   it("on Home the line takes the slot with what came back", () => {
     renderRoot({}, { symbol: "DOGE-USD", price: "0.2100", afterMs: 0 });
     wait(4000);
@@ -189,7 +189,7 @@ describe("P3 events while away", () => {
   });
 });
 
-describe("P4 Long and Short on the ticket", () => {
+describe("Long and Short on the ticket", () => {
   it("switches side keeping amount and leverage, recomputes, and clears Auto close with a notice", () => {
     renderRoot();
     openSolTicket();
@@ -218,7 +218,7 @@ describe("P4 Long and Short on the ticket", () => {
   });
 });
 
-describe("P1 pending writes", () => {
+describe("pending writes", () => {
   function unknownOpen(resolve: "filled" | "rejected" | "notSent" | "stuck") {
     renderRoot({ orderAnswer: "unknown", resolve });
     openSolTicket();

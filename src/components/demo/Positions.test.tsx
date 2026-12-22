@@ -28,7 +28,7 @@ afterEach(() => {
 
 const [solPosition, , dogePosition] = DEMO_POSITIONS;
 if (!solPosition || !dogePosition) throw new Error("demo positions");
-// Marks from flows.md §7: SOL $187.01 and DOGE $0.2214.
+// The demo's opening marks: SOL $187.01 and DOGE $0.2214.
 const sol = snapshot(solPosition, exact("187.01"), DEMO_RULES);
 const doge = snapshot(dogePosition, exact("0.2214"), DEMO_RULES);
 const now = 1_700_000_000_000;
@@ -37,7 +37,7 @@ function note() {
   return screen.getAllByRole("status").find((element) => element.tagName === "P")?.textContent;
 }
 
-describe("positions list (P1)", () => {
+describe("positions list", () => {
   it("lists open positions riskiest first, orders with Cancel, and history", () => {
     const onCancel = vi.fn();
     const snapshots: PositionSnapshot[] = [sol, doge];
@@ -62,12 +62,12 @@ describe("positions list (P1)", () => {
     expect(rows[1]?.textContent).toContain("+$8.85");
     expect(rows[1]?.textContent).toContain("21.4%");
     expect(screen.getByText("Closed long")).toBeTruthy();
-    // The seeded SOL open and the XRP close both read 2d ago (48 h and 54 h, flows.md §7 seeded ledger).
+    // The seeded SOL open and the XRP close both read 2d ago (48 h and 54 h).
     expect(screen.getAllByText("· 2d ago")).toHaveLength(2);
   });
 });
 
-describe("close (P3)", () => {
+describe("close sheet", () => {
   it("closes half by default with the result after fees", () => {
     vi.useFakeTimers();
     const closed: CloseEstimate[] = [];
@@ -106,7 +106,7 @@ describe("close (P3)", () => {
   });
 });
 
-describe("add margin (P4)", () => {
+describe("add margin sheet", () => {
   function setup(answer: "done" | "unknown" = "done") {
     const onAdded = vi.fn();
     render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer={answer} onAnswered={() => {}} onAdded={onAdded} onClose={() => {}} />);
@@ -116,7 +116,7 @@ describe("add margin (P4)", () => {
     for (const key of keys) fireEvent.click(screen.getByRole("button", { name: key === "<" ? "Delete" : key }));
   };
 
-  it("shows before and after for DOGE plus $50 (flows.md §7)", () => {
+  it("shows before and after for DOGE plus $50", () => {
     vi.useFakeTimers();
     const onAdded = setup();
     type("50");

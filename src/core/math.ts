@@ -2,7 +2,7 @@ import { Decimal, ONE, ZERO, whole } from "./decimal";
 import type { Direction } from "./types";
 
 /**
- * The formulas behind every figure on screen (flows.md §3 and §7). Isolated margin,
+ * The formulas behind every figure on screen. Isolated margin,
  * linear contracts, maintenance margin on the entry notional. Ratios are fractions
  * everywhere: 0.195 means 19.5 percent. Results are exact; rounding belongs to
  * formatting. Mirrors `TradingMath` in the Swift core.
@@ -92,7 +92,7 @@ export function returnOnMarginAtPrice(price: Decimal, direction: Direction, entr
 }
 
 /**
- * The same two rules on the margin in the position now (flows.md §7, v2.4): after Add margin the size
+ * The same two rules on the margin in the position now: after Add margin the size
  * stays and the margin grows, so a return is measured on `M` and the price is `P × (1 ± r × M/S)`.
  * At open `M/S` is `1/L`, so these agree with the two above.
  */

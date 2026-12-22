@@ -20,7 +20,7 @@ function previewAt(markPrice: string, leverage = 5) {
   return orderPreview(ticket, exact("70"), DEMO_RULES);
 }
 
-describe("price moved (flows.md §6, 0.50% or a change of state)", () => {
+describe("price moved (0.50% or a change of state)", () => {
   it("asks from a 0.50% move, not before", () => {
     const reviewed = previewAt("187.01");
     expect(hasPriceMoved(reviewed, previewAt("187.34"))).toBe(false);

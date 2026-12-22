@@ -65,7 +65,7 @@ type Screen =
   | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" }
   | { readonly name: "wallet" };
 
-/** Where P2 was opened from: Back returns there (flows.md §2 Back rule, v2.4). */
+/** Where the position detail was opened from: Back returns there. */
 type Origin =
   | { readonly name: "home" }
   | { readonly name: "positions" }
@@ -88,7 +88,7 @@ const assetOf = (symbol: string) => symbol.replace(/-USD$/, "");
 const sideWord = (direction: "long" | "short") => (direction === "long" ? "long" : "short");
 /** A core cash row as Wallet shows it. */
 const walletRow = (row: CashRow, detail: string) => ({ title: row.title, detail, value: cashAmount(row.amount), note: row.note });
-/** The leverage an open position shows: size over the margin in it now (flows.md §7). */
+/** The leverage an open position shows: size over the margin in it now. */
 const shownLeverage = (position: Position) => effectiveLeverage(position.size.dividedBy(position.margin));
 
 export interface DemoRootProps {
@@ -99,12 +99,12 @@ export interface DemoRootProps {
   readonly marginAnswer: WriteAnswer;
   readonly feed: FeedMode;
   readonly move?: ScriptedMove | undefined;
-  /** How an unknown write clears in the demo, and when (flows.md §6 step 7 and 8). */
+  /** How an unknown write clears in the demo, and when. */
   readonly resolve?: PendingResolve | undefined;
   readonly resolveAfterMs?: number | undefined;
   /** Endings from the first scripted move count as while the app was closed (review fixture `while-away`). */
   readonly whileAway?: boolean | undefined;
-  /** At 1100 px and wider, where the context panel goes (flows.md §5 P). */
+  /** At 1100 px and wider, where the context panel goes. */
   readonly contextSlot?: HTMLElement | null | undefined;
 }
 
@@ -128,14 +128,14 @@ export function DemoRoot({
   whileAway = false,
   contextSlot,
 }: DemoRootProps) {
-  // The While you were away card (flows.md §5 L, §8): what ended while the app was closed.
+  // The While you were away card: what ended while the app was closed.
   const [awayCard, setAwayCard] = useState<{ readonly text: string; readonly events: readonly AwayEvent[] } | undefined>(undefined);
   const closedApp = useRef(whileAway);
   // The account (available, positions, resting limits) changes only through the core (src/core/account.ts).
   const [demo, setDemo] = useState<DemoAccount>({ available: DEMO_AVAILABLE, positions: DEMO_POSITIONS, orders: [] });
   const { available, positions, orders } = demo;
   const [history, setHistory] = useState<readonly HistoryEntry[]>(() => seededHistory(Date.now()));
-  // When each open position opened: the seeded ones match their history rows (flows.md §7).
+  // When each open position opened: the seeded ones match their history rows.
   const [openedAt, setOpenedAt] = useState<ReadonlyMap<string, number>>(() => seededOpenedAt(Date.now()));
   const [closed, setClosed] = useState<ReadonlyMap<string, ClosedSummary>>(new Map());
   const reserved = useMemo(() => reservedForOrders(demo), [demo]);
@@ -168,7 +168,7 @@ export function DemoRoot({
   const clearConfirmation = useCallback(() => setConfirmation(undefined), []);
   const clearEvent = useCallback(() => setEventBanner(undefined), []);
 
-  // Pending writes (flows.md §6, v2.5): what each became, and the one an open Review is showing.
+  // Pending writes: what each became, and the one an open Review is showing.
   const demoRef = useRef(demo);
   useEffect(() => {
     demoRef.current = demo;
@@ -320,7 +320,7 @@ export function DemoRoot({
     setHistory((current) => [...current, { ...entry, id, at }]);
   }
   const activity = useMemo(() => newestFirst(history), [history]);
-  // Home's scroll when a person left it for P2, so Back lands where they were.
+  // Home's scroll when a person left it for a position, so Back lands where they were.
   const homeScroll = useRef(0);
   const restoreScroll = useRef<number | undefined>(undefined);
 
@@ -338,7 +338,7 @@ export function DemoRoot({
 
   /** An open or a limit fill, then the reward it earned: `after` is the account that holds both. */
   function recordOpened(after: DemoAccount, preview: OrderPreview, title: string, positionId: string, filledLimit = false) {
-    // The cash ledger (flows.md §7, v2.6): the Wallet row is the change in available, with what is inside it.
+    // The cash ledger: the Wallet row is the change in available, with what is inside it.
     const detail = `${preview.marketSymbol} ${leverage(preview.leverage)}`;
     record({
       positionId,
@@ -375,8 +375,8 @@ export function DemoRoot({
     const now = session.now;
     for (const ending of events.endings) {
       const { position } = ending;
-      // An ending the person did not watch happen is announced (flows.md §5 L): a banner anywhere but Home
-      // and that position's P2, and the Home line until seen.
+      // An ending the person did not watch happen is announced: a banner anywhere but Home
+      // and that position's detail, and the Home line until seen.
       const event = awayEventFrom(ending, now);
       const watching = screen.name === "position" && screen.id === position.id;
       if (event && closedApp.current) {
@@ -451,7 +451,7 @@ export function DemoRoot({
     scrollToPosition(0);
   }
 
-  /** View on an away event: the P2 summary of the one position, or Positions history for two or more; then it is seen. */
+  /** View on an away event: the summary of the one position, or Positions history for two or more; then it is seen. */
   function openEnded(seen: readonly AwayEvent[]) {
     const ids = new Set(seen.map((e) => e.positionId));
     setAwayEvents((current) => current.map((e) => (ids.has(e.positionId) ? { ...e, seen: true } : e)));
@@ -461,7 +461,7 @@ export function DemoRoot({
     else go({ name: "positions" });
   }
 
-  /** Back from P2: to the screen it was opened from; Home keeps its scroll. */
+  /** Back from a position: to the screen it was opened from; Home keeps its scroll. */
   function back(from: Origin) {
     if (from.name === "home") {
       restoreScroll.current = homeScroll.current;
@@ -572,7 +572,7 @@ export function DemoRoot({
     // The sheet stays open on its result; Done closes it.
     setDemo((current) => addMarginTo(current, position.id, amount));
     const after = { ...position, margin: position.margin.plus(amount) };
-    // Detail is "{market} {leverage} · {time}" only (flows.md §7 v2.3); the leverage now is the effective one.
+    // Detail is "{market} {leverage} · {time}" only; the leverage now is the effective one.
     const what = `${position.marketSymbol} ${shownLeverage(after)}`;
     record({
       positionId: position.id,
@@ -595,7 +595,7 @@ export function DemoRoot({
   }
 
   const ticketMarket = screen.name === "ticket" ? markets.get(screen.symbol) : undefined;
-  // A close or margin on the open position is still being checked: P2 says so and pauses its writes.
+  // A close or margin on the open position is still being checked: its detail says so and pauses its writes.
   const detailPending = detail ? pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === detail.position.id) : undefined;
   const detailPendingNote = detailPending
     ? detailPending.status === "stillChecking"
@@ -604,7 +604,7 @@ export function DemoRoot({
         ? "Checking your close. Changes to this position are paused until it clears."
         : "Checking your added margin. Changes to this position are paused until it clears."
     : undefined;
-  // Open positions per market and side, for the count in the second position notice (flows.md §5 J).
+  // Open positions per market and side, for the count in the second position notice.
   const openSides = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of positions) counts.set(`${p.marketSymbol}:${p.direction}`, (counts.get(`${p.marketSymbol}:${p.direction}`) ?? 0) + 1);
@@ -612,7 +612,7 @@ export function DemoRoot({
   }, [positions]);
   const closeSheet = () => setSheet("none");
 
-  // Home's one line (flows.md §2, §5 L and M): Danger, then an unseen away event, then Caution; delayed
+  // Home's one line: Danger, then an unseen away event, then Caution; delayed
   // while a market the account uses is Stale or the feed failed.
   const riskiest = sortedByRisk(snapshots)[0];
   const usedSymbols = [...new Set([...positions.map((p) => p.marketSymbol), ...orders.map((o) => o.preview.marketSymbol)])];

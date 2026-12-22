@@ -1,5 +1,5 @@
 /**
- * Coin icons for the markets in flows.md §7, served from `public/coins/`.
+ * Coin icons for the demo's markets, served from `public/coins/`.
  *
  * Every file is a verbatim copy from `@web3icons/core` 4.0.62 (MIT); the licence and the
  * origin of each file are in `public/coins/LICENSE` and `public/coins/SOURCES.md`, copied

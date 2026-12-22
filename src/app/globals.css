@@ -614,7 +614,7 @@
   backdrop-filter: none;
 }
 
-/* Send sheet (flow I). The dialog's backdrop dims the screen; the sheet rises from the bottom edge. */
+/* Send sheet. The dialog's backdrop dims the screen; the sheet rises from the bottom edge. */
 .demo-dialog::backdrop {
   background: var(--color-bg-scrim);
 }
@@ -789,7 +789,7 @@
   backdrop-filter: none;
 }
 
-/* Ticket rows (T1): one quiet group with hairline dividers, so the four settings read as one block. */
+/* Ticket rows: one quiet group with hairline dividers, so the four settings read as one block. */
 .demo-ticket-rows {
   background-color: rgba(255, 255, 255, 0.04);
   box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
@@ -799,7 +799,7 @@
   border-top: 0.5px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Leverage sheet (T2): design-system.md §14.4 and §14.5, motion.md §12 rev 5.5. */
+/* Leverage sheet. The ruler's accent is brighter under Increase Contrast. */
 .demo-leverage {
   --ruler-accent: var(--color-brand-accent);
   padding-top: 0;
@@ -875,7 +875,7 @@
   transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-/* Edge fade (rev 5.5): the ticks fall away on both sides, so the value under the needle floats. */
+/* Edge fade: the ticks fall away on both sides, so the value under the needle floats. */
 .demo-ruler {
   -webkit-mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.18) 16%, rgba(0, 0, 0, 0.6) 30%, #000 42%, #000 58%, rgba(0, 0, 0, 0.6) 70%, rgba(0, 0, 0, 0.18) 84%, transparent 98%);
   mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.18) 16%, rgba(0, 0, 0, 0.6) 30%, #000 42%, #000 58%, rgba(0, 0, 0, 0.6) 70%, rgba(0, 0, 0, 0.18) 84%, transparent 98%);
@@ -883,7 +883,7 @@
 }
 
 /*
- * Keyboard focus on the ruler (design-system.md §18.7): the fade and both end labels stay; the ring is
+ * Keyboard focus on the ruler: the fade and both end labels stay; the ring is
  * drawn by the wrapper, outside the masked element, 4 px above and below it.
  */
 .demo-ruler-focus {
@@ -899,7 +899,7 @@
   pointer-events: none;
 }
 
-/* Segmented / Side (design-system.md §18.3): the Market or Limit track, with an opaque track under Reduce Transparency. */
+/* Segmented / Side: the Market or Limit track, with an opaque track under Reduce Transparency. */
 .demo-side-track {
   background: rgba(255, 255, 255, 0.06);
 }
@@ -962,7 +962,7 @@
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
 }
 
-/* Order ticket (T1): the Home field, faded, behind the toolbar and the amount; the input panel pinned below. */
+/* Order ticket: the Home field, faded, behind the toolbar and the amount; the input panel pinned below. */
 .demo-ticket-field {
   background: url(/app/bg-home-top.png) top / 100% auto no-repeat;
   -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
@@ -992,16 +992,16 @@
   transform: translateX(20px);
 }
 
-/* §14.6: the card and the sheet top grow together over the 240 ms step; nothing below the card moves. */
+/* The card and the sheet top grow together over the 240 ms step; nothing below the card moves. */
 .demo-leverage-grow {
   transition: height 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-/* Banner / Confirmation (flows.md §6): fades in, holds 4 s, fades out (the global Reduce Motion rule shortens both). */
+/* Banner / Confirmation: fades in, holds 4 s, fades out (the global Reduce Motion rule shortens both). */
 /*
- * Confirmation banner material (Banner Kind=Confirmation, Figma 1741:3002): surface/tint-strong over a
+ * Confirmation banner material: surface/tint-strong over a
  * 40 px background blur, on a dark base so no text under it stays legible (material condition 1).
- * Reduce Transparency and the solid glass choice use the opaque tint (Figma 1746:28405).
+ * Reduce Transparency and the solid glass choice use the opaque tint.
  */
 .demo-banner-surface {
   border: 1px solid rgba(255, 255, 255, 0.1);
@@ -1027,7 +1027,7 @@
   backdrop-filter: none;
 }
 
-/* Confirmation banner (flows.md §6 v2.4): rises 8 px and fades in (duration/fade), fades out (duration/exit). */
+/* Confirmation banner: rises 8 px and fades in (duration/fade), fades out (duration/exit). */
 .demo-banner {
   animation: demo-banner-in 200ms ease-out both;
 }
@@ -1060,7 +1060,7 @@
 
 
 /*
- * The demo at 1100 px and wider (flows.md §5 P, design-system.md §19.5): a framed 390 column with its own
+ * The demo at 1100 px and wider: a framed 390 column with its own
  * scroll beside a context panel. The field is drawn on the viewport, anchored to the column's top centre,
  * so the glow has no column edges; the column's own background layers are off.
  */

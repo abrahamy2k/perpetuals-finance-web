@@ -4,7 +4,7 @@ import { exact } from "./decimal";
 import { DEMO_AVAILABLE } from "./demoData";
 import { dollars } from "./format";
 
-describe("add funds (flows.md §7)", () => {
+describe("add funds", () => {
   it("adds to available up to the $10,000.00 cap", () => {
     const check = checkAddFunds(exact("1000"), DEMO_AVAILABLE);
     expect(check.type === "valid" && dollars(check.availableAfter)).toBe("$2,950.14");

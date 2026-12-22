@@ -37,20 +37,20 @@ export interface SendSheetProps {
   readonly available: Decimal;
   /** The answer the simulated network gives the first time. A retry always goes through. */
   readonly outcome: SendOutcome;
-  /** Prices are delayed: the send itself is disabled until they update (live-data.md §7). */
+  /** Prices are delayed: the send itself is disabled until they update. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
   readonly onSent: (total: Decimal, address: string) => void;
   /** Told when a send does not go through, so a forced outcome is used once per visit. */
   readonly onNotSent?: (() => void) | undefined;
-  /** No answer: the send becomes a pending write in Wallet, holding the amount and the fee (flows.md §6, v2.5). */
+  /** No answer: the send becomes a pending write in Wallet, holding the amount and the fee. */
   readonly onUnknown?: ((amount: Decimal, fee: Decimal, address: string) => void) | undefined;
   /** Sends still being checked: the same amount to the same address is blocked. */
   readonly pendingWrites?: readonly PendingWrite[] | undefined;
   readonly onViewWallet?: (() => void) | undefined;
 }
 
-/** Send USDC, flow I: amount, address, review, then one of four outcomes (Figma, Screens / Trade). */
+/** Send USDC: amount, address, review, then one of four outcomes. */
 export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites, onViewWallet, stale }: SendSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
 

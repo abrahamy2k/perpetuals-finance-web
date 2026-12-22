@@ -24,14 +24,14 @@ export interface CloseSheetProps {
   readonly answer: WriteAnswer;
   readonly onAnswered: () => void;
   readonly onClosed: (estimate: CloseEstimate) => void;
-  /** No answer: the close becomes a pending write on the position (flows.md §6, v2.5). */
+  /** No answer: the close becomes a pending write on the position. */
   readonly onUnknown?: ((estimate: CloseEstimate) => void) | undefined;
-  /** The market is Stale: the sheet keeps its figures and its write is disabled (live-data.md §7). */
+  /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
 }
 
-/** P3 Close (Figma 1508:3038): a share by chip or a size on the keypad, the result after fees, then close. */
+/** Close: a share by chip or a size on the keypad, the result after fees, then close. */
 export function CloseSheet(props: CloseSheetProps) {
   return (
     <SheetDialog open={props.open} labelledBy="close-title" onClose={props.onClose}>

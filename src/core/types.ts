@@ -39,8 +39,8 @@ export interface MarginTier {
 
 /**
  * How the liquidation price is found.
- * - `entryNotional` (demo, flows.md §7): maintenance is `maintenanceMarginRate` of the entry notional.
- * - `venueIsolated` (live mode, flows.md §7 Live mode): the venue's isolated rule, maintenance on the
+ * - `entryNotional` (demo): maintenance is `maintenanceMarginRate` of the entry notional.
+ * - `venueIsolated` (live mode): the venue's isolated rule, maintenance on the
  *   notional at the liquidation price, rate `1 ÷ (2 × maxLeverage)` of the matching tier, with the
  *   tier's deduction so the maintenance margin is continuous in the position value.
  */

@@ -11,7 +11,7 @@ import { LeverageSheet } from "@/components/demo/LeverageSheet";
 const MARGIN = exact("70");
 
 /**
- * The leverage sheet on its own, over the ticket line it edits, until the T1 ticket is built.
+ * The leverage sheet on its own, over the ticket line it edits, so it can be tried without opening a ticket.
  * SOL (max 25X) reaches Caution; BTC (max 80X) reaches Danger.
  */
 export function LeverageLab({ symbol }: { readonly symbol: "SOL-USD" | "BTC-USD" }) {

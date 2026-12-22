@@ -34,7 +34,7 @@ export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: ()
       }, ANSWER_MS);
       return () => window.clearTimeout(timer);
     }
-    // With an account to hold it, an unknown write becomes a pending write there (flows.md §6, v2.5).
+    // With an account to hold it, an unknown write becomes a pending write there.
     if (phase === "unknown" && unknown.current) {
       unknown.current();
       return undefined;

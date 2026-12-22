@@ -7,7 +7,7 @@ import { systemScheduler } from "./marketData";
 import type { LiveMarket } from "./markets";
 
 /**
- * Demo market data: the deterministic walk over every market of the flows.md §7 demo dataset,
+ * Demo market data: the deterministic walk over every market of the demo dataset,
  * starting from its fixtures, for the case's scripted scenarios. Same interface as `LiveMarketData`. Never mixed with live prices: a session is either demo or live from the start.
  * Demo data, not real prices. Prices never go Stale here, so writes are always allowed.
  */
