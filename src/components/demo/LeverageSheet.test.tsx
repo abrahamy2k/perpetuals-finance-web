@@ -4,7 +4,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exact } from "@/core/decimal";
 import { SPEC_DEMO_MARKETS } from "@/core/demoData";
 import type { OrderTicket } from "@/core/ticket";
-import { neighbourWeight, projectedStep, rubberBand, STEP_PX } from "./rulerEngine";
+import { neighbourWeight, projectedStep, rubberBand, RulerEngine, STEP_PX } from "./rulerEngine";
 import { LeverageSheet } from "./LeverageSheet";
 
 beforeAll(() => {
@@ -93,5 +93,42 @@ describe("sheet geometry (design-system.md §14.6)", () => {
     expect(cardHeight("safe")).toBe(104);
     // On an 874 px screen the ruler top sits at 578 in every state.
     for (const state of ["safe", "caution", "danger"] as const) expect(874 - rulerTopFromBottom(state)).toBe(578);
+  });
+});
+
+describe("ruler width", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("draws the bar under the needle as soon as the dialog has a width, and again when it changes", () => {
+    let report: (width: number) => void = () => {};
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(callback: ResizeObserverCallback) {
+          report = (width) => callback([{ contentRect: { width } } as ResizeObserverEntry], this as unknown as ResizeObserver);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect = disconnect;
+      },
+    );
+    const root = document.createElement("div");
+    for (let i = 1; i <= 25; i += 1) {
+      const bar = document.createElement("i");
+      bar.dataset.bar = "";
+      root.append(bar, document.createElement("span"));
+    }
+    const engine = new RulerEngine(root, { max: 25, initial: 5, reduceMotion: false, onDetent: () => {} });
+    const fifth = root.querySelectorAll<HTMLElement>("[data-bar]")[4];
+    for (const width of [374, 386, 304]) {
+      report(width);
+      expect(Number.parseFloat(fifth?.style.left ?? "")).toBe(width / 2);
+    }
+    // Closing reports no width: the last drawing stays.
+    report(0);
+    expect(Number.parseFloat(fifth?.style.left ?? "")).toBe(152);
+    engine.destroy();
+    expect(disconnect).toHaveBeenCalledTimes(1);
   });
 });

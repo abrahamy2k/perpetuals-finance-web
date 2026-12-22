@@ -62,8 +62,9 @@ export function RewardsCarousel({
                   <span className="type-wide-card-title text-text-primary">
                     {reward.amount}
                   </span>
-                  <span className="type-wide-caption text-text-secondary">
-                    {reward.label}
+                  {/* "Paid" is shorter than the condition it replaces: the card keeps its width, so its neighbours stay. */}
+                  <span className="demo-reserve type-wide-caption text-text-secondary" data-reserve={reward.condition}>
+                    <span>{reward.label}</span>
                   </span>
                 </span>
               </button>

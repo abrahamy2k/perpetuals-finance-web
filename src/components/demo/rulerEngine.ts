@@ -64,6 +64,9 @@ export class RulerEngine {
   private drag: { x0: number; p0: number; samples: Array<[number, number]> } | null = null;
   private frame = 0;
   private last = 0;
+  /** The width the ruler is drawn for: 0 until its dialog is open, then kept by the observer. */
+  private width: number;
+  private readonly resize: ResizeObserver | null;
 
   constructor(root: HTMLElement, options: RulerOptions) {
     this.root = root;
@@ -78,7 +81,20 @@ export class RulerEngine {
       return { bar, label };
     });
     this.cap = root.querySelector<HTMLElement>("[data-cap]");
+    this.width = root.clientWidth;
     this.render();
+    // The sheet builds the ruler before its dialog opens, when it has no width yet. The observer reports the
+    // real one before the first frame is painted, and again whenever it changes.
+    this.resize =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(([entry]) => {
+            const width = entry?.contentRect.width ?? 0;
+            if (width === 0 || width === this.width) return;
+            this.width = width;
+            this.render();
+          });
+    this.resize?.observe(root);
   }
 
   setReduceMotion(value: boolean): void {
@@ -87,6 +103,7 @@ export class RulerEngine {
   }
 
   destroy(): void {
+    this.resize?.disconnect();
     cancelAnimationFrame(this.frame);
   }
 
@@ -189,8 +206,7 @@ export class RulerEngine {
   }
 
   private render(): void {
-    const width = this.root.clientWidth || 386;
-    const centre = width / 2;
+    const centre = this.width / 2;
     for (let i = 0; i < this.bars.length; i += 1) {
       const entry = this.bars[i];
       if (!entry) continue;

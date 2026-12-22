@@ -2,7 +2,7 @@
 
 import { meterAxes } from "@/core/meterStyle";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { DEMO_RULES } from "@/core/demoData";
 import type { LeverageHaptic, LeverageReading } from "@/core/leverage";
@@ -13,27 +13,11 @@ import type { TradingRules } from "@/core/types";
 import { Glyph } from "./Glyph";
 import type { DetentSource } from "./rulerEngine";
 import { cardHeight, sheetHeight } from "./leverageLayout";
+import { reducedMotion, useReduceMotion } from "./motion";
 import { FLICK_GAP_MS, RulerEngine } from "./rulerEngine";
 
 /** Android Chrome vibrates; iOS Safari has no vibration API, so the haptics there are silent. */
 const VIBRATION_MS: Record<LeverageHaptic, number> = { selection: 6, impactLight: 10, decrease: 18, increase: 14 };
-
-const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
-
-/** Reduce Motion from the system, or from the embedding page through `data-motion="reduce"` on the shell. */
-function reducedMotion(): boolean {
-  return window.matchMedia(REDUCE_MOTION).matches || document.querySelector('[data-motion="reduce"]') !== null;
-}
-
-function subscribeReduceMotion(onChange: () => void): () => void {
-  const query = window.matchMedia(REDUCE_MOTION);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-
-function useReduceMotion(): boolean {
-  return useSyncExternalStore(subscribeReduceMotion, reducedMotion, () => false);
-}
 
 export interface LeverageSheetProps {
   readonly open: boolean;

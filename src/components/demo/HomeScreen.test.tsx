@@ -49,6 +49,8 @@ describe("home", () => {
     fireEvent.click(first);
     expect(onOpenMarket).toHaveBeenCalledWith("XRP-USD");
     expect(screen.queryByText("Trade XRP")).toBeNull();
+    // The card keeps the width of its condition, so its neighbours do not move.
+    expect(screen.getByText("Paid").parentElement?.dataset.reserve).toBe("Trade XRP");
     expect(screen.getByText("Trade JUP")).toBeTruthy();
   });
 

@@ -651,6 +651,49 @@
 }
 
 /*
+ * Add margin. The form's blocks open and close over the 240 ms step, new rows fade in, and nothing under them
+ * moves. Then the form gives way to its result on the same sheet, which resizes in place: the form out by
+ * 160 ms, the result in from 160 to 360, the height over 420 on the sheet curve (RESULT_MS in motion.ts).
+ */
+.demo-unfold {
+  overflow: clip;
+  transition: height 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
+}
+
+.demo-row-in {
+  animation: demo-fade-in 200ms ease-out;
+}
+
+.demo-sheet-resize {
+  transition: height 420ms cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+.demo-form-out {
+  animation: demo-fade-out 160ms ease-out both;
+}
+
+.demo-result-in {
+  animation: demo-fade-in 200ms ease-out 160ms both;
+}
+
+/* Text that changes keeps the width of its widest form (`data-reserve`), so what stands beside it stays put. */
+.demo-reserve {
+  display: inline-grid;
+}
+
+.demo-reserve > *,
+.demo-reserve::after {
+  grid-area: 1 / 1;
+}
+
+.demo-reserve::after {
+  content: attr(data-reserve);
+  visibility: hidden;
+  font-variant-numeric: inherit;
+  font-variation-settings: var(--reserve-axes, inherit);
+}
+
+/*
  * Sheets are Liquid Glass (Figma Sheet / Glass): the white wash over a light tint, a strong blur and
  * the rim, as motion study 08. The opaque navy is the Reduce Transparency variant only.
  */
@@ -779,18 +822,17 @@
   animation: demo-roll-down 200ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+/* The new value starts at half strength, never hidden, so every frame has a value to read. */
 @keyframes demo-roll-up {
-  0%,
-  40% {
-    opacity: 0;
+  from {
+    opacity: 0.5;
     transform: translateY(0.36em);
   }
 }
 
 @keyframes demo-roll-down {
-  0%,
-  40% {
-    opacity: 0;
+  from {
+    opacity: 0.5;
     transform: translateY(-0.36em);
   }
 }
@@ -1057,4 +1099,22 @@ html[data-framed] .demo-dialog.m-auto {
   top: calc(var(--frame-top) + var(--frame-height) / 2);
   translate: 0 -50%;
   width: 300px;
+}
+
+/* Reduce Motion draws the last frame first: no transition at all, rather than one that lasts an instant. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-unfold,
+  .demo-row-in,
+  .demo-sheet-resize,
+  .demo-result-in,
+  .demo-leverage-grow,
+  .demo-distance-figure {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+[data-motion="reduce"] :is(.demo-unfold, .demo-row-in, .demo-sheet-resize, .demo-result-in, .demo-leverage-grow, .demo-distance-figure) {
+  transition: none !important;
+  animation: none !important;
 }

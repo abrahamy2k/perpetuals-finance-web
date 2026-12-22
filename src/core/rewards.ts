@@ -45,6 +45,8 @@ export interface RewardCard {
   readonly amount: string;
   /** "Trade XRP", then "Paid". */
   readonly label: string;
+  /** "Trade XRP", paid or not: the card keeps the width this label gives it. */
+  readonly condition: string;
   readonly paid: boolean;
 }
 
@@ -52,6 +54,7 @@ export interface RewardCard {
 export function rewardCards(account: Pick<DemoAccount, "rewards">): RewardCard[] {
   return REWARDS.map(({ marketSymbol, amount }) => {
     const paid = account.rewards?.some((p) => p.marketSymbol === marketSymbol) ?? false;
-    return { marketSymbol, amount: `+${amount.toFixed(0)} USDC`, label: paid ? "Paid" : `Trade ${marketSymbol.replace(/-USD$/, "")}`, paid };
+    const condition = `Trade ${marketSymbol.replace(/-USD$/, "")}`;
+    return { marketSymbol, amount: `+${amount.toFixed(0)} USDC`, label: paid ? "Paid" : condition, condition, paid };
   });
 }

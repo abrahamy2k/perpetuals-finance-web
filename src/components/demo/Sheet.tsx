@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
+import { reducedMotion } from "./motion";
 
 /** Exit timing, matched to `demo-sheet-out` in globals.css. */
 const EXIT_MS = 220;
@@ -43,8 +44,7 @@ export function SheetDialog({
       if (element.open) element.close();
       setMounted(false);
     };
-    const still = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!element.open || still) {
+    if (!element.open || reducedMotion()) {
       const frame = requestAnimationFrame(finish);
       return () => cancelAnimationFrame(frame);
     }

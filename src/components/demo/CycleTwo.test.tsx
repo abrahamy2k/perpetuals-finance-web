@@ -13,7 +13,7 @@ import { DemoRoot } from "./DemoRoot";
 import { PriceChart } from "./PriceChart";
 import type { PricePoint } from "./priceHistory";
 
-/** Gate 4 fix cycle 2 (flows.md v2.6): the cash ledger, the P2 bar and chart, the ticket title, the room coming back, the context panel. */
+/** flows.md v2.6: the cash ledger, the P2 bar and chart, the ticket title, the room coming back, the context panel. */
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -189,7 +189,7 @@ describe("4 the ticket title carries the price", () => {
   });
 });
 
-describe("Proposal A the room coming back", () => {
+describe("the room coming back", () => {
   it("shows the before and after figures, each in its own state width", () => {
     vi.useFakeTimers();
     render(
@@ -203,6 +203,82 @@ describe("Proposal A the room coming back", () => {
     expect(figures.map((f) => f.textContent)).toEqual(["4.3%", "6.9%"]);
     expect(figures.map((f) => f.style.fontVariationSettings)).toEqual(['"wdth" 106, "wght" 520', '"wdth" 125, "wght" 400']);
     expect(figures[0]!.className).toContain("text-text-secondary");
+  });
+
+  it("with Reduce Motion, has the final width and no form on the first frame of the result", () => {
+    vi.useFakeTimers();
+    render(
+      <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
+    act(() => vi.advanceTimersByTime(1000));
+    const after = document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")[1];
+    expect(after?.style.fontVariationSettings).toBe('"wdth" 125, "wght" 400');
+    expect(document.querySelector(".demo-form-out")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Delete" })).toBeNull();
+  });
+});
+
+describe("from the Add margin form to its result, with motion", () => {
+  /** Adds $50 to DOGE with Reduce Motion off, and stops on the frame the result begins. */
+  function added(onClose = () => {}) {
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    vi.useFakeTimers();
+    const sheet = (open: boolean) => (
+      <AddMarginSheet open={open} snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={onClose} />
+    );
+    const { rerender } = render(sheet(true));
+    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    const before = document.querySelector(".demo-sheet");
+    fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
+    wait(1000);
+    return { before, close: () => rerender(sheet(false)) };
+  }
+  const axes = () => document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")[1]?.style.fontVariationSettings;
+  const CAUTION = '"wdth" 106, "wght" 520';
+  const SAFE = '"wdth" 125, "wght" 400';
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps one sheet: the form fades as it stood for 160 ms, out of reach, and the result is announced at once", () => {
+    const { before } = added();
+    expect(document.querySelectorAll(".demo-sheet")).toHaveLength(1);
+    expect(document.querySelector(".demo-sheet")).toBe(before);
+    const form = document.querySelector<HTMLElement>(".demo-form-out");
+    expect(form?.hasAttribute("inert")).toBe(true);
+    expect(form?.textContent).toContain("Adding $50…");
+    expect(form?.textContent).toContain("$1,950.14 available");
+    expect(document.querySelectorAll("#add-margin-title")).toHaveLength(1);
+    expect(document.querySelector("[role=status] h2")?.id).toBe("add-margin-title");
+    wait(159);
+    expect(document.querySelector(".demo-form-out")).not.toBeNull();
+    wait(1);
+    expect(document.querySelector(".demo-form-out")).toBeNull();
+    expect(document.querySelector(".demo-sheet")).toBe(before);
+  });
+
+  it("holds the before width until 620 ms, with the final width reserved, then steps once", () => {
+    added();
+    expect(axes()).toBe(CAUTION);
+    const reserve = document.querySelector<HTMLElement>(".demo-reserve");
+    expect(reserve?.dataset.reserve).toBe("6.9%");
+    expect(reserve?.style.getPropertyValue("--reserve-axes")).toBe(SAFE);
+    wait(619);
+    expect(axes()).toBe(CAUTION);
+    wait(1);
+    expect(axes()).toBe(SAFE);
+  });
+
+  it("takes Done from the first frame, and closing early cancels the step", () => {
+    const onClose = vi.fn();
+    const { close } = added(onClose);
+    fireEvent.click(screen.getByRole("button", { name: "Done" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    wait(500);
+    close();
+    wait(200);
+    expect(axes()).toBe(CAUTION);
   });
 });
 
