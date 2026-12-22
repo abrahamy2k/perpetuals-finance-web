@@ -1,11 +1,14 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { START_TIMEOUT_MS } from "@/core/live";
 import saved from "@/core/live/saved/snapshot-2026-12-22.json";
 import { FakeTransport } from "@/core/live/testing";
 import { DemoApp } from "./DemoApp";
-import { SPLASH_MS } from "./motion";
+import { HOME_ENTRANCE_MS, SPLASH_MS, splashSeenMs } from "./motion";
+
+/** The mark in, then at rest: 150 + 600 + 400 ms. */
+const SEEN = splashSeenMs(false);
 
 let reduceMotion = false;
 
@@ -87,9 +90,9 @@ describe("the splash", () => {
     expect(screen.getByRole("status").dataset.slow).toBe("");
   });
 
-  it("stays at least 900 ms, however fast prices are", async () => {
+  it("stays until the mark is in and has rested 400 ms, however fast prices are", async () => {
     await visit(100);
-    await wait(SPLASH_MS.floor - 101);
+    await wait(SEEN - 101);
     expect(splash()?.dataset.splash).toBe("on");
     expect(home()).toBeNull();
     expect(page()).not.toMatch(/\$\d/);
@@ -107,26 +110,38 @@ describe("the splash", () => {
     expect(splash()?.querySelector<HTMLElement>("[role=status]")?.dataset.slow).toBeUndefined();
   });
 
-  it("cross-fades: Home arrives whole under the leaving splash, which is gone 280 ms later", async () => {
-    await visit(1000);
+  it("leaves while Home is already there, whole, and is gone 320 ms later", async () => {
+    expect(SEEN).toBe(1150);
+    await visit(1200);
     await wait();
     const cover = splash()!;
     expect(cover.getAttribute("aria-hidden")).toBe("true");
-    expect(document.querySelector("[data-arriving]")).not.toBeNull();
     expect(page()).toContain("Total equity");
     expect(page()).toContain("4.3% to liquidation");
     await wait(SPLASH_MS.handOver - 1);
     expect(splash()).not.toBeNull();
     await wait(1);
     expect(splash()).toBeNull();
-    expect(document.querySelector("[data-arriving]")).toBeNull();
+  });
+
+  it("is the field, then the mark over it in the same box", async () => {
+    await visit(100);
+    const [field, mark] = [...splash()!.querySelectorAll("img")];
+    expect(field?.getAttribute("src")).toBe("/app/splash-field.webp");
+    expect(mark?.getAttribute("src")).toBe("/app/splash-logo.webp");
+    expect(mark?.className).toContain("demo-splash-logo");
+    for (const part of ["absolute", "inset-0", "size-full", "object-cover"]) {
+      expect(field?.className).toContain(part);
+      expect(mark?.className).toContain(part);
+    }
+    expect([field?.getAttribute("width"), field?.getAttribute("height")]).toEqual([mark?.getAttribute("width"), mark?.getAttribute("height")]);
   });
 
   it("places the positions around the price of the moment Home appears, so no figure is replaced", async () => {
     const { price } = await visit(100);
     // The price moves while the splash is still being seen.
     price("DOGE", "0.052");
-    await wait(SPLASH_MS.floor);
+    await wait(SEEN);
     expect(page()).toContain("DOGE 4.3% to liquidation");
     const equity = () => page().match(/Total equity \(USDC\)(\$[\d,.]+)/)?.[1];
     const first = equity();
@@ -135,7 +150,7 @@ describe("the splash", () => {
   });
 
   it("gives the keyboard and the screen reader Home's heading when it is gone", async () => {
-    await visit(1000);
+    await visit(1200);
     await wait();
     expect(document.activeElement).toBe(document.body);
     await wait(SPLASH_MS.handOver);
@@ -143,17 +158,19 @@ describe("the splash", () => {
     expect(home()?.tabIndex).toBe(-1);
   });
 
-  it("with reduced motion, cuts with no fade to wait for", async () => {
+  it("with reduced motion, cuts with no fade to wait for, and Home is simply there", async () => {
     reduceMotion = true;
-    await visit(1000);
+    expect(splashSeenMs(true)).toBe(400);
+    await visit(400);
     await wait();
     await wait();
     expect(splash()).toBeNull();
     expect(document.activeElement).toBe(home());
+    expect(document.querySelector("[data-enter]")).toBeNull();
   });
 
   it("also with the setting passed by the page that embeds it", async () => {
-    await visit(1000, { motion: "reduce" });
+    await visit(1200, { motion: "reduce" });
     await wait();
     await wait();
     expect(splash()).toBeNull();
@@ -191,7 +208,7 @@ describe("the splash when prices do not answer", () => {
     transport.answers.push(new Error("offline"));
     render(<DemoApp glass="auto" transport={transport} />);
     await wait();
-    await wait(SPLASH_MS.floor);
+    await wait(SEEN);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open with example prices" })));
     expect(splash()?.dataset.splash).toBe("leaving");
     expect(home()).not.toBeNull();
@@ -207,7 +224,7 @@ describe("the splash on scripted prices", () => {
     render(<DemoApp glass="auto" prices="saved" transport={transport} />);
     await wait();
     expect(splash()?.dataset.splash).toBe("on");
-    await wait(SPLASH_MS.floor - 1);
+    await wait(SEEN - 1);
     expect(home()).toBeNull();
     await wait(1);
     expect(home()).not.toBeNull();
@@ -223,9 +240,75 @@ describe("the splash on scripted prices", () => {
     await wait();
     expect(splash()).toBeNull();
     expect(home()).not.toBeNull();
-    expect(document.querySelector("[data-arriving]")).toBeNull();
+    expect(document.querySelector("[data-enter]")).toBeNull();
     await wait(2_000);
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("Home's entrance from the splash", () => {
+  const entering = () => [...document.querySelectorAll<HTMLElement>("[data-enter]")];
+  const turns = () => entering().map((block) => [block.getAttribute("aria-labelledby") ?? block.getAttribute("aria-label") ?? block.firstElementChild?.getAttribute("aria-labelledby") ?? "risk line", block.style.getPropertyValue("--enter")]);
+  const tab = (name: string) => act(async () => void fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name })));
+
+  it("brings the blocks in reading order, one turn each, the dock last", async () => {
+    await visit(1200);
+    await wait();
+    expect(turns()).toEqual([
+      ["equity-label", "0"],
+      ["Actions", "1"],
+      ["risk line", "2"],
+      ["rewards-title", "3"],
+      ["gainers-title", "4"],
+      ["banner-title", "5"],
+      ["markets-title", "6"],
+      ["Main", "7"],
+    ]);
+    // The last one starts 350 ms in and takes 360: all landed inside the 800.
+    expect(7 * HOME_ENTRANCE_MS.apart + HOME_ENTRANCE_MS.rise).toBeLessThanOrEqual(HOME_ENTRANCE_MS.all);
+  });
+
+  it("shows every figure final from its first frame", async () => {
+    await visit(1200);
+    await wait();
+    const figures = () => [...document.querySelectorAll("#main [data-enter]")].map((block) => block.textContent);
+    const first = figures();
+    expect(first.join(" ")).toMatch(/\$2,3\d\d\.\d\d/);
+    await wait(HOME_ENTRANCE_MS.all - 1);
+    expect(figures()).toEqual(first);
+  });
+
+  it("plays once: when the last block has landed nothing is left of it", async () => {
+    await visit(1200);
+    await wait();
+    const equity = entering()[0]!;
+    await wait(HOME_ENTRANCE_MS.all - 1);
+    expect(entering()).toHaveLength(8);
+    await wait(1);
+    expect(entering()).toHaveLength(0);
+    // The same block, not a new one: nothing was drawn again.
+    expect(document.querySelector("[aria-labelledby=equity-label]")).toBe(equity);
+    await tab("Markets");
+    await tab("Home");
+    expect(entering()).toHaveLength(0);
+  });
+
+  it("does not play again when Home is left in the middle of it and come back to", async () => {
+    await visit(1200);
+    await wait();
+    await wait(100);
+    await tab("Wallet");
+    await wait();
+    await tab("Home");
+    expect(home()).not.toBeNull();
+    expect(entering()).toHaveLength(0);
+  });
+
+  it("is not there on a link that opens straight on a state", async () => {
+    render(<DemoApp glass="auto" prices="table" feed="frozen" splash={false} />);
+    await wait();
+    expect(home()).not.toBeNull();
+    expect(entering()).toHaveLength(0);
   });
 });
 
@@ -244,7 +327,7 @@ describe("a tab opened in the background", () => {
     expect(transport.infoRequests).toHaveLength(1);
     act(() => transport.socket.handlers.onOpen());
     act(() => transport.socket.handlers.onMessage(frame("SOL", "57.4")));
-    await wait(SPLASH_MS.floor - 1);
+    await wait(SEEN - 1);
     expect(home()).toBeNull();
     await wait(1);
     expect(home()).not.toBeNull();

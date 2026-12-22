@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1083 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1089 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -74,7 +74,7 @@ Both cores are driven by one file of test vectors, `src/core/vectors/test-vector
 
 A visit uses one source from start to end.
 
-- **Start.** A visit opens on the splash, the mark on its field, and goes on to Home by itself. The splash stays at least 0.9 seconds and until the request and the socket have both answered, then cross-fades into Home; after 2 seconds it says what it is waiting for. An error, an answer that cannot be read or 6 seconds without both is a failure: the visitor can try again, or open the demo with the saved prices. A reload goes back to live ones.
+- **Start.** A visit opens on the splash and goes on to Home by itself: the field comes in, the mark eases in over it, and when the mark has rested and the request and the socket have both answered, the splash leaves while Home's blocks come in one after another. After 2 seconds of waiting it says what it is waiting for. An error, an answer that cannot be read or 6 seconds without both is a failure: the visitor can try again, or open the demo with the saved prices. A reload goes back to live ones.
 - **The three open positions** are examples placed around the price of that moment: SOL and ETH with a small gain, DOGE solved backwards from its liquidation price so it opens 4.3% away, in Caution. That holds while DOGE is under a dollar. Nothing is kept: a reload starts again.
 - **Delays.** A market with no price for 10 seconds keeps its last one and every write waits. When prices return, the candles of the gap decide whether a position was liquidated meanwhile, before the new price is shown.
 - **Rules.** Liquidation follows the venue's isolated rule with its margin tiers, by market, and each fill costs 0.045%.
@@ -155,5 +155,5 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 - Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept.
 - The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them.
 - The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
-- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the three `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
+- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
 - decimal.js, MIT. Development tools: axe-core (MPL 2.0) and playwright-core (Apache 2.0) for the audit scripts.

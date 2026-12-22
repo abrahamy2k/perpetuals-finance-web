@@ -1,5 +1,9 @@
+"use client";
+
 import type { ContextReading, PriceSource } from "@/core/contextPanel";
 import { CONTEXT_RULE, contextDemoLine } from "@/core/contextPanel";
+import { useContext } from "react";
+import { EntranceContext } from "./entrance";
 import { DangerGlyph } from "./Sheet";
 
 /**
@@ -8,8 +12,10 @@ import { DangerGlyph } from "./Sheet";
  * demo line. A complementary landmark with no controls, and not a live region (the app announces changes).
  */
 export function ContextPanel({ screen, reading, source = "table" }: { readonly screen: string; readonly reading: ContextReading; readonly source?: PriceSource }) {
+  // It comes in with Home's first block when the app arrives from the splash.
+  const { entering } = useContext(EntranceContext);
   return (
-    <div className="flex flex-col gap-24">
+    <div {...(entering ? { "data-enter": "" } : {})} className="flex flex-col gap-24">
       <h2 className="type-wide-section text-text-primary">{screen}</h2>
       {reading.positionId === undefined ? (
         <p className="type-wide-label text-text-secondary">{reading.empty}</p>

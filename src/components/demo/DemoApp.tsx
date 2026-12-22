@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import type { DemoAccount } from "@/core/account";
@@ -12,7 +12,8 @@ import { DemoRoot, LiveRoot } from "./DemoRoot";
 import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode";
 import { scrollPosition, scrollToPosition, useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
-import { SPLASH_MS, reducedMotion } from "./motion";
+import { EntranceContext } from "./entrance";
+import { HOME_ENTRANCE_MS, SPLASH_MS, reducedMotion, splashSeenMs } from "./motion";
 import type { ScriptedSource } from "./useFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
@@ -24,13 +25,10 @@ import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
  */
 function Shell({
   framed,
-  arriving,
   overlay,
   children,
 }: {
   readonly framed: boolean;
-  /** Home's content is coming in under the splash. */
-  readonly arriving: boolean;
   /** The splash: over the app, in the column when there is one. */
   readonly overlay: ReactNode;
   readonly children: (slot: HTMLElement | null) => ReactNode;
@@ -79,7 +77,7 @@ function Shell({
   // Which of the two it is, is decided by width in the CSS, so the first frame is already in its place.
   return (
     <div className="demo-shell">
-      <div ref={setFrame} data-frame={framed ? "" : undefined} data-arriving={arriving ? "" : undefined} className="demo-frame">
+      <div ref={setFrame} data-frame={framed ? "" : undefined} className="demo-frame">
         {children(framed ? slot : null)}
         {overlay}
       </div>
@@ -106,7 +104,7 @@ const SECONDARY =
   "type-brand-button min-h-48 rounded-full px-24 text-brand-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
 
 /**
- * The splash: the approved image, whole, the mark baked into its field. It is the first thing on screen and
+ * The splash: the approved image, its field first and then the mark over it. It is the first thing on screen and
  * the ground for what can happen before Home: a slow network, which gets one line under the mark, and prices
  * that do not answer, which get the choice. The words sit on the app's ink so they read on any part of the field.
  */
@@ -126,17 +124,33 @@ function Splash({
   return (
     <div data-splash={leaving ? "leaving" : "on"} aria-hidden={leaving || undefined} className="demo-splash fixed inset-0 z-50 flex justify-center bg-bg-canvas">
       <div className="demo-splash-ground relative h-full w-full max-w-[402px] overflow-hidden">
-        {/* One hand tuned file per screen density, as it is: the image optimiser would compress it a second time. */}
+        {/*
+          The approved image in two layers of the same size, in the same box: the field, and the mark on its own
+          so it can come in after it. One hand tuned file per screen density, as it is: the image optimiser
+          would compress them a second time.
+        */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          src="/app/splash.webp"
-          srcSet="/app/splash.webp 1x, /app/splash-2x.webp 2x, /app/splash-3x.webp 3x"
+          src="/app/splash-field.webp"
+          srcSet="/app/splash-field.webp 1x, /app/splash-field-2x.webp 2x, /app/splash-field-3x.webp 3x"
           alt=""
           width={402}
           height={874}
           fetchPriority="high"
           decoding="async"
           className="absolute inset-0 size-full object-cover"
+        />
+        <span aria-hidden="true" className="demo-splash-cover absolute inset-0 bg-bg-canvas" />
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/app/splash-logo.webp"
+          srcSet="/app/splash-logo.webp 1x, /app/splash-logo-2x.webp 2x, /app/splash-logo-3x.webp 3x"
+          alt=""
+          width={402}
+          height={874}
+          fetchPriority="high"
+          decoding="async"
+          className="demo-splash-logo absolute inset-0 size-full object-cover"
         />
         <main className="absolute inset-0 z-10 flex flex-col px-24 pb-16">
           <h1 className="sr-only">Perpetuals Finance</h1>
@@ -172,6 +186,15 @@ function Splash({
   );
 }
 
+/**
+ * When the splash began, as the person saw it: the first paint of the page, which comes before this code runs.
+ * Where the browser does not say, it is now.
+ */
+function firstPainted(): number {
+  const paint = typeof performance.getEntriesByName === "function" ? performance.getEntriesByName("first-contentful-paint")[0] : undefined;
+  return paint ? performance.timeOrigin + paint.startTime : Date.now();
+}
+
 const noStore = () => () => undefined;
 
 function subscribeVisible(onChange: () => void): () => void {
@@ -182,7 +205,7 @@ const isVisible = () => document.visibilityState === "visible";
 
 /**
  * The demo shell. Every visit opens on the splash and goes on to Home by itself: live prices are asked for at
- * once, and when they are in, and the splash has been seen, it cross-fades into Home, which arrives whole. If
+ * once, and when they are in, and the mark has rested, the splash leaves while Home's blocks come in. If
  * prices do not answer the person chooses: try again, or example prices. A visit never moves from live prices
  * to example ones, or back, by itself.
  */
@@ -233,6 +256,10 @@ export function DemoApp({
   );
   const [cover, setCover] = useState<"on" | "leaving" | "off">(stage.name === "splash" ? "on" : "off");
   const [slow, setSlow] = useState(false);
+  // Home's blocks come in one after another, once, as the splash leaves.
+  const [entering, setEntering] = useState(false);
+  const entered = useCallback(() => setEntering(false), []);
+  const entrance = useMemo(() => ({ entering, done: entered }), [entering, entered]);
   // The app keeps its own clocks, so it is drawn in the browser only: never by the server, a second too early.
   const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
   const began = useRef<number | undefined>(undefined);
@@ -245,6 +272,7 @@ export function DemoApp({
     startTransition(() => {
       setStage({ name: "open", root });
       setCover("leaving");
+      setEntering(!reducedMotion());
     });
   }
   const handOverRef = useRef(handOver);
@@ -261,9 +289,9 @@ export function DemoApp({
   const attempt = stage.name === "splash" ? stage.attempt : 0;
   useEffect(() => {
     if (!holding) return;
-    const since = (began.current ??= Date.now());
-    // Never before the splash has been on screen long enough to be seen.
-    const whenSeen = (run: () => void) => window.setTimeout(run, Math.max(0, since + SPLASH_MS.floor - Date.now()));
+    const since = (began.current ??= firstPainted());
+    // Never before the mark is in and has rested.
+    const whenSeen = (run: () => void) => window.setTimeout(run, Math.max(0, since + splashSeenMs(reducedMotion()) - Date.now()));
     if (prices !== "live") {
       const timer = whenSeen(() => handOverRef.current({ kind: "scripted", source: prices }));
       return () => window.clearTimeout(timer);
@@ -308,6 +336,12 @@ export function DemoApp({
     return () => window.clearTimeout(timer);
   }, [cover]);
 
+  useEffect(() => {
+    if (!entering) return;
+    const timer = window.setTimeout(entered, HOME_ENTRANCE_MS.all);
+    return () => window.clearTimeout(timer);
+  }, [entering, entered]);
+
   const root = stage.name === "open" && inBrowser ? stage.root : undefined;
   return (
     <div
@@ -318,7 +352,6 @@ export function DemoApp({
     >
       <Shell
         framed={wide}
-        arriving={cover === "leaving"}
         overlay={
           cover === "off" ? null : (
             <Splash
@@ -334,13 +367,15 @@ export function DemoApp({
           )
         }
       >
-        {(slot) =>
-          root === undefined ? null : root.kind === "live" ? (
-            <LiveRoot feed={root.feed} start={root.start} contextSlot={slot} {...visit} />
-          ) : (
-            <DemoRoot source={root.source} feed={feed} move={move} contextSlot={slot} {...visit} />
-          )
-        }
+        {(slot) => (
+          <EntranceContext value={entrance}>
+            {root === undefined ? null : root.kind === "live" ? (
+              <LiveRoot feed={root.feed} start={root.start} contextSlot={slot} {...visit} />
+            ) : (
+              <DemoRoot source={root.source} feed={feed} move={move} contextSlot={slot} {...visit} />
+            )}
+          </EntranceContext>
+        )}
       </Shell>
     </div>
   );

@@ -157,8 +157,9 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
     resize("wide");
     expect(document.querySelector("[data-frame] [data-splash]")).not.toBeNull();
     resize("narrow");
-    await wait(900);
-    await wait(300);
+    await wait(1150);
+    await wait(320);
+    await wait(500);
     // The price moves away from where the visit started: an account placed again would move with it.
     price("SOL", "60");
     await wait(600);

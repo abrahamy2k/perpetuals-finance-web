@@ -39,10 +39,11 @@ const tap = (name: string | RegExp) => act(async () => void fireEvent.click(scre
 const page = () => document.body.textContent ?? "";
 const frame = (coin: string, markPx: string, prevDayPx = "1") =>
   JSON.stringify({ channel: "activeAssetCtx", data: { coin, ctx: { markPx, prevDayPx, funding: "0.0000125", openInterest: "10", dayNtlVlm: "5" } } });
-/** The splash is seen for 900 ms, then leaves over 280. */
+/** The mark comes in and rests, 1150 ms; then the splash leaves over 320 while Home comes in over 800. */
 const opened = async () => {
-  await wait(900);
-  await wait(300);
+  await wait(1150);
+  await wait(320);
+  await wait(500);
 };
 
 async function openLive(transport = new FakeTransport()) {

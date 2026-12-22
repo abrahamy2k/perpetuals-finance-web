@@ -5,11 +5,13 @@ import { DemoApp } from "./DemoApp";
 import { showsSplash } from "./feedMode";
 
 describe("the first screen, as the server sends it", () => {
-  it("is the splash: the image, the product's name for a screen reader, no figure and no button", () => {
+  it("is the splash: the field and the mark, the product's name for a screen reader, no figure and no button", () => {
     const html = renderToString(<DemoApp glass="auto" />);
-    expect(html).toContain('src="/app/splash.webp"');
-    expect(html).toContain("/app/splash-2x.webp 2x, /app/splash-3x.webp 3x");
-    expect(html).toMatch(/<img[^>]*alt=""[^>]*width="402"[^>]*height="874"/);
+    expect(html).toContain('src="/app/splash-field.webp"');
+    expect(html).toContain("/app/splash-field-2x.webp 2x, /app/splash-field-3x.webp 3x");
+    expect(html).toContain('src="/app/splash-logo.webp"');
+    expect(html).toContain("/app/splash-logo-2x.webp 2x, /app/splash-logo-3x.webp 3x");
+    expect(html.match(/<img[^>]*alt=""[^>]*width="402"[^>]*height="874"/g)).toHaveLength(2);
     expect(html).toContain('<h1 class="sr-only">Perpetuals Finance</h1>');
     expect(html).not.toMatch(/\$\d|\d%/);
     expect(html).not.toContain("<button");

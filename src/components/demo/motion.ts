@@ -19,12 +19,25 @@ export function useReduceMotion(): boolean {
 }
 
 /**
- * The splash, in ms. It comes in over `in`. It is on screen at least `floor` from when it began, so the mark is
- * seen at rest. If prices take longer than `slowLine`, a line under the mark says what is being waited for.
- * Words come in over `words`. Then the whole splash leaves and Home arrives, together, over `handOver`.
- * The CSS that draws each part (`demo-splash`, `demo-splash-ground`, `demo-splash-words`, `data-arriving`) uses the same values.
+ * The splash, in ms. The field comes in from the canvas colour over `field`. The mark eases in over `logo`,
+ * starting `logoDelay` after the field began. Home waits for live prices and for the mark to have rested
+ * `rest`. If prices take longer than `slowLine`, a line under the mark says what is being waited for; words
+ * come in over `words`. Then the splash leaves over `handOver` while Home's blocks come in.
+ * The CSS that draws each part (`demo-splash`, `demo-splash-cover`, `demo-splash-logo`, `demo-splash-words`) uses the same values.
  */
-export const SPLASH_MS = { in: 400, floor: 900, slowLine: 2000, words: 200, handOver: 280 } as const;
+export const SPLASH_MS = { field: 300, logoDelay: 150, logo: 600, rest: 400, slowLine: 2000, words: 200, handOver: 320 } as const;
+
+/** How long the splash is on screen at the least: the mark in, then at rest. Without motion it is simply there, then rests. */
+export function splashSeenMs(reduced: boolean): number {
+  return reduced ? SPLASH_MS.rest : SPLASH_MS.logoDelay + SPLASH_MS.logo + SPLASH_MS.rest;
+}
+
+/**
+ * Home's entrance from the splash, in ms: each block comes in over `rise`, `apart` after the one before, in
+ * reading order with the dock last; `all` is when every one of them has landed. The rise is 8 px.
+ * The CSS (`data-enter`) uses the same values.
+ */
+export const HOME_ENTRANCE_MS = { rise: 360, apart: 50, all: 800 } as const;
 
 /**
  * Add margin, from the form to its result, in ms from the frame the result begins. The sheet resizes over
