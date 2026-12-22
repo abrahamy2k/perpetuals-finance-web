@@ -130,7 +130,7 @@ function Waiting({ transport, onResult }: { readonly transport: LiveTransport | 
 /**
  * The demo shell. Before any figure is shown, and before the browser talks to anyone else, it says once per
  * visit where the prices come from and what is simulated. If live prices do not answer the person chooses:
- * try again, or example prices, which the screens then name. A visit never moves from one to the other by itself.
+ * try again, or example prices, and a reload to come back to live ones. A visit never moves from one to the other by itself.
  */
 export function DemoApp({
   glass,
@@ -212,16 +212,15 @@ export function DemoApp({
   } else if (phase.name === "live") {
     content = framed((slot) => <LiveRoot feed={phase.feed} start={phase.start} contextSlot={slot} {...visit} />);
   } else if (phase.name === "example") {
-    content = framed((slot) => (
-      <DemoRoot source="saved" feed="walk" contextSlot={slot} onRestartLive={() => setPhase({ name: "waiting" })} {...visit} />
-    ));
+    content = framed((slot) => <DemoRoot source="saved" feed="walk" contextSlot={slot} {...visit} />);
   } else if (phase.name === "failed") {
     content = (
       <Notice>
         <div role="alert" className="flex flex-col gap-24">
           <p className="type-wide-label text-text-primary">Live prices did not answer.</p>
           <p className="type-wide-caption text-text-secondary">
-            You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script.
+            You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script. Reload the page to come
+            back to live prices.
           </p>
         </div>
         <div className="flex flex-col gap-8">

@@ -1,6 +1,5 @@
 import { stateLabel } from "./copy";
 import { riskPercent } from "./format";
-import { SAVED_DAY } from "./live/savedSnapshot";
 import { METER_STYLE } from "./meterStyle";
 import type { PositionSnapshot } from "./position";
 import type { RiskState } from "./risk";
@@ -44,6 +43,7 @@ export type PriceSource = "live" | "saved" | "table";
 
 export function contextDemoLine(source: PriceSource): string {
   if (source === "live") return "Prices from Hyperliquid's public feed. Orders and funds are simulated.";
-  if (source === "saved") return `Example prices from ${SAVED_DAY}, moved by a script. Orders and funds are simulated.`;
+  // The screen where example prices are chosen says what they are, and nothing after it repeats it.
+  if (source === "saved") return "Orders and funds are simulated.";
   return "Demo data. Prices follow a scripted walk. No real orders or funds.";
 }

@@ -3,7 +3,6 @@
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
 import { shortAddress } from "@/core/send";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import { coinMark } from "@/core/coinIcons";
 import { dollars, signedDollars } from "@/core/format";
@@ -27,12 +26,10 @@ export interface WalletScreenProps {
   readonly onNewTrade: () => void;
   /** Sends and credits still being checked: on top of the activity. */
   readonly pending?: readonly PendingWrite[] | undefined;
-  /** First line under the title: the example prices note. */
-  readonly note?: ReactNode;
 }
 
 /** Wallet: available, Add funds and Send, the balance, USDC activity. */
-export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade, pending = [], note }: WalletScreenProps) {
+export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade, pending = [] }: WalletScreenProps) {
   const pendingMoney = pending.filter((p) => p.kind === "send" || p.kind === "addFunds");
   const [hidden, setHidden] = useState(false);
   const canSend = account.available.greaterThan(0);
@@ -45,7 +42,6 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
       <TitleBand title="Wallet" />
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle>Wallet</ScreenTitle>
-        {note}
         <section aria-labelledby="available-label" className="flex flex-col gap-8">
           <p id="available-label" className="type-wide-label text-text-secondary">
             Available (USDC)

@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import type { HomeAction } from "@/core/home";
@@ -102,8 +101,6 @@ export interface HomeScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   /** What the gainers and losers are ordered by, when that is refreshed less often than the prices. */
   readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
-  /** First line under total equity: the example prices note. */
-  readonly note?: ReactNode;
   readonly account: AccountSummary;
   /** The reward cards as the account stands: "Trade XRP", then "Paid" (src/core/rewards.ts). */
   readonly rewards: readonly RewardCard[];
@@ -169,7 +166,7 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
-export function HomeScreen({ markets, ranking = markets, note, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
+export function HomeScreen({ markets, ranking = markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const caption = homeCaption(account.equity, account.available);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
@@ -229,7 +226,6 @@ export function HomeScreen({ markets, ranking = markets, note, account, rewards,
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
-        {note}
         {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="w-[370px] max-w-[calc(100%-32px)]" /> : null}
         {status?.kind === "stale" ? (
           <p className="demo-note type-wide-caption flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">

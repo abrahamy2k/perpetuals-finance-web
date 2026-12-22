@@ -1,6 +1,5 @@
 "use client";
 
-import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { leverage, price, signedPercent } from "@/core/format";
@@ -50,8 +49,6 @@ export interface MarketsScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   /** What the list is ordered by, when that is refreshed less often than the prices: rows then do not jump. */
   readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
-  /** First line under the title: the example prices note. */
-  readonly note?: ReactNode;
   /** The markets last traded, newest first: what Search shows, with the top movers, before anything is typed. */
   readonly recent: readonly string[];
   readonly onOpenMarket: (symbol: string) => void;
@@ -64,7 +61,7 @@ export interface MarketsScreenProps {
 }
 
 /** Markets: search, Gainers, Losers and leverage filters, every market. */
-export function MarketsScreen({ markets, ranking = markets, note, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
+export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
   // Search: focusing the field gives the screen to Recent and Top movers, then to the results, with Cancel.
@@ -97,7 +94,6 @@ export function MarketsScreen({ markets, ranking = markets, note, recent, onOpen
       <TitleBand title="Markets" quiet={searching} />
       <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle quiet={searching}>Markets</ScreenTitle>
-        {note}
         {feedError ? (
           <FeedErrorNote onRetry={onRetry} />
         ) : stale ? (

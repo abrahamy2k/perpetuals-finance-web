@@ -136,7 +136,7 @@ describe("when live prices do not answer", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     await wait(1);
     expect(screen.getByRole("alert").textContent).toBe(
-      "Live prices did not answer.You can try again, or open the demo with example prices from 22 December 2026, moved by a script.",
+      "Live prices did not answer.You can try again, or open the demo with example prices from 22 December 2026, moved by a script. Reload the page to come back to live prices.",
     );
     expect(page()).not.toMatch(/\$\d/);
     transport.answers.push(saved.answer);
@@ -146,7 +146,7 @@ describe("when live prices do not answer", () => {
     expect(page()).toContain("Getting live prices");
   });
 
-  it("names example prices first on every level one screen, and goes back with a new account", async () => {
+  it("shows example prices with no line about them, and a reload goes back to live ones", async () => {
     const transport = new FakeTransport();
     transport.answers.push(new Error("offline"));
     render(<DemoApp glass="auto" transport={transport} />);
@@ -156,19 +156,20 @@ describe("when live prices do not answer", () => {
     await wait();
     for (const tab of ["Home", "Markets", "Positions", "Wallet"]) {
       await act(async () => void fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: tab })));
-      expect(page(), tab).toContain("Example prices from 22 December 2026, not the market.");
+      expect(page(), tab).toMatch(/\$\d/);
+      expect(page(), tab).not.toMatch(/example prices|restart with/i);
     }
     await wait(120_000);
     expect(transport.infoRequests).toHaveLength(1);
+    cleanup();
     transport.answers.push(saved.answer);
-    await tap("Restart with live prices");
+    render(<DemoApp glass="auto" transport={transport} />);
     await wait();
     expect(page()).toContain("Getting live prices");
     act(() => transport.socket.handlers.onOpen());
     act(() => transport.socket.handlers.onMessage(frame("SOL", "57.4")));
     await wait();
     expect(page()).toContain("Total equity");
-    expect(page()).not.toContain("Example prices");
   });
 });
 

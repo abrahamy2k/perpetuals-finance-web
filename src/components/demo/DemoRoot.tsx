@@ -33,7 +33,6 @@ import { CloseSheet } from "./CloseSheet";
 import type { Tab } from "./Dock";
 import type { HomeLine, HomeStatus } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
-import { ExampleNote } from "./ExampleNote";
 import { MarketDetail } from "./MarketDetail";
 import { MarketPicker } from "./MarketPicker";
 import { MarketsScreen } from "./MarketsScreen";
@@ -109,8 +108,6 @@ export interface VisitProps {
   readonly whileAway?: boolean | undefined;
   /** At 1100 px and wider, where the context panel goes. */
   readonly contextSlot?: HTMLElement | null | undefined;
-  /** Example prices chosen because live ones did not answer: the screens say so and offer to go back. */
-  readonly onRestartLive?: (() => void) | undefined;
 }
 
 export interface DemoRootProps extends VisitProps {
@@ -162,7 +159,6 @@ function DemoScreens({
   resolveAfterMs = 12_000,
   whileAway = false,
   contextSlot,
-  onRestartLive,
 }: VisitProps & { readonly session: PriceFeed; readonly start: DemoAccount; readonly source: PriceSource }) {
   const { markets } = session;
   // Every value of the account is worked out with the rules of its own market.
@@ -715,8 +711,6 @@ function DemoScreens({
   const { openChart } = session;
   useEffect(() => openChart(chartSymbol), [openChart, chartSymbol]);
 
-  const note = onRestartLive ? <ExampleNote onRestart={onRestartLive} /> : undefined;
-
   let content;
   if (ticketMarket) {
     content = (
@@ -755,7 +749,6 @@ function DemoScreens({
   } else if (screen.name === "positions") {
     content = (
       <PositionsScreen
-        note={note}
         snapshots={snapshots}
         account={account}
         orders={orders}
@@ -800,7 +793,6 @@ function DemoScreens({
       <MarketsScreen
         markets={markets}
         ranking={session.ranking}
-        note={note}
         recent={recent}
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
         onTab={onTab}
@@ -833,7 +825,6 @@ function DemoScreens({
   } else if (screen.name === "wallet") {
     content = (
       <WalletScreen
-        note={note}
         account={account}
         history={activity}
         now={session.now}
@@ -849,7 +840,6 @@ function DemoScreens({
       <HomeScreen
         markets={markets}
         ranking={session.ranking}
-        note={onRestartLive ? <ExampleNote onRestart={onRestartLive} className="w-[370px] max-w-[calc(100%-32px)]" /> : undefined}
         account={account}
         rewards={rewardCards(demo)}
         onAction={onHomeAction}
