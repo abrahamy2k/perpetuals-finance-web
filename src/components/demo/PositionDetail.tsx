@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import type { PendingWrite } from "@/core/pending";
 import { coinMark } from "@/core/coinIcons";
 import type { Decimal } from "@/core/decimal";
@@ -15,6 +16,7 @@ import type { ChartSeries } from "./liveFeed";
 import { ChartOf } from "./PriceChart";
 import { DangerGlyph } from "./Sheet";
 import { StaleNote } from "./StaleNote";
+import { CLOSED_MS, reducedMotion } from "./motion";
 
 /**
  * Reason line on the detail, Danger only: Caution states its threshold in the label
@@ -44,6 +46,8 @@ export interface ClosedSummary {
 
 export interface PositionDetailProps {
   readonly snapshot: PositionSnapshot | undefined;
+  /** The last reading of a position closed just now, on this screen: it fades before the summary. */
+  readonly last?: PositionSnapshot | undefined;
   /** Shown in place of the position once it is closed in full. */
   readonly closed: ClosedSummary | undefined;
   readonly fundingRatePerHour: Decimal | undefined;
@@ -67,6 +71,7 @@ export interface PositionDetailProps {
 /** Position detail. */
 export function PositionDetail({
   snapshot,
+  last,
   closed,
   fundingRatePerHour,
   activity,
@@ -84,6 +89,15 @@ export function PositionDetail({
   pendingOrder,
 }: PositionDetailProps) {
   const order = pendingOrder && (pendingOrder.kind === "open" || pendingOrder.kind === "limit") ? pendingOrder : undefined;
+  // Closed while this screen was open: its reading fades first. The footer is already Done.
+  const [faded, setFaded] = useState(() => snapshot === undefined || reducedMotion());
+  const fading = snapshot === undefined && closed !== undefined && last !== undefined && !faded;
+  useEffect(() => {
+    if (!fading) return undefined;
+    const timer = window.setTimeout(() => setFaded(true), CLOSED_MS.summary);
+    return () => window.clearTimeout(timer);
+  }, [fading]);
+  const reading = snapshot ?? (fading ? last : undefined);
   const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? order?.preview.marketSymbol ?? "";
   const paused = stale || pendingNote !== undefined;
   const asset = symbol.replace(/-USD$/, "");
@@ -98,10 +112,11 @@ export function PositionDetail({
         <CoinTitle mark={coinMark(asset)} ticker={asset} />
       </header>
 
-      {snapshot ? (
+      {reading ? (
         <Open
+          ending={fading}
           pendingNote={pendingNote}
-          snapshot={snapshot}
+          snapshot={reading}
           fundingRatePerHour={fundingRatePerHour}
           activity={activity}
           now={now}
@@ -112,7 +127,7 @@ export function PositionDetail({
           lastUpdate={lastUpdate}
         />
       ) : closed ? (
-        <Ended closed={closed} activity={activity} now={now} />
+        <Ended closed={closed} activity={activity} now={now} after={last !== undefined} />
       ) : order ? (
         <PendingOrder pending={order} />
       ) : null}
@@ -162,7 +177,18 @@ export function PositionDetail({
 }
 
 /** After the position ended: the liquidated card, or the closed summary. */
-function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; readonly activity: readonly HistoryEntry[]; readonly now: number }) {
+function Ended({
+  closed,
+  activity,
+  now,
+  after,
+}: {
+  readonly closed: ClosedSummary;
+  readonly activity: readonly HistoryEntry[];
+  readonly now: number;
+  /** It follows the reading that has just faded, so it comes in. */
+  readonly after: boolean;
+}) {
   const side = closed.direction;
   const asset = closed.marketSymbol.replace(/-USD$/, "");
   if (closed.kind === "liquidated") {
@@ -190,7 +216,7 @@ function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; read
   }
   const title = closed.kind === "takeProfit" ? "Closed by take profit" : closed.kind === "stopLoss" ? "Closed by stop loss" : "Closed";
   return (
-    <main id="main" className="flex flex-1 flex-col items-center justify-center gap-8 px-16 text-center">
+    <main id="main" className={`flex flex-1 flex-col items-center justify-center gap-8 px-16 text-center ${after ? "demo-row-in" : ""}`}>
       <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
         <Glyph icon="/app/icons/ui/check.svg" size={24} />
       </span>
@@ -204,6 +230,7 @@ function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; read
 }
 
 function Open({
+  ending,
   snapshot,
   fundingRatePerHour,
   activity,
@@ -215,6 +242,7 @@ function Open({
   lastUpdate,
   pendingNote,
 }: {
+  readonly ending: boolean;
   readonly pendingNote?: string | undefined;
   readonly snapshot: PositionSnapshot;
   readonly fundingRatePerHour: Decimal | undefined;
@@ -227,6 +255,9 @@ function Open({
   readonly lastUpdate: number | undefined;
 }) {
   const { position } = snapshot;
+  const [opened] = useState(position.size);
+  /** A part was closed on this screen: what it changed shows its new value once, by fading in. */
+  const resized = !opened.equals(position.size);
   const state = snapshot.assessment.state;
   const pnl = snapshot.unrealisedPnL;
   const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
@@ -243,7 +274,7 @@ function Open({
   const reason = dangerReason(snapshot);
 
   return (
-    <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
+    <main id="main" inert={ending} data-ending={ending ? "" : undefined} className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
       {pendingNote ? (
         <p id="p2-pending" role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
@@ -267,7 +298,7 @@ function Open({
 
       <section aria-label="Unrealised PnL" className="flex flex-col items-center gap-4">
         <p className="type-wide-caption text-text-secondary">Unrealised PnL, before fees</p>
-        <p className="flex items-center gap-8">
+        <p key={position.size.toString()} className={`flex items-center gap-8 ${resized ? "demo-resized" : ""}`}>
           <span className={`type-wide-banner ${tone}`}>{signedDollars(pnl)}</span>
           <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </p>
@@ -292,8 +323,8 @@ function Open({
           Position
         </h2>
         <dl className="flex flex-col gap-12">
-          <Row term="Size" detail={dollars(position.size)} />
-          <Row term="Margin" detail={dollars(position.margin)} />
+          <Row key={`size ${position.size.toString()}`} fresh={resized} term="Size" detail={dollars(position.size)} />
+          <Row key={`margin ${position.size.toString()}`} fresh={resized} term="Margin" detail={dollars(position.margin)} />
           <Row term="Entry price" detail={price(position.entryPrice)} />
           <Row term="Mark price" detail={price(snapshot.markPrice)} />
           <Row term="Liquidation price" detail={liquidationPrice(snapshot.liquidationPrice, position.direction)} />
@@ -339,11 +370,11 @@ function Open({
   );
 }
 
-function Row({ term, detail }: { readonly term: string; readonly detail: string }) {
+function Row({ term, detail, fresh = false }: { readonly term: string; readonly detail: string; readonly fresh?: boolean }) {
   return (
     <div className="flex items-center justify-between gap-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
+      <dd className={`type-wide-label text-right text-text-primary ${fresh ? "demo-resized" : ""}`}>{detail}</dd>
     </div>
   );
 }

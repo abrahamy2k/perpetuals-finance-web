@@ -128,7 +128,13 @@ export function useSettle(host: RefObject<HTMLElement | null>, signature: string
       const from = block.dataset.form === "ground" ? spanOf([before.get(key), ...joined]) : before.get(key);
       for (const running of block.getAnimations({ subtree: true })) running.cancel();
       if (!from) {
-        block.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+        // A new row of History comes with its heading. The result of a close shows once the rows above have made way.
+        const heading = key.startsWith("history ") ? before.get("history") : undefined;
+        const headed = now.get("history");
+        if (heading && headed) {
+          block.animate([{ transform: `translateY(${heading.top - headed.top + scrolled}px)` }, { transform: "none" }], timing);
+          if (block.dataset.arriving !== undefined) block.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: STEP_MS / 2, easing: "ease-out", fill: "backwards" });
+        } else block.animate([{ opacity: 0 }, { opacity: 1 }], timing);
         continue;
       }
       const y = from.top - to.top + scrolled;

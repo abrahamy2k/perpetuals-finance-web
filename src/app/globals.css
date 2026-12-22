@@ -1361,6 +1361,29 @@ html[data-framed] .demo-dialog.m-auto {
 }
 
 /*
+ * The end of a position the person closed. Times are CLOSED_MS in motion.ts. On its detail the line of its distance
+ * goes first, because there is no distance left, then the rest. On Positions its row fades in its place.
+ */
+[data-ending] [data-meter="fill"],
+[data-ending] [data-meter="marker"],
+[data-ending] [data-meter="entry"] {
+  animation: demo-fade-out 200ms ease-out 140ms both;
+}
+
+[data-ending] {
+  animation: demo-fade-out 120ms ease-out 340ms both;
+}
+
+.demo-position-list > [data-leaving] {
+  animation: demo-fade-out 140ms ease-out both;
+}
+
+/* A part closed: the new value shows once the sheet is out of the way. */
+.demo-resized {
+  animation: demo-fade-in 240ms var(--ease-out-quart) 180ms both;
+}
+
+/*
  * Hold to open, only in Danger. The fill is the time left, so it is linear and lasts what the hold lasts (HOLD in
  * the core). Let go, it goes back from where it was. With Reduce Motion nothing sweeps: the label says to keep holding.
  */

@@ -136,12 +136,17 @@ export function PositionRows({
   snapshots,
   noteFor,
   arriving,
+  closing,
+  gone = false,
   onOpen,
 }: {
   readonly rows: readonly HeldRow[];
   readonly snapshots: readonly PositionSnapshot[];
   readonly noteFor: (snapshot: PositionSnapshot) => RowNote | undefined;
   readonly arriving?: string | undefined;
+  /** Closed just now: its row is still drawn, answers nothing, and fades once `gone`. */
+  readonly closing?: string | undefined;
+  readonly gone?: boolean;
   readonly onOpen: (id: string) => void;
 }) {
   const byId = new Map(snapshots.map((snapshot) => [snapshot.position.id, snapshot]));
@@ -151,6 +156,7 @@ export function PositionRows({
   });
   const cards = shown.filter((row) => !row.quiet).length;
   const quiet = shown.length - cards;
+  const leaves = (id: string) => gone && id === closing;
   const gap = (index: number) => (index > 0 && index <= cards ? "mt-12" : "");
   const line = (start: number, span = 1): CSSProperties => ({ gridRow: `${start + 1} / span ${span}` });
   return (
@@ -161,6 +167,8 @@ export function PositionRows({
           <li
             key={row.id}
             data-settle={row.id}
+            inert={row.id === closing}
+            data-leaving={leaves(row.id) ? "" : undefined}
             data-form={row.quiet ? "row" : "card"}
             data-divided={row.quiet && index > cards ? "" : undefined}
             className={`relative z-[1] col-start-1 ${gap(index)} ${row.id === arriving ? "demo-row-arrive" : ""}`}
@@ -173,7 +181,7 @@ export function PositionRows({
         );
       })}
       {quiet > 0 ? (
-        <li key="ground" role="presentation" aria-hidden="true" data-settle="ground" data-form="ground" className={`pointer-events-none relative col-start-1 ${gap(cards)}`} style={line(cards, quiet)}>
+        <li key="ground" role="presentation" aria-hidden="true" data-settle="ground" data-form="ground" data-leaving={shown.slice(cards).every((row) => leaves(row.id)) ? "" : undefined} className={`pointer-events-none relative col-start-1 ${gap(cards)}`} style={line(cards, quiet)}>
           <span className="demo-quiet-group absolute inset-x-0 top-0 h-full rounded-[20px]" />
         </li>
       ) : null}

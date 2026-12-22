@@ -16,7 +16,7 @@ import type { ConfirmationKind } from "@/core/copy";
 import { confirmationBanner } from "@/core/copy";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
-import type { CloseEstimate } from "@/core/position";
+import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import type { SendOutcome } from "@/core/send";
 import { shortAddress } from "@/core/send";
 import type { OrderPreview } from "@/core/ticket";
@@ -192,6 +192,8 @@ function DemoScreens({
   const account = useMemo(() => accountSummary(available, snapshots, reserved, held), [available, snapshots, reserved, held]);
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [sheet, setSheet] = useState<Sheet>("none");
+  /** The last reading of the position the person closed in full just now, while its end is on screen. */
+  const [ending, setEnding] = useState<PositionSnapshot | undefined>(undefined);
   const [recent, setRecent] = useState<readonly string[]>(["SOL-USD", "ETH-USD"]);
   const [lastOpened, setLastOpened] = useState<string | undefined>(undefined);
   // A forced review outcome (?send=, ?add=, ?order=, ?close=, ?margin=) applies to the first try of the visit only.
@@ -492,6 +494,8 @@ function DemoScreens({
   }, [markets]);
 
   function go(next: Screen) {
+    // The end of a close is seen on its detail and then on Positions, once.
+    if (next.name !== "positions" || screen.name !== "position" || screen.id !== ending?.position.id) setEnding(undefined);
     if (next.name !== "ticket") reviewPending.current = undefined;
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");
@@ -574,6 +578,8 @@ function DemoScreens({
 
   const detailId = screen.name === "position" ? screen.id : undefined;
   const detail = detailId ? snapshots.find((s) => s.position.id === detailId) : undefined;
+  // What the position's sheets stand on. The sheet that closed it leaves over its last reading, as any other does.
+  const under = detail ?? (ending?.position.id === detailId ? ending : undefined);
   const detailMarket = detail ? markets.get(detail.position.marketSymbol) : undefined;
 
   function onClosed(sheetEstimate: CloseEstimate) {
@@ -583,17 +589,18 @@ function DemoScreens({
     const done = closePosition(demoRef.current, position.id, sheetEstimate.share, detail.markPrice, rulesFor(position.marketSymbol));
     if (!done) return;
     // What returned to available, in cents, as the core credited it: the banner and the ledger read the same figure.
-    const { estimate, ending, returned } = done;
+    const { estimate, ending: closing, returned } = done;
     change(() => done.account);
-    const all = ending !== undefined;
-    if (ending) {
+    const all = closing !== undefined;
+    if (closing) {
+      setEnding(detail);
       setClosed((current) =>
         new Map(current).set(position.id, {
           marketSymbol: position.marketSymbol,
           direction: position.direction,
           kind: "closed",
-          result: ending.result,
-          returned: ending.returned,
+          result: closing.result,
+          returned: closing.returned,
           margin: position.margin,
         }),
       );
@@ -765,6 +772,7 @@ function DemoScreens({
         stale={snapshots.some((s) => session.isStale(s.position.marketSymbol))}
         openedAt={openedAt}
         arriving={screen.arriving}
+        closing={ending}
         pending={pending}
         onOpenPending={(id) => go({ name: "position", id, from: { name: "positions" } })}
       />
@@ -775,7 +783,9 @@ function DemoScreens({
     const symbol = detail?.position.marketSymbol ?? summary?.marketSymbol ?? (pendingOrder && "preview" in pendingOrder ? pendingOrder.preview.marketSymbol : undefined);
     content = (
       <PositionDetail
+        key={screen.id}
         snapshot={detail}
+        last={ending?.position.id === screen.id ? ending : undefined}
         closed={summary}
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={activityFor(history, screen.id).slice(0, 4)}
@@ -962,58 +972,58 @@ function DemoScreens({
         }}
         onClose={closeSheet}
       />
-      {detail ? (
+      {under ? (
         <>
           <CloseSheet
             open={sheet === "close"}
-            snapshot={detail}
-            base={assetOf(detail.position.marketSymbol)}
-            rules={rulesFor(detail.position.marketSymbol)}
+            snapshot={under}
+            base={assetOf(under.position.marketSymbol)}
+            rules={rulesFor(under.position.marketSymbol)}
             answer={forced.close ? closeAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, close: false }))}
             onClosed={onClosed}
             onUnknown={(estimate) => {
-              const { position } = detail;
+              const { position } = under;
               hold({
                 kind: "close",
                 positionId: position.id,
                 share: estimate.share,
-                markPrice: detail.markPrice,
+                markPrice: under.markPrice,
                 returned: closeCash(position, estimate, rulesFor(position.marketSymbol)).returned,
               });
             }}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AddMarginSheet
             open={sheet === "addMargin"}
-            snapshot={detail}
+            snapshot={under}
             available={available}
-            rules={rulesFor(detail.position.marketSymbol)}
+            rules={rulesFor(under.position.marketSymbol)}
             answer={forced.margin ? marginAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
             onAdded={onMarginAdded}
             onUnknown={(amount) => {
-              hold({ kind: "addMargin", positionId: detail.position.id, amount });
+              hold({ kind: "addMargin", positionId: under.position.id, amount });
             }}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AutoCloseSheet
             open={sheet === "autoClose"}
             isLimit={false}
-            current={detail.position.autoClose}
+            current={under.position.autoClose}
             basis={{
-              direction: detail.position.direction,
-              referencePrice: detail.markPrice,
-              leverage: detail.position.leverage,
-              liquidationPrice: detail.liquidationPrice,
-              size: detail.position.size,
-              entryPrice: detail.position.entryPrice,
-              margin: detail.position.margin,
+              direction: under.position.direction,
+              referencePrice: under.markPrice,
+              leverage: under.position.leverage,
+              liquidationPrice: under.liquidationPrice,
+              size: under.position.size,
+              entryPrice: under.position.entryPrice,
+              margin: under.position.margin,
             }}
             onSet={onPositionAutoClose}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
         </>

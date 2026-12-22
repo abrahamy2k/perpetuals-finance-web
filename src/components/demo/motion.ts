@@ -56,6 +56,15 @@ export function splashSeenMs(reduced: boolean): number {
 export const HOME_ENTRANCE_MS = { rise: 360, apart: 50, all: 800 } as const;
 
 /**
+ * The end of a position the person closed in full, in ms. On its detail, from the moment the close is confirmed: the
+ * line of its distance fades (`line`, after `sheet`), then the rest (`out`), and the summary takes its place at
+ * `summary`. On Positions, from the summary's Done: its row is still there while the screen comes into view
+ * (`seen`), fades (`row`), and the list settles over the step while its result arrives as the first row of History.
+ * The CSS that draws each part (`data-ending`, `data-leaving`, `demo-resized`) uses the same values.
+ */
+export const CLOSED_MS = { sheet: 140, line: 200, out: 120, summary: 460, seen: 300, row: 140 } as const;
+
+/**
  * Add margin, from the form to its result, in ms from the frame the result begins. The sheet resizes over
  * `sheet`; the figure holds its old width through `hold` more, long enough to be read, then steps once.
  * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`, `demo-figure-step`) uses the same values.

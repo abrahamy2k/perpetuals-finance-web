@@ -2,7 +2,7 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ZERO } from "@/core/decimal";
 import { dollars, effectiveLeverage, leverage, price, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
@@ -20,6 +20,7 @@ import type { RowNote } from "./PositionRows";
 import { PositionRows } from "./PositionRows";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { StaleNote } from "./StaleNote";
+import { CLOSED_MS, reducedMotion } from "./motion";
 import { usePressed, useSettle } from "./useSettle";
 
 export interface PositionsScreenProps {
@@ -41,6 +42,8 @@ export interface PositionsScreenProps {
   readonly onOpenPending?: ((id: string) => void) | undefined;
   /** The position that has just opened, when its result was left by Done: every other row is in place and it comes last. */
   readonly arriving?: string | undefined;
+  /** The position the person closed just now, as last read: its row leaves the list here and its result arrives in History. */
+  readonly closing?: PositionSnapshot | undefined;
 }
 
 /** What the dock and its fade cover at the bottom of the screen. */
@@ -64,14 +67,25 @@ export function PositionsScreen({
   pending = [],
   onOpenPending,
   arriving,
+  closing,
 }: PositionsScreenProps) {
   const pendingOrders = pending.filter((p) => p.kind === "open" || p.kind === "limit");
   const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
   const main = useRef<HTMLElement>(null);
   // Forms and order hold still while a finger is on the list, then settle in one step.
   const pressed = usePressed(main);
-  const [rows, setRows] = useState(() => heldRows([], snapshots));
-  const next = heldRows(rows, snapshots);
+  // The line under the title counts what is open from the first frame; only the row that closed takes a moment to go.
+  const [scene, setScene] = useState<"seen" | "leaving" | "over">(() => (closing && !reducedMotion() ? "seen" : "over"));
+  useEffect(() => {
+    if (scene === "over" || pressed) return undefined;
+    const timer = window.setTimeout(() => setScene(scene === "seen" ? "leaving" : "over"), scene === "seen" ? CLOSED_MS.seen : CLOSED_MS.row);
+    return () => window.clearTimeout(timer);
+  }, [scene, pressed]);
+  const ghost = scene === "over" ? undefined : closing;
+  const listed = ghost ? [...snapshots, ghost] : snapshots;
+  const result = closing ? history.find((entry) => entry.positionId === closing.position.id) : undefined;
+  const [rows, setRows] = useState(() => heldRows([], listed));
+  const next = heldRows(rows, listed);
   if (!pressed && !sameRows(rows, next)) setRows(next);
   useSettle(main, rows.map((row) => `${row.id}:${row.state === "safe" ? "row" : "card"}`).join(" "));
   const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
@@ -81,7 +95,7 @@ export function PositionsScreen({
   }, [arriving]);
   // Rows of one market and side carry a last line, entry and time, so each reads apart.
   const sameSide = (row: PositionSnapshot) =>
-    snapshots.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
+    listed.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
   const noteFor = (row: PositionSnapshot): RowNote | undefined => {
     const item = pendingOn(row.position.id);
     if (item) return { text: pendingLines(item).detail, checking: true };
@@ -128,9 +142,9 @@ export function PositionsScreen({
           </section>
         ) : null}
 
-        {snapshots.length > 0 ? (
+        {listed.length > 0 ? (
           <section aria-label="Open positions">
-            <PositionRows rows={rows} snapshots={snapshots} noteFor={noteFor} arriving={arriving} onOpen={onOpenPosition} />
+            <PositionRows rows={rows} snapshots={listed} noteFor={noteFor} arriving={arriving} closing={ghost?.position.id} gone={scene === "leaving"} onOpen={onOpenPosition} />
           </section>
         ) : null}
 
@@ -172,11 +186,11 @@ export function PositionsScreen({
           </section>
         ) : null}
 
-        <section data-settle="history" aria-labelledby="history-title" className="flex flex-col gap-12">
-          <h2 id="history-title" className="type-wide-section text-text-primary">
+        <section aria-labelledby="history-title" className="flex flex-col gap-12">
+          <h2 id="history-title" data-settle="history" className="type-wide-section text-text-primary">
             History
           </h2>
-          <HistoryList entries={history} now={now} />
+          <HistoryList entries={ghost ? history.filter((entry) => entry !== result) : history} now={now} settles arriving={result?.id} />
         </section>
       </main>
       <Dock selected="positions" onTab={onTab} onNewTrade={onNewTrade} />
@@ -239,12 +253,29 @@ function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; reado
   );
 }
 
-export function HistoryList({ entries, now }: { readonly entries: readonly HistoryEntry[]; readonly now: number }) {
+export function HistoryList({
+  entries,
+  now,
+  settles = false,
+  arriving,
+}: {
+  readonly entries: readonly HistoryEntry[];
+  readonly now: number;
+  /** Its rows move with the list above them. */
+  readonly settles?: boolean;
+  /** The result of a close seen just now: it shows once the rows above have made way. */
+  readonly arriving?: string | undefined;
+}) {
   if (entries.length === 0) return <p className="type-wide-caption text-text-secondary">Nothing yet.</p>;
   return (
     <ul className="flex flex-col gap-16">
       {entries.map((entry) => (
-        <li key={entry.id} className="flex items-center justify-between gap-12">
+        <li
+          key={entry.id}
+          data-settle={settles ? `history ${entry.id}` : undefined}
+          data-arriving={entry.id === arriving ? "" : undefined}
+          className="flex items-center justify-between gap-12"
+        >
           <span className="flex min-w-0 flex-1 items-center gap-12">
             <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={36} />
             <span className="flex min-w-0 flex-col">
