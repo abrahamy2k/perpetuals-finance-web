@@ -127,7 +127,7 @@ const style = (
   tabular: options.tabular ?? false,
 });
 
-/** The sixteen Figma text styles, all Archivo. Display type never exceeds 64px. */
+/** The text styles, all Archivo. Display type never exceeds 64px. */
 export const textStyles = {
   "display-amount": style(56, 60, 112, 600, { trackingPercent: -2, tabular: true }),
   "display-balance": style(40, 44, 112, 600, { trackingPercent: -2, tabular: true }),
@@ -135,6 +135,8 @@ export const textStyles = {
   "title-screen": style(17, 22, 125, 700, { trackingPercent: 6, uppercase: true }),
   "title-section": style(13, 16, 125, 650, { trackingPercent: 8, uppercase: true }),
   "title-sheet": style(17, 22, 112, 600),
+  /* The title of a tab's own screen: Markets, Positions, Wallet. */
+  "title-level-one": style(28, 34, 125, 550, { trackingPercent: -1.5 }),
   "label-ticker": style(16, 20, 115, 650, { trackingPercent: 2 }),
   "label-button": style(15, 20, 118, 650, { trackingPercent: 4, uppercase: true }),
   "label-chip": style(13, 16, 110, 550, { tabular: true }),

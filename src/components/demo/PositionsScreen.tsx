@@ -17,6 +17,7 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DangerGlyph } from "./Sheet";
+import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { StaleNote } from "./StaleNote";
 
 export interface PositionsScreenProps {
@@ -66,9 +67,20 @@ export function PositionsScreen({
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
-      <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[72px] pb-[136px]">
-        <h1 className="type-title-sheet text-center text-text-primary">Positions</h1>
-        {stale ? <StaleNote now={now} /> : null}
+      <TitleBand title="Positions" />
+      <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[68px] pb-[136px]">
+        {/* The title, then what it holds, then a banner: 24 px to the first card. */}
+        <div className="-mb-8 flex flex-col gap-24">
+          <div className="flex flex-col gap-4">
+            <ScreenTitle>Positions</ScreenTitle>
+            <p className="type-wide-caption text-text-secondary">
+              {rows.length === 0
+                ? "No open positions."
+                : `${rows.length} open · Unrealised ${signedDollars(account.unrealisedPnL)}, before fees`}
+            </p>
+          </div>
+          {stale ? <StaleNote now={now} /> : null}
+        </div>
 
         {pendingOrders.length > 0 ? (
           <section aria-label="Pending" className="flex flex-col gap-12">
@@ -85,36 +97,28 @@ export function PositionsScreen({
           </section>
         ) : null}
 
-        <section aria-labelledby="open-title" className="flex flex-col gap-12">
-          <div className="flex flex-col gap-4">
-            <h2 id="open-title" className="type-wide-section text-text-primary">
-              Open positions
-            </h2>
-            <p className="type-wide-caption text-text-secondary">
-              {rows.length === 0
-                ? "No open positions."
-                : `${rows.length} open · Unrealised ${signedDollars(account.unrealisedPnL)}, before fees`}
-            </p>
-          </div>
-          <ul className="flex flex-col gap-12">
-            {rows.map((row) => (
-              <li key={row.position.id}>
-                <PositionRow
-                  snapshot={row}
-                  onOpen={() => onOpenPosition(row.position.id)}
-                  opened={sameSide(row) ? relativeTime(openedAt?.get(row.position.id) ?? now, now) : undefined}
-                  checking={(() => {
-                    const item = pendingOn(row.position.id);
-                    return item ? pendingLines(item).detail : undefined;
-                  })()}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+        {rows.length > 0 ? (
+          <section aria-label="Open positions">
+            <ul className="flex flex-col gap-12">
+              {rows.map((row) => (
+                <li key={row.position.id}>
+                  <PositionRow
+                    snapshot={row}
+                    onOpen={() => onOpenPosition(row.position.id)}
+                    opened={sameSide(row) ? relativeTime(openedAt?.get(row.position.id) ?? now, now) : undefined}
+                    checking={(() => {
+                      const item = pendingOn(row.position.id);
+                      return item ? pendingLines(item).detail : undefined;
+                    })()}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
         {orders.length > 0 ? (
-          <section id="orders" aria-labelledby="orders-title" className="flex scroll-mt-24 flex-col gap-12">
+          <section id="orders" aria-labelledby="orders-title" className="flex flex-col gap-12">
             <h2 id="orders-title" className="type-wide-section text-text-primary">
               Orders
             </h2>
@@ -279,11 +283,7 @@ export function HistoryList({ entries, now }: { readonly entries: readonly Histo
       {entries.map((entry) => (
         <li key={entry.id} className="flex items-center justify-between gap-12">
           <span className="flex min-w-0 flex-1 items-center gap-12">
-            {entry.asset ? (
-              <CoinMark mark={coinMark(entry.asset)} size={36} />
-            ) : (
-              <span aria-hidden="true" className="size-36 shrink-0 rounded-full bg-surface-tint-strong-opaque" />
-            )}
+            <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={36} />
             <span className="flex min-w-0 flex-col">
               <span className="type-wide-label break-words text-text-primary">{entry.title}</span>
               {/* One detail line: the market part truncates first, the time hugs and is never cut. */}

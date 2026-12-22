@@ -12,6 +12,7 @@ import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
+import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { Glyph } from "./Glyph";
 
 export interface WalletScreenProps {
@@ -38,9 +39,10 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
-      <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-[72px] pb-[136px]">
-        <h1 className="type-title-sheet text-center text-text-primary">Wallet</h1>
-        <section aria-labelledby="available-label" className="flex flex-col gap-8 pt-16">
+      <TitleBand title="Wallet" />
+      <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-[68px] pb-[136px]">
+        <ScreenTitle>Wallet</ScreenTitle>
+        <section aria-labelledby="available-label" className="flex flex-col gap-8">
           <p id="available-label" className="type-wide-label text-text-secondary">
             Available (USDC)
           </p>

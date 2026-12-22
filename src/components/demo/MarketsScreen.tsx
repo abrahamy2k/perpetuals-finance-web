@@ -9,6 +9,7 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { Glyph } from "./Glyph";
 import { RecentAndMovers, searchMarkets } from "./MarketPicker";
+import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { FeedErrorNote, StaleNote } from "./StaleNote";
 
 type Filter = "gainers" | "losers" | "max80";
@@ -77,14 +78,15 @@ export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
-      <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[72px] pb-[136px]">
-        <h1 className={searching ? "sr-only" : "type-title-sheet text-center text-text-primary"}>Markets</h1>
+      <TitleBand title="Markets" quiet={searching} />
+      <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[68px] pb-[136px]">
+        <ScreenTitle quiet={searching}>Markets</ScreenTitle>
         {feedError ? (
           <FeedErrorNote onRetry={onRetry} />
         ) : stale ? (
           <StaleNote now={now} />
         ) : null}
-        <div className={`flex items-center gap-12 ${searching ? "" : "mt-16"}`}>
+        <div className="flex items-center gap-12">
           <label className="demo-field-input flex h-44 min-w-0 flex-1 items-center gap-8 rounded-full px-16 focus-within:outline-2 focus-within:outline-brand-accent">
             <Glyph icon="/app/icons/ui/search.svg" size={18} className="text-text-secondary" />
             <span className="sr-only">Search markets</span>

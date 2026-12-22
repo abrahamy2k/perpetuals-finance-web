@@ -106,6 +106,14 @@
   font-variation-settings: "wdth" 112, "wght" 600;
 }
 
+@utility type-title-level-one {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 550;
+  font-variation-settings: "wdth" 125, "wght" 550;
+  letter-spacing: -0.015em;
+}
+
 @utility type-label-ticker {
   font-size: 16px;
   line-height: 20px;
@@ -516,6 +524,17 @@
 
 .demo-scroll-edge {
   background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, #020f1a 28%, #020f1a 100%);
+}
+
+/* The top of a scrolled screen: content fades out under the small title. */
+.demo-top-edge {
+  background-image: linear-gradient(180deg, #020f1a 0%, #020f1a 60%, rgba(2, 15, 26, 0) 100%);
+}
+
+/* What scrolls into view, by focus or by a link, stops under that band and never behind it. */
+html:has([data-title-band]),
+.demo-frame:has([data-title-band]) {
+  scroll-padding-top: 72px;
 }
 
 .demo-scrim-header {

@@ -187,18 +187,11 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         <span className="demo-scrim-markets absolute top-[1172px] left-0 h-[307px] w-full" />
       </div>
 
-      <main id="main" className="flex flex-col items-center gap-24 pt-[99px] pb-[136px]">
+      <main id="main" className="flex flex-col items-center gap-24 pt-[71px] pb-[136px]">
         <h1 className="sr-only">Home</h1>
         <span role="status" aria-live="polite" className="sr-only">
           {spoken.text}
         </span>
-        {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="-mt-8 w-[370px] max-w-[calc(100%-32px)]" /> : null}
-        {status?.kind === "stale" ? (
-          <p className="demo-note type-wide-caption -mt-8 flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
-            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
-            Prices are delayed. Reconnecting.
-          </p>
-        ) : null}
         <section aria-labelledby="equity-label" className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
           <p id="equity-label" className="type-wide-label text-text-secondary">
             Total equity (USDC)
@@ -229,6 +222,13 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
+        {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="w-[370px] max-w-[calc(100%-32px)]" /> : null}
+        {status?.kind === "stale" ? (
+          <p className="demo-note type-wide-caption flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
+            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
+            Prices are delayed. Reconnecting.
+          </p>
+        ) : null}
         {/* On a narrow screen the gaps give way before the labels: each keeps its 82 px column down to 294 px. */}
         <ul
           aria-label="Actions"
