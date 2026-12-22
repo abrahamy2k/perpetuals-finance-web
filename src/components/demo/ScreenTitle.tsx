@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { frameElement } from "./frame";
+import { frameElement, useFramed } from "./frame";
 
 const TITLE_ID = "screen-title";
 
@@ -24,6 +24,8 @@ export function ScreenTitle({ children, quiet = false }: { readonly children: st
  */
 export function TitleBand({ title, quiet = false }: { readonly title: string; readonly quiet?: boolean }) {
   const [gone, setGone] = useState(false);
+  // The title scrolls in the column or in the page: when that changes, it is watched against the new one.
+  const framed = useFramed();
 
   useEffect(() => {
     const heading = document.getElementById(TITLE_ID);
@@ -31,7 +33,7 @@ export function TitleBand({ title, quiet = false }: { readonly title: string; re
     const watch = new IntersectionObserver(([entry]) => entry && setGone(!entry.isIntersecting), { root: frameElement() });
     watch.observe(heading);
     return () => watch.disconnect();
-  }, []);
+  }, [framed]);
 
   const shown = gone && !quiet;
   return (

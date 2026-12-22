@@ -9,6 +9,7 @@ import type { LiveTransport } from "@/core/live";
 import { SAVED_DAY, browserTransport, startLive } from "@/core/live";
 import { DemoRoot, LiveRoot } from "./DemoRoot";
 import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode";
+import { useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
@@ -29,25 +30,18 @@ function acknowledged(prices: Prices): boolean {
   }
 }
 
-/** 1100 px and wider: the framed column and the context panel. */
-const WIDE = "(min-width: 1100px)";
-function subscribeWide(onChange: () => void): () => void {
-  const query = window.matchMedia(WIDE);
-  query.addEventListener("change", onChange);
-  return () => query.removeEventListener("change", onChange);
-}
-const isWide = () => window.matchMedia(WIDE).matches;
-
 /**
- * The framed presentation: the app in a 390 column with its own scroll, a context panel 64 to its right,
- * the pair centred, and Home's field drawn on the whole viewport. Sheets open over the column.
+ * Where the app is drawn. At 1100 px and wider: a 390 column with its own scroll, a context panel 64 to its
+ * right, the pair centred, and Home's field on the whole viewport; sheets open over the column. Narrower: the
+ * page itself. Both are one tree, so a window resized across that width, or a tablet turned, keeps its visit:
+ * the same account, the same screen and the same connection.
  */
-function Framed({ children }: { readonly children: (slot: HTMLElement | null) => ReactNode }) {
+function Shell({ framed, children }: { readonly framed: boolean; readonly children: (slot: HTMLElement | null) => ReactNode }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   // Where the column is, for the sheets (top layer) and the field's anchor.
   useEffect(() => {
-    if (!frame) return;
+    if (!framed || !frame) return;
     const root = document.documentElement;
     const place = () => {
       const box = frame.getBoundingClientRect();
@@ -67,13 +61,18 @@ function Framed({ children }: { readonly children: (slot: HTMLElement | null) =>
       window.removeEventListener("resize", place);
       delete root.dataset.framed;
     };
-  }, [frame]);
+  }, [framed, frame]);
+  // Unframed, the two boxes are not there for layout: the screens sit on the page as if nothing held them.
   return (
-    <div className="demo-shell flex min-h-dvh items-center justify-center gap-64">
-      <div ref={setFrame} data-frame className="demo-frame relative w-[390px] shrink-0 overflow-x-hidden overflow-y-auto rounded-[44px] border border-border-subtle">
-        {children(slot)}
+    <div className={framed ? "demo-shell flex min-h-dvh items-center justify-center gap-64" : "contents"}>
+      <div
+        ref={setFrame}
+        data-frame={framed ? "" : undefined}
+        className={framed ? "demo-frame relative w-[390px] shrink-0 overflow-x-hidden overflow-y-auto rounded-[44px] border border-border-subtle" : "contents"}
+      >
+        {children(framed ? slot : null)}
       </div>
-      <aside ref={setSlot} aria-label="About this screen" className="w-[320px] shrink-0" />
+      {framed ? <aside ref={setSlot} aria-label="About this screen" className="w-[320px] shrink-0" /> : null}
     </div>
   );
 }
@@ -171,10 +170,10 @@ export function DemoApp({
   readonly whileAway?: boolean;
 }) {
   const seen = useSyncExternalStore(subscribe, () => acknowledged(prices), () => false);
-  const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
+  const wide = useFramed();
   const [phase, setPhase] = useState<Phase>({ name: "notice" });
   const visit = { sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, resolve, resolveAfterMs, whileAway };
-  const framed = (root: (slot: HTMLElement | null) => ReactNode) => (wide ? <Framed>{root}</Framed> : root(null));
+  const framed = (root: (slot: HTMLElement | null) => ReactNode) => <Shell framed={wide}>{root}</Shell>;
 
   function open() {
     acknowledge(prices);
