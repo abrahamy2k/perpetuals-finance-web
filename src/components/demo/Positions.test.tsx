@@ -109,6 +109,19 @@ describe("close sheet", () => {
     expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");
   });
 
+  it("keeps the figures it was sent with while it leaves, on a position that is already half", () => {
+    const sheet = (open: boolean, snapshot: PositionSnapshot) => (
+      <CloseSheet open={open} snapshot={snapshot} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />
+    );
+    const chosen = () => screen.getAllByRole("button", { pressed: true }).map((chip) => chip.textContent);
+    const view = render(sheet(true, sol));
+    expect(chosen()).toEqual(["50%"]);
+    const half = snapshot({ ...solPosition, margin: solPosition.margin.dividedBy(2), size: solPosition.size.dividedBy(2) }, exact("187.01"), DEMO_RULES);
+    view.rerender(sheet(false, half));
+    expect(chosen()).toEqual(["50%"]);
+    expect(screen.getByText("Back to available $39.33")).toBeTruthy();
+  });
+
   it("drops the liquidation row on a full close, since nothing is left open", () => {
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "100%" }));

@@ -41,9 +41,12 @@ export function closeShareText(share: Decimal): string {
 
 /** Close: a share by chip or a size on the keypad, the result after fees, then close. */
 export function CloseSheet(props: CloseSheetProps) {
+  // On its way out the sheet keeps the figures it was sent with: the position under it has already changed.
+  const [sent, setSent] = useState(props.snapshot);
+  if (props.open && sent !== props.snapshot) setSent(props.snapshot);
   return (
     <SheetDialog open={props.open} labelledBy="close-title" onClose={props.onClose}>
-      <CloseBody {...props} />
+      <CloseBody {...props} snapshot={props.open ? props.snapshot : sent} />
     </SheetDialog>
   );
 }

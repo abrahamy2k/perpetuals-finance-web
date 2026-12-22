@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1120 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1121 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -75,7 +75,7 @@ Both cores are driven by one file of test vectors, `src/core/vectors/test-vector
 A visit uses one source from start to end.
 
 - **Start.** A visit opens on the splash and goes on to Home by itself: the field comes in, the mark eases in over it, and when the mark has rested and the request and the socket have both answered, the splash leaves while Home's blocks come in one after another. After 2 seconds of waiting it says what it is waiting for. An error, an answer that cannot be read or 6 seconds without both is a failure: the visitor can try again, or open the demo with the saved prices. A reload goes back to live ones.
-- **The three open positions** are examples placed around the price of that moment: SOL and ETH with a small gain, DOGE solved backwards from its liquidation price so it opens 4.3% away, in Caution. That holds while DOGE is under a dollar. Nothing is kept: a reload starts again.
+- **The three open positions** are examples placed around the price of that moment: SOL and ETH with a small gain, DOGE solved backwards from its liquidation price so it opens 4.3% away, in Caution. That holds up to a DOGE price of about $0.99. Nothing is kept: a reload starts again.
 - **Delays.** A market with no price for 10 seconds keeps its last one and every write waits. When prices return, the candles of the gap decide whether a position was liquidated meanwhile, before the new price is shown.
 - **Rules.** Liquidation follows the venue's isolated rule with its margin tiers, by market, and each fill costs 0.045%.
 - **Charts.** Candles of 1 minute for the last hour and of 5 minutes for 24 hours, asked for when a chart opens. The live price moves the last one.
