@@ -285,7 +285,7 @@ describe("Limit price: the first key replaces the prefill", () => {
     );
     fireEvent.click(screen.getByRole("button", { name: "Limit" }));
     const field = screen.getByLabelText("Limit price") as HTMLInputElement;
-    expect(field.value).toBe("$187.01");
+    expect(field.value).toBe("$186.07");
     keys("180");
     expect(field.value).toBe("$180");
     expect(screen.getByText("Opens if SOL reaches $180.00")).toBeTruthy();

@@ -117,18 +117,44 @@ describe("a limit the market is already past, on the ticket", () => {
     expect(review().disabled).toBe(false);
   });
 
-  it("follows the price until it is edited, and then holds what was typed", () => {
+  it("starts 0.5% away on its own side, changes with the side, and follows the price until it is edited", () => {
     const { price } = ticket();
-    expect(field().value).toBe("$57.41");
+    expect(field().value).toBe("$57.12");
+    fireEvent.click(screen.getByRole("radio", { name: "Short" }));
+    expect(field().value).toBe("$57.70");
+    fireEvent.click(screen.getByRole("radio", { name: "Long" }));
+    expect(field().value).toBe("$57.12");
     amount();
     price("57.02");
-    expect(field().value).toBe("$57.02");
+    expect(field().value).toBe("$56.73");
     expect(review().disabled).toBe(false);
     fireEvent.focus(field());
     fireEvent.keyDown(field(), { key: "5" });
     fireEvent.keyDown(field(), { key: "0" });
     price("58.00");
     expect(field().value).toBe("$50");
+    fireEvent.click(screen.getByRole("radio", { name: "Short" }));
+    expect(field().value).toBe("$50");
+  });
+
+  it("emptied and left, goes back to where it starts", () => {
+    const { price } = ticket();
+    keys("5");
+    tap("Delete");
+    expect(field().value).toBe("");
+    amount();
+    expect(field().value).toBe("$57.12");
+    price("60.00");
+    expect(field().value).toBe("$59.70");
+    expect(review().disabled).toBe(false);
+  });
+
+  it("an ordinary move does not stop someone who only chose Limit", () => {
+    const { price } = ticket();
+    amount();
+    tap("Review");
+    price("57.20");
+    expect(dialog().getByRole<HTMLButtonElement>("button", { name: "Place limit long · $70" }).disabled).toBe(false);
   });
 });
 
@@ -170,13 +196,13 @@ describe("a price that crosses the limit under Review", () => {
     const { price } = ticket();
     amount();
     tap("Review");
-    expect(dialog().getByText("$57.41")).toBeTruthy();
+    expect(dialog().getByText("$57.12")).toBeTruthy();
     price("57.60");
-    expect(dialog().getByText("$57.41")).toBeTruthy();
-    price("57.30");
-    expect(dialog().getByText(/^SOL is already below \$57\.41\./)).toBeTruthy();
+    expect(dialog().getByText("$57.12")).toBeTruthy();
+    price("57.00");
+    expect(dialog().getByText(/^SOL is already below \$57\.12\./)).toBeTruthy();
     tap("Close");
-    expect(field().value).toBe("$57.30");
+    expect(field().value).toBe("$56.71");
   });
 
   it("an order with no answer was sent when it was right: it is not refused for the price of later", () => {

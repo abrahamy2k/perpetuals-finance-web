@@ -1,6 +1,5 @@
 import { liquidation, moveToLiquidation } from "./liquidationModel";
-import type { Decimal } from "./decimal";
-import { ONE, cents, rounded } from "./decimal";
+import { Decimal, ONE, cents, exact, rounded, settled } from "./decimal";
 import { priceScale } from "./format";
 import * as TradingMath from "./math";
 import type { PositionSnapshot } from "./position";
@@ -136,6 +135,20 @@ export function isLimitPassed(direction: Direction, limitPrice: Decimal, marketP
   const limit = rounded(limitPrice, priceScale(limitPrice));
   const market = rounded(marketPrice, priceScale(marketPrice));
   return direction === "long" ? limit.greaterThan(market) : limit.lessThan(market);
+}
+
+/** How far from the price shown a limit starts, on the side it waits on: room for an ordinary move. */
+const LIMIT_START = exact("0.005");
+
+/**
+ * Where a limit price starts: 0.5% under the price shown for a long, 0.5% over it for a short, rounded away from it,
+ * so it never starts closer than that or on the wrong side.
+ */
+export function limitStart(direction: Direction, marketPrice: Decimal): Decimal {
+  const shown = rounded(marketPrice, priceScale(marketPrice));
+  const start = settled(shown.times(direction === "long" ? ONE.minus(LIMIT_START) : ONE.plus(LIMIT_START)));
+  const away = direction === "long" ? Decimal.ROUND_FLOOR : Decimal.ROUND_CEIL;
+  return start.toDecimalPlaces(priceScale(start, away), away);
 }
 
 export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: TradingRules): TicketState {

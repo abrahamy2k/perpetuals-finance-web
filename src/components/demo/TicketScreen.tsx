@@ -10,13 +10,13 @@ import * as AmountInput from "@/core/amountInput";
 import { autoCloseMessage } from "@/core/autoCloseForm";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
-import { ZERO, cents, rounded } from "@/core/decimal";
+import { ZERO, cents } from "@/core/decimal";
 import { dollars, fixed, liquidationPrice, price, priceScale, riskPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import type { VenueAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
 import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/ticket";
-import { evaluateTicket, isLimitPassed, marginAndSize, orderPreview } from "@/core/ticket";
+import { evaluateTicket, isLimitPassed, limitStart, marginAndSize, orderPreview } from "@/core/ticket";
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
 import { Glyph } from "./Glyph";
@@ -139,15 +139,16 @@ export function TicketScreen({
   const [target, setTarget] = useState<"amount" | "limit">("amount");
   // The prefilled limit price is selected on focus: the first key replaces it.
   const [limitSelected, setLimitSelected] = useState(false);
-  // Until it is edited the limit price is the current one. Under Review it holds still, as the order does.
+  // Until it is edited the limit price stays 0.5% from the current one, on its own side. Under Review it holds still,
+  // as the order does.
   const [limitEdited, setLimitEdited] = useState(false);
   const [limitReviewed, setLimitReviewed] = useState<string | undefined>(undefined);
 
   const shownLeverage = draftLeverage ?? leverage;
   const typedValue = AmountInput.value(amount);
   const prefill = () => {
-    const scale = priceScale(market.price);
-    return rounded(market.price, scale).toFixed(scale);
+    const start = limitStart(direction, market.price);
+    return start.toFixed(priceScale(start));
   };
   const limitInput = limitEdited ? limitPrice : { ...limitPrice, text: limitReviewed ?? prefill() };
   const limitValue = AmountInput.value(limitInput);
@@ -240,6 +241,12 @@ export function TicketScreen({
     if (!key) return;
     press(key);
     event.preventDefault();
+  }
+
+  /** The keypad types into the amount. A limit price left empty goes back to where it starts. */
+  function chooseAmount() {
+    setTarget("amount");
+    if (AmountInput.isEmpty(limitPrice)) setLimitEdited(false);
   }
 
   function openReview() {
@@ -335,7 +342,7 @@ export function TicketScreen({
             <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
-              onClick={() => setTarget("amount")}
+              onClick={chooseAmount}
               aria-label={`${mode === "margin" ? "Margin" : "Size"} ${typed(amount)}${isLimit ? ", type with the keypad" : ""}`}
               className={`rounded-[16px] px-12 ${isLimit && target === "amount" ? "outline-2 outline-offset-2 outline-brand-accent" : ""}`}
             >

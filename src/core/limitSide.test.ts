@@ -2,10 +2,11 @@ import { describe, expect, it } from "vitest";
 import type { DemoAccount } from "./account";
 import { applyMarks, placeLimit } from "./account";
 import { limitPassedText } from "./copy";
-import { exact } from "./decimal";
+import { exact, rounded } from "./decimal";
 import { DEMO_RULES, SPEC_DEMO_MARKETS } from "./demoData";
+import { priceScale } from "./format";
 import type { OrderTicket } from "./ticket";
-import { evaluateTicket, isLimitPassed, orderPreview } from "./ticket";
+import { evaluateTicket, isLimitPassed, limitStart, orderPreview } from "./ticket";
 import type { Direction } from "./types";
 
 const sol = SPEC_DEMO_MARKETS.find((m) => m.symbol === "SOL-USD");
@@ -23,6 +24,34 @@ const issues = (order: OrderTicket) => {
   const state = evaluateTicket(order, exact("1000"), DEMO_RULES);
   return state.type === "invalid" ? state.issues.map((issue) => issue.type) : [];
 };
+
+describe("where a limit starts", () => {
+  it.each([
+    ["57.41", "57.12", "57.7"],
+    ["45309.60", "45083.05", "45536.15"],
+    ["1.12", "1.11", "1.13"],
+    ["0.047546", "0.047308", "0.047784"],
+    // Across a change of decimals, each side takes those of its own price.
+    ["1.002", "0.995", "1.01"],
+  ])("is 0.5%% from %s, rounded away from it: %s for a long, %s for a short", (market, long, short) => {
+    expect(limitStart("long", exact(market)).toString()).toBe(long);
+    expect(limitStart("short", exact(market)).toString()).toBe(short);
+  });
+
+  it("is never past the market, nor closer than 0.5%", () => {
+    for (let i = 1; i < 4000; i += 7) {
+      for (const text of [`${i}.${String(i % 100).padStart(2, "0")}`, `0.${String(i * 31).padStart(6, "0")}`]) {
+        const market = exact(text);
+        for (const direction of ["long", "short"] as const) {
+          const start = limitStart(direction, market);
+          expect(isLimitPassed(direction, start, market), `${direction} ${text}`).toBe(false);
+          const shown = rounded(market, priceScale(market));
+          expect(start.minus(shown).abs().greaterThanOrEqualTo(shown.times("0.005")), `${direction} ${text}`).toBe(true);
+        }
+      }
+    }
+  });
+});
 
 describe("a limit on the wrong side of the price", () => {
   it("is refused on both sides, and allowed at the price shown", () => {
