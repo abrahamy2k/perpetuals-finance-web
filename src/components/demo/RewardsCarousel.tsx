@@ -44,9 +44,7 @@ export function RewardsCarousel({
               <button
                 type="button"
                 onClick={() => onOpen(reward.marketSymbol)}
-                // The card opens its market paid or not, so its name keeps the market.
-                aria-label={`${reward.amount} ${reward.label}${reward.paid ? ` for trading ${reward.marketSymbol.replace(/-USD$/, "")}` : ""}`}
-                className="demo-glass-card flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                className="demo-glass-card relative flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
               >
                 {art ? (
                   <Image
@@ -61,10 +59,12 @@ export function RewardsCarousel({
                 <span className="flex flex-col gap-8">
                   <span className="type-wide-card-title text-text-primary">
                     {reward.amount}
-                  </span>
+                  </span>{" "}
                   {/* "Paid" is shorter than the condition it replaces: the card keeps its width, so its neighbours stay. */}
                   <span className="demo-reserve type-wide-caption text-text-secondary" data-reserve={reward.condition}>
-                    <span>{reward.label}</span>
+                    <span>{reward.label}</span>{" "}
+                    {/* The card opens its market paid or not, so its name keeps the market. */}
+                    {reward.paid ? <span className="sr-only">for trading {reward.marketSymbol.replace(/-USD$/, "")}</span> : null}
                   </span>
                 </span>
               </button>
