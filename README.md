@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 971 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 977 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -43,13 +43,24 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 node scripts/audit-
 
 `measure:lab` writes screenshots and `measurements.json` to `docs/lab/`.
 
+## Where things are
+
+| Folder | What it holds |
+| --- | --- |
+| `src/core/` | The trading core: account, orders, risk, formatting and the shared vectors. No React |
+| `src/components/demo/` | The product screens and sheets at `/demo` |
+| `src/components/lab/` | The Liquid Glass and leverage studies at `/lab` |
+| `src/glass/` | The four ways to draw the glass, and which one a browser gets |
+| `src/embed/` | Who may frame the demo, and the messages it sends them |
+| `src/tokens/` | The design tokens, checked against the CSS |
+
 ## Shared trading core
 
 `src/core/` holds the logic the native app and this demo share: size, quantity, liquidation price from margin and size, PnL, return on margin, take profit and stop loss, distance to liquidation and buffer, fees at each fill, funding, closing part of a position, adding margin, number formatting, the keypad amount input, ticket validation, the order flow state machine and the seeded demo price walk. Money uses decimal arithmetic (decimal.js at 38 significant digits, halves away from zero), never binary floating point.
 
 The risk state is one rule: the worse of the buffer reading and a distance floor, so a position is never Safe within 5% of its liquidation price. Price driven changes go through a hysteresis band, so a mark wobbling on a threshold does not flicker the state or repeat an alert. Displayed figures round toward danger: the liquidation price toward the mark, distance and buffer down. Price decimals and the K, M, B or T unit are chosen from the value after the rounding used to display it, so 0.99999 reads $1.00, a long liquidation price of 0.99994 reads $1.00, 999.995 reads $1.00K and 999,999 reads $1.00M, and the demo price walk stores each price at the decimals it is shown with. Every formatter takes the region's decimal and grouping marks.
 
-Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (645 cases, each with a stable id, including a scripted visit on the demo account and every way a reward can and cannot pay). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
+Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (645 cases, each with a stable id, including a scripted visit on the demo account and every way a reward can and cannot pay). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. The `source` block of the file names the spec, that script and the generator with their SHA-256; they are not published. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
 ### Live market data
 
@@ -125,4 +136,7 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 ## Licences
 
 - Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept.
+- The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them.
+- The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
+- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup` and `reward-dot` in `public/app/`: not covered by the repository licence. They may not be reused.
 - decimal.js, MIT. Development tools: axe-core (MPL 2.0) and playwright-core (Apache 2.0) for the audit scripts.

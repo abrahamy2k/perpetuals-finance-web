@@ -95,6 +95,8 @@ function ReviewFlow({
 
   useEffect(() => {
     if (state.type === "submitting") {
+      // A new try is a new order: the one that did not go through no longer speaks for it.
+      pending.current = undefined;
       const timer = window.setTimeout(() => {
         const stopped = latestProblem.current !== undefined;
         const next: VenueAnswer = stopped ? "rejected" : answered.current ? "filled" : answer;

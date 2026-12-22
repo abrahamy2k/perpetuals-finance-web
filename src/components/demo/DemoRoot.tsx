@@ -431,6 +431,8 @@ export function DemoRoot({
 
   function go(next: Screen) {
     if (next.name !== "ticket") reviewPending.current = undefined;
+    // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
+    setSheet("none");
     setScreen(next);
     setConfirmation(undefined);
     scrollToPosition(0);
@@ -801,18 +803,20 @@ export function DemoRoot({
     }
   }, [screen]);
 
+  // Close, Add margin and Auto close belong to the open position: once it has ended, they are not on screen.
+  const shownSheet: Sheet = !detail && (sheet === "close" || sheet === "addMargin" || sheet === "autoClose") ? "none" : sheet;
   const screenName =
-    sheet === "addMargin"
+    shownSheet === "addMargin"
       ? "Add margin"
-      : sheet === "close"
+      : shownSheet === "close"
         ? "Close"
-        : sheet === "send"
+        : shownSheet === "send"
           ? "Send USDC"
-          : sheet === "addFunds"
+          : shownSheet === "addFunds"
             ? "Add funds"
-            : sheet === "picker"
+            : shownSheet === "picker"
               ? "New trade"
-              : sheet === "autoClose"
+              : shownSheet === "autoClose"
                 ? "Auto close"
                 : { home: "Home", markets: "Markets", market: "Market", positions: "Positions", position: "Position", ticket: "Trade", wallet: "Wallet" }[screen.name];
 

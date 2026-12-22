@@ -271,6 +271,48 @@ describe("the ticket leaves room for the fee", () => {
   });
 });
 
+describe("a position that ends under its open sheet", () => {
+  const dialog = () => document.querySelector("dialog[open]");
+
+  it.each([
+    ["Close", "Close"],
+    ["Add margin", "Add margin"],
+    ["Auto close", "Edit"],
+  ])("takes %s with it: the next position opens with no sheet", (title, button) => {
+    renderRoot({}, { symbol: "SOL-USD", price: "200.70", afterMs: 6000 });
+    tap("Positions");
+    tap(/SOL-USD/);
+    tap(button);
+    expect(within(dialog() as HTMLElement).getByRole("heading", { name: title })).toBeTruthy();
+    for (let i = 0; i < 6; i += 1) wait(1000);
+    // SOL closed at its take profit: the sheet is gone from the screen.
+    expect(dialog()).toBeNull();
+    tap("Back");
+    tap(/DOGE-USD/);
+    expect(screen.getByText("Recent activity")).toBeTruthy();
+    expect(dialog()).toBeNull();
+  });
+
+  it("does not come back through Markets either, and the side panel names the screen", () => {
+    const slot = document.body.appendChild(document.createElement("div"));
+    renderRoot({ contextSlot: slot }, { symbol: "DOGE-USD", price: "0.2100", afterMs: 6000 });
+    tap("Positions");
+    tap(/DOGE-USD/);
+    tap("Close");
+    expect(slot.textContent).toContain("Close");
+    for (let i = 0; i < 6; i += 1) wait(1000);
+    expect(slot.textContent).not.toContain("Close");
+    expect(slot.textContent).toContain("Position");
+    tap("Browse markets");
+    fireEvent.click(screen.getAllByRole("button", { name: /^ETH/ })[0]!);
+    wait(600);
+    tap(/ETH-USD.*to liquidation/);
+    expect(screen.getByText("Recent activity")).toBeTruthy();
+    expect(dialog()).toBeNull();
+    slot.remove();
+  });
+});
+
 describe("Long and Short on the ticket", () => {
   it("switches side keeping amount and leverage, recomputes, and clears Auto close with a notice", () => {
     renderRoot();
@@ -467,6 +509,28 @@ describe("pending writes", () => {
     wait(8000);
     expect(screen.getByText("Order not sent. Nothing was charged. Check your connection.")).toBeTruthy();
     expect(document.querySelector(".demo-banner")).toBeNull();
+  });
+
+  it.each(["rejected", "notSent"] as const)("a limit that was %s, then tried again, is really placed", (resolve) => {
+    renderRoot({ orderAnswer: "unknown", resolve });
+    openSolTicket();
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("70");
+    tap("Review");
+    tap(/^Place limit long/);
+    wait(1200);
+    for (let i = 0; i < 8; i += 1) wait(1000);
+    tap("Try again");
+    wait(1200);
+    expect(screen.getByText("Limit long placed")).toBeTruthy();
+    tap("Done");
+    tap("Positions");
+    expect(screen.getByText("Opens at $180.00 · Margin $70.00")).toBeTruthy();
+    tap("Wallet");
+    expect(screen.getAllByText("$1,880.14").length).toBeGreaterThan(0);
+    expect(screen.getByText("Reserved for orders")).toBeTruthy();
   });
 
   it("stuck reads Still checking at 20 s and keeps the hold", () => {

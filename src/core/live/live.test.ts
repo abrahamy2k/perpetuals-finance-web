@@ -328,7 +328,7 @@ describe("live market data", () => {
     data.stop();
   });
 
-  it("backs off 1, 2, 4, 8, 16, then 30 s against a socket that opens and closes at once (B1)", async () => {
+  it("backs off 1, 2, 4, 8, 16, then 30 s against a socket that opens and closes at once", async () => {
     const { scheduler, transport, data, events } = liveSession();
     const delays: number[] = [];
     data.subscribe((event) => {
@@ -348,7 +348,7 @@ describe("live market data", () => {
     data.stop();
   });
 
-  it("replaces a socket that has been silent for twice the ping interval (B2)", async () => {
+  it("replaces a socket that has been silent for twice the ping interval", async () => {
     const { scheduler, transport, data, events } = liveSession();
     transport.answers.push(metaFixture.response, new Error("refresh failed"), metaFixture.response);
     data.start();
@@ -404,7 +404,7 @@ describe("live market data", () => {
     data.stop();
   });
 
-  it("aborts the snapshot request in flight and closes the socket when stopped (B3)", async () => {
+  it("aborts the snapshot request in flight and closes the socket when stopped", async () => {
     const { transport, data } = liveSession();
     transport.answers.push(new Promise(() => undefined));
     data.start();
