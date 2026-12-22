@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1058 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1067 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -79,7 +79,7 @@ A visit uses one source from start to end.
 - **Delays.** A market with no price for 10 seconds keeps its last one and every write waits. When prices return, the candles of the gap decide whether a position was liquidated meanwhile, before the new price is shown.
 - **Rules.** Liquidation follows the venue's isolated rule with its margin tiers, by market, and each fill costs 0.045%.
 - **Charts.** Candles of 1 minute for the last hour and of 5 minutes for 24 hours, asked for when a chart opens. The live price moves the last one.
-- **Drawing.** Prices are gathered and drawn at most twice a second. Lists change order at most once a minute.
+- **Drawing.** Prices are gathered and drawn at most twice a second. Lists change order at most once a minute. The account is valued at each draw, so a price that crosses a liquidation, stop or limit price and comes back inside that half second is not seen; a hidden tab draws less often.
 
 Tests never touch the network: they run on the saved answer, on fixtures from the venue's public docs (`src/core/live/fixtures/`) and on a scripted socket.
 
