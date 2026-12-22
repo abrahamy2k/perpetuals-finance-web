@@ -3,11 +3,11 @@
   "version": 2,
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
-    "spec": "Product specification, version 2.9",
-    "specSha256": "20a3db3f151b75a013be82043f866d53c763adfa725cf97610c3295ef795c2b2",
+    "spec": "Product specification, version 2.10",
+    "specSha256": "28d7bc970c864fc568660fb604cc411101bf57ea3934c3c8aa38f73c094af96e",
     "verifier": "Specification checker",
-    "verifierSha256": "d63d5d20f63ea347268dab3261af25ab213e512a867d0365bf2930b93e687104",
-    "verifierResult": "467 of 467 checks passed.",
+    "verifierSha256": "4f26f1119c5867fba80122cc10b367312e7dc463262563f9d7f81a8160356439",
+    "verifierResult": "478 of 478 checks passed.",
     "generator": "Vector generator"
   },
   "conventions": {
@@ -12956,7 +12956,7 @@
         ],
         "expected": {
           "at5X": null,
-          "atMaximum": "19.9%",
+          "atMaximum": "20.0%",
           "cautionFrom": null,
           "dangerFrom": null,
           "states": [
@@ -12967,7 +12967,7 @@
           "distances": [
             "100.0%",
             "40.0%",
-            "19.9%"
+            "20.0%"
           ]
         }
       },

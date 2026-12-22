@@ -1,4 +1,4 @@
-import { Decimal, ONE, ZERO } from "./decimal";
+import { Decimal, ONE, ZERO, settled } from "./decimal";
 import { liquidationPrice, riskPercent } from "./format";
 import type { Direction } from "./types";
 
@@ -38,7 +38,7 @@ export function niceGridlines(low: Decimal, high: Decimal): Decimal[] {
 }
 
 export function chartScale(dataLow: Decimal, dataHigh: Decimal, entry: Decimal, liquidation: Decimal, mark: Decimal, direction: Direction): ChartScale {
-  const distance = mark.isZero() ? ZERO : mark.minus(liquidation).abs().dividedBy(mark);
+  const distance = mark.isZero() ? ZERO : settled(mark.minus(liquidation).abs().dividedBy(mark));
   const domain = (withLiquidation: boolean): [Decimal, Decimal] => {
     let bottom = Decimal.min(dataLow, entry);
     let top = Decimal.max(dataHigh, entry);

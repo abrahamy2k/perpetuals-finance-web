@@ -35,9 +35,21 @@ export function whole(value: number): Decimal {
 export const ZERO = new Decimal(0);
 export const ONE = new Decimal(1);
 
+/** Far past anything shown or compared, and well inside the digits that are kept. */
+const SETTLED_PLACES = 20;
+
+/**
+ * A division that is exact on paper can be held a hair under it: a third is cut at its last digit, so 20% may be
+ * stored as 19.999...%, and rounding that down would show 19.9%. Settling takes the cut away before a value is
+ * rounded, compared with a threshold or drawn. Nothing that is truly under a step is lifted to it.
+ */
+export function settled(value: Decimal): Decimal {
+  return value.toDecimalPlaces(SETTLED_PLACES, Decimal.ROUND_HALF_UP);
+}
+
 /** Rounds to a number of decimal places. Halves round away from zero. */
 export function rounded(value: Decimal, scale: number): Decimal {
-  return value.toDecimalPlaces(scale, Decimal.ROUND_HALF_UP);
+  return settled(value).toDecimalPlaces(scale, Decimal.ROUND_HALF_UP);
 }
 
 /** The value settled to cents, the unit every balance and result uses. */
