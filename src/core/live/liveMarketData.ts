@@ -92,6 +92,9 @@ export const LIVENESS_WINDOW_MS = 2 * PING_EVERY_MS;
  */
 export const HEALTHY_AFTER_MS = 30_000;
 
+/** A connection whose request and socket have not both answered this long after it was asked for is lost, and tried again. */
+export const CONNECT_TIMEOUT_MS = 15_000;
+
 /** The gap's candles are waited for at most this long; then the check runs on the restored mark alone. */
 export const GAP_CANDLES_TIMEOUT_MS = 5_000;
 
@@ -249,6 +252,12 @@ export class LiveMarketData implements MarketData {
     this.openedAt = undefined;
     this.pending.clear();
     this.emit({ type: "connection", state: "connecting" });
+    // A request or a socket that never answers would hold the reconnection for as long as the browser waits.
+    this.later(() => {
+      if (!this.running || generation !== this.generation || this.openedAt !== undefined) return;
+      this.emit({ type: "error", message: "The venue did not answer in time: reconnecting" });
+      this.lost();
+    }, CONNECT_TIMEOUT_MS);
     const requestedAt = this.scheduler.now();
     this.transport
       .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
@@ -302,7 +311,7 @@ export class LiveMarketData implements MarketData {
       if (!this.running || generation !== this.generation) return;
       const requestedAt = this.scheduler.now();
       this.transport
-        .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
+        .postInfo(metaAndAssetCtxsRequest(), this.limited(CONNECT_TIMEOUT_MS))
         .then((body) => {
           if (generation !== this.generation) return;
           this.applySnapshot(body, requestedAt);
@@ -317,6 +326,19 @@ export class LiveMarketData implements MarketData {
           if (generation === this.generation) this.scheduleRefresh(generation);
         });
     }, this.refreshEveryMs);
+  }
+
+  /**
+   * A signal for a request that ends with its connection, or after `ms` without an answer. The minute's
+   * refresh uses it: one that never answers would otherwise be the last one of the visit.
+   */
+  private limited(ms: number): AbortSignal {
+    const own = new AbortController();
+    const connection = this.requests.signal;
+    if (connection.aborted) own.abort();
+    else connection.addEventListener("abort", () => own.abort(), { once: true });
+    this.later(() => own.abort(), ms);
+    return own.signal;
   }
 
   private subscribeListed(): void {
