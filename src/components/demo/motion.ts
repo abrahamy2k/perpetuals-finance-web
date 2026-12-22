@@ -24,6 +24,17 @@ export function useReduceMotion(): boolean {
 export const STEP_MS = 240;
 
 /**
+ * The press, one response for everything that can be tapped: it gives way `perSide` px on each side of its longer
+ * edge, whatever its size, and never goes under `smallest`. With Reduce Motion it dims to `dim` and does not move.
+ */
+export const PRESS = { inMs: 100, outMs: 200, perSide: 3, smallest: 0.94, dim: 0.7 } as const;
+
+export function pressScale(width: number, height: number): number {
+  const edge = Math.max(width, height);
+  return edge > 0 ? Math.max(PRESS.smallest, 1 - (2 * PRESS.perSide) / edge) : 1;
+}
+
+/**
  * The splash, in ms. The field comes in from the canvas colour over `field`. The mark eases in over `logo`,
  * starting `logoDelay` after the field began. Home waits for live prices and for the mark to have rested
  * `rest`. If prices take longer than `slowLine`, a line under the mark says what is being waited for; words

@@ -13,6 +13,7 @@ import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode"
 import { scrollPosition, scrollToPosition, useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
 import { EntranceContext } from "./entrance";
+import { PressFeedback } from "./PressFeedback";
 import { HOME_ENTRANCE_MS, SPLASH_MS, reducedMotion, splashSeenMs } from "./motion";
 import type { ScriptedSource } from "./useFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
@@ -350,6 +351,7 @@ export function DemoApp({
       data-contrast={contrast === "more" ? "more" : undefined}
       className="min-h-dvh bg-bg-canvas"
     >
+      <PressFeedback />
       <Shell
         framed={wide}
         overlay={
