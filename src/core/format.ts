@@ -1,5 +1,5 @@
 import type { Decimal as DecimalValue } from "./decimal";
-import { Decimal, exact, rounded } from "./decimal";
+import { Decimal, exact, rounded, settled } from "./decimal";
 import type { Direction } from "./types";
 
 /**
@@ -120,7 +120,7 @@ export function percent(fraction: DecimalValue, separators: Separators = US_SEPA
  * `0.21482` reads `21.4%`; at 80X `0.0075` reads `0.75%`, never `0.8%`.
  */
 export function riskPercent(fraction: DecimalValue, separators: Separators = US_SEPARATORS): string {
-  const value = fraction.times(HUNDRED);
+  const value = settled(fraction).times(HUNDRED);
   const scale = value.greaterThanOrEqualTo(1) ? 1 : 2;
   return localise(value.toDecimalPlaces(scale, Decimal.ROUND_FLOOR).toFixed(scale) + "%", separators);
 }
@@ -178,8 +178,10 @@ export function localise(text: string, separators: Separators = US_SEPARATORS): 
 }
 
 function priceText(value: DecimalValue, rounding: Rounding): string {
-  const scale = priceScale(value, rounding);
-  const result = value.toDecimalPlaces(scale, rounding);
+  // Rounded up or down, a price a hair off a step would read one step away.
+  const kept = settled(value);
+  const scale = priceScale(kept, rounding);
+  const result = kept.toDecimalPlaces(scale, rounding);
   return minus(result) + "$" + fixedRounded(result.abs(), scale, true);
 }
 

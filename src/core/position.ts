@@ -1,4 +1,4 @@
-import { Decimal, ONE, ZERO, cents, exact } from "./decimal";
+import { Decimal, ONE, ZERO, cents, exact, settled } from "./decimal";
 import { liquidation } from "./liquidationModel";
 import * as TradingMath from "./math";
 import type { RiskAssessment, RiskReading, RiskRule } from "./risk";
@@ -52,7 +52,7 @@ export function snapshot(position: Position, markPrice: Decimal, rules: TradingR
     isLiquidated: TradingMath.isLiquidated(direction, markPrice, liquidationPrice),
     effectiveLeverage: TradingMath.effectiveLeverage(size, margin),
     largestLoss: line.largestLoss,
-    entryGap: markPrice.greaterThan(0) ? entryPrice.minus(liquidationPrice).abs().dividedBy(markPrice) : ZERO,
+    entryGap: markPrice.greaterThan(0) ? settled(entryPrice.minus(liquidationPrice).abs().dividedBy(markPrice)) : ZERO,
   };
 }
 

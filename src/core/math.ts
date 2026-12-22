@@ -1,4 +1,4 @@
-import { Decimal, ONE, ZERO, whole, settled } from "./decimal";
+import { Decimal, ONE, ZERO, settled, whole } from "./decimal";
 import type { Direction } from "./types";
 
 /**
@@ -39,13 +39,13 @@ export function liquidationPrice(
 ): Decimal {
   if (positionSize.lessThanOrEqualTo(0)) return ZERO;
   const move = margin.dividedBy(positionSize).minus(maintenanceMarginRate);
-  return direction === "long" ? entryPrice.times(ONE.minus(move)) : entryPrice.times(ONE.plus(move));
+  return settled(direction === "long" ? entryPrice.times(ONE.minus(move)) : entryPrice.times(ONE.plus(move)));
 }
 
 /** Adverse move, as a fraction of the entry price, that liquidates a new position: `1/L − mmr`. */
 export function moveToLiquidation(leverage: number, maintenanceMarginRate: Decimal): Decimal {
   if (leverage <= 0) return ZERO;
-  return ONE.dividedBy(whole(leverage)).minus(maintenanceMarginRate);
+  return settled(ONE.dividedBy(whole(leverage)).minus(maintenanceMarginRate));
 }
 
 export function unrealisedPnL(direction: Direction, units: Decimal, entryPrice: Decimal, markPrice: Decimal): Decimal {
@@ -182,7 +182,7 @@ export function effectiveLeverage(positionSize: Decimal, margin: Decimal): Decim
 /** Relative move between the price a review opened with and the current one. */
 export function priceMove(reviewedPrice: Decimal, currentPrice: Decimal): Decimal {
   if (reviewedPrice.lessThanOrEqualTo(0)) return ZERO;
-  return currentPrice.minus(reviewedPrice).abs().dividedBy(reviewedPrice);
+  return settled(currentPrice.minus(reviewedPrice).abs().dividedBy(reviewedPrice));
 }
 
 /** Worst fill an order accepts, from the accepted price: above it for a long, below for a short. */

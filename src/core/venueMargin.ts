@@ -110,5 +110,5 @@ export function venueMoveToLiquidation(leverage: number, tiers: readonly PricedT
   const first = tiers[0];
   if (first === undefined || leverage <= 0) return ZERO;
   const move = ONE.dividedBy(whole(leverage)).minus(first.rate);
-  return move.lessThanOrEqualTo(0) ? ZERO : move.dividedBy(ONE.plus(first.rate));
+  return move.lessThanOrEqualTo(0) ? ZERO : settled(move.dividedBy(ONE.plus(first.rate)));
 }
