@@ -69,7 +69,7 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
                 <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
                   <Glyph icon={action.icon} size={24} />
                 </span>
-                <span className="type-wide-label text-text-secondary">{action.label}</span>
+                <span className="type-wide-label -mx-4 text-text-secondary">{action.label}</span>
               </button>
             </li>
           ))}

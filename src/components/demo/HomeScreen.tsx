@@ -229,9 +229,13 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
-        <ul aria-label="Actions" className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-32">
+        {/* On a narrow screen the gaps give way before the labels: each keeps its 82 px column down to 294 px. */}
+        <ul
+          aria-label="Actions"
+          className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-[clamp(8px,calc((100%-246px)/2),32px)]"
+        >
           {ACTIONS.filter((action) => account.equity.greaterThan(0) || action.key === "addFunds").map((action) => (
-            <li key={action.label} className="w-[82px]">
+            <li key={action.label} className="w-[82px] min-[294px]:shrink-0">
               <button type="button" onClick={() => onAction(action.key)} className="group flex w-full flex-col items-center gap-8">
                 <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
                   <span
@@ -240,7 +244,8 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
                     aria-hidden="true"
                   />
                 </span>
-                <span className="type-wide-label text-text-secondary">{action.label}</span>
+                {/* "Add funds" is as wide as its column, so the label may use 4 px of the gap on each side. */}
+                <span className="type-wide-label -mx-4 text-text-secondary">{action.label}</span>
               </button>
             </li>
           ))}
