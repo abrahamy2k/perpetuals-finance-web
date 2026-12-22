@@ -19,6 +19,14 @@ export function useReduceMotion(): boolean {
 }
 
 /**
+ * The splash, in ms. It comes in over `in`. It is on screen at least `floor` from when it began, so the mark is
+ * seen at rest. If prices take longer than `slowLine`, a line under the mark says what is being waited for.
+ * Words come in over `words`. Then the whole splash leaves and Home arrives, together, over `handOver`.
+ * The CSS that draws each part (`demo-splash`, `demo-splash-ground`, `demo-splash-words`, `data-arriving`) uses the same values.
+ */
+export const SPLASH_MS = { in: 400, floor: 900, slowLine: 2000, words: 200, handOver: 280 } as const;
+
+/**
  * Add margin, from the form to its result, in ms from the frame the result begins. The sheet resizes over
  * `sheet`; the figure holds its old width through `hold` more, long enough to be read, then steps once.
  * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`, `demo-figure-step`) uses the same values.

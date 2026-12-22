@@ -1,28 +1,50 @@
 import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
+import { FakeTransport } from "@/core/live/testing";
 import { DemoApp } from "./DemoApp";
+import { showsSplash } from "./feedMode";
 
-const text = (html: string) => html.replace(/<!-- -->/g, "").replace(/&#x27;/g, "'");
-
-describe("demo shell", () => {
-  it("says prices are live and the rest is simulated before any figure, and before connecting", () => {
-    const html = text(renderToString(<DemoApp glass="auto" />));
-    expect(html).toContain("Prices are live. Money, orders and positions are simulated.");
-    expect(html).toContain("Opening the demo connects your browser to Hyperliquid's public prices. It has no link with Hyperliquid.");
-    expect(html).toContain("The three open positions are examples, placed around the current price.");
-    expect(html).toContain("Open the demo");
+describe("the first screen, as the server sends it", () => {
+  it("is the splash: the image, the product's name for a screen reader, no figure and no button", () => {
+    const html = renderToString(<DemoApp glass="auto" />);
+    expect(html).toContain('src="/app/splash.webp"');
+    expect(html).toContain("/app/splash-2x.webp 2x, /app/splash-3x.webp 3x");
+    expect(html).toMatch(/<img[^>]*alt=""[^>]*width="402"[^>]*height="874"/);
+    expect(html).toContain('<h1 class="sr-only">Perpetuals Finance</h1>');
     expect(html).not.toMatch(/\$\d|\d%/);
+    expect(html).not.toContain("<button");
     expect(html).not.toContain("Total equity");
   });
 
-  it("names the saved prices, and the table as demo data", () => {
-    expect(text(renderToString(<DemoApp glass="auto" prices="saved" />))).toContain("Example prices from 22 December 2026, moved by a script, not the market.");
-    const table = text(renderToString(<DemoApp glass="auto" prices="table" />));
-    expect(table).toContain("Every figure here is demo data. No real orders or funds exist.");
-    expect(table).not.toMatch(/\$\d|\d%/);
+  it("asks nobody for anything: no request before the app is on screen", () => {
+    const transport = new FakeTransport();
+    renderToString(<DemoApp glass="auto" transport={transport} />);
+    expect(transport.infoRequests).toHaveLength(0);
+    expect(transport.sockets).toHaveLength(0);
+  });
+
+  it("is the same splash on scripted prices, and nothing at all on a link that names a state", () => {
+    expect(renderToString(<DemoApp glass="auto" prices="saved" />)).toContain("data-splash");
+    const straight = renderToString(<DemoApp glass="auto" prices="table" splash={false} />);
+    expect(straight).not.toContain("data-splash");
+    expect(straight).not.toMatch(/\$\d/);
   });
 
   it("passes the solid glass choice to the page", () => {
     expect(renderToString(<DemoApp glass="solid" />)).toContain('data-glass="solid"');
+  });
+});
+
+describe("which links open on the splash", () => {
+  it("every visit does, with live prices or scripted ones", () => {
+    expect(showsSplash({})).toBe(true);
+    expect(showsSplash({ prices: "snapshot" })).toBe(true);
+    expect(showsSplash({ prices: "table", glass: "solid" })).toBe(true);
+  });
+
+  it("a link that names a state does not, unless it asks", () => {
+    expect(showsSplash({ feed: "frozen" })).toBe(false);
+    expect(showsSplash({ prices: "snapshot", feed: "frozen" })).toBe(false);
+    expect(showsSplash({ order: "rejected", splash: "1" })).toBe(true);
   });
 });

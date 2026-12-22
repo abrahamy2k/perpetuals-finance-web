@@ -143,7 +143,7 @@ export function LiveRoot({ feed, start, ...visit }: VisitProps & { readonly feed
 const STILL_CHECKING_MS = 20_000;
 
 /**
- * The demo app once the notice is read: one account (available, positions, limit orders, history),
+ * The demo app, under the splash and after it: one account (available, positions, limit orders, history),
  * the screens and the sheets over them. Money, orders and positions are simulated on the prices of `session`.
  */
 function DemoScreens({

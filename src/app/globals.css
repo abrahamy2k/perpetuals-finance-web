@@ -763,6 +763,69 @@ html:has([data-title-band]),
 }
 
 /*
+ * The splash. The image comes in over 400 ms, from the canvas colour. The whole splash leaves over 280 ms while Home's content arrives
+ * under it over the same 280 ms, opacity only. Words come in over 200 ms. Same values as SPLASH_MS.
+ */
+.demo-splash {
+  transition: opacity 280ms ease-out;
+}
+
+.demo-splash[data-splash="leaving"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.demo-splash-ground {
+  container-type: size;
+}
+
+/*
+ * The image comes in from the canvas colour by a cover that leaves, not by its own opacity: an image that
+ * starts at opacity 0 is not counted as painted, and the browser would report a first screen with nothing on it.
+ */
+.demo-splash-ground::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-bg-canvas);
+  opacity: 0;
+  pointer-events: none;
+  animation: demo-splash-cover 400ms ease-out both;
+}
+
+/* Its own keyframes: without motion the cover rests at 0 and the image is simply there. */
+@keyframes demo-splash-cover {
+  from {
+    opacity: 1;
+  }
+}
+
+/*
+ * The mark ends 63.4% down the image, which covers the ground from its centre: 13.4% of the image's height
+ * under the middle, plus 24 px of air. On a short screen this gives way before the words do.
+ */
+.demo-splash-under-mark {
+  flex: 0 1 calc(50% + max(13.4cqh, 29.13cqw) + 24px);
+}
+
+.demo-splash-words {
+  animation: demo-fade-in 200ms ease-out both;
+}
+
+.demo-splash-line {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.demo-splash-line[data-slow] {
+  opacity: 1;
+}
+
+[data-arriving] .demo-screen {
+  animation: demo-fade-in 280ms ease-out both;
+}
+
+/*
  * Reading a chart: the finger moves sideways, the page still scrolls and zooms. The line, the mark
  * and the dimming appear in 120 ms, follow with no easing, and leave in 180 ms.
  */
@@ -1122,39 +1185,79 @@ html:has([data-title-band]),
  * The demo at 1100 px and wider: a framed 390 column with its own
  * scroll beside a context panel. The field is drawn on the viewport, anchored to the column's top centre,
  * so the glow has no column edges; the column's own background layers are off.
+ *
+ * Narrower, the shell and the frame are not there for layout: the screens sit on the page. The split is made
+ * here, by width, so the first frame the server sends is already in its place and nothing jumps when the app
+ * starts. Where the column is comes from the page once it runs; until then the same sums are made here.
  */
-.demo-shell {
-  background-color: var(--color-bg-canvas);
-  background-image: url("/app/bg-home-top.png");
-  background-repeat: no-repeat;
-  background-size: var(--field-width, 100vw) auto;
-  background-position: var(--field-left, 0) calc(var(--frame-top, 28px) - 60px);
+.demo-shell,
+.demo-frame {
+  display: contents;
 }
 
-@media (prefers-reduced-transparency: reduce) {
+.demo-panel {
+  display: none;
+}
+
+@media (min-width: 1100px) {
   .demo-shell {
-    background-image: none;
+    --shell-frame-height: min(844px, calc(100dvh - 56px));
+    --shell-frame-top: calc((100dvh - var(--shell-frame-height)) / 2);
+    /* The column, 64 px and the 320 px panel, centred: the column's centre is 192 px left of the middle. */
+    --shell-center: calc(50vw - 192px);
+    --shell-field-width: calc(2 * max(var(--shell-center), 100vw - var(--shell-center), 720px));
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+    background-color: var(--color-bg-canvas);
+    background-image: url("/app/bg-home-top.png");
+    background-repeat: no-repeat;
+    background-size: var(--field-width, var(--shell-field-width)) auto;
+    background-position: var(--field-left, calc(var(--shell-center) - var(--shell-field-width) / 2))
+      calc(var(--frame-top, var(--shell-frame-top)) - 60px);
+  }
+
+  .demo-frame {
+    display: block;
+    position: relative;
+    width: 390px;
+    flex-shrink: 0;
+    height: min(844px, calc(100dvh - 56px));
+    overflow: hidden auto;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 44px;
+    /* The containing block of the app's fixed layers (banners), and its scroll container. */
+    transform: translateZ(0);
+    scrollbar-width: none;
+  }
+
+  /* Shown by width, also before the page has said so, so the column never starts in the middle. */
+  .demo-panel {
+    display: block;
+    width: 320px;
+    flex-shrink: 0;
+  }
+
+  .demo-frame .min-h-dvh {
+    min-height: 100%;
+  }
+
+  .demo-frame .demo-screen {
+    background-color: transparent;
+  }
+
+  .demo-frame .demo-field,
+  .demo-frame .demo-ticket-field {
+    display: none;
   }
 }
 
-.demo-frame {
-  height: min(844px, calc(100dvh - 56px));
-  /* The containing block of the app's fixed layers (banners), and its scroll container. */
-  transform: translateZ(0);
-  scrollbar-width: none;
-}
-
-.demo-frame .min-h-dvh {
-  min-height: 100%;
-}
-
-.demo-frame .demo-screen {
-  background-color: transparent;
-}
-
-.demo-frame .demo-field,
-.demo-frame .demo-ticket-field {
-  display: none;
+@media (min-width: 1100px) and (prefers-reduced-transparency: reduce) {
+  .demo-shell {
+    background-image: none;
+  }
 }
 
 /* Sheets live in the top layer: when framed they open over the column, not the viewport. */

@@ -1,34 +1,20 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
 import type { DemoAccount } from "@/core/account";
 import type { LiveTransport } from "@/core/live";
 import { SAVED_DAY, browserTransport, startLive } from "@/core/live";
+import { seededAccount } from "@/core/seed";
 import { DemoRoot, LiveRoot } from "./DemoRoot";
 import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode";
 import { scrollPosition, scrollToPosition, useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
+import { SPLASH_MS, reducedMotion } from "./motion";
+import type { ScriptedSource } from "./useFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
-
-/** One per notice: reading the notice of the example prices says nothing about the live ones. */
-const acknowledgedKey = (prices: Prices) => `perpetuals-demo-notice-${prices}`;
-const listeners = new Set<() => void>();
-
-function subscribe(onChange: () => void): () => void {
-  listeners.add(onChange);
-  return () => listeners.delete(onChange);
-}
-
-function acknowledged(prices: Prices): boolean {
-  try {
-    return window.sessionStorage.getItem(acknowledgedKey(prices)) === "1";
-  } catch {
-    return false;
-  }
-}
 
 /**
  * Where the app is drawn. At 1100 px and wider: a 390 column with its own scroll, a context panel 64 to its
@@ -36,7 +22,19 @@ function acknowledged(prices: Prices): boolean {
  * page itself. Both are one tree, so a window resized across that width, or a tablet turned, keeps its visit:
  * the same account, the same screen and the same connection.
  */
-function Shell({ framed, children }: { readonly framed: boolean; readonly children: (slot: HTMLElement | null) => ReactNode }) {
+function Shell({
+  framed,
+  arriving,
+  overlay,
+  children,
+}: {
+  readonly framed: boolean;
+  /** Home's content is coming in under the splash. */
+  readonly arriving: boolean;
+  /** The splash: over the app, in the column when there is one. */
+  readonly overlay: ReactNode;
+  readonly children: (slot: HTMLElement | null) => ReactNode;
+}) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
   // Where the column is, for the sheets (top layer) and the field's anchor.
@@ -78,79 +76,120 @@ function Shell({ framed, children }: { readonly framed: boolean; readonly childr
     wasFramed.current = framed;
     scrollToPosition(reading.current);
   }, [framed]);
-  // Unframed, the two boxes are not there for layout: the screens sit on the page as if nothing held them.
+  // Which of the two it is, is decided by width in the CSS, so the first frame is already in its place.
   return (
-    <div className={framed ? "demo-shell flex min-h-dvh items-center justify-center gap-64" : "contents"}>
-      <div
-        ref={setFrame}
-        data-frame={framed ? "" : undefined}
-        className={framed ? "demo-frame relative w-[390px] shrink-0 overflow-x-hidden overflow-y-auto rounded-[44px] border border-border-subtle" : "contents"}
-      >
+    <div className="demo-shell">
+      <div ref={setFrame} data-frame={framed ? "" : undefined} data-arriving={arriving ? "" : undefined} className="demo-frame">
         {children(framed ? slot : null)}
+        {overlay}
       </div>
-      {framed ? <aside ref={setSlot} aria-label="About this screen" className="w-[320px] shrink-0" /> : null}
+      {/* Its room is kept by width from the first frame; it is announced once it has something to say. */}
+      <aside ref={setSlot} aria-hidden={!framed || undefined} aria-label="About this screen" className="demo-panel" />
     </div>
   );
 }
 
-function acknowledge(prices: Prices): void {
-  try {
-    window.sessionStorage.setItem(acknowledgedKey(prices), "1");
-  } catch {
-    // Storage can be blocked (private mode, embedded frames): the demo opens and the notice shows again next time.
-  }
-  for (const listener of listeners) listener();
-}
+/** What is under the splash once it leaves: the app on live prices, or on scripted ones. */
+type Root =
+  | { readonly kind: "live"; readonly feed: LiveFeed; readonly start: DemoAccount }
+  | { readonly kind: "scripted"; readonly source: ScriptedSource };
 
-type Phase =
-  | { readonly name: "notice" }
-  | { readonly name: "waiting" }
+type Stage =
+  /** The splash holds: live prices are being asked for, or it is simply being seen. */
+  | { readonly name: "splash"; readonly attempt: number }
   | { readonly name: "failed" }
-  | { readonly name: "live"; readonly feed: LiveFeed; readonly start: DemoAccount }
-  /** Example prices, chosen after live ones did not answer. */
-  | { readonly name: "example" };
+  | { readonly name: "open"; readonly root: Root };
 
 const PRIMARY =
   "type-brand-button min-h-48 rounded-full bg-fill-primary px-24 text-text-primary shadow-[inset_0_0_0_1px_var(--color-border-glass)] transition-colors duration-150 ease-out hover:bg-fill-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
 const SECONDARY =
   "type-brand-button min-h-48 rounded-full px-24 text-brand-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
 
-function Notice({ children }: { readonly children: ReactNode }) {
+/**
+ * The splash: the approved image, whole, the mark baked into its field. It is the first thing on screen and
+ * the ground for what can happen before Home: a slow network, which gets one line under the mark, and prices
+ * that do not answer, which get the choice. The words sit on the app's ink so they read on any part of the field.
+ */
+function Splash({
+  leaving,
+  slow,
+  failed,
+  onRetry,
+  onExample,
+}: {
+  readonly leaving: boolean;
+  readonly slow: boolean;
+  readonly failed: boolean;
+  readonly onRetry: () => void;
+  readonly onExample: () => void;
+}) {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
-      <h1 className="sr-only">Perpetuals Finance, web demo</h1>
-      {children}
-    </main>
+    <div data-splash={leaving ? "leaving" : "on"} aria-hidden={leaving || undefined} className="demo-splash fixed inset-0 z-50 flex justify-center bg-bg-canvas">
+      <div className="demo-splash-ground relative h-full w-full max-w-[402px] overflow-hidden">
+        {/* One hand tuned file per screen density, as it is: the image optimiser would compress it a second time. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/app/splash.webp"
+          srcSet="/app/splash.webp 1x, /app/splash-2x.webp 2x, /app/splash-3x.webp 3x"
+          alt=""
+          width={402}
+          height={874}
+          fetchPriority="high"
+          decoding="async"
+          className="absolute inset-0 size-full object-cover"
+        />
+        <main className="absolute inset-0 z-10 flex flex-col px-24 pb-16">
+          <h1 className="sr-only">Perpetuals Finance</h1>
+          {/* Down to under the mark. On a short screen it gives way, so the choice is never cut off. */}
+          <div aria-hidden="true" className="demo-splash-under-mark" />
+          {failed ? (
+            <div className="demo-splash-words flex shrink-0 flex-col gap-24 rounded-[24px] bg-bg-canvas/85 p-16">
+              <div role="alert" className="flex flex-col gap-12">
+                <p className="type-wide-label text-text-primary">Live prices did not answer.</p>
+                <p className="type-wide-caption text-text-secondary">
+                  You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script. Reload the page to come
+                  back to live prices.
+                </p>
+              </div>
+              <div className="flex flex-col gap-8">
+                <button type="button" onClick={onRetry} className={PRIMARY}>
+                  Try again
+                </button>
+                <button type="button" onClick={onExample} className={SECONDARY}>
+                  Open with example prices
+                </button>
+              </div>
+            </div>
+          ) : (
+            // Heard at once; seen only if it takes long, so a quick start shows the mark alone.
+            <p role="status" data-slow={slow ? "" : undefined} className="demo-splash-line type-wide-label shrink-0 self-center rounded-full bg-bg-canvas/85 px-16 py-8 text-text-primary">
+              Getting live prices
+            </p>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }
 
-/** Live prices are asked for while this is on screen, and only then. */
-function Waiting({ transport, onResult }: { readonly transport: LiveTransport | undefined; readonly onResult: (phase: Phase) => void }) {
-  useEffect(() => {
-    const feed = new LiveFeed(transport ?? browserTransport());
-    return startLive(feed.data, (result) => {
-      if (result.type === "failed") return onResult({ name: "failed" });
-      feed.show();
-      onResult({ name: "live", feed, start: result.account });
-    });
-  }, [transport, onResult]);
-  return (
-    <Notice>
-      <p role="status" className="type-wide-label text-text-primary">
-        Getting live prices
-      </p>
-    </Notice>
-  );
+const noStore = () => () => undefined;
+
+function subscribeVisible(onChange: () => void): () => void {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
 }
+const isVisible = () => document.visibilityState === "visible";
 
 /**
- * The demo shell. Before any figure is shown, and before the browser talks to anyone else, it says once per
- * visit where the prices come from and what is simulated. If live prices do not answer the person chooses:
- * try again, or example prices, and a reload to come back to live ones. A visit never moves from one to the other by itself.
+ * The demo shell. Every visit opens on the splash and goes on to Home by itself: live prices are asked for at
+ * once, and when they are in, and the splash has been seen, it cross-fades into Home, which arrives whole. If
+ * prices do not answer the person chooses: try again, or example prices. A visit never moves from live prices
+ * to example ones, or back, by itself.
  */
 export function DemoApp({
   glass,
   prices = "live",
+  splash: withSplash = true,
   transport,
   sendOutcome = "sent",
   addFundsOutcome = "added",
@@ -167,6 +206,8 @@ export function DemoApp({
 }: {
   readonly glass: "auto" | "solid";
   readonly prices?: Prices;
+  /** False on a review link that names a state: it opens straight on it. Live prices always have the splash. */
+  readonly splash?: boolean;
   /** The browser's own unless a test gives one. */
   readonly transport?: LiveTransport | undefined;
   readonly sendOutcome?: SendOutcome;
@@ -185,74 +226,89 @@ export function DemoApp({
   /** Review fixture: the scripted move ends a position as if the app were closed (While you were away). */
   readonly whileAway?: boolean;
 }) {
-  const seen = useSyncExternalStore(subscribe, () => acknowledged(prices), () => false);
   const wide = useFramed();
-  const [phase, setPhase] = useState<Phase>({ name: "notice" });
+  // Live prices always open on the splash: there is nothing to show until they answer.
+  const [stage, setStage] = useState<Stage>(() =>
+    withSplash || prices === "live" ? { name: "splash", attempt: 0 } : { name: "open", root: { kind: "scripted", source: prices } },
+  );
+  const [cover, setCover] = useState<"on" | "leaving" | "off">(stage.name === "splash" ? "on" : "off");
+  const [slow, setSlow] = useState(false);
+  // The app keeps its own clocks, so it is drawn in the browser only: never by the server, a second too early.
+  const inBrowser = useSyncExternalStore(noStore, () => true, () => false);
+  const began = useRef<number | undefined>(undefined);
   const visit = { sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, resolve, resolveAfterMs, whileAway };
-  const framed = (root: (slot: HTMLElement | null) => ReactNode) => <Shell framed={wide}>{root}</Shell>;
 
-  function open() {
-    acknowledge(prices);
-    setPhase({ name: "waiting" });
+  /** The splash leaves and the app arrives under it, together. */
+  function handOver(root: Root) {
+    // As a transition: Home is built in small pieces under the splash, which keeps the page answering, and the
+    // splash starts to leave in the same frame Home is there.
+    startTransition(() => {
+      setStage({ name: "open", root });
+      setCover("leaving");
+    });
   }
+  const handOverRef = useRef(handOver);
+  useEffect(() => {
+    handOverRef.current = handOver;
+  });
 
-  let content: ReactNode;
-  if (phase.name === "notice" && !seen) {
-    content = (
-      <Notice>
-        {prices === "live" ? (
-          <>
-            <p className="type-wide-label text-text-primary">Prices are live. Money, orders and positions are simulated.</p>
-            <p className="type-wide-caption text-text-secondary">
-              Opening the demo connects your browser to Hyperliquid&apos;s public prices. It has no link with Hyperliquid. The three open
-              positions are examples, placed around the current price.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="type-wide-label text-text-primary">Every figure here is demo data. No real orders or funds exist.</p>
-            <p className="type-wide-caption text-text-secondary">
-              {prices === "saved"
-                ? `Example prices from ${SAVED_DAY}, moved by a script, not the market. The three open positions are examples.`
-                : "Prices follow a scripted walk, not the market. It recreates the iOS app in the browser, screen by screen."}
-            </p>
-          </>
-        )}
-        <button type="button" onClick={open} className={PRIMARY}>
-          Open the demo
-        </button>
-      </Notice>
-    );
-  } else if (prices !== "live") {
-    content = framed((slot) => <DemoRoot source={prices} feed={feed} move={move} contextSlot={slot} {...visit} />);
-  } else if (phase.name === "live") {
-    content = framed((slot) => <LiveRoot feed={phase.feed} start={phase.start} contextSlot={slot} {...visit} />);
-  } else if (phase.name === "example") {
-    content = framed((slot) => <DemoRoot source="saved" feed="walk" contextSlot={slot} {...visit} />);
-  } else if (phase.name === "failed") {
-    content = (
-      <Notice>
-        <div role="alert" className="flex flex-col gap-24">
-          <p className="type-wide-label text-text-primary">Live prices did not answer.</p>
-          <p className="type-wide-caption text-text-secondary">
-            You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script. Reload the page to come
-            back to live prices.
-          </p>
-        </div>
-        <div className="flex flex-col gap-8">
-          <button type="button" onClick={() => setPhase({ name: "waiting" })} className={PRIMARY}>
-            Try again
-          </button>
-          <button type="button" onClick={() => setPhase({ name: "example" })} className={SECONDARY}>
-            Open with example prices
-          </button>
-        </div>
-      </Notice>
-    );
-  } else {
-    content = <Waiting transport={transport} onResult={setPhase} />;
-  }
+  // On screen: a tab opened in the background asks nobody for anything until it is looked at.
+  const visible = useSyncExternalStore(subscribeVisible, isVisible, () => false);
+  const [seen, setSeen] = useState(false);
+  if (visible && !seen) setSeen(true);
 
+  const holding = stage.name === "splash" && seen;
+  const attempt = stage.name === "splash" ? stage.attempt : 0;
+  useEffect(() => {
+    if (!holding) return;
+    const since = (began.current ??= Date.now());
+    // Never before the splash has been on screen long enough to be seen.
+    const whenSeen = (run: () => void) => window.setTimeout(run, Math.max(0, since + SPLASH_MS.floor - Date.now()));
+    if (prices !== "live") {
+      const timer = whenSeen(() => handOverRef.current({ kind: "scripted", source: prices }));
+      return () => window.clearTimeout(timer);
+    }
+    // Live prices are asked for as soon as the app is on screen, and not before.
+    const feed = new LiveFeed(transport ?? browserTransport());
+    let seen: number | undefined;
+    let handed = false;
+    const line = window.setTimeout(() => setSlow(true), SPLASH_MS.slowLine);
+    const cancel = startLive(feed.data, (result) => {
+      window.clearTimeout(line);
+      if (result.type === "failed") return setStage({ name: "failed" });
+      seen = whenSeen(() => {
+        handed = true;
+        // The positions are placed around the price of the moment Home appears, so its first figures are its own.
+        const start = seededAccount((symbol) => feed.data.market(symbol)) ?? result.account;
+        feed.show();
+        handOverRef.current({ kind: "live", feed, start });
+      });
+    });
+    return () => {
+      window.clearTimeout(line);
+      window.clearTimeout(seen);
+      cancel();
+      if (!handed) feed.stop();
+    };
+  }, [holding, attempt, prices, transport]);
+
+  // The splash is gone once the cross-fade ends; then the keyboard and the screen reader start from Home's heading.
+  useEffect(() => {
+    if (cover !== "leaving") return;
+    const timer = window.setTimeout(
+      () => {
+        setCover("off");
+        const heading = document.querySelector<HTMLElement>("#main h1");
+        if (!heading) return;
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
+      },
+      reducedMotion() ? 0 : SPLASH_MS.handOver,
+    );
+    return () => window.clearTimeout(timer);
+  }, [cover]);
+
+  const root = stage.name === "open" && inBrowser ? stage.root : undefined;
   return (
     <div
       data-glass={glass}
@@ -260,7 +316,32 @@ export function DemoApp({
       data-contrast={contrast === "more" ? "more" : undefined}
       className="min-h-dvh bg-bg-canvas"
     >
-      {content}
+      <Shell
+        framed={wide}
+        arriving={cover === "leaving"}
+        overlay={
+          cover === "off" ? null : (
+            <Splash
+              leaving={cover === "leaving"}
+              slow={slow}
+              failed={stage.name === "failed"}
+              onRetry={() => {
+                setSlow(false);
+                setStage({ name: "splash", attempt: attempt + 1 });
+              }}
+              onExample={() => handOver({ kind: "scripted", source: "saved" })}
+            />
+          )
+        }
+      >
+        {(slot) =>
+          root === undefined ? null : root.kind === "live" ? (
+            <LiveRoot feed={root.feed} start={root.start} contextSlot={slot} {...visit} />
+          ) : (
+            <DemoRoot source={root.source} feed={feed} move={move} contextSlot={slot} {...visit} />
+          )
+        }
+      </Shell>
     </div>
   );
 }

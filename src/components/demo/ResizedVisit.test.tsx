@@ -46,7 +46,6 @@ beforeEach(() => {
   vi.stubGlobal("fetch", () => {
     throw new Error("A test reached for the network");
   });
-  window.sessionStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -82,8 +81,8 @@ async function addFundsAndOpenWallet() {
 
 describe("a window resized across 1100 px, or a tablet turned", () => {
   it("keeps the account and the screen, both ways", async () => {
-    render(<DemoApp glass="auto" prices="table" feed="frozen" />);
-    await tap("Open the demo");
+    render(<DemoApp glass="auto" prices="table" feed="frozen" splash={false} />);
+    await wait();
     await addFundsAndOpenWallet();
     expect(available()).toContain("$2,450.14");
     expect(frame()).toBeNull();
@@ -105,8 +104,8 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
 
   it("keeps the same account when it starts wide", async () => {
     wide = true;
-    render(<DemoApp glass="auto" prices="table" feed="frozen" />);
-    await tap("Open the demo");
+    render(<DemoApp glass="auto" prices="table" feed="frozen" splash={false} />);
+    await wait();
     await addFundsAndOpenWallet();
     resize("narrow");
     resize("wide");
@@ -115,8 +114,8 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
   });
 
   it("watches the title against the new scroll host", async () => {
-    render(<DemoApp glass="auto" prices="table" feed="frozen" />);
-    await tap("Open the demo");
+    render(<DemoApp glass="auto" prices="table" feed="frozen" splash={false} />);
+    await wait();
     await tap("Wallet");
     expect(roots.at(-1)).toBeNull();
     resize("wide");
@@ -128,8 +127,8 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
   it("carries the place the person was reading to the new scroll host", async () => {
     const column = vi.spyOn(HTMLElement.prototype, "scrollTo").mockImplementation(() => {});
     const page = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    render(<DemoApp glass="auto" prices="table" feed="frozen" />);
-    await tap("Open the demo");
+    render(<DemoApp glass="auto" prices="table" feed="frozen" splash={false} />);
+    await wait();
     await tap("Markets");
     vi.spyOn(window, "scrollY", "get").mockReturnValue(240);
     fireEvent.scroll(window);
@@ -149,10 +148,17 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
     const price = (coin: string, markPx: string) =>
       act(() => transport.socket.handlers.onMessage(JSON.stringify({ channel: "activeAssetCtx", data: { coin, ctx: { markPx, prevDayPx: "57.6" } } })));
     render(<DemoApp glass="auto" transport={transport} />);
-    await tap("Open the demo");
+    await wait();
+    // The window is resized while the splash is still up: nothing starts again.
+    resize("wide");
+    resize("narrow");
     act(() => transport.socket.handlers.onOpen());
     price("SOL", "57.421");
-    await wait(600);
+    resize("wide");
+    expect(document.querySelector("[data-frame] [data-splash]")).not.toBeNull();
+    resize("narrow");
+    await wait(900);
+    await wait(300);
     // The price moves away from where the visit started: an account placed again would move with it.
     price("SOL", "60");
     await wait(600);

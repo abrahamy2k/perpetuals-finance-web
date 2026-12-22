@@ -27,7 +27,6 @@ beforeEach(() => {
     observe() {}
     disconnect() {}
   });
-  window.sessionStorage.clear();
 });
 afterEach(() => {
   cleanup();
@@ -40,32 +39,33 @@ const tap = (name: string | RegExp) => act(async () => void fireEvent.click(scre
 const page = () => document.body.textContent ?? "";
 const frame = (coin: string, markPx: string, prevDayPx = "1") =>
   JSON.stringify({ channel: "activeAssetCtx", data: { coin, ctx: { markPx, prevDayPx, funding: "0.0000125", openInterest: "10", dayNtlVlm: "5" } } });
-const SEEN = "perpetuals-demo-notice-live";
+/** The splash is seen for 900 ms, then leaves over 280. */
+const opened = async () => {
+  await wait(900);
+  await wait(300);
+};
 
 async function openLive(transport = new FakeTransport()) {
   transport.answers.push(saved.answer);
   render(<DemoApp glass="auto" transport={transport} />);
-  await tap("Open the demo");
   await wait();
   act(() => transport.socket.handlers.onOpen());
   const price = (coin: string, mark: string, previous?: string) => act(() => transport.socket.handlers.onMessage(frame(coin, mark, previous)));
   price("SOL", "57.421", "57.635");
-  await wait();
+  await opened();
   return { transport, price };
 }
 
 describe("a visit on live prices", () => {
-  it("contacts nobody before the tap, then waits without a figure", async () => {
+  it("asks for prices as soon as the app is on screen, and shows no figure while it waits", async () => {
     const transport = new FakeTransport();
     transport.answers.push(saved.answer);
     render(<DemoApp glass="auto" transport={transport} />);
-    await wait(10_000);
-    expect(transport.infoRequests).toHaveLength(0);
-    await tap("Open the demo");
     await wait();
     expect(transport.infoRequests).toHaveLength(1);
     expect(screen.getByRole("status").textContent).toBe("Getting live prices");
     expect(page()).not.toMatch(/\$\d/);
+    expect(screen.queryByRole("button")).toBeNull();
   });
 
   it("opens Home with the account placed around the prices, and its parts add up", async () => {
@@ -83,35 +83,6 @@ describe("a visit on live prices", () => {
     expect(page()).toContain("+$134.82");
   });
 
-  it("connects at once after a reload in the same visit", async () => {
-    window.sessionStorage.setItem(SEEN, "1");
-    const transport = new FakeTransport();
-    transport.answers.push(saved.answer);
-    render(<DemoApp glass="auto" transport={transport} />);
-    await wait();
-    expect(transport.infoRequests).toHaveLength(1);
-    expect(page()).toContain("Getting live prices");
-  });
-
-  it("does not take another notice, or one read before live prices existed, for this one", async () => {
-    for (const key of ["perpetuals-demo-notice", "perpetuals-demo-notice-saved", "perpetuals-demo-notice-table"]) window.sessionStorage.setItem(key, "1");
-    const transport = new FakeTransport();
-    transport.answers.push(saved.answer);
-    render(<DemoApp glass="auto" transport={transport} />);
-    await wait(10_000);
-    expect(transport.infoRequests).toHaveLength(0);
-    expect(page()).toContain("Opening the demo connects your browser to Hyperliquid's public prices.");
-  });
-
-  it("opens where the browser blocks storage", async () => {
-    const blocked = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
-      throw new Error("blocked");
-    });
-    await openLive();
-    expect(page()).toContain("Total equity");
-    blocked.mockRestore();
-  });
-
   it("has the venue's limits: a 20X+ chip with four markets", async () => {
     await openLive();
     await tap("Markets");
@@ -125,12 +96,11 @@ describe("a visit on live prices", () => {
     const [meta, contexts] = saved.answer as [unknown, { markPx: string; prevDayPx: string }[]];
     const transport = new FakeTransport();
     transport.answers.push([meta, contexts.map((c) => ({ ...c, prevDayPx: String(Number(c.markPx) * 1.1) }))]);
-    window.sessionStorage.setItem(SEEN, "1");
     render(<DemoApp glass="auto" transport={transport} />);
     await wait();
     act(() => transport.socket.handlers.onOpen());
     act(() => transport.socket.handlers.onMessage(frame("SOL", "57.4", "60")));
-    await wait();
+    await opened();
     expect(screen.queryByText("Top gainers")).toBeNull();
     expect(screen.getByText("Top losers")).toBeTruthy();
   });
@@ -141,7 +111,7 @@ describe("when live prices do not answer", () => {
     const transport = new FakeTransport();
     transport.answers.push(new Promise(() => undefined));
     render(<DemoApp glass="auto" transport={transport} />);
-    await tap("Open the demo");
+    await wait();
     await wait(START_TIMEOUT_MS - 1);
     expect(screen.queryByRole("alert")).toBeNull();
     await wait(1);
@@ -160,10 +130,9 @@ describe("when live prices do not answer", () => {
     const transport = new FakeTransport();
     transport.answers.push(new Error("offline"));
     render(<DemoApp glass="auto" transport={transport} />);
-    await tap("Open the demo");
     await wait();
     await tap("Open with example prices");
-    await wait();
+    await wait(300);
     for (const tab of ["Home", "Markets", "Positions", "Wallet"]) {
       await act(async () => void fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name: tab })));
       expect(page(), tab).toMatch(/\$\d/);
@@ -178,7 +147,7 @@ describe("when live prices do not answer", () => {
     expect(page()).toContain("Getting live prices");
     act(() => transport.socket.handlers.onOpen());
     act(() => transport.socket.handlers.onMessage(frame("SOL", "57.4")));
-    await wait();
+    await opened();
     expect(page()).toContain("Total equity");
   });
 });
