@@ -1,0 +1,654 @@
+/*
+ * Perpetuals Finance case page. No dependencies. Each part starts only if its markup is on the page.
+ * The distance figures follow the demo's rule: they round toward danger, never away from it.
+ */
+(() => {
+  "use strict";
+
+  /** Demo markets of the module: price in cents and the demo's leverage limit. */
+  const MARKETS = { SOL: { cents: 18701, max: 25 }, BTC: { cents: 11814272, max: 80 } };
+  const WORD = { safe: "Safe", caution: "Caution", danger: "Danger" };
+  /** Caution always carries its threshold: in full beside a large figure, short in the narrow band. */
+  const LABEL = { ...WORD, caution: "Caution · under 5% to liquidation" };
+  const SHORT = { ...WORD, caution: "Caution · under 5%" };
+  /** Width and weight of the figure in each state, as in the app. */
+  const AXES = { safe: [125, 400], caution: [106, 520], danger: [88, 680] };
+
+  /**
+   * A new long at one leverage. The move that liquidates it is 1/L less 0.5% of maintenance margin,
+   * kept as whole numbers, (200 − L) / 200L, so no reading depends on floating point.
+   */
+  function reading(market, leverage) {
+    const { cents } = MARKETS[market];
+    const top = 200 - leverage;
+    const bottom = 200 * leverage;
+    const tenths = Math.floor((1000 * top) / bottom);
+    const distance = tenths >= 10 ? (tenths / 10).toFixed(1) : (Math.floor((10000 * top) / bottom) / 100).toFixed(2);
+    const state = 50 * top < bottom ? "danger" : 20 * top < bottom ? "caution" : "safe";
+    // Rounded up, toward the price. Two decimals from $1, four under it, as in the demo.
+    const exact = (cents * (bottom - top)) / bottom;
+    const [price, digits] = exact >= 100 ? [Math.ceil(exact) / 100, 2] : [Math.ceil(exact * 100) / 10000, 4];
+    const liquidation = `$${price.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+    return {
+      distance: `${distance}%`,
+      state,
+      liquidation,
+      room: Math.min(1, (5 * top) / bottom),
+      text: `${leverage}X. Liquidation price ${liquidation}, ${distance}% below. ${WORD[state]}.`,
+    };
+  }
+
+  if (typeof module !== "undefined") module.exports = { reading, MARKETS };
+  if (typeof document === "undefined") return;
+
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
+
+  /** Sets the figure, its state and the label together. There is only ever one figure: its own step shows the change. */
+  function show(root, { distance, state }, labels) {
+    root.querySelector("[data-figure]").textContent = distance;
+    root.querySelector("[data-word]").textContent = labels[state];
+    root.dataset.state = state;
+  }
+
+  /**
+   * The leverage ruler hangs from the room, and its needle is the handle of the room's edge. More leverage lies to
+   * the left, toward liquidation, so pulling the needle left closes the room. The ticks, one for each 1X, are evenly
+   * spaced and fill the width at every step of both markets. Same detents, spring and fling as the demo's ruler.
+   */
+  function ruler(root) {
+    const surface = root.querySelector("[data-pull]");
+    const slider = root.querySelector("[data-slider]");
+    const ticks = root.querySelector("[data-ticks]");
+    const needle = root.querySelector("[data-needle]");
+    const box = root.querySelector("[data-value-box]");
+    const light = root.querySelector(".pf-light");
+    const reader = root.querySelector(".pf-reading");
+    const switcher = root.querySelector("[data-markets]");
+    /** The least travel for one step. From about 28X on a phone a step costs this much, so one pull reaches Danger. */
+    const LEAST_TRAVEL = 2.2;
+    /** Where the state changes, and the travel it holds for, so the eye sees the type step before the figure moves on. */
+    const GATES = [18.5, 40.5];
+    const GATE_TRAVEL = 10;
+    /**
+     * Where one pull comes to rest: the last step with one decimal, "1.0%", and the narrowest figure there is. From 67X
+     * the reading takes a digit more and grows, so the way on to the limit is a second pull, a tap or a key.
+     */
+    const REST = 66;
+    const FASTEST = 120;
+    let market = "BTC";
+    let leverage = 5;
+    let position = 5;
+    let target = 5;
+    let velocity = 0;
+    let response = 0.35;
+    let frame = 0;
+    let last = 0;
+    let rolled = 0;
+    let held = 0;
+    let wall = Infinity;
+    let drag = null;
+    let bars = [];
+    let width = 0;
+    let edge = 0;
+    let unit = 36;
+    let grow = 1;
+
+    /** The room's right edge at any leverage: 20% of price is the width of the text column. */
+    const reach = (at) => edge + (width - 2 * edge) * clamp(5 * (1 / at - 0.005), 0, 1);
+
+    function measure() {
+      width = slider.clientWidth;
+      edge = parseFloat(getComputedStyle(reader).paddingLeft);
+      grow = parseFloat(getComputedStyle(root).getPropertyValue("--grow"));
+      unit = Math.max(36, (reach(5) - edge) / 20);
+      paint();
+    }
+
+    function build() {
+      bars = Array.from({ length: MARKETS[market].max }, (_, index) => {
+        const line = document.createElement("b");
+        const label = document.createElement("u");
+        label.textContent = String(index + 1);
+        return { line, label };
+      });
+      ticks.replaceChildren(...bars.flatMap(({ line, label }) => [line, label]));
+      slider.setAttribute("aria-valuemax", String(MARKETS[market].max));
+    }
+
+    function paint() {
+      const handle = reach(position);
+      const swell = 2.6 * unit;
+      light.style.clipPath = `inset(0 ${(width - handle).toFixed(2)}px 0 0)`;
+      needle.style.transform = `translateX(${handle.toFixed(2)}px)`;
+      const half = box.offsetWidth / 2;
+      box.style.transform = `translateX(${clamp(handle, half + 4, width - half - 4).toFixed(2)}px)`;
+      bars.forEach(({ line, label }, index) => {
+        const offset = (position - index - 1) * unit;
+        const x = handle + offset;
+        const hidden = x < -unit || x > width + unit;
+        line.hidden = label.hidden = hidden;
+        if (hidden) return;
+        const near = Math.abs(offset);
+        const lens = reduce.matches || near >= swell ? 0 : Math.cos((Math.PI * offset) / (2 * swell)) ** 2;
+        const height = (44 + 14 * lens) * grow;
+        const clear = clamp((near - unit * 0.35) / (unit * 0.55), 0, 1);
+        line.style.transform = `translateX(${x.toFixed(2)}px) scaleY(${(height / (58 * grow)).toFixed(4)})`;
+        line.style.opacity = (clear * (0.64 + 0.08 * lens)).toFixed(3);
+        label.style.transform = `translate(${x.toFixed(2)}px, ${(height + 6).toFixed(1)}px)`;
+        label.style.opacity = (clear * (0.72 + 0.28 * lens)).toFixed(3);
+      });
+    }
+
+    function announce(rolls) {
+      const now = reading(market, leverage);
+      show(root, now, LABEL);
+      slider.setAttribute("aria-valuenow", String(leverage));
+      slider.setAttribute("aria-valuetext", now.text);
+      const next = Object.assign(document.createElement("span"), { textContent: `${leverage}X` });
+      next.dataset.value = "";
+      if (rolls) next.dataset.roll = rolls;
+      box.replaceChildren(next);
+    }
+
+    function settle() {
+      const now = clamp(Math.round(position), 1, MARKETS[market].max);
+      if (now === leverage) return;
+      const time = performance.now();
+      const rolls = time - rolled > 120 && !reduce.matches ? (now > leverage ? "up" : "down") : "";
+      rolled = time;
+      leverage = now;
+      announce(rolls);
+    }
+
+    function tick(time) {
+      const elapsed = Math.min(48, time - last);
+      last = time;
+      const w = (2 * Math.PI) / response;
+      for (let done = 0; done < elapsed; done += 4) {
+        const dt = Math.min(4, elapsed - done) / 1000;
+        velocity += (-w * w * (position - target) - 2 * w * velocity) * dt;
+        position = clamp(position + velocity * dt, 1, wall);
+      }
+      const rest = Math.abs(position - target) < 0.002 && Math.abs(velocity) < 0.02;
+      if (rest) {
+        position = target;
+        velocity = 0;
+      }
+      settle();
+      paint();
+      frame = rest || drag ? 0 : requestAnimationFrame(tick);
+    }
+
+    function go(to, seconds = 0.35) {
+      target = clamp(to, 1, Math.min(wall, MARKETS[market].max));
+      response = seconds;
+      if (reduce.matches) {
+        position = target;
+        velocity = 0;
+        settle();
+        paint();
+      } else if (!frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    function halt() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      velocity = 0;
+    }
+
+    /** The needle stays under the finger, except for the short hold where the state changes. */
+    function pull(distance) {
+      const parts = Math.ceil(Math.abs(distance) / 2);
+      for (let part = 0; part < parts; part += 1) {
+        const step = distance / parts;
+        if (held > 0) {
+          held -= Math.abs(step);
+          continue;
+        }
+        const from = position;
+        const travel = position > 4.9 ? Math.max(LEAST_TRAVEL, (5 * (width - 2 * edge)) / position ** 2) : 40;
+        position = clamp(position - step / travel, 1, Math.min(wall, MARKETS[market].max));
+        const gate = GATES.find((at) => (from - at) * (position - at) < 0);
+        if (gate) {
+          position = gate + Math.sign(position - from) * 0.02;
+          held = GATE_TRAVEL;
+        }
+      }
+    }
+
+    function release(event) {
+      if (!drag) return;
+      const { samples, moved, onTicks } = drag;
+      const first = samples[0];
+      const final = samples[samples.length - 1];
+      drag = null;
+      if (moved < 6) {
+        // A click or a tap: the ruler goes to the tick that was under it.
+        wall = Infinity;
+        const at = event.clientX - slider.getBoundingClientRect().left;
+        return go(onTicks && event.type === "pointerup" ? Math.round(position + (reach(position) - at) / unit) : leverage, 0.6);
+      }
+      if (event.type === "pointerup" && final.time > first.time && event.timeStamp - final.time <= 80) {
+        velocity = clamp((final.at - first.at) / ((final.time - first.time) / 1000), -FASTEST, FASTEST);
+      }
+      go(Math.round(position + velocity * 0.325));
+    }
+
+    slider.setAttribute("role", "slider");
+    slider.setAttribute("aria-label", "Leverage");
+    slider.setAttribute("aria-valuemin", "1");
+    slider.tabIndex = 0;
+    surface.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("[data-markets]")) return;
+      halt();
+      held = 0;
+      wall = position < REST ? REST : Infinity;
+      surface.setPointerCapture(event.pointerId);
+      const onTicks = slider.contains(event.target) && !event.target.closest("[data-needle]");
+      drag = { x: event.clientX, moved: 0, onTicks, samples: [{ at: position, time: event.timeStamp }] };
+    });
+    surface.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const distance = event.clientX - drag.x;
+      drag.x = event.clientX;
+      drag.moved += Math.abs(distance);
+      pull(distance);
+      drag.samples.push({ at: position, time: event.timeStamp });
+      while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].time > 90) drag.samples.shift();
+      settle();
+      paint();
+    });
+    surface.addEventListener("pointerup", release);
+    surface.addEventListener("pointercancel", release);
+    // Left and right follow the needle on screen, as a right to left range does; up and down follow the value.
+    slider.addEventListener("keydown", (event) => {
+      wall = Infinity;
+      const from = frame ? target : leverage;
+      const steps = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+      if (event.key in steps) go(from + steps[event.key]);
+      else if (event.key === "Home") go(1, 0.45);
+      else if (event.key === "End") go(MARKETS[market].max, 0.45);
+      else return;
+      event.preventDefault();
+    });
+
+    switcher.hidden = false;
+    switcher.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-market]");
+      if (!button || button.dataset.market === market) return;
+      halt();
+      market = button.dataset.market;
+      for (const each of switcher.children) each.setAttribute("aria-pressed", String(each === button));
+      leverage = position = target = Math.min(leverage, MARKETS[market].max);
+      build();
+      announce("");
+      paint();
+    });
+
+    build();
+    announce("");
+    measure();
+    new ResizeObserver(() => {
+      if (slider.clientWidth !== width) measure();
+    }).observe(slider);
+  }
+
+  /** The switch between the blocks as set, one under each figure, and the blocks on one width, where height is ink. */
+  function ink(root) {
+    const switcher = root.querySelector("[data-ink-switch]");
+    switcher.hidden = false;
+    switcher.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-mode]");
+      if (!button || button === switcher) return;
+      root.dataset.mode = button.dataset.mode;
+      for (const each of switcher.children) each.setAttribute("aria-pressed", String(each === button));
+    });
+  }
+
+  /** The rule at work: one state goes in, and the figure steps on the four screens at once. */
+  function machine(root) {
+    const LEVERAGE = { safe: 5, caution: 25, danger: 41 };
+    const switcher = root.querySelector("[data-states]");
+    const buttons = [...switcher.children];
+    let timer = 0;
+
+    function set(state) {
+      const now = reading("BTC", LEVERAGE[state]);
+      const write = (selector, text) => root.querySelectorAll(selector).forEach((element) => { element.textContent = text; });
+      root.dataset.state = state;
+      root.style.setProperty("--m", String(now.room));
+      write("[data-out]", now.distance);
+      write("[data-price]", now.liquidation);
+      write("[data-short]", WORD[state]);
+      write("[data-long]", LABEL[state]);
+      write("[data-name]", state);
+      write("[data-wdth]", String(AXES[state][0]));
+      write("[data-wght]", String(AXES[state][1]));
+      for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.set === state));
+    }
+
+    switcher.hidden = false;
+    switcher.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-set]");
+      if (!button) return;
+      clearTimeout(timer);
+      watch.disconnect();
+      set(button.dataset.set);
+    });
+    // It runs once, Safe to Danger, when the reader gets there.
+    const watch = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      watch.disconnect();
+      timer = setTimeout(() => {
+        set("caution");
+        timer = setTimeout(() => set("danger"), 1100);
+      }, 900);
+    }, { threshold: 0.35 });
+    if (reduce.matches) return;
+    set("safe");
+    watch.observe(root);
+  }
+
+  /** The trade: one figure and its room, stuck to the top, following the sections and the films beside it. */
+  function trade(root) {
+    const band = root.querySelector("[data-band]");
+    const room = band.querySelector(".pf-room");
+    const asset = band.querySelector("[data-asset]");
+    const result = root.querySelector("[data-result]");
+    const after = result.querySelector("[data-after]");
+    const act = result.closest("section");
+    const actFilm = act.querySelector("[data-cue]");
+    const actScreen = actFilm.querySelector(".pf-screen");
+    const sizeFilm = root.querySelector("[data-steps]");
+    const marks = [...root.querySelectorAll("[data-mark]")].map((element) => {
+      const [distance, wide, state, name] = element.dataset.mark.split("|");
+      const film = element.previousElementSibling?.querySelector?.(".pf-film .pf-screen");
+      return { element, distance, room: wide, state, name, film, hold: Number(element.dataset.hold ?? 0) };
+    });
+    const resultMark = marks.find(({ hold }) => hold);
+    const actMark = marks.find(({ element }) => element === act);
+    const sizeMark = marks.find(({ element }) => element.contains(sizeFilm));
+    const steps = [];
+    let name = "SOL";
+    for (const token of sizeFilm.dataset.steps.split(" ")) {
+      if (token in MARKETS) name = token;
+      else {
+        const [frame, leverage] = token.split(":").map(Number);
+        steps.push({ from: frame / 60, name, ...reading(name, leverage) });
+      }
+    }
+
+    let current = null;
+    let shown = null;
+    let timer = 0;
+    let queued = false;
+    let waiting = false;
+    /** What the Leverage film shows now. */
+    let size = null;
+
+    function set(next) {
+      if (shown && shown.distance === next.distance && shown.name === next.name) return;
+      shown = next;
+      show(band, next, SHORT);
+      room.style.setProperty("--d", String(next.room));
+      asset.textContent = next.name;
+    }
+
+    function refresh() {
+      if (!current) return;
+      const section = current.element.closest("section");
+      if (section === act) set(waiting ? actMark : resultMark);
+      else set((section === sizeMark.element && size) || current);
+    }
+
+    /** One state for the line and the band: the position as it stands, or the result. Only Replay takes the result back. */
+    function hold(waits) {
+      clearTimeout(timer);
+      waiting = waits;
+      result.classList.toggle("is-waiting", waits);
+      after.textContent = waits ? "1.5%" : "10.8%";
+      after.dataset.s = waits ? "danger" : "safe";
+      refresh();
+    }
+
+    /** The film is not coming, or the reader has gone past it: the result stands, and the film rests on it too. */
+    function finish() {
+      if (!waiting) return;
+      hold(false);
+      actFilm.dispatchEvent(new Event("pf:rest"));
+    }
+
+    // Until the reader gets there, the line reads as the position does: 1.5%, in the Danger width.
+    if (!reduce.matches && result.getBoundingClientRect().top > window.innerHeight) hold(true);
+
+    function update() {
+      queued = false;
+      const high = window.innerHeight;
+      // Gone past means both are gone. A small scroll while the film is still there does not end it.
+      if (waiting && Math.max(result.getBoundingClientRect().bottom, actScreen.getBoundingClientRect().bottom) < high * 0.15) finish();
+      const reached = ({ element, film, hold: early }) =>
+        element.getBoundingClientRect().top < high * (early ? 0.8 : 0.5) && !(film && film.getBoundingClientRect().bottom > high * 0.35);
+      const mark = marks.filter(reached).pop() ?? marks[0];
+      if (mark === current) return;
+      current = mark;
+      clearTimeout(timer);
+      // A slow connection: the film may not get there while the reader looks. Its first frame stops this clock.
+      if (mark === resultMark && waiting) timer = setTimeout(finish, mark.hold);
+      refresh();
+    }
+
+    sizeFilm.addEventListener("pf:frame", ({ detail }) => {
+      size = steps.filter(({ from }) => from <= detail + 0.004).pop();
+      refresh();
+    });
+    // The line, the band and the film step on one frame.
+    actFilm.addEventListener("pf:frame", ({ detail }) => {
+      clearTimeout(timer);
+      if (waiting && detail >= Number(actFilm.dataset.cue)) hold(false);
+    });
+    // Asked for from the button under the film, the replay brings the figure and the film back into view first.
+    actFilm.addEventListener("pf:replay", () => {
+      hold(true);
+      const line = result.getBoundingClientRect();
+      const screen = actScreen.getBoundingClientRect();
+      const top = Math.min(line.top, screen.top) - band.offsetHeight - 12;
+      if (Math.min(line.top, screen.top) < band.offsetHeight || line.bottom > window.innerHeight) window.scrollBy({ top, behavior: "smooth" });
+    });
+    actFilm.addEventListener("pf:refused", finish);
+    if (reduce.matches) size = { name: "BTC", ...reading("BTC", 41) };
+    reduce.addEventListener("change", finish);
+
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) window.addEventListener("scroll", onScroll, { passive: true });
+      else window.removeEventListener("scroll", onScroll);
+      onScroll();
+    }).observe(root);
+  }
+
+  /**
+   * A film lies over its poster, so nothing moves when it arrives. It loads one screen before the reader gets to it,
+   * plays only while it is in view, and stays paused if the reader paused it. Reduced motion keeps the still.
+   * "pf:frame" carries the second on screen. A film with data-cue tells a story that ends: it begins at data-start,
+   * plays once and rests on its last frame, and its button offers the whole of it again.
+   */
+  function film(figure) {
+    const { webm, mp4, stillAlt, start, cue } = figure.dataset;
+    const poster = figure.querySelector("img");
+    const still = figure.querySelector("source");
+    const button = figure.querySelector("button");
+    const posterAlt = poster.alt;
+    const stillMedia = still.media;
+
+    let video = null;
+    let wanted = true;
+    let inView = false;
+    let rested = false;
+    let ran = false;
+    let first = Boolean(cue);
+
+    /** At rest the still of the result lies under the film, so it shows wherever the film cannot get to its end. */
+    function describe() {
+      still.media = rested ? "all" : stillMedia;
+      poster.alt = rested || reduce.matches ? stillAlt : posterAlt;
+    }
+    describe();
+
+    const say = (name, detail) => figure.dispatchEvent(new CustomEvent(name, { detail }));
+
+    function watch(_, frame) {
+      if (!video) return;
+      if (!video.paused && !video.seeking) say("pf:frame", frame?.mediaTime ?? video.currentTime);
+      if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(watch);
+      else video.addEventListener("timeupdate", () => watch(), { once: true });
+    }
+
+    const atEnd = () => Boolean(video) && !video.seeking && video.duration - video.currentTime < 0.25;
+
+    /** To the last frame, where the result is, whether or not the film ever ran. A host without byte ranges cannot jump there. */
+    function rest() {
+      rested = true;
+      describe();
+      if (video?.duration && !atEnd()) video.currentTime = video.duration - 0.02;
+      video?.classList.toggle("is-on", atEnd());
+      update();
+    }
+
+    function load() {
+      video = document.createElement("video");
+      Object.assign(video, { muted: true, loop: !cue, playsInline: true, preload: "auto" });
+      video.setAttribute("aria-hidden", "true");
+      for (const [src, type] of [[webm, "video/webm"], [mp4, "video/mp4"]]) {
+        video.append(Object.assign(document.createElement("source"), { src, type }));
+      }
+      video.addEventListener("loadedmetadata", () => {
+        if (rested) rest();
+        else if (start) video.currentTime = Number(start);
+      }, { once: true });
+      video.addEventListener("playing", () => {
+        ran = true;
+        video?.classList.add("is-on");
+      });
+      video.addEventListener("seeked", () => { if (rested) video?.classList.toggle("is-on", atEnd()); });
+      video.addEventListener("ended", rest);
+      figure.querySelector(".pf-screen").append(video);
+      video.lastElementChild.addEventListener("error", () => say("pf:refused"));
+      button.dataset.ready = "";
+      watch();
+    }
+
+    function update() {
+      if (!video) return;
+      if (wanted && inView && !rested) {
+        video.play().catch((error) => {
+          // A browser that refuses to start a film by itself, as in a low power mode, gets a Play button.
+          if (error.name !== "NotAllowedError") return;
+          wanted = false;
+          say("pf:refused");
+          update();
+        });
+      } else video.pause();
+      button.firstElementChild.textContent = rested && ran ? "Replay" : wanted && !rested ? "Pause" : "Play";
+    }
+
+    button.addEventListener("click", () => {
+      if (rested) {
+        rested = false;
+        describe();
+        wanted = true;
+        first = false;
+        inView = true;
+        video.currentTime = 0;
+        say("pf:replay");
+      } else wanted = !wanted;
+      update();
+    });
+    figure.addEventListener("pf:rest", rest);
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting || reduce.matches || video) return;
+      load();
+      update();
+    }, { rootMargin: "100% 0px" });
+    near.observe(figure);
+    // The first run of a film with a cue waits for the figure it moves, so the reader sees both step.
+    const moved = cue ? figure.closest("section").querySelector("[data-result]") : null;
+    const views = new Set();
+    const seen = new IntersectionObserver((entries) => {
+      for (const { target, isIntersecting } of entries) views[isIntersecting ? "add" : "delete"](target);
+      if (views.has(moved) || (views.size && moved?.getBoundingClientRect().bottom < window.innerHeight * 0.15)) first = false;
+      inView = !first && views.size > 0;
+      update();
+    }, { threshold: cue ? 0.3 : 0.5 });
+    seen.observe(poster);
+    if (moved) seen.observe(moved);
+    reduce.addEventListener("change", () => {
+      describe();
+      video?.remove();
+      video = null;
+      delete button.dataset.ready;
+      near.unobserve(figure);
+      near.observe(figure);
+    });
+  }
+
+  /** The live demo loads only when asked: in its frame on wide screens, full screen on phones. */
+  function demo(root) {
+    const screen = root.querySelector(".pf-screen");
+    const button = root.querySelector("button");
+    const url = new URL(root.dataset.demo, document.baseURI);
+    if (reduce.matches) url.searchParams.set("motion", "reduce");
+    if (window.matchMedia("(prefers-reduced-transparency: reduce)").matches) url.searchParams.set("glass", "solid");
+    if (window.matchMedia("(prefers-contrast: more)").matches) url.searchParams.set("contrast", "more");
+
+    const frame = () => Object.assign(document.createElement("iframe"), { src: url.href, title: "Perpetuals Finance, live web demo" });
+
+    button.hidden = false;
+    button.addEventListener("click", () => {
+      if (window.matchMedia("(min-width: 720px)").matches) {
+        const live = frame();
+        // Sent once the demo is there. The message holds nothing private, and the demo checks who sent it, so any
+        // target will do: a named one logs an error whenever the frame shows something else, as when it cannot load.
+        live.addEventListener("load", () => {
+          live.focus();
+          new IntersectionObserver(([entry]) => {
+            live.contentWindow?.postMessage({ source: "perpetuals-web", version: 1, type: entry.isIntersecting ? "pf:resume" : "pf:pause" }, "*");
+          }).observe(live);
+        }, { once: true });
+        screen.replaceChildren(live);
+        // The app is laid out for a phone 390 wide. A narrower frame shows that same layout, smaller, as its poster does.
+        new ResizeObserver(() => {
+          const scale = Math.min(1, screen.clientWidth / 390);
+          live.style.cssText = `width: ${100 / scale}%; height: ${100 / scale}%; transform: scale(${scale}); transform-origin: 0 0`;
+        }).observe(screen);
+        // Hidden in place, so nothing on the page moves.
+        button.style.visibility = "hidden";
+        return;
+      }
+      const dialog = Object.assign(document.createElement("dialog"), { className: "pf-dialog" });
+      dialog.setAttribute("aria-label", "Perpetuals Finance, live web demo");
+      const close = Object.assign(document.createElement("button"), { type: "button", className: "pf-btn", textContent: "Close" });
+      close.addEventListener("click", () => dialog.close());
+      dialog.addEventListener("close", () => {
+        dialog.remove();
+        document.documentElement.style.overflow = "";
+        button.focus();
+      });
+      dialog.append(close, frame());
+      root.append(dialog);
+      document.documentElement.style.overflow = "hidden";
+      dialog.showModal();
+    });
+  }
+
+  for (const [selector, start] of [["[data-ruler]", ruler], ["[data-ink]", ink], ["[data-trade]", trade], ["[data-film]", film], ["[data-machine]", machine], ["[data-demo]", demo]]) {
+    document.querySelectorAll(selector).forEach(start);
+  }
+})();
