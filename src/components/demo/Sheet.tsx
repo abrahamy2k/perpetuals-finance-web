@@ -160,9 +160,12 @@ export function StaleWrites() {
 export function PrimaryButton({
   disabled,
   busy,
+  held = false,
   onClick,
   children,
 }: {
+  /** It takes the place of a button that was held until it filled. */
+  readonly held?: boolean;
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly onClick: () => void;
@@ -174,7 +177,7 @@ export function PrimaryButton({
       disabled={disabled}
       aria-busy={busy}
       onClick={onClick}
-      className="type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted"
+      className={`type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted ${held ? "demo-held" : ""}`}
     >
       {children}
     </button>

@@ -1361,6 +1361,58 @@ html[data-framed] .demo-dialog.m-auto {
 }
 
 /*
+ * Hold to open, only in Danger. The fill is the time left, so it is linear and lasts what the hold lasts (HOLD in
+ * the core). Let go, it goes back from where it was. With Reduce Motion nothing sweeps: the label says to keep holding.
+ */
+.demo-hold {
+  -webkit-touch-callout: none;
+}
+
+.demo-hold-fill {
+  transform: scaleX(0);
+  transition: transform 200ms ease-out;
+}
+
+.demo-hold[data-hold="holding"] .demo-hold-fill {
+  transform: scaleX(1);
+  transition: transform 700ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-hold[data-hold="holding"] .demo-hold-fill {
+    transform: scaleX(0);
+  }
+}
+
+[data-motion="reduce"] .demo-hold[data-hold="holding"] .demo-hold-fill {
+  transform: scaleX(0);
+}
+
+/* The button that took over from a hold starts full, as the hold left it. */
+.demo-held {
+  animation: demo-held 150ms ease-out;
+}
+
+@keyframes demo-held {
+  from {
+    background-color: var(--color-fill-primary);
+    color: var(--color-text-primary);
+  }
+}
+
+/* The question comes in dimmed over the pause in which an answer is not heard, and is at full strength as it listens. */
+.demo-hold-asking {
+  animation: demo-hold-asking 700ms linear;
+}
+
+@keyframes demo-hold-asking {
+  from,
+  80% {
+    opacity: 0.6;
+  }
+}
+
+/*
  * The moment a position opens. The result draws the Distance meter once: the scale is still, the fill
  * and the marker travel from the liquidation line to the distance on `ease/in-out-cubic`, for a time that grows with the
  * travel (src/core/openMoment.ts). A threshold tick answers as the marker passes it. When the marker rests the

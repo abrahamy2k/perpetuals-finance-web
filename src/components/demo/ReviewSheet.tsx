@@ -15,6 +15,7 @@ import type { OrderPreview } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { DistanceCard, DistanceReading } from "./DistanceMeter";
+import { HoldButton } from "./HoldButton";
 import { useReduceMotion } from "./motion";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 
@@ -197,6 +198,11 @@ function ReviewFlow({
   // Only before the order is sent: once it is, its own margin leaves available, and the ticket behind this
   // sheet may no longer afford the same order again. That says nothing about the order in flight.
   const blocked = busy ? undefined : problem;
+  // What sends an order that opens in Danger is held, not tapped. A second try goes at the price of now, so it is
+  // held if either reading is in Danger. Accepting new figures sends nothing, so it is a tap.
+  const retrying = state.type === "rejected" || state.type === "notSent";
+  const danger = shown.assessment.state === "danger" || (retrying && preview.assessment.state === "danger");
+  const what = `${limit ? `limit ${side}` : side} · ${margin}`;
 
   return (
     <div
@@ -242,9 +248,25 @@ function ReviewFlow({
               You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
             </p>
             {stale && !busy ? <StaleWrites /> : null}
-            <PrimaryButton disabled={button.disabled || blocked !== undefined || (stale && !busy)} busy={busy} onClick={button.onClick}>
-              {button.label}
-            </PrimaryButton>
+            {danger && !move && !busy ? (
+              <HoldButton
+                // Another order, or the same one at other figures, is another button: a hold or a question never outlives it.
+                key={[state.type, shown.entryPrice, shown.liquidationPrice, shown.size, preview.assessment.state].join(" ")}
+                label={retrying ? "Hold to try again" : `Hold to ${limit ? "place" : "open"} ${what}`}
+                confirmLabel={`Confirm: ${limit ? "place" : "open"} ${what}`}
+                disabled={blocked !== undefined || stale}
+                onConfirm={button.onClick}
+              />
+            ) : (
+              <PrimaryButton
+                held={danger && state.type === "submitting"}
+                disabled={button.disabled || blocked !== undefined || (stale && !busy)}
+                busy={busy}
+                onClick={button.onClick}
+              >
+                {button.label}
+              </PrimaryButton>
+            )}
             {state.type === "unknown" || state.type === "stillChecking" ? (
               <p className="type-wide-caption -mt-8 text-center text-text-secondary">You can close this. It stays in Positions as Pending until it clears.</p>
             ) : null}
