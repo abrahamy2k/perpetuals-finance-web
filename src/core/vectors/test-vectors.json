@@ -3,12 +3,12 @@
   "version": 2,
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
-    "spec": "out/flows.md, version 2",
-    "specSha256": "29fea7960ba697a036d7849eaa00988f747ce24195504ebb55dd07a0b971f597",
-    "verifier": "out/verify_numbers.py",
-    "verifierSha256": "a111c50a6237e953b4e4d397e781b9313ce3e23e8dcd0dc696446a00de6c5ee8",
-    "verifierResult": "405 of 405 checks passed.",
-    "generator": "shared/generate-vectors.py"
+    "spec": "Product specification, version 2.9",
+    "specSha256": "20a3db3f151b75a013be82043f866d53c763adfa725cf97610c3295ef795c2b2",
+    "verifier": "Specification checker",
+    "verifierSha256": "d63d5d20f63ea347268dab3261af25ab213e512a867d0365bf2930b93e687104",
+    "verifierResult": "467 of 467 checks passed.",
+    "generator": "Vector generator"
   },
   "conventions": {
     "numbers": "Decimal values are strings in base ten. Ratios are fractions: 0.195 means 19.5 percent.",
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 645,
+  "count": 678,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -113,8 +113,8 @@
         "scale": 2
       },
       {
-        "id": "math.size.pengu-review-corrected-15-at-5x",
-        "name": "PENGU review corrected, $15 at 5X",
+        "id": "math.size.pengu-15-at-5x",
+        "name": "PENGU $15 at 5X",
         "margin": "15",
         "leverage": 5,
         "expected": "75.00",
@@ -3261,7 +3261,7 @@
   ],
   "account": {
     "id": "account.demo-account",
-    "note": "Totals add the displayed row values (flows.md §7): each PnL is settled to the cent first.",
+    "note": "Totals add the displayed row values: each PnL is settled to the cent first.",
     "available": "1950.14",
     "positionIds": [
       "demo-sol-long",
@@ -9490,8 +9490,8 @@
         }
       },
       {
-        "id": "preview.pengu-review-corrected-15-at-5x",
-        "name": "PENGU review corrected, $15 at 5X",
+        "id": "preview.pengu-15-at-5x",
+        "name": "PENGU $15 at 5X",
         "market": "PENGU-USD",
         "marketPrice": "0.036704",
         "direction": "long",
@@ -11694,6 +11694,1398 @@
           }
         ],
         "expected": "188.1"
+      }
+    ]
+  },
+  "liveSeed": {
+    "source": {
+      "snapshot": "snapshot-2026-12-22.json",
+      "readAt": "2026-12-22T14:29:18.464Z",
+      "sha256": "9cded9816cd9d2fd67211eb0458495e13bd8df007a68bd30ed3c51a44b3a4785"
+    },
+    "rules": {
+      "feeRate": "0.00045",
+      "solEntry": "0.9753",
+      "ethEntry": "1.0138",
+      "dogeDistance": "0.0435",
+      "takeProfit": "1.10",
+      "stopLoss": "0.95",
+      "rounding": "entries, take profit and stop loss: half up, at the decimals the price is shown with",
+      "marks": "exact, as the venue sends them"
+    },
+    "positions": [
+      {
+        "id": "liveSeed.position.sol-usd",
+        "positionId": "demo-sol-long",
+        "marketSymbol": "SOL-USD",
+        "direction": "long",
+        "leverage": 5,
+        "margin": "70.00",
+        "size": "350.00",
+        "markPrice": "57.332",
+        "maxLeverage": 20,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 20
+          },
+          {
+            "lowerBound": "70000000.0",
+            "maxLeverage": 10
+          }
+        ],
+        "expected": {
+          "entryPrice": {
+            "value": "55.92",
+            "display": "$55.92"
+          },
+          "liquidationPrice": {
+            "value": "45.88307692",
+            "display": "$45.89"
+          },
+          "distanceToLiquidation": {
+            "value": "0.19969516",
+            "display": "19.9%"
+          },
+          "bufferLeft": {
+            "value": "1.00000000",
+            "display": "100%"
+          },
+          "unrealisedPnL": {
+            "value": "8.83762518",
+            "display": "+$8.84"
+          },
+          "returnOnMargin": {
+            "value": "0.12625179",
+            "display": "+12.63%"
+          },
+          "largestLoss": "62.82051282",
+          "state": "safe",
+          "reason": null,
+          "autoClose": {
+            "takeProfit": "61.51",
+            "stopLoss": "53.12"
+          }
+        }
+      },
+      {
+        "id": "liveSeed.position.eth-usd",
+        "positionId": "demo-eth-short",
+        "marketSymbol": "ETH-USD",
+        "direction": "short",
+        "leverage": 10,
+        "margin": "150.00",
+        "size": "1500.00",
+        "markPrice": "1471.7",
+        "maxLeverage": 25,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 25
+          },
+          {
+            "lowerBound": "100000000.0",
+            "maxLeverage": 15
+          }
+        ],
+        "expected": {
+          "entryPrice": {
+            "value": "1492.01",
+            "display": "$1,492.01"
+          },
+          "liquidationPrice": {
+            "value": "1609.03039216",
+            "display": "$1,609.03"
+          },
+          "distanceToLiquidation": {
+            "value": "0.09331412",
+            "display": "9.3%"
+          },
+          "bufferLeft": {
+            "value": "1.00000000",
+            "display": "100%"
+          },
+          "unrealisedPnL": {
+            "value": "20.41876395",
+            "display": "+$20.42"
+          },
+          "returnOnMargin": {
+            "value": "0.13612509",
+            "display": "+13.61%"
+          },
+          "largestLoss": "117.64705882",
+          "state": "safe",
+          "reason": null,
+          "autoClose": {}
+        }
+      },
+      {
+        "id": "liveSeed.position.doge-usd",
+        "positionId": "demo-doge-long",
+        "marketSymbol": "DOGE-USD",
+        "direction": "long",
+        "leverage": 10,
+        "margin": "200.00",
+        "size": "2000.00",
+        "markPrice": "0.04742",
+        "maxLeverage": 10,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "20000000.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "entryPrice": {
+            "value": "0.047877",
+            "display": "$0.047877"
+          },
+          "liquidationPrice": {
+            "value": "0.04535716",
+            "display": "$0.045358"
+          },
+          "distanceToLiquidation": {
+            "value": "0.04350152",
+            "display": "4.3%"
+          },
+          "bufferLeft": {
+            "value": "0.81863943",
+            "display": "81.8%"
+          },
+          "unrealisedPnL": {
+            "value": "-19.09058629",
+            "display": "−$19.09"
+          },
+          "returnOnMargin": {
+            "value": "-0.09545293",
+            "display": "−9.55%"
+          },
+          "largestLoss": "105.26315789",
+          "state": "caution",
+          "reason": "distanceUnder5",
+          "autoClose": {}
+        }
+      }
+    ],
+    "account": {
+      "id": "liveSeed.account",
+      "marks": {
+        "SOL-USD": "57.332",
+        "ETH-USD": "1471.7",
+        "DOGE-USD": "0.04742"
+      },
+      "expected": {
+        "available": "1950.14",
+        "marginInPositions": "420.00",
+        "unrealisedPnL": "10.17",
+        "unrealisedDisplay": "+$10.17",
+        "equity": "2380.31",
+        "equityDisplay": "$2,380.31",
+        "orders": 0
+      }
+    },
+    "placed": [
+      {
+        "id": "liveSeed.placed.three-marks-of-an-earlier-minute",
+        "marks": {
+          "SOL-USD": "57.421",
+          "ETH-USD": "1472.9",
+          "DOGE-USD": "0.047546"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "56.00",
+              "liquidationDisplay": "$45.95",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.88"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1493.23",
+              "liquidationDisplay": "$1,610.34",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.048004",
+              "liquidationDisplay": "$0.045478",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.08"
+            }
+          ],
+          "equity": "2380.36"
+        }
+      },
+      {
+        "id": "liveSeed.placed.doge-at-a-fifth-of-its-price",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.0094"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "55.92",
+              "liquidationDisplay": "$45.89",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.84"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1492.01",
+              "liquidationDisplay": "$1,609.03",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.009491",
+              "liquidationDisplay": "$0.008992",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.18"
+            }
+          ],
+          "equity": "2380.22"
+        }
+      },
+      {
+        "id": "liveSeed.placed.doge-entry-crosses-into-four-decimals",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.0992"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "55.92",
+              "liquidationDisplay": "$45.89",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.84"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1492.01",
+              "liquidationDisplay": "$1,609.03",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.1002",
+              "liquidationDisplay": "$0.094927",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.96"
+            }
+          ],
+          "equity": "2379.44"
+        }
+      },
+      {
+        "id": "liveSeed.placed.doge-at-ten-cents-and-a-bit",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.10043"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "55.92",
+              "liquidationDisplay": "$45.89",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.84"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1492.01",
+              "liquidationDisplay": "$1,609.03",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.1014",
+              "liquidationDisplay": "$0.096064",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.13"
+            }
+          ],
+          "equity": "2380.27"
+        }
+      },
+      {
+        "id": "liveSeed.placed.doge-at-half-a-dollar",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.5"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "55.92",
+              "liquidationDisplay": "$45.89",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.84"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1492.01",
+              "liquidationDisplay": "$1,609.03",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.5048",
+              "liquidationDisplay": "$0.4783",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.02"
+            }
+          ],
+          "equity": "2380.38"
+        }
+      },
+      {
+        "id": "liveSeed.placed.doge-just-under-its-limit",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.99"
+        },
+        "expected": {
+          "positions": [
+            {
+              "positionId": "demo-sol-long",
+              "entryPrice": "55.92",
+              "liquidationDisplay": "$45.89",
+              "distanceDisplay": "19.9%",
+              "state": "safe",
+              "pnlDisplay": "+$8.84"
+            },
+            {
+              "positionId": "demo-eth-short",
+              "entryPrice": "1492.01",
+              "liquidationDisplay": "$1,609.03",
+              "distanceDisplay": "9.3%",
+              "state": "safe",
+              "pnlDisplay": "+$20.42"
+            },
+            {
+              "positionId": "demo-doge-long",
+              "entryPrice": "0.9995",
+              "liquidationDisplay": "$0.9469",
+              "distanceDisplay": "4.3%",
+              "state": "caution",
+              "pnlDisplay": "−$19.01"
+            }
+          ],
+          "equity": "2380.39"
+        }
+      }
+    ],
+    "cannotStart": [
+      {
+        "id": "liveSeed.cannotStart.sol-is-missing",
+        "marks": {
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.04742"
+        },
+        "maxLeverage": {
+          "ETH-USD": 25,
+          "DOGE-USD": 10
+        },
+        "expected": {
+          "positions": null
+        }
+      },
+      {
+        "id": "liveSeed.cannotStart.eth-is-missing",
+        "marks": {
+          "SOL-USD": "57.332",
+          "DOGE-USD": "0.04742"
+        },
+        "maxLeverage": {
+          "SOL-USD": 20,
+          "DOGE-USD": 10
+        },
+        "expected": {
+          "positions": null
+        }
+      },
+      {
+        "id": "liveSeed.cannotStart.doge-is-missing",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7"
+        },
+        "maxLeverage": {
+          "SOL-USD": 20,
+          "ETH-USD": 25
+        },
+        "expected": {
+          "positions": null
+        }
+      },
+      {
+        "id": "liveSeed.cannotStart.doge-no-longer-allows-10x",
+        "marks": {
+          "SOL-USD": "57.332",
+          "ETH-USD": "1471.7",
+          "DOGE-USD": "0.04742"
+        },
+        "maxLeverage": {
+          "SOL-USD": 20,
+          "ETH-USD": 25,
+          "DOGE-USD": 5
+        },
+        "expected": {
+          "positions": null
+        }
+      }
+    ],
+    "history": [
+      {
+        "id": "liveSeed.history.sol-opened",
+        "historyId": "h-sol",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Opened long",
+          "detail": "SOL-USD 5X",
+          "value": "$350.00",
+          "note": "Margin $70.00",
+          "wallet": {
+            "amount": "-70.16",
+            "display": "−$70.16",
+            "note": "Incl. $0.16 fee"
+          }
+        }
+      },
+      {
+        "id": "liveSeed.history.eth-opened",
+        "historyId": "h-eth",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Opened short",
+          "detail": "ETH-USD 10X",
+          "value": "$1,500.00",
+          "note": "Margin $150.00",
+          "wallet": {
+            "amount": "-150.68",
+            "display": "−$150.68",
+            "note": "Incl. $0.68 fee"
+          }
+        }
+      },
+      {
+        "id": "liveSeed.history.xrp-closed",
+        "historyId": "h-xrp",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Closed long",
+          "detail": "XRP-USD 10X",
+          "value": "+$34.37",
+          "note": "After fees",
+          "wallet": {
+            "amount": "134.82",
+            "display": "+$134.82",
+            "note": "After $0.47 fee"
+          }
+        }
+      },
+      {
+        "id": "liveSeed.history.trx-stopped",
+        "historyId": "h-trx",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Stop loss · short",
+          "detail": "TRX-USD 5X",
+          "value": "−$5.61",
+          "note": "After fees",
+          "wallet": null
+        }
+      },
+      {
+        "id": "liveSeed.history.eth-funding",
+        "historyId": "h-funding",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Funding",
+          "detail": "ETH-USD",
+          "value": "−$0.06",
+          "note": "On $1,500.00",
+          "wallet": {
+            "amount": "-0.06",
+            "display": "−$0.06",
+            "note": "On $1,500.00"
+          }
+        }
+      },
+      {
+        "id": "liveSeed.history.funds-added",
+        "historyId": "h-funds",
+        "feeRate": "0.00045",
+        "expected": {
+          "title": "Add funds",
+          "detail": "USDC",
+          "value": "+$500.00",
+          "note": "To available",
+          "wallet": {
+            "amount": "500.00",
+            "display": "+$500.00",
+            "note": "To available"
+          }
+        }
+      }
+    ]
+  },
+  "venueStates": {
+    "fresh": [
+      {
+        "id": "venueStates.fresh.max-40x-long",
+        "marketSymbol": "BTC-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "45284.0",
+        "maxLeverage": 40,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000.0",
+            "maxLeverage": 20
+          }
+        ],
+        "expected": {
+          "at5X": "18.9%",
+          "atMaximum": "1.2%",
+          "cautionFrom": 17,
+          "dangerFrom": 32,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger"
+          ],
+          "distances": [
+            "100.0%",
+            "49.3%",
+            "32.4%",
+            "24.0%",
+            "18.9%",
+            "15.6%",
+            "13.2%",
+            "11.3%",
+            "9.9%",
+            "8.8%",
+            "7.9%",
+            "7.1%",
+            "6.5%",
+            "5.9%",
+            "5.4%",
+            "5.0%",
+            "4.6%",
+            "4.3%",
+            "4.0%",
+            "3.7%",
+            "3.5%",
+            "3.3%",
+            "3.1%",
+            "2.9%",
+            "2.7%",
+            "2.6%",
+            "2.4%",
+            "2.3%",
+            "2.2%",
+            "2.1%",
+            "2.0%",
+            "1.8%",
+            "1.8%",
+            "1.7%",
+            "1.6%",
+            "1.5%",
+            "1.4%",
+            "1.3%",
+            "1.3%",
+            "1.2%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-40x-short",
+        "marketSymbol": "BTC-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "45284.0",
+        "maxLeverage": 40,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 40
+          },
+          {
+            "lowerBound": "150000000.0",
+            "maxLeverage": 20
+          }
+        ],
+        "expected": {
+          "at5X": "18.5%",
+          "atMaximum": "1.2%",
+          "cautionFrom": 16,
+          "dangerFrom": 31,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger",
+            "danger"
+          ],
+          "distances": [
+            "97.5%",
+            "48.1%",
+            "31.6%",
+            "23.4%",
+            "18.5%",
+            "15.2%",
+            "12.8%",
+            "11.1%",
+            "9.7%",
+            "8.6%",
+            "7.7%",
+            "6.9%",
+            "6.3%",
+            "5.8%",
+            "5.3%",
+            "4.9%",
+            "4.5%",
+            "4.2%",
+            "3.9%",
+            "3.7%",
+            "3.4%",
+            "3.2%",
+            "3.0%",
+            "2.8%",
+            "2.7%",
+            "2.5%",
+            "2.4%",
+            "2.2%",
+            "2.1%",
+            "2.0%",
+            "1.9%",
+            "1.8%",
+            "1.7%",
+            "1.6%",
+            "1.5%",
+            "1.5%",
+            "1.4%",
+            "1.3%",
+            "1.2%",
+            "1.2%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-25x-long",
+        "marketSymbol": "ETH-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "1471.7",
+        "maxLeverage": 25,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 25
+          },
+          {
+            "lowerBound": "100000000.0",
+            "maxLeverage": 15
+          }
+        ],
+        "expected": {
+          "at5X": "18.3%",
+          "atMaximum": "2.0%",
+          "cautionFrom": 15,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution"
+          ],
+          "distances": [
+            "100.0%",
+            "48.9%",
+            "31.9%",
+            "23.4%",
+            "18.3%",
+            "14.9%",
+            "12.5%",
+            "10.7%",
+            "9.2%",
+            "8.1%",
+            "7.2%",
+            "6.4%",
+            "5.8%",
+            "5.2%",
+            "4.7%",
+            "4.3%",
+            "3.9%",
+            "3.6%",
+            "3.3%",
+            "3.0%",
+            "2.8%",
+            "2.5%",
+            "2.3%",
+            "2.2%",
+            "2.0%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-25x-short",
+        "marketSymbol": "ETH-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "1471.7",
+        "maxLeverage": 25,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 25
+          },
+          {
+            "lowerBound": "100000000.0",
+            "maxLeverage": 15
+          }
+        ],
+        "expected": {
+          "at5X": "17.6%",
+          "atMaximum": "1.9%",
+          "cautionFrom": 15,
+          "dangerFrom": 25,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "danger"
+          ],
+          "distances": [
+            "96.0%",
+            "47.0%",
+            "30.7%",
+            "22.5%",
+            "17.6%",
+            "14.3%",
+            "12.0%",
+            "10.2%",
+            "8.9%",
+            "7.8%",
+            "6.9%",
+            "6.2%",
+            "5.5%",
+            "5.0%",
+            "4.5%",
+            "4.1%",
+            "3.8%",
+            "3.4%",
+            "3.1%",
+            "2.9%",
+            "2.7%",
+            "2.4%",
+            "2.3%",
+            "2.1%",
+            "1.9%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-20x-long",
+        "marketSymbol": "SOL-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "57.332",
+        "maxLeverage": 20,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 20
+          },
+          {
+            "lowerBound": "70000000.0",
+            "maxLeverage": 10
+          }
+        ],
+        "expected": {
+          "at5X": "17.9%",
+          "atMaximum": "2.5%",
+          "cautionFrom": 14,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution"
+          ],
+          "distances": [
+            "100.0%",
+            "48.7%",
+            "31.6%",
+            "23.0%",
+            "17.9%",
+            "14.5%",
+            "12.0%",
+            "10.2%",
+            "8.8%",
+            "7.6%",
+            "6.7%",
+            "5.9%",
+            "5.3%",
+            "4.7%",
+            "4.2%",
+            "3.8%",
+            "3.4%",
+            "3.1%",
+            "2.8%",
+            "2.5%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-20x-short",
+        "marketSymbol": "SOL-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "57.332",
+        "maxLeverage": 20,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 20
+          },
+          {
+            "lowerBound": "70000000.0",
+            "maxLeverage": 10
+          }
+        ],
+        "expected": {
+          "at5X": "17.0%",
+          "atMaximum": "2.4%",
+          "cautionFrom": 14,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution",
+            "caution"
+          ],
+          "distances": [
+            "95.1%",
+            "46.3%",
+            "30.0%",
+            "21.9%",
+            "17.0%",
+            "13.8%",
+            "11.4%",
+            "9.7%",
+            "8.4%",
+            "7.3%",
+            "6.4%",
+            "5.6%",
+            "5.0%",
+            "4.5%",
+            "4.0%",
+            "3.6%",
+            "3.2%",
+            "2.9%",
+            "2.6%",
+            "2.4%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-10x-long",
+        "marketSymbol": "LTC-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "42.1841",
+        "maxLeverage": 10,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "20000000.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "at5X": "15.7%",
+          "atMaximum": "5.2%",
+          "cautionFrom": null,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe"
+          ],
+          "distances": [
+            "100.0%",
+            "47.3%",
+            "29.8%",
+            "21.0%",
+            "15.7%",
+            "12.2%",
+            "9.7%",
+            "7.8%",
+            "6.4%",
+            "5.2%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-10x-short",
+        "marketSymbol": "LTC-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "42.1841",
+        "maxLeverage": 10,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "20000000.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "at5X": "14.2%",
+          "atMaximum": "4.7%",
+          "cautionFrom": 10,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "caution"
+          ],
+          "distances": [
+            "90.4%",
+            "42.8%",
+            "26.9%",
+            "19.0%",
+            "14.2%",
+            "11.1%",
+            "8.8%",
+            "7.1%",
+            "5.8%",
+            "4.7%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-5x-long",
+        "marketSymbol": "TIA-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "0.22704",
+        "maxLeverage": 5,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "at5X": "11.1%",
+          "atMaximum": "11.1%",
+          "cautionFrom": null,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe"
+          ],
+          "distances": [
+            "100.0%",
+            "44.4%",
+            "25.9%",
+            "16.6%",
+            "11.1%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-5x-short",
+        "marketSymbol": "TIA-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "0.22704",
+        "maxLeverage": 5,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "at5X": "9.0%",
+          "atMaximum": "9.0%",
+          "cautionFrom": null,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe",
+            "safe",
+            "safe"
+          ],
+          "distances": [
+            "81.8%",
+            "36.3%",
+            "21.2%",
+            "13.6%",
+            "9.0%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-3x-long",
+        "marketSymbol": "SUSHI-USD",
+        "direction": "long",
+        "margin": "100",
+        "markPrice": "0.12433",
+        "maxLeverage": 3,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 3
+          }
+        ],
+        "expected": {
+          "at5X": null,
+          "atMaximum": "19.9%",
+          "cautionFrom": null,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe"
+          ],
+          "distances": [
+            "100.0%",
+            "40.0%",
+            "19.9%"
+          ]
+        }
+      },
+      {
+        "id": "venueStates.fresh.max-3x-short",
+        "marketSymbol": "SUSHI-USD",
+        "direction": "short",
+        "margin": "100",
+        "markPrice": "0.12433",
+        "maxLeverage": 3,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 3
+          }
+        ],
+        "expected": {
+          "at5X": null,
+          "atMaximum": "14.2%",
+          "cautionFrom": null,
+          "dangerFrom": null,
+          "states": [
+            "safe",
+            "safe",
+            "safe"
+          ],
+          "distances": [
+            "71.4%",
+            "28.5%",
+            "14.2%"
+          ]
+        }
+      }
+    ],
+    "addMargin": [
+      {
+        "id": "venueStates.addMargin.doge-after-a-fall",
+        "positionId": "demo-doge-long",
+        "marketSymbol": "DOGE-USD",
+        "direction": "long",
+        "entryPrice": "0.047877",
+        "margin": "200.00",
+        "size": "2000.00",
+        "markPrice": "0.046071",
+        "maxLeverage": 10,
+        "tiers": [
+          {
+            "lowerBound": "0.0",
+            "maxLeverage": 10
+          },
+          {
+            "lowerBound": "20000000.0",
+            "maxLeverage": 5
+          }
+        ],
+        "expected": {
+          "now": {
+            "amount": 0,
+            "margin": "200.00",
+            "effectiveLeverage": "10X",
+            "liquidationPrice": {
+              "value": "0.04535716",
+              "display": "$0.045358"
+            },
+            "distanceToLiquidation": {
+              "value": "0.01549439",
+              "display": "1.5%"
+            },
+            "bufferLeft": {
+              "value": "0.28328843",
+              "display": "28.3%"
+            },
+            "state": "danger",
+            "reason": "distanceUnder2"
+          },
+          "leaveDanger": {
+            "amount": 18,
+            "margin": "218.00",
+            "effectiveLeverage": "9.2X",
+            "liquidationPrice": {
+              "value": "0.04490359",
+              "display": "$0.044904"
+            },
+            "distanceToLiquidation": {
+              "value": "0.02533945",
+              "display": "2.5%"
+            },
+            "bufferLeft": {
+              "value": "0.39261731",
+              "display": "39.2%"
+            },
+            "state": "caution",
+            "reason": "distanceUnder5"
+          },
+          "reachSafe": {
+            "amount": 73,
+            "margin": "273.00",
+            "effectiveLeverage": "7.3X",
+            "liquidationPrice": {
+              "value": "0.04351767",
+              "display": "$0.043518"
+            },
+            "distanceToLiquidation": {
+              "value": "0.05542156",
+              "display": "5.5%"
+            },
+            "bufferLeft": {
+              "value": "0.58571585",
+              "display": "58.5%"
+            },
+            "state": "safe",
+            "reason": null
+          },
+          "order": [
+            "Reach Safe $73",
+            "Leave Danger $18"
+          ]
+        }
       }
     ]
   }

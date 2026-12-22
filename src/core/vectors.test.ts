@@ -30,7 +30,10 @@ import { liquidation } from "./liquidationModel";
 import type { Freshness } from "./live/stale";
 import { STALE_AFTER_MS, age, connectionLost, fresh, isStale, markArrived } from "./live/stale";
 import { LIVE_FEE_RATE, gainersAndLosers, listedMarkets, liveRules, rememberedLeverageUnder } from "./live/markets";
+import type { LiveMarket } from "./live/markets";
+import { savedMarkets } from "./live/savedSnapshot";
 import { parseMetaAndAssetCtxs } from "./live/venue";
+import * as Seed from "./seed";
 import { reconnectDelay } from "./live/backoff";
 import { high24h } from "./live/candles";
 import { maintenanceMargin, maintenanceRate, pricedTiers, venueLiquidation } from "./venueMargin";
@@ -1675,6 +1678,180 @@ describe("top movers", () => {
     it(c.id, () => {
       const picked = topMovers(c.markets, c.recent, (m) => m.ticker, (m) => (m.change === null ? undefined : d(m.change)));
       expect(picked.map((m) => m.ticker)).toEqual(c.expected);
+    });
+  }
+});
+
+/** A listed market as a vector states it: its mark and its margin tiers. */
+const listed = new Map(savedMarkets().map((m) => [m.symbol, m]));
+function marketAt(symbol: string, mark: string, tiers: readonly { readonly lowerBound: string; readonly maxLeverage: number }[]): LiveMarket {
+  const market = listed.get(symbol);
+  if (!market) throw new Error(`No market ${symbol}`);
+  const own = tiers.map((tier) => ({ lowerBound: d(tier.lowerBound), maxLeverage: tier.maxLeverage }));
+  return { ...market, price: d(mark), maxLeverage: own[0]?.maxLeverage ?? 0, tiers: own, rules: liveRules(own) };
+}
+/** The three markets of the opening account at these marks, on the tiers of the saved answer. */
+function openingMarkets(marks: Record<string, string>, limits: Record<string, number> = {}) {
+  return (symbol: string): LiveMarket | undefined => {
+    const mark = marks[symbol];
+    const market = listed.get(symbol);
+    return mark === undefined || !market ? undefined : { ...market, price: d(mark), maxLeverage: limits[symbol] ?? market.maxLeverage };
+  };
+}
+
+describe("the opening account on live prices", () => {
+  const seed = vectors.liveSeed;
+  const marks: Record<string, string> = seed.account.marks;
+
+  for (const c of seed.positions) {
+    it(c.id, () => {
+      const market = marketAt(c.marketSymbol, c.markPrice, c.tiers);
+      expect(market.maxLeverage).toBe(c.maxLeverage);
+      const position = Seed.seededPositions((symbol) => (symbol === c.marketSymbol ? market : openingMarkets(marks)(symbol)))?.find((p) => p.id === c.positionId);
+      if (!position) throw new Error("not placed");
+      expect({ direction: position.direction, leverage: position.leverage, margin: position.margin.toFixed(2), size: position.size.toFixed(2) }).toEqual({
+        direction: c.direction,
+        leverage: c.leverage,
+        margin: c.margin,
+        size: c.size,
+      });
+      const s = snapshot(position, market.price, market.rules);
+      const { entryPrice, autoClose, largestLoss, state: name, reason, ...readings } = c.expected;
+      expect(position.entryPrice.equals(d(entryPrice.value))).toBe(true);
+      expect(Format.price(position.entryPrice)).toBe(entryPrice.display);
+      expect({
+        liquidationPrice: { value: at8(s.liquidationPrice), display: Format.liquidationPrice(s.liquidationPrice, position.direction) },
+        distanceToLiquidation: { value: at8(s.risk.distanceToLiquidation), display: Format.riskPercent(s.risk.distanceToLiquidation) },
+        bufferLeft: { value: at8(s.risk.bufferLeft), display: Format.bufferPercent(s.risk.bufferLeft) },
+        unrealisedPnL: { value: at8(s.unrealisedPnL), display: signedDollars(s.unrealisedPnL) },
+        returnOnMargin: { value: at8(s.returnOnMargin), display: Format.signedPercent(s.returnOnMargin) },
+      }).toEqual(readings);
+      expect(at8(s.largestLoss)).toBe(largestLoss);
+      expect([s.assessment.state, s.assessment.reason ?? null]).toEqual([name, reason]);
+      const { takeProfit, stopLoss }: { takeProfit?: string; stopLoss?: string } = autoClose;
+      expect([position.autoClose.takeProfit?.toFixed(2), position.autoClose.stopLoss?.toFixed(2)]).toEqual([takeProfit, stopLoss]);
+    });
+  }
+
+  const opened = (at: Record<string, string>) => {
+    const market = openingMarkets(at);
+    const account = Seed.seededAccount(market);
+    if (!account) throw new Error("not placed");
+    const snapshots = account.positions.flatMap((position) => {
+      const m = market(position.marketSymbol);
+      return m ? [snapshot(position, m.price, m.rules)] : [];
+    });
+    return { account, snapshots, summary: accountSummary(account.available, snapshots) };
+  };
+
+  it(seed.account.id, () => {
+    const { account, summary } = opened(marks);
+    expect({
+      available: summary.available.toFixed(2),
+      marginInPositions: summary.marginInPositions.toFixed(2),
+      unrealisedPnL: summary.unrealisedPnL.toFixed(2),
+      unrealisedDisplay: signedDollars(summary.unrealisedPnL),
+      equity: summary.equity.toFixed(2),
+      equityDisplay: dollars(summary.equity),
+      orders: account.orders.length,
+    }).toEqual(seed.account.expected);
+  });
+
+  for (const c of seed.placed) {
+    it(c.id, () => {
+      const { snapshots, summary } = opened(c.marks);
+      expect(snapshots).toHaveLength(c.expected.positions.length);
+      c.expected.positions.forEach(({ entryPrice, ...e }, i) => {
+        const s = snapshots[i];
+        if (!s) throw new Error("not placed");
+        expect(s.position.entryPrice.equals(d(entryPrice)), e.positionId).toBe(true);
+        expect({
+          positionId: s.position.id,
+          liquidationDisplay: Format.liquidationPrice(s.liquidationPrice, s.position.direction),
+          distanceDisplay: Format.riskPercent(s.risk.distanceToLiquidation),
+          state: s.assessment.state,
+          pnlDisplay: signedDollars(s.unrealisedPnL),
+        }).toEqual(e);
+      });
+      expect(summary.equity.toFixed(2)).toBe(c.expected.equity);
+    });
+  }
+
+  for (const c of seed.cannotStart) {
+    it(c.id, () => {
+      const market = openingMarkets(c.marks as Record<string, string>, c.maxLeverage as Record<string, number>);
+      expect(Seed.seededPositions(market) ?? null).toBe(c.expected.positions);
+      expect(Seed.seededAccount(market)).toBeUndefined();
+    });
+  }
+
+  for (const c of seed.history) {
+    it(c.id, () => {
+      const row = seededHistory(0, { ...rules, feeRate: d(c.feeRate) }).find((entry) => entry.id === c.historyId);
+      const { wallet, ...shown } = c.expected;
+      expect({ title: row?.title, detail: row?.detail, value: row?.value, note: row?.note }).toEqual(shown);
+      expect(row?.cash ? { display: row.cash.value, note: row.cash.note } : null).toEqual(wallet && { display: wallet.display, note: wallet.note });
+      // The amount and its display are one figure: the core keeps the display.
+      if (wallet) expect(signedDollars(d(wallet.amount))).toBe(wallet.display);
+    });
+  }
+});
+
+describe("states on the venue's limits", () => {
+  for (const c of vectors.venueStates.fresh) {
+    it(c.id, () => {
+      const market = marketAt(c.marketSymbol, c.markPrice, c.tiers);
+      const previews = Array.from({ length: c.maxLeverage }, (_, i) =>
+        orderPreview(
+          { market: { ...market, change24h: d("0") }, direction: direction(c.direction), kind: { type: "market" }, amountMode: "margin", leverage: i + 1, autoClose: {} },
+          d(c.margin),
+          market.rules,
+        ),
+      );
+      const states = previews.map((p) => p.assessment.state);
+      const distances = previews.map((p) => Format.riskPercent(p.distanceToLiquidation));
+      const from = (name: RiskState) => (states.includes(name) ? states.indexOf(name) + 1 : null);
+      expect({
+        at5X: distances[4] ?? null,
+        atMaximum: distances.at(-1),
+        cautionFrom: from("caution"),
+        dangerFrom: from("danger"),
+        states,
+        distances,
+      }).toEqual(c.expected);
+    });
+  }
+
+  for (const c of vectors.venueStates.addMargin) {
+    it(c.id, () => {
+      const market = marketAt(c.marketSymbol, c.markPrice, c.tiers);
+      const position: Position = {
+        id: c.positionId,
+        marketSymbol: c.marketSymbol,
+        direction: direction(c.direction),
+        leverage: d(c.size).dividedBy(c.margin).toNumber(),
+        margin: d(c.margin),
+        size: d(c.size),
+        entryPrice: d(c.entryPrice),
+        autoClose: {},
+      };
+      const { now, leaveDanger, reachSafe, order } = c.expected;
+      const chips = addMarginChips(position, market.price, market.rules);
+      expect(addMarginChipOrder(chips).map((chip) => chip.label)).toEqual(order);
+      expect([chips.leaveDanger?.toNumber(), chips.reachSafe?.toNumber()]).toEqual([leaveDanger.amount, reachSafe.amount]);
+      for (const step of [now, leaveDanger, reachSafe]) {
+        const s = snapshot({ ...position, margin: position.margin.plus(step.amount) }, market.price, market.rules);
+        expect({
+          amount: step.amount,
+          margin: s.position.margin.toFixed(2),
+          effectiveLeverage: Format.effectiveLeverage(s.effectiveLeverage),
+          liquidationPrice: { value: at8(s.liquidationPrice), display: Format.liquidationPrice(s.liquidationPrice, position.direction) },
+          distanceToLiquidation: { value: at8(s.risk.distanceToLiquidation), display: Format.riskPercent(s.risk.distanceToLiquidation) },
+          bufferLeft: { value: at8(s.risk.bufferLeft), display: Format.bufferPercent(s.risk.bufferLeft) },
+          state: s.assessment.state,
+          reason: s.assessment.reason ?? null,
+        }).toEqual(step);
+      }
     });
   }
 });
