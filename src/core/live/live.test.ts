@@ -24,7 +24,6 @@ import {
   VenueFormatError,
   checkGap,
   createMarketData,
-  dayCandleRequest,
   gainersAndLosers,
   gapCandleRequest,
   high24h,
@@ -642,11 +641,7 @@ describe("candles", () => {
   const candles = parseCandles(candleFixture.response);
   const start = candleFixture.request.req.startTime;
 
-  it("asks for 24 hours of 15 minute candles for market detail, and reads the 24h high", () => {
-    expect(dayCandleRequest("SOL", T0)).toEqual({
-      type: "candleSnapshot",
-      req: { coin: "SOL", interval: "15m", startTime: T0 - 86_400_000, endTime: T0 },
-    });
+  it("reads the 24h high", () => {
     expect(high24h(candles, start + 5 * 60_000)?.toFixed()).toBe("188.1");
     expect(high24h([], T0)).toBeUndefined();
   });

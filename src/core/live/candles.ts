@@ -7,7 +7,7 @@ import type { CandleInterval, VenueCandle } from "./venue";
 import { candleSnapshotRequest } from "./venue";
 
 /**
- * Candles: one request when market detail opens, for the chart and the
+ * Candles: two requests when a market or a position opens, for its chart and the
  * 24h high; one request on Restored, for the liquidation check across the gap.
  */
 
@@ -16,9 +16,20 @@ const DAY_MS = 24 * 60 * MINUTE_MS;
 /** The venue keeps only the most recent 5,000 candles of an interval. */
 const VENUE_CANDLE_LIMIT = 5_000;
 
-/** Market detail: the last 24 hours in 15 minute candles. */
-export function dayCandleRequest(coin: string, now: number) {
-  return candleSnapshotRequest(coin, "15m", now - DAY_MS, now);
+/** A chart's two requests: the last hour in 1 minute candles, the last 24 hours in 5 minute ones. */
+export function chartCandleRequests(coin: string, now: number) {
+  return {
+    hour: candleSnapshotRequest(coin, "1m", now - 60 * MINUTE_MS, now),
+    day: candleSnapshotRequest(coin, "5m", now - DAY_MS, now),
+  } as const;
+}
+
+/** The closes of the candles in order, each at the moment its candle ended; the open one is at `now`. */
+export function closes(candles: readonly VenueCandle[], now: number): { readonly t: number; readonly p: number }[] {
+  return candles
+    .filter((candle) => candle.openTime <= now)
+    .toSorted((a, b) => a.openTime - b.openTime)
+    .map((candle) => ({ t: Math.min(candle.closeTime + 1, now), p: candle.close.toNumber() }));
 }
 
 /** The 24h high: the largest high among the candles of the last 24 hours, if any. */

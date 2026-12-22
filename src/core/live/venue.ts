@@ -220,7 +220,7 @@ export const PING_EVERY_MS = 50_000;
 export const activeAssetCtxSubscription = (coin: string): string =>
   JSON.stringify({ method: "subscribe", subscription: { type: "activeAssetCtx", coin } });
 
-export type CandleInterval = "1m" | "15m";
+export type CandleInterval = "1m" | "5m" | "15m";
 
 export const candleSnapshotRequest = (coin: string, interval: CandleInterval, startTime: number, endTime: number) =>
   ({ type: "candleSnapshot", req: { coin, interval, startTime, endTime } }) as const;

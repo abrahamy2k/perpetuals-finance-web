@@ -367,7 +367,10 @@ export class LiveMarketData implements MarketData {
     if (market === undefined) return;
     const updated = withContext(market, message.context);
     if (this.arrived(updated, this.scheduler.now(), false)) this.listed.set(updated.symbol, updated);
-    this.healthy = true;
+    if (!this.healthy) {
+      this.healthy = true;
+      this.emit({ type: "connection", state: "delivering" });
+    }
   }
 
   /**
