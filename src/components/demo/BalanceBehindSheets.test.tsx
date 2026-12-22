@@ -61,7 +61,7 @@ function visit(props: Partial<ComponentProps<typeof DemoRoot>> = {}) {
 
 /** $70 at 5X, resting at `price`. */
 function placeLimit(asset: string, price: string) {
-  press("New trade");
+  press("Trade");
   fireEvent.change(sheet().getByPlaceholderText("Search"), { target: { value: asset } });
   press(new RegExp(`^${asset}`));
   wait(600);
@@ -187,7 +187,7 @@ describe("other writes while the balance moves", () => {
     visit({ move: { symbol: "SOL-USD", price: "180.00", afterMs: 60_000 } });
     const started = Date.now();
     placeLimit("SOL", "180");
-    press("New trade");
+    press("Trade");
     fireEvent.change(sheet().getByPlaceholderText("Search"), { target: { value: "XRP" } });
     press(/^XRP/);
     wait(600);

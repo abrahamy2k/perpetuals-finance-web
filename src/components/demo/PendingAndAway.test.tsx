@@ -71,7 +71,7 @@ const keys = (text: string) => {
 const onHome = () => screen.queryByRole("heading", { name: "Home" }) !== null;
 const axesOf = (element: Element | null) => (element as HTMLElement | null)?.style.fontVariationSettings;
 function openSolTicket() {
-  tap("New trade");
+  tap("Trade");
   fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
   wait(600);
 }

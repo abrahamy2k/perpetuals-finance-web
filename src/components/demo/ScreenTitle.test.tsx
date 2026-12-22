@@ -94,9 +94,24 @@ describe("the title of a tab's screen", () => {
 
   it("with nothing open, the empty line follows the title and there is no summary", () => {
     render(positions([]));
-    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling?.textContent).toBe("No open positions.");
+    expect(screen.getByRole("heading", { level: 1 }).nextElementSibling?.textContent).toBe("No open positions. Pick a market to open one.");
+    expect(screen.getByRole("button", { name: "Browse markets" })).toBeTruthy();
     expect(screen.queryByText(/Unrealised/)).toBeNull();
     expect(screen.queryByRole("region", { name: "Open positions" })).toBeNull();
+  });
+});
+
+describe("one action, one icon", () => {
+  const icon = (button: HTMLElement) => button.querySelector<HTMLElement>("[style]")?.style.maskImage;
+
+  it("the dock's Trade button has the name and the icon of Home's Trade, and the plus means Add funds", () => {
+    render(<HomeScreen markets={markets} account={account} rewards={rewardCards({})} onAction={noop} onTab={noop} onOpenMarket={noop} />);
+    const [action, dock] = screen.getAllByRole("button", { name: "Trade" });
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("button", { name: "Trade" })).toBe(dock);
+    expect(icon(action!)).toContain("trade.svg");
+    expect(icon(dock!)).toBe(icon(action!));
+    const plus = screen.getAllByRole("button").filter((b) => icon(b)?.includes("plus.svg"));
+    expect(plus.map((b) => b.textContent)).toEqual(["Add funds"]);
   });
 });
 

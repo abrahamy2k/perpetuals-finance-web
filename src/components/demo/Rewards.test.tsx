@@ -41,7 +41,7 @@ function start(props: Partial<ComponentProps<typeof DemoRoot>> = {}) {
 
 /** New trade, the market, $70 at 5X. */
 function ticket(symbol: string) {
-  tap("New trade");
+  tap("Trade");
   const picker = screen.getByRole("dialog", { name: "New trade" });
   fireEvent.change(within(picker).getByRole("searchbox"), { target: { value: symbol } });
   tap(new RegExp(`^${symbol}`));

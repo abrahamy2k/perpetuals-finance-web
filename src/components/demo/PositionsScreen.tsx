@@ -73,11 +73,18 @@ export function PositionsScreen({
         <div className="-mb-8 flex flex-col gap-24">
           <div className="flex flex-col gap-4">
             <ScreenTitle>Positions</ScreenTitle>
-            <p className="type-wide-caption text-text-secondary">
-              {rows.length === 0
-                ? "No open positions."
-                : `${rows.length} open · Unrealised ${signedDollars(account.unrealisedPnL)}, before fees`}
-            </p>
+            {rows.length > 0 ? (
+              <p className="type-wide-caption text-text-secondary">
+                {rows.length} open · Unrealised {signedDollars(account.unrealisedPnL)}, before fees
+              </p>
+            ) : (
+              <>
+                <p className="type-wide-caption text-text-secondary">No open positions. Pick a market to open one.</p>
+                <button type="button" onClick={() => onTab("markets")} className="type-brand-link min-h-44 self-start text-brand-accent-soft">
+                  Browse markets
+                </button>
+              </>
+            )}
           </div>
           {stale ? <StaleNote now={now} /> : null}
         </div>

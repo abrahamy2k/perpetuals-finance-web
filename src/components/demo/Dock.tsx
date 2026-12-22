@@ -10,8 +10,8 @@ const TABS = [
 export type Tab = (typeof TABS)[number]["key"];
 
 /**
- * The glass dock: four tabs in a glass pill and the + button for a new
- * trade. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
+ * The glass dock: four tabs in a glass pill and the Trade button, with the icon and the name Home's own Trade
+ * action has: one action, one icon. The plus means Add funds, nowhere else. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
  */
 export function Dock({
   selected,
@@ -53,10 +53,10 @@ export function Dock({
       <button
         type="button"
         onClick={onNewTrade}
-        aria-label="New trade"
+        aria-label="Trade"
         className="demo-glass pointer-events-auto relative flex size-64 shrink-0 items-center justify-center rounded-full text-text-primary"
       >
-        <Glyph icon="/app/icons/ui/plus.svg" />
+        <Glyph icon="/app/icons/ui/trade.svg" />
       </button>
     </nav>
   );

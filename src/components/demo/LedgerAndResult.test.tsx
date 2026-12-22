@@ -67,7 +67,7 @@ describe("the Wallet ledger reconciles with available", () => {
 
   it("an open moves available by margin and fee, and its row says so", () => {
     renderRoot();
-    tap("New trade");
+    tap("Trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
     wait(600);
     for (const key of "70") tap(key);
@@ -181,7 +181,7 @@ describe("the position chart reads against the position", () => {
 describe("the ticket title carries the price", () => {
   it("shows SOL and $187.01 in the toolbar, not above the amount", () => {
     renderRoot();
-    tap("New trade");
+    tap("Trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
     wait(600);
     const header = document.querySelector("header") as HTMLElement;
