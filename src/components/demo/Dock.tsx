@@ -1,3 +1,4 @@
+import type { EnterProps } from "./entrance";
 import { Glyph } from "./Glyph";
 
 const TABS = [
@@ -10,20 +11,23 @@ const TABS = [
 export type Tab = (typeof TABS)[number]["key"];
 
 /**
- * The glass dock: four tabs in a glass pill and the + button for a new
- * trade. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
+ * The glass dock: four tabs in a glass pill and the Trade button, with the icon and the name Home's own Trade
+ * action has: one action, one icon. The plus means Add funds, nowhere else. Frost rung of the glass ladder; Reduce Transparency gives the solid surface.
  */
 export function Dock({
   selected,
   onTab,
   onNewTrade,
+  enter,
 }: {
   readonly selected: Tab;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
+  /** Its turn in Home's entrance from the splash, when that is playing. */
+  readonly enter?: EnterProps | undefined;
 }) {
   return (
-    <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
+    <nav aria-label="Main" {...enter} className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
       <div className="demo-scroll-edge pointer-events-auto absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
       <ul data-banner-anchor className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
         {TABS.map((tab) => {
@@ -53,10 +57,10 @@ export function Dock({
       <button
         type="button"
         onClick={onNewTrade}
-        aria-label="New trade"
+        aria-label="Trade"
         className="demo-glass pointer-events-auto relative flex size-64 shrink-0 items-center justify-center rounded-full text-text-primary"
       >
-        <Glyph icon="/app/icons/ui/plus.svg" />
+        <Glyph icon="/app/icons/ui/trade.svg" />
       </button>
     </nav>
   );

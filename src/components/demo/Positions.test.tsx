@@ -8,7 +8,7 @@ import { seededHistory } from "@/core/history";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
 import { AddMarginSheet } from "./AddMarginSheet";
-import { CloseSheet } from "./CloseSheet";
+import { CloseSheet, closeShareText } from "./CloseSheet";
 import { PositionsScreen } from "./PositionsScreen";
 
 beforeAll(() => {
@@ -68,20 +68,58 @@ describe("positions list", () => {
 });
 
 describe("close sheet", () => {
+  it("names the share on the button, and never calls a part the whole or something nothing", () => {
+    expect(["0.25", "0.5", "0.75", "1"].map((share) => closeShareText(exact(share)))).toEqual(["25%", "50%", "75%", "100%"]);
+    expect(closeShareText(exact("0.996"))).toBe("99%");
+    expect(closeShareText(exact("0.99999"))).toBe("99%");
+    expect(closeShareText(exact("0.0001"))).toBe("1%");
+    expect(closeShareText(exact("0.004"))).toBe("1%");
+    expect(closeShareText(exact("0.333"))).toBe("33%");
+  });
+
+  it("says one line under the amount, and plain Close while there is nothing valid to close", () => {
+    render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />);
+    const line = () => document.querySelector("output")!.nextElementSibling!;
+    expect(line().textContent).toBe("Back to available $39.33");
+    for (let i = 0; i < 8; i += 1) fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    expect(line().textContent).toBe("Of the $350.00 size");
+    expect(document.querySelector("output")!.parentElement!.children).toHaveLength(2);
+    const submit = screen.getByRole("button", { name: "Close" });
+    expect(submit.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "100%" }));
+    expect(screen.getByRole("button", { name: "Close 100%" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
+  });
+
   it("closes half by default with the result after fees", () => {
     vi.useFakeTimers();
     const closed: CloseEstimate[] = [];
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={(e) => closed.push(e)} onClose={() => {}} />);
-    expect(screen.getByText("Half of the $350.00 size")).toBeTruthy();
+    expect(screen.getByText("Back to available $39.33")).toBeTruthy();
+    expect(screen.queryByText(/of the \$350\.00 size/i)).toBeNull();
+    expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
     expect(screen.getByText("+$4.24")).toBeTruthy();
     expect(screen.getByText("Fees, open and close")).toBeTruthy();
     expect(screen.getByText("$0.18")).toBeTruthy();
     expect(screen.getByText("$35.00 margin")).toBeTruthy();
     expect(screen.getByText("$146.84, unchanged")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "Close 50% · about +$4.24 after fees" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close 50%" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(closed).toHaveLength(1);
     expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");
+  });
+
+  it("keeps the figures it was sent with while it leaves, on a position that is already half", () => {
+    const sheet = (open: boolean, snapshot: PositionSnapshot) => (
+      <CloseSheet open={open} snapshot={snapshot} base="SOL" rules={DEMO_RULES} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />
+    );
+    const chosen = () => screen.getAllByRole("button", { pressed: true }).map((chip) => chip.textContent);
+    const view = render(sheet(true, sol));
+    expect(chosen()).toEqual(["50%"]);
+    const half = snapshot({ ...solPosition, margin: solPosition.margin.dividedBy(2), size: solPosition.size.dividedBy(2) }, exact("187.01"), DEMO_RULES);
+    view.rerender(sheet(false, half));
+    expect(chosen()).toEqual(["50%"]);
+    expect(screen.getByText("Back to available $39.33")).toBeTruthy();
   });
 
   it("drops the liquidation row on a full close, since nothing is left open", () => {
@@ -96,7 +134,7 @@ describe("close sheet", () => {
     vi.useFakeTimers();
     const onClosed = vi.fn();
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="rejected" onAnswered={() => {}} onClosed={onClosed} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: /^Close 50%/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Close 50%" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(note()).toBe("Not closed. Your position is unchanged. SOL moved more than 0.5% before it filled.");
     expect(onClosed).not.toHaveBeenCalled();

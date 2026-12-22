@@ -2,22 +2,26 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
-import { useState } from "react";
-import { rowStateLabel } from "@/core/copy";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ZERO } from "@/core/decimal";
-import { dollars, effectiveLeverage, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { dollars, effectiveLeverage, leverage, price, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { relativeTime } from "@/core/history";
 import { coinMark } from "@/core/coinIcons";
 import type { AccountSummary, PositionSnapshot } from "@/core/position";
-import { sortedByRisk } from "@/core/risk";
+import { heldRows, sameRows } from "@/core/positionRows";
 import type { RestingOrder } from "@/core/account";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
+import { revealAbove } from "./frame";
 import { Dock } from "./Dock";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { DangerGlyph } from "./Sheet";
+import type { RowNote } from "./PositionRows";
+import { PositionRows } from "./PositionRows";
+import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { StaleNote } from "./StaleNote";
+import { CLOSED_MS, reducedMotion } from "./motion";
+import { usePressed, useSettle } from "./useSettle";
 
 export interface PositionsScreenProps {
   readonly snapshots: readonly PositionSnapshot[];
@@ -36,7 +40,14 @@ export interface PositionsScreenProps {
   /** Writes still being checked: orders on top, a close or margin as a position's third line. */
   readonly pending?: readonly PendingWrite[] | undefined;
   readonly onOpenPending?: ((id: string) => void) | undefined;
+  /** The position that has just opened, when its result was left by Done: every other row is in place and it comes last. */
+  readonly arriving?: string | undefined;
+  /** The position the person closed just now, as last read: its row leaves the list here and its result arrives in History. */
+  readonly closing?: PositionSnapshot | undefined;
 }
+
+/** What the dock and its fade cover at the bottom of the screen. */
+const DOCK = 136;
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
@@ -55,27 +66,73 @@ export function PositionsScreen({
   openedAt,
   pending = [],
   onOpenPending,
+  arriving,
+  closing,
 }: PositionsScreenProps) {
   const pendingOrders = pending.filter((p) => p.kind === "open" || p.kind === "limit");
   const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
-  const rows = sortedByRisk(snapshots);
+  const main = useRef<HTMLElement>(null);
+  // Forms and order hold still while a finger is on the list, then settle in one step.
+  const pressed = usePressed(main);
+  // The line under the title counts what is open from the first frame; only the row that closed takes a moment to go.
+  const [scene, setScene] = useState<"seen" | "leaving" | "over">(() => (closing && !reducedMotion() ? "seen" : "over"));
+  useEffect(() => {
+    if (scene === "over" || pressed) return undefined;
+    const timer = window.setTimeout(() => setScene(scene === "seen" ? "leaving" : "over"), scene === "seen" ? CLOSED_MS.seen : CLOSED_MS.row);
+    return () => window.clearTimeout(timer);
+  }, [scene, pressed]);
+  const ghost = scene === "over" ? undefined : closing;
+  const listed = ghost ? [...snapshots, ghost] : snapshots;
+  const result = closing ? history.find((entry) => entry.positionId === closing.position.id) : undefined;
+  const [rows, setRows] = useState(() => heldRows([], listed));
+  const next = heldRows(rows, listed);
+  if (!pressed && !sameRows(rows, next)) setRows(next);
+  useSettle(main, rows.map((row) => `${row.id}:${row.state === "safe" ? "row" : "card"}`).join(" "));
   const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
-  // Rows of one market and side carry a third line, entry and time, so each reads apart.
+  // The new row is on screen when it arrives: below the fold, the screen opens scrolled to it.
+  useLayoutEffect(() => {
+    if (arriving) revealAbove(DOCK, document.querySelector(`[data-settle="${CSS.escape(arriving)}"]`));
+  }, [arriving]);
+  // Rows of one market and side carry a last line, entry and time, so each reads apart.
   const sameSide = (row: PositionSnapshot) =>
-    rows.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
+    listed.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
+  const noteFor = (row: PositionSnapshot): RowNote | undefined => {
+    const item = pendingOn(row.position.id);
+    if (item) return { text: pendingLines(item).detail, checking: true };
+    if (!sameSide(row)) return undefined;
+    return { text: `Entry ${price(row.position.entryPrice)} · ${relativeTime(openedAt?.get(row.position.id) ?? now, now)}`, checking: false };
+  };
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
-      <main id="main" className="flex flex-1 flex-col gap-32 px-16 pt-[72px] pb-[136px]">
-        <h1 className="type-title-sheet text-center text-text-primary">Positions</h1>
-        {stale ? <StaleNote now={now} /> : null}
+      <TitleBand title="Positions" />
+      <main ref={main} id="main" className="relative flex [overflow-anchor:none] flex-1 flex-col gap-32 px-16 pt-[68px] pb-[136px]">
+        {/* The title, then what it holds, then a banner: 24 px to the first card. */}
+        <div className="-mb-8 flex flex-col gap-24">
+          <div className="flex flex-col gap-4">
+            <ScreenTitle>Positions</ScreenTitle>
+            {snapshots.length > 0 ? (
+              <p className="type-wide-caption text-text-secondary">
+                {snapshots.length} open · Unrealised {signedDollars(account.unrealisedPnL)}, before fees
+              </p>
+            ) : (
+              <>
+                <p className="type-wide-caption text-text-secondary">No open positions. Pick a market to open one.</p>
+                <button type="button" onClick={() => onTab("markets")} className="type-brand-link min-h-44 self-start text-brand-accent-soft">
+                  Browse markets
+                </button>
+              </>
+            )}
+          </div>
+          {stale ? <StaleNote now={now} /> : null}
+        </div>
 
         {pendingOrders.length > 0 ? (
-          <section aria-label="Pending" className="flex flex-col gap-12">
+          <section aria-label="Pending" data-settle="pending" className="flex flex-col gap-12">
             {pendingOrders.length > 1 ? (
               <h2 className="type-wide-section text-text-primary">Pending</h2>
             ) : null}
-            <ul className="flex flex-col gap-12">
+            <ul className="demo-quiet-group demo-quiet-rows rounded-[20px]">
               {pendingOrders.map((item) => (
                 <li key={item.id}>
                   <PendingRow pending={item} onOpen={() => onOpenPending?.(item.id)} />
@@ -85,36 +142,14 @@ export function PositionsScreen({
           </section>
         ) : null}
 
-        <section aria-labelledby="open-title" className="flex flex-col gap-12">
-          <div className="flex flex-col gap-4">
-            <h2 id="open-title" className="type-wide-section text-text-primary">
-              Open positions
-            </h2>
-            <p className="type-wide-caption text-text-secondary">
-              {rows.length === 0
-                ? "No open positions."
-                : `${rows.length} open · Unrealised ${signedDollars(account.unrealisedPnL)}, before fees`}
-            </p>
-          </div>
-          <ul className="flex flex-col gap-12">
-            {rows.map((row) => (
-              <li key={row.position.id}>
-                <PositionRow
-                  snapshot={row}
-                  onOpen={() => onOpenPosition(row.position.id)}
-                  opened={sameSide(row) ? relativeTime(openedAt?.get(row.position.id) ?? now, now) : undefined}
-                  checking={(() => {
-                    const item = pendingOn(row.position.id);
-                    return item ? pendingLines(item).detail : undefined;
-                  })()}
-                />
-              </li>
-            ))}
-          </ul>
-        </section>
+        {listed.length > 0 ? (
+          <section aria-label="Open positions">
+            <PositionRows rows={rows} snapshots={listed} noteFor={noteFor} arriving={arriving} closing={ghost?.position.id} gone={scene === "leaving"} onOpen={onOpenPosition} />
+          </section>
+        ) : null}
 
         {orders.length > 0 ? (
-          <section id="orders" aria-labelledby="orders-title" className="flex scroll-mt-24 flex-col gap-12">
+          <section id="orders" data-settle="orders" aria-labelledby="orders-title" className="flex flex-col gap-12">
             <h2 id="orders-title" className="type-wide-section text-text-primary">
               Orders
             </h2>
@@ -152,10 +187,10 @@ export function PositionsScreen({
         ) : null}
 
         <section aria-labelledby="history-title" className="flex flex-col gap-12">
-          <h2 id="history-title" className="type-wide-section text-text-primary">
+          <h2 id="history-title" data-settle="history" className="type-wide-section text-text-primary">
             History
           </h2>
-          <HistoryList entries={history} now={now} />
+          <HistoryList entries={ghost ? history.filter((entry) => entry !== result) : history} now={now} settles arriving={result?.id} />
         </section>
       </main>
       <Dock selected="positions" onTab={onTab} onNewTrade={onNewTrade} />
@@ -200,68 +235,14 @@ export function PositionHeadline({ snapshot }: { readonly snapshot: PositionSnap
   );
 }
 
-function PositionRow({
-  snapshot,
-  onOpen,
-  opened,
-  checking,
-}: {
-  readonly snapshot: PositionSnapshot;
-  readonly onOpen: () => void;
-  readonly opened?: string | undefined;
-  /** "Checking your 50% close": a pending close or margin on this position, in the third line's slot. */
-  readonly checking?: string | undefined;
-}) {
-  const { position } = snapshot;
-  const state = snapshot.assessment.state;
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="demo-glass-card flex w-full flex-col gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
-    >
-      <PositionHeadline snapshot={snapshot} />
-      {/* One phrase and the short state label, 8 px apart with no dot (the dot sits inside the label), read as one. */}
-      <span className="flex w-full flex-wrap items-baseline gap-x-8 gap-y-4 whitespace-nowrap">
-        <span className="type-wide-label text-text-primary">
-          {riskPercent(snapshot.risk.distanceToLiquidation)}{" "}
-          <span className="type-caption-default text-text-secondary">
-            to liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}
-          </span>
-        </span>
-        {state === "danger" ? (
-          <span className="type-caption-default flex items-center gap-4 text-risk-danger">
-            <span className="sr-only">· </span>
-            <DangerGlyph className="shrink-0" />
-            {/* The word, not the triangle, sits on the row's baseline. */}
-            <span className="self-baseline">Danger</span>
-          </span>
-        ) : state === "caution" ? (
-          <span className="type-caption-default text-text-secondary">
-            <span className="sr-only">· </span>
-            {rowStateLabel(snapshot.assessment)}
-          </span>
-        ) : null}
-      </span>
-      {checking ? (
-        <span className="type-wide-label text-text-secondary">{checking}</span>
-      ) : opened ? (
-        <span className="type-wide-change text-text-secondary">
-          Entry {price(position.entryPrice)} · {opened}
-        </span>
-      ) : null}
-    </button>
-  );
-}
-
-/** Row / Pending: two lines, text only, no glyph, no meter, no colour. */
+/** A pending order: two lines, text only, no glyph, no meter, no colour, on the same quiet ground as a Safe row. */
 function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; readonly onOpen: () => void }) {
   const lines = pendingLines(pending);
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="demo-glass-card flex min-h-[72px] w-full flex-col justify-center gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+      className="flex min-h-[72px] w-full flex-col justify-center gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
     >
       <span className="flex w-full items-baseline justify-between gap-8">
         <span className="type-wide-label whitespace-nowrap text-text-primary">{lines.title}</span>
@@ -272,18 +253,31 @@ function PendingRow({ pending, onOpen }: { readonly pending: PendingWrite; reado
   );
 }
 
-export function HistoryList({ entries, now }: { readonly entries: readonly HistoryEntry[]; readonly now: number }) {
+export function HistoryList({
+  entries,
+  now,
+  settles = false,
+  arriving,
+}: {
+  readonly entries: readonly HistoryEntry[];
+  readonly now: number;
+  /** Its rows move with the list above them. */
+  readonly settles?: boolean;
+  /** The result of a close seen just now: it shows once the rows above have made way. */
+  readonly arriving?: string | undefined;
+}) {
   if (entries.length === 0) return <p className="type-wide-caption text-text-secondary">Nothing yet.</p>;
   return (
     <ul className="flex flex-col gap-16">
       {entries.map((entry) => (
-        <li key={entry.id} className="flex items-center justify-between gap-12">
+        <li
+          key={entry.id}
+          data-settle={settles ? `history ${entry.id}` : undefined}
+          data-arriving={entry.id === arriving ? "" : undefined}
+          className="flex items-center justify-between gap-12"
+        >
           <span className="flex min-w-0 flex-1 items-center gap-12">
-            {entry.asset ? (
-              <CoinMark mark={coinMark(entry.asset)} size={36} />
-            ) : (
-              <span aria-hidden="true" className="size-36 shrink-0 rounded-full bg-surface-tint-strong-opaque" />
-            )}
+            <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={36} />
             <span className="flex min-w-0 flex-col">
               <span className="type-wide-label break-words text-text-primary">{entry.title}</span>
               {/* One detail line: the market part truncates first, the time hugs and is never cut. */}

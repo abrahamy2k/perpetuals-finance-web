@@ -106,6 +106,14 @@
   font-variation-settings: "wdth" 112, "wght" 600;
 }
 
+@utility type-title-level-one {
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 550;
+  font-variation-settings: "wdth" 125, "wght" 550;
+  letter-spacing: -0.015em;
+}
+
 @utility type-label-ticker {
   font-size: 16px;
   line-height: 20px;
@@ -188,6 +196,15 @@
   font-weight: 480;
   font-variation-settings: "wdth" 125, "wght" 480;
   letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-wide-figure {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 480;
+  font-variation-settings: "wdth" 125, "wght" 480;
+  letter-spacing: -0.01em;
   font-variant-numeric: tabular-nums;
 }
 
@@ -518,6 +535,17 @@
   background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, #020f1a 28%, #020f1a 100%);
 }
 
+/* The top of a scrolled screen: content fades out under the small title. */
+.demo-top-edge {
+  background-image: linear-gradient(180deg, #020f1a 0%, #020f1a 60%, rgba(2, 15, 26, 0) 100%);
+}
+
+/* What scrolls into view, by focus or by a link, stops under that band and never behind it. */
+html:has([data-title-band]),
+.demo-frame:has([data-title-band]) {
+  scroll-padding-top: 72px;
+}
+
 .demo-scrim-header {
   background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, rgba(2, 15, 26, 0.35) 11.622%, rgba(2, 15, 26, 0.35) 88.378%, rgba(2, 15, 26, 0) 100%);
 }
@@ -743,6 +771,121 @@
   transition: background-color 120ms ease-out;
 }
 
+/*
+ * The splash. The field comes in from the canvas colour over 300 ms; the mark eases in over 600 ms, 150 ms after
+ * the field began; the whole splash leaves over 320 ms; words come in over 200 ms. Same values as SPLASH_MS.
+ */
+.demo-splash {
+  transition: opacity 320ms ease-out;
+}
+
+.demo-splash[data-splash="leaving"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.demo-splash-ground {
+  container-type: size;
+}
+
+/*
+ * The field comes in by a cover that leaves, not by its own opacity: an image that starts at opacity 0 is
+ * not counted as painted, and the browser would report a first screen with nothing on it. Its own keyframes:
+ * without motion the cover rests at 0 and the field is simply there.
+ */
+.demo-splash-cover {
+  opacity: 0;
+  pointer-events: none;
+  animation: demo-splash-cover 300ms ease-out both;
+}
+
+@keyframes demo-splash-cover {
+  from {
+    opacity: 1;
+  }
+}
+
+/* Opacity only: it shares its box with the field, so the two can never drift. */
+.demo-splash-logo {
+  animation: demo-fade-in 600ms cubic-bezier(0.42, 0, 1, 1) 150ms both;
+}
+
+/*
+ * The mark ends 60.2% down the image, which covers the ground from its centre: 10.2% of the image's height
+ * under the middle, plus 24 px of air. On a short screen this gives way before the words do.
+ */
+.demo-splash-under-mark {
+  flex: 0 1 calc(50% + max(10.2cqh, 22.18cqw) + 24px);
+}
+
+.demo-splash-words {
+  animation: demo-fade-in 200ms ease-out both;
+}
+
+.demo-splash-line {
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.demo-splash-line[data-slow] {
+  opacity: 1;
+}
+
+/*
+ * Home's entrance from the splash: each block comes in over 360 ms, 50 ms after the one before, with a rise of
+ * 8 px. The rise is `translate`, so it adds to whatever places the block and moves nothing else. Same values
+ * as HOME_ENTRANCE_MS. The attribute is there only while the entrance plays.
+ */
+[data-enter] {
+  animation: demo-enter 360ms var(--ease-out-quart) both;
+  animation-delay: calc(var(--enter, 0) * 50ms);
+}
+
+@keyframes demo-enter {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/*
+ * Reading a chart: the finger moves sideways, the page still scrolls and zooms. The line, the mark
+ * and the dimming appear in 120 ms, follow with no easing, and leave in 180 ms.
+ */
+.demo-chart-plot {
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.demo-chart-point {
+  animation: demo-fade-in 120ms ease-out;
+}
+
+.demo-chart-point-off {
+  animation: none;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 180ms ease-out,
+    visibility 0s 180ms;
+}
+
+.demo-chart-after {
+  transition: opacity 180ms ease-out;
+}
+
+.demo-chart-after[data-dim="on"] {
+  opacity: 0.3;
+  transition-duration: 120ms;
+}
+
+.demo-price-back {
+  animation: demo-fade-in 180ms ease-out;
+}
+
 .demo-key:active {
   background-color: rgba(255, 255, 255, 0.2);
 }
@@ -795,6 +938,65 @@
 .demo-ticket-rows {
   background-color: rgba(255, 255, 255, 0.04);
   box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
+}
+
+/*
+ * Positions. The quiet group, for Safe and pending rows: the ticket rows' material over the glass card's own ink,
+ * so small text holds AA over the field's warm corner. A card or row too narrow for two columns (a small phone, a
+ * page zoomed for larger text) drops the coin, then stacks.
+ */
+.demo-quiet-group {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)), linear-gradient(rgba(4, 18, 30, 0.62), rgba(4, 18, 30, 0.62));
+  box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
+}
+
+[data-glass="solid"] .demo-quiet-group {
+  background-image: none;
+  background-color: var(--color-bg-sheet);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-quiet-group {
+    background-image: none;
+    background-color: var(--color-bg-sheet);
+  }
+}
+
+.demo-position-list > [data-divided]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.demo-quiet-rows > li + li {
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.demo-position-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .demo-position-coin-row {
+    display: none;
+  }
+}
+
+@container (max-width: 280px) {
+  .demo-position-coin {
+    display: none;
+  }
+
+  .demo-position-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .demo-position-result {
+    align-items: flex-start;
+  }
 }
 
 .demo-ticket-rows > div + div {
@@ -1065,39 +1267,79 @@
  * The demo at 1100 px and wider: a framed 390 column with its own
  * scroll beside a context panel. The field is drawn on the viewport, anchored to the column's top centre,
  * so the glow has no column edges; the column's own background layers are off.
+ *
+ * Narrower, the shell and the frame are not there for layout: the screens sit on the page. The split is made
+ * here, by width, so the first frame the server sends is already in its place and nothing jumps when the app
+ * starts. Where the column is comes from the page once it runs; until then the same sums are made here.
  */
-.demo-shell {
-  background-color: var(--color-bg-canvas);
-  background-image: url("/app/bg-home-top.png");
-  background-repeat: no-repeat;
-  background-size: var(--field-width, 100vw) auto;
-  background-position: var(--field-left, 0) calc(var(--frame-top, 28px) - 60px);
+.demo-shell,
+.demo-frame {
+  display: contents;
 }
 
-@media (prefers-reduced-transparency: reduce) {
+.demo-panel {
+  display: none;
+}
+
+@media (min-width: 1100px) {
   .demo-shell {
-    background-image: none;
+    --shell-frame-height: min(844px, calc(100dvh - 56px));
+    --shell-frame-top: calc((100dvh - var(--shell-frame-height)) / 2);
+    /* The column, 64 px and the 320 px panel, centred: the column's centre is 192 px left of the middle. */
+    --shell-center: calc(50vw - 192px);
+    --shell-field-width: calc(2 * max(var(--shell-center), 100vw - var(--shell-center), 720px));
+    display: flex;
+    min-height: 100dvh;
+    align-items: center;
+    justify-content: center;
+    gap: 64px;
+    background-color: var(--color-bg-canvas);
+    background-image: url("/app/bg-home-top.png");
+    background-repeat: no-repeat;
+    background-size: var(--field-width, var(--shell-field-width)) auto;
+    background-position: var(--field-left, calc(var(--shell-center) - var(--shell-field-width) / 2))
+      calc(var(--frame-top, var(--shell-frame-top)) - 60px);
+  }
+
+  .demo-frame {
+    display: block;
+    position: relative;
+    width: 390px;
+    flex-shrink: 0;
+    height: min(844px, calc(100dvh - 56px));
+    overflow: hidden auto;
+    border: 1px solid var(--color-border-subtle);
+    border-radius: 44px;
+    /* The containing block of the app's fixed layers (banners), and its scroll container. */
+    transform: translateZ(0);
+    scrollbar-width: none;
+  }
+
+  /* Shown by width, also before the page has said so, so the column never starts in the middle. */
+  .demo-panel {
+    display: block;
+    width: 320px;
+    flex-shrink: 0;
+  }
+
+  .demo-frame .min-h-dvh {
+    min-height: 100%;
+  }
+
+  .demo-frame .demo-screen {
+    background-color: transparent;
+  }
+
+  .demo-frame .demo-field,
+  .demo-frame .demo-ticket-field {
+    display: none;
   }
 }
 
-.demo-frame {
-  height: min(844px, calc(100dvh - 56px));
-  /* The containing block of the app's fixed layers (banners), and its scroll container. */
-  transform: translateZ(0);
-  scrollbar-width: none;
-}
-
-.demo-frame .min-h-dvh {
-  min-height: 100%;
-}
-
-.demo-frame .demo-screen {
-  background-color: transparent;
-}
-
-.demo-frame .demo-field,
-.demo-frame .demo-ticket-field {
-  display: none;
+@media (min-width: 1100px) and (prefers-reduced-transparency: reduce) {
+  .demo-shell {
+    background-image: none;
+  }
 }
 
 /* Sheets live in the top layer: when framed they open over the column, not the viewport. */
@@ -1116,4 +1358,221 @@ html[data-framed] .demo-dialog.m-auto {
   top: calc(var(--frame-top) + var(--frame-height) / 2);
   translate: 0 -50%;
   width: 300px;
+}
+
+/*
+ * The end of a position the person closed. Times are CLOSED_MS in motion.ts. On its detail the line of its distance
+ * goes first, because there is no distance left, then the rest. On Positions its row fades in its place.
+ */
+[data-ending] [data-meter="fill"],
+[data-ending] [data-meter="marker"],
+[data-ending] [data-meter="entry"] {
+  animation: demo-fade-out 200ms ease-out 140ms both;
+}
+
+[data-ending] {
+  animation: demo-fade-out 120ms ease-out 340ms both;
+}
+
+.demo-position-list > [data-leaving] {
+  animation: demo-fade-out 140ms ease-out both;
+}
+
+/* A part closed: the new value shows once the sheet is out of the way. */
+.demo-resized {
+  animation: demo-fade-in 240ms var(--ease-out-quart) 180ms both;
+}
+
+/*
+ * Hold to open, only in Danger. The fill is the time left, so it is linear and lasts what the hold lasts (HOLD in
+ * the core). Let go, it goes back from where it was. With Reduce Motion nothing sweeps: the label says to keep holding.
+ */
+.demo-hold {
+  -webkit-touch-callout: none;
+}
+
+.demo-hold-fill {
+  transform: scaleX(0);
+  transition: transform 200ms ease-out;
+}
+
+.demo-hold[data-hold="holding"] .demo-hold-fill {
+  transform: scaleX(1);
+  transition: transform 700ms linear;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .demo-hold[data-hold="holding"] .demo-hold-fill {
+    transform: scaleX(0);
+  }
+}
+
+[data-motion="reduce"] .demo-hold[data-hold="holding"] .demo-hold-fill {
+  transform: scaleX(0);
+}
+
+/* The button that took over from a hold starts full, as the hold left it. */
+.demo-held {
+  animation: demo-held 150ms ease-out;
+}
+
+@keyframes demo-held {
+  from {
+    background-color: var(--color-fill-primary);
+    color: var(--color-text-primary);
+  }
+}
+
+/* The question comes in dimmed over the pause in which an answer is not heard, and is at full strength as it listens. */
+.demo-hold-asking {
+  animation: demo-hold-asking 700ms linear;
+}
+
+@keyframes demo-hold-asking {
+  from,
+  80% {
+    opacity: 0.6;
+  }
+}
+
+/*
+ * The moment a position opens. The result draws the Distance meter once: the scale is still, the fill
+ * and the marker travel from the liquidation line to the distance on `ease/in-out-cubic`, for a time that grows with the
+ * travel (src/core/openMoment.ts). A threshold tick answers as the marker passes it. When the marker rests the
+ * entry tick is set and the figure shows, once and final, on `duration/step`; the state word and the receipt's
+ * rows follow on `duration/fade`. Opacity and transform only, nothing moves in the layout. Reduce Motion: none of
+ * it, the final reading at once.
+ */
+.demo-dialog[open] .demo-outcome[data-opened] {
+  animation: none;
+}
+
+.demo-open-ground {
+  animation: demo-fade-in 120ms ease-out both;
+}
+
+.demo-open-content {
+  animation: demo-fade-in 240ms ease-out both;
+}
+
+.demo-meter-born {
+  container-type: inline-size;
+}
+
+.demo-meter-born [data-meter="fill"] {
+  animation: demo-open-draw var(--open-draw) var(--ease-in-out-cubic) var(--open-delay) both;
+}
+
+.demo-meter-born [data-meter="marker"] {
+  animation: demo-open-ride var(--open-draw) var(--ease-in-out-cubic) var(--open-delay) both;
+}
+
+.demo-meter-born [data-meter="tick-2"] {
+  animation: demo-open-tick 280ms ease-out var(--open-tick-2) both;
+}
+
+.demo-meter-born [data-meter="tick-5"] {
+  animation: demo-open-tick 280ms ease-out var(--open-tick-5) both;
+}
+
+.demo-meter-born [data-meter="entry"] {
+  animation: demo-open-entry 120ms ease-out var(--open-land) both;
+}
+
+.demo-open-land {
+  animation: demo-fade-in 240ms var(--ease-out-quart) var(--open-land) both;
+}
+
+.demo-open-follow {
+  animation: demo-fade-in 200ms ease-out var(--open-follow) both;
+}
+
+@keyframes demo-open-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes demo-open-ride {
+  from {
+    transform: translateX(calc((100cqw - 2px) * -1 * var(--open-to)));
+  }
+}
+
+@keyframes demo-open-tick {
+  30% {
+    transform: scaleY(1.67);
+    background-color: var(--color-text-primary);
+  }
+}
+
+@keyframes demo-open-entry {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/*
+ * Leaving the result, as one view transition (`travel` in motion.ts). `data-travel` is on the root only while it
+ * runs, so the names below cost nothing the rest of the time. View position: the receipt clears, then the reading
+ * goes to Position detail's card on the sheet curve and the detail comes in around it; it is the same in both, so
+ * only the new one is drawn. Done: the receipt lets go, Positions comes in, and the new row arrives last. In the
+ * framed column only the column changes; the page around it just crosses over.
+ */
+:root[data-travel="view"] [data-distance-reading] {
+  view-transition-name: distance-reading;
+}
+
+:root[data-travel][data-framed] .demo-frame {
+  view-transition-name: demo-column;
+}
+
+:root[data-travel][data-framed] [data-opened] {
+  view-transition-name: demo-result;
+  border-radius: 44px;
+}
+
+/* A tap during the travel is for the screen that is already there. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(distance-reading) {
+  /* Longhands: the browser names the animation itself. */
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-delay: 60ms;
+  animation-fill-mode: both;
+  z-index: 1;
+}
+
+::view-transition-old(distance-reading),
+::view-transition-old(demo-column) {
+  display: none;
+}
+
+::view-transition-new(distance-reading) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-old(demo-result) {
+  animation: demo-fade-out 120ms ease-out both;
+}
+
+::view-transition-new(root),
+::view-transition-new(demo-column) {
+  animation: demo-fade-in 240ms ease-out 140ms both;
+}
+
+:root[data-framed]::view-transition-old(root) {
+  animation: demo-fade-out 240ms ease-out both;
+}
+
+:root[data-framed]::view-transition-new(root) {
+  animation: demo-fade-in 240ms ease-out both;
+}
+
+.demo-row-arrive {
+  animation: demo-fade-in 200ms ease-out 260ms both;
 }

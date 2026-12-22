@@ -24,7 +24,10 @@ export type OrderFlowState =
   /** Sent with a limit at the slippage tolerance from the accepted price. */
   | { readonly type: "submitting"; readonly preview: OrderPreview; readonly limitPrice: Decimal }
   | { readonly type: "completed"; readonly outcome: OrderOutcome }
-  /** The venue confirmed it refused. "Not placed. Nothing was charged." Try again is offered. */
+  /**
+   * The venue confirmed it refused. "Not placed. Nothing was charged." Try again is offered, on `preview`: it follows
+   * the price as a review does, so a second try never goes out on the figures of the first.
+   */
   | { readonly type: "rejected"; readonly preview: OrderPreview }
   /** The request never left the device. "Order not sent. Nothing was charged." */
   | { readonly type: "notSent"; readonly preview: OrderPreview }
@@ -76,6 +79,8 @@ export function hasPriceMoved(
   const move = TradingMath.priceMove(reviewed.entryPrice, current.entryPrice);
   return move.greaterThanOrEqualTo(rules.priceMovedThreshold) || reviewed.assessment.state !== current.assessment.state;
 }
+
+const changesDanger = (a: OrderPreview, b: OrderPreview) => (a.assessment.state === "danger") !== (b.assessment.state === "danger");
 
 /** "Nothing was charged" is said only after a confirmed rejection or a request that never left. */
 export function nothingCharged(state: OrderFlowState): boolean {
@@ -166,8 +171,17 @@ export function reduceOrderFlow(
 
     case "rejected":
     case "notSent":
-      if (event.type === "retry") return submit(state.preview);
-      return event.type === "edit" ? EDITING : state;
+      switch (event.type) {
+        case "priceUpdated":
+          // Nothing is on its way: a second try is on the figures of now, and the sheet shows them first.
+          return hasPriceMoved(state.preview, event.preview, rules) || changesDanger(state.preview, event.preview) ? { ...state, preview: event.preview } : state;
+        case "retry":
+          return submit(state.preview);
+        case "edit":
+          return EDITING;
+        default:
+          return state;
+      }
 
     case "completed":
       return state;

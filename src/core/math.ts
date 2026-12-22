@@ -1,4 +1,4 @@
-import { Decimal, ONE, ZERO, whole } from "./decimal";
+import { Decimal, ONE, ZERO, whole, settled } from "./decimal";
 import type { Direction } from "./types";
 
 /**
@@ -130,7 +130,7 @@ export function isLiquidated(direction: Direction, markPrice: Decimal, liquidati
  */
 export function distanceToLiquidation(direction: Direction, markPrice: Decimal, liquidation: Decimal): Decimal {
   if (markPrice.lessThanOrEqualTo(0) || isLiquidated(direction, markPrice, liquidation)) return ZERO;
-  return markPrice.minus(liquidation).abs().dividedBy(markPrice);
+  return settled(markPrice.minus(liquidation).abs().dividedBy(markPrice));
 }
 
 /**
@@ -141,7 +141,7 @@ export function bufferLeft(direction: Direction, entryPrice: Decimal, markPrice:
   if (isInProfit(direction, entryPrice, markPrice)) return ONE;
   const allowance = entryPrice.minus(liquidation).abs();
   if (allowance.isZero() || isLiquidated(direction, markPrice, liquidation)) return ZERO;
-  return Decimal.min(ONE, markPrice.minus(liquidation).abs().dividedBy(allowance));
+  return Decimal.min(ONE, settled(markPrice.minus(liquidation).abs().dividedBy(allowance)));
 }
 
 /** Fee on a fill: `f × notional`. The notional is the size on open, quantity times exit price on close. */

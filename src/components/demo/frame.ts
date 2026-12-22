@@ -1,3 +1,7 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+
 /**
  * The demo's scroll host. At 1100 px and wider the app runs in a framed column,
  * which is its own scroll container and the containing block of its fixed layers; otherwise the window.
@@ -24,8 +28,35 @@ export function scrollMetrics(): { readonly top: number; readonly view: number; 
   return { top: window.scrollY, view: window.innerHeight, height: document.documentElement.scrollHeight };
 }
 
+/** Scrolls down just enough to show `element` above what covers the last `covered` px of the host. */
+export function revealAbove(covered: number, element: Element | null): void {
+  if (!element) return;
+  const hidden = element.getBoundingClientRect().bottom - (hostBottom() - covered);
+  if (hidden > 0) scrollToPosition(scrollPosition() + hidden);
+}
+
 /** The bottom edge, in viewport coordinates, of what fixed layers are placed against. */
 export function hostBottom(): number {
   const frame = frameElement();
   return frame ? frame.getBoundingClientRect().bottom : window.innerHeight;
+}
+
+/** 1100 px and wider: the framed column and the context panel. */
+const WIDE = "(min-width: 1100px)";
+
+function subscribeWide(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => undefined;
+  const query = window.matchMedia(WIDE);
+  query.addEventListener("change", onChange);
+  return () => query.removeEventListener("change", onChange);
+}
+
+const isWide = () => typeof window.matchMedia === "function" && window.matchMedia(WIDE).matches;
+
+/**
+ * Whether the app is in its framed column. It can change in the middle of a visit, when a window is resized
+ * or a tablet is turned: whatever measures against the scroll host reads this and measures again.
+ */
+export function useFramed(): boolean {
+  return useSyncExternalStore(subscribeWide, isWide, () => false);
 }

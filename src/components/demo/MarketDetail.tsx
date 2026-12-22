@@ -1,23 +1,25 @@
 "use client";
 
+import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
-import { compactDollars, dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedPercent } from "@/core/format";
+import { compactDollars, dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent } from "@/core/format";
 import { rowStateLabel } from "@/core/copy";
 import type { HistoryEntry } from "@/core/history";
 import type { LiveMarket } from "@/core/live";
 import type { PositionSnapshot } from "@/core/position";
 import type { Direction } from "@/core/types";
+import { createChartTouch } from "./chartTouch";
 import { CoinTitle } from "./CoinMark";
 import { StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList, PositionHeadline } from "./PositionsScreen";
-import { PriceChart } from "./PriceChart";
-import type { PricePoint } from "./priceHistory";
+import type { ChartSeries } from "./liveFeed";
+import { ChartOf } from "./PriceChart";
+import { PriceReading } from "./PriceReading";
 import { StaleNote } from "./StaleNote";
 
 export interface MarketDetailProps {
   readonly market: LiveMarket;
-  readonly high24h: Decimal | undefined;
   readonly positions: readonly PositionSnapshot[];
   readonly available: Decimal;
   readonly activity: readonly HistoryEntry[];
@@ -25,7 +27,8 @@ export interface MarketDetailProps {
   readonly onBack: () => void;
   readonly onOpenPosition: (id: string) => void;
   readonly onTrade: (direction: Direction) => void;
-  readonly points: readonly PricePoint[];
+  readonly chart: ChartSeries;
+  readonly onRetryChart: () => void;
   readonly stale: boolean;
   readonly lastUpdate: number | undefined;
 }
@@ -33,7 +36,6 @@ export interface MarketDetailProps {
 /** Market detail: price and change, your position, info, Long and Short. */
 export function MarketDetail({
   market,
-  high24h,
   positions,
   available,
   activity,
@@ -41,16 +43,18 @@ export function MarketDetail({
   onBack,
   onOpenPosition,
   onTrade,
-  points,
+  chart,
+  onRetryChart,
   stale,
   lastUpdate,
 }: MarketDetailProps) {
-  const change = market.change24h;
-  const tone = !change || change.isZero() ? "text-text-secondary" : change.isPositive() ? "text-text-gain" : "text-text-loss";
+  const [touch] = useState(createChartTouch);
   const { stats } = market;
   const info: Array<[string, string]> = [];
   if (stats.volume24h) info.push(["24h volume", compactDollars(stats.volume24h)]);
+  const { high24h } = chart;
   if (high24h) info.push(["24h high", price(high24h.greaterThan(market.price) ? high24h : market.price)]);
+  else if (chart.status !== "ready") info.push(["24h high", chart.status === "loading" ? "Loading" : "Not available"]);
   if (stats.openInterest) info.push(["Open interest", compactDollars(stats.openInterest)]);
   if (stats.fundingRatePerHour) info.push(["Funding", `${fundingPercent(stats.fundingRatePerHour)} per hour`]);
   info.push(["Max leverage", leverage(market.maxLeverage)]);
@@ -66,11 +70,8 @@ export function MarketDetail({
       </header>
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
         {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
-        <section aria-label="Price" className="flex items-center justify-center gap-12">
-          <p className="type-wide-balance text-text-primary">{price(market.price)}</p>
-          {change ? <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(change)}</span> : null}
-        </section>
-        <PriceChart points={points} now={now} label={`${market.symbol} price`} stale={stale} />
+        <PriceReading touch={touch} price={market.price} change={market.change24h} />
+        <ChartOf chart={chart} onRetry={onRetryChart} now={now} label={`${market.symbol} price`} stale={stale} touch={touch} />
 
         {positions.length > 0 ? (
           <section aria-labelledby="your-position" className="flex flex-col gap-12">

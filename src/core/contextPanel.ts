@@ -36,8 +36,14 @@ export function contextReading(snapshots: readonly PositionSnapshot[]): ContextR
 
 /** The rule, in the panel's words. Safe's own rule stays only in Add margin. */
 export const CONTEXT_RULE =
-  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. Between 45% and half lost, a position keeps the state it had, so it never flickers between the two. The figure narrows on the Leverage, Review, Position and Add margin screens.";
+  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. In the Positions list, a position between 45% and half lost keeps the form it had. The figure narrows on the Leverage, Review, Position and Add margin screens.";
 
-export function contextDemoLine(live: boolean): string {
-  return live ? "Prices from Hyperliquid's public feed. Orders and funds are simulated." : "Demo data. Prices follow a scripted walk. No real orders or funds.";
+/** Where a visit's prices come from: live, the saved prices of the venue, or the fixed table of the tests. */
+export type PriceSource = "live" | "saved" | "table";
+
+export function contextDemoLine(source: PriceSource): string {
+  if (source === "live") return "Prices from Hyperliquid's public feed. Orders and funds are simulated.";
+  // The screen where example prices are chosen says what they are, and nothing after it repeats it.
+  if (source === "saved") return "Orders and funds are simulated.";
+  return "Demo data. Prices follow a scripted walk. No real orders or funds.";
 }

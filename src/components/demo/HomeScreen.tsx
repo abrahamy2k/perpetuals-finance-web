@@ -10,8 +10,10 @@ import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
 import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
+import { asNow } from "./MarketPicker";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
+import { useEntrance } from "./entrance";
 import { DangerGlyph } from "./Sheet";
 import { Glyph } from "./Glyph";
 import { FeedErrorNote } from "./StaleNote";
@@ -98,6 +100,8 @@ function MarketRow({ market, subtitle, onOpen }: { readonly market: LiveMarket; 
 
 export interface HomeScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  /** What the gainers and losers are ordered by, when that is refreshed less often than the prices. */
+  readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
   readonly account: AccountSummary;
   /** The reward cards as the account stands: "Trade XRP", then "Paid" (src/core/rewards.ts). */
   readonly rewards: readonly RewardCard[];
@@ -163,15 +167,20 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
-export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
+export function HomeScreen({ markets, ranking = markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const caption = homeCaption(account.equity, account.available);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
   const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
   const [spoken, setSpoken] = useState({ key: slotKey, text: "" });
   if (spoken.key !== slotKey) setSpoken({ key: slotKey, text: lineAnnouncement(line) });
-  const list = [...markets.values()];
-  const { gainers, losers } = gainersAndLosers(list);
+  const movers = gainersAndLosers([...ranking.values()]);
+  const gainers = asNow(movers.gainers, markets);
+  const losers = asNow(movers.losers, markets);
+  // The entrance from the splash: the blocks that are there, in reading order, and the dock after them.
+  const enter = useEntrance();
+  const blocks = ["equity", status ? "status" : "", "actions", awayCard ? "away" : "", line ? "line" : "", "rewards", "movers", "banner", "markets"].filter(Boolean);
+  const turn = (block: string) => enter(blocks.indexOf(block));
   const homeMarkets = HOME_MARKETS.flatMap(({ symbol, subtitle }) => {
     const market = markets.get(symbol);
     return market ? [{ market, subtitle }] : [];
@@ -187,19 +196,12 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         <span className="demo-scrim-markets absolute top-[1172px] left-0 h-[307px] w-full" />
       </div>
 
-      <main id="main" className="flex flex-col items-center gap-24 pt-[99px] pb-[136px]">
+      <main id="main" className="flex flex-col items-center gap-24 pt-[71px] pb-[136px]">
         <h1 className="sr-only">Home</h1>
         <span role="status" aria-live="polite" className="sr-only">
           {spoken.text}
         </span>
-        {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="-mt-8 w-[370px] max-w-[calc(100%-32px)]" /> : null}
-        {status?.kind === "stale" ? (
-          <p className="demo-note type-wide-caption -mt-8 flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
-            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
-            Prices are delayed. Reconnecting.
-          </p>
-        ) : null}
-        <section aria-labelledby="equity-label" className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
+        <section aria-labelledby="equity-label" {...turn("equity")} className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
           <p id="equity-label" className="type-wide-label text-text-secondary">
             Total equity (USDC)
           </p>
@@ -229,9 +231,21 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
+        {status?.kind === "error" ? (
+          <div {...turn("status")} className="w-[370px] max-w-[calc(100%-32px)]">
+            <FeedErrorNote onRetry={status.onRetry} />
+          </div>
+        ) : null}
+        {status?.kind === "stale" ? (
+          <p {...turn("status")} className="demo-note type-wide-caption flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
+            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
+            Prices are delayed. Reconnecting.
+          </p>
+        ) : null}
         {/* On a narrow screen the gaps give way before the labels: each keeps its 82 px column down to 294 px. */}
         <ul
           aria-label="Actions"
+          {...turn("actions")}
           className="mt-24 flex w-[370px] max-w-[calc(100%-32px)] justify-center gap-[clamp(8px,calc((100%-246px)/2),32px)]"
         >
           {ACTIONS.filter((action) => homeActions(account.equity).includes(action.key)).map((action) => (
@@ -254,6 +268,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         {awayCard ? (
           <section
             aria-labelledby="away-title"
+            {...turn("away")}
             className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12"
           >
             <h2 id="away-title" className="type-wide-card-title text-text-primary">
@@ -270,14 +285,20 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
             </button>
           </section>
         ) : null}
-        {line ? <HomeLineRow line={line} /> : null}
+        {line ? (
+          <div {...turn("line")} className="flex w-full justify-center">
+            <HomeLineRow line={line} />
+          </div>
+        ) : null}
 
-        <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
+        <section aria-labelledby="rewards-title" {...turn("rewards")} className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>
           <RewardsCarousel rewards={rewards} onOpen={onOpenMarket} />
         </section>
 
-        <div className="flex w-full flex-col gap-48">
+        <div {...turn("movers")} className="flex w-full flex-col gap-48">
+          {/* On a day when nothing rose, or nothing fell, that list is not there. */}
+          {gainers.length > 0 ? (
           <section aria-labelledby="gainers-title" className="flex flex-col gap-20">
             <SectionTitle id="gainers-title">Top gainers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
@@ -286,6 +307,8 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               ))}
             </ul>
           </section>
+          ) : null}
+          {losers.length > 0 ? (
           <section aria-labelledby="losers-title" className="flex flex-col gap-20">
             <SectionTitle id="losers-title">Top losers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
@@ -294,10 +317,12 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               ))}
             </ul>
           </section>
+          ) : null}
         </div>
 
         <section
           aria-labelledby="banner-title"
+          {...turn("banner")}
           className="demo-glass-card relative h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
         >
           <button
@@ -319,7 +344,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           <Image src="/app/banner-eth.png" alt="" width={95} height={105} className="absolute top-4 right-[19px] rounded-[12px]" />
         </section>
 
-        <section aria-labelledby="markets-title" className="flex w-full flex-col gap-32">
+        <section aria-labelledby="markets-title" {...turn("markets")} className="flex w-full flex-col gap-32">
           <div className="flex items-center justify-between pr-8">
             <SectionTitle id="markets-title">Markets</SectionTitle>
             <button
@@ -339,7 +364,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         </section>
       </main>
 
-      <Dock selected="home" onTab={onTab} onNewTrade={() => onAction("trade")} />
+      <Dock selected="home" onTab={onTab} onNewTrade={() => onAction("trade")} enter={enter(blocks.length)} />
     </div>
   );
 }

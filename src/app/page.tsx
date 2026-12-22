@@ -5,7 +5,7 @@ const STATUS: ReadonlyArray<{ readonly item: string; readonly state: string; rea
   { item: "Stack: Next.js, React, TypeScript, Tailwind, self hosted Archivo", state: "In place", done: true },
   { item: "Trading core, tested against the vectors the Swift core uses", state: "In place", done: true },
   { item: "Liquid Glass material study", state: "In place", done: true },
-  { item: "Product screens: every flow, from Home to Send, with demo data", state: "In place", done: true },
+  { item: "Product screens: every flow, from Home to Send, on live prices with simulated money", state: "In place", done: true },
 ];
 
 export default function HomePage() {

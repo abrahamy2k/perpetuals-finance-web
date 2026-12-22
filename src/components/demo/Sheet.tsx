@@ -5,6 +5,27 @@ import { useEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
 
+/** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
+let byKeyboard = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (byKeyboard = true), true);
+  window.addEventListener("pointerdown", () => (byKeyboard = false), true);
+}
+
+/**
+ * Opens a sheet on its top. Opening puts the focus on the first control while the sheet is still below the
+ * edge, on its way up, and the browser scrolls the dialog down to follow it: a sheet taller than the screen
+ * then opened on its bottom, with its title cut.
+ * Opened by a finger or the mouse, no control keeps the focus, so none shows a focus ring nobody asked for; Tab
+ * goes on from the top of the sheet. Opened from the keyboard, the focus stays where it landed, with its ring.
+ */
+export function openSheet(element: HTMLDialogElement): void {
+  if (element.open) return;
+  element.showModal();
+  element.scrollTop = 0;
+  if (!byKeyboard && document.activeElement instanceof HTMLElement && element.contains(document.activeElement)) document.activeElement.blur();
+}
+
 /** Exit timing, matched to `demo-sheet-out` in globals.css. */
 const EXIT_MS = 220;
 
@@ -36,7 +57,7 @@ export function SheetDialog({
     if (!element) return;
     if (open) {
       delete element.dataset.leaving;
-      if (!element.open) element.showModal();
+      openSheet(element);
       return;
     }
     const finish = () => {
@@ -72,14 +93,27 @@ export function SheetDialog({
   );
 }
 
-/** The sheet's toolbar: a glass close button and the centred title. */
-export function SheetHeader({ id, title, onClose }: { readonly id: string; readonly title: string; readonly onClose: () => void }) {
+/**
+ * The sheet's toolbar: a glass button that leaves the sheet, and the centred title. The button is named
+ * "Close", except on a sheet whose own action is called Close: there it says what it does, "Cancel".
+ */
+export function SheetHeader({
+  id,
+  title,
+  onClose,
+  dismissLabel = "Close",
+}: {
+  readonly id: string;
+  readonly title: string;
+  readonly onClose: () => void;
+  readonly dismissLabel?: string;
+}) {
   return (
     <header className="relative flex h-44 shrink-0 items-center justify-center">
       <button
         type="button"
         onClick={onClose}
-        aria-label="Close"
+        aria-label={dismissLabel}
         className="demo-glass absolute top-0 left-0 flex size-44 items-center justify-center rounded-full text-icon-primary"
       >
         <Glyph icon="/app/icons/ui/x.svg" size={20} />
@@ -126,9 +160,12 @@ export function StaleWrites() {
 export function PrimaryButton({
   disabled,
   busy,
+  held = false,
   onClick,
   children,
 }: {
+  /** It takes the place of a button that was held until it filled. */
+  readonly held?: boolean;
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly onClick: () => void;
@@ -140,7 +177,7 @@ export function PrimaryButton({
       disabled={disabled}
       aria-busy={busy}
       onClick={onClick}
-      className="type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted"
+      className={`type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted ${held ? "demo-held" : ""}`}
     >
       {children}
     </button>

@@ -21,7 +21,7 @@ describe("markets", () => {
     expect(gainers.map((m) => m.change24h?.toNumber() ?? 0)).toEqual(gainers.map((m) => m.change24h?.toNumber() ?? 0).toSorted((a, b) => b - a));
     const losers = filterMarkets(list, "", new Set(["losers"]));
     expect(losers.every((m) => m.change24h?.isNegative())).toBe(true);
-    expect(filterMarkets(list, "", new Set(["max80"])).every((m) => m.maxLeverage >= 80)).toBe(true);
+    expect(filterMarkets(list, "", new Set(["highest"])).every((m) => m.maxLeverage >= 80)).toBe(true);
     expect(filterMarkets(list, "doge", new Set()).map((m) => m.symbol)).toEqual(["DOGE-USD"]);
   });
 
@@ -30,7 +30,7 @@ describe("markets", () => {
     render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={onOpen} onTab={() => {}} onNewTrade={() => {}} feedError={false} stale={false} onRetry={() => {}} now={0} />);
     fireEvent.click(screen.getByRole("button", { name: "Losers" }));
     fireEvent.click(screen.getByRole("button", { name: "80X" }));
-    if (filterMarkets(list, "", new Set(["losers", "max80"])).length === 0) {
+    if (filterMarkets(list, "", new Set(["losers", "highest"])).length === 0) {
       expect(screen.getByText("No markets match Losers and 80X.")).toBeTruthy();
       fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
     } else {

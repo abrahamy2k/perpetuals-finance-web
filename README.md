@@ -4,7 +4,7 @@ Perpetuals Finance is an iOS app for trading perpetual futures, built natively i
 
 It is a web recreation, not the app. On iPhone the material is the system's own Liquid Glass; here it is rebuilt with WebGL, SVG filters and CSS, measured, and stepped down where a browser cannot draw it. Where the web cannot match the native material, this README says so.
 
-All prices, balances and results are demo data.
+**Opening the demo at `/demo` connects your browser to Hyperliquid's public prices.** No screen asks first, so this README says it. Prices are live; money, orders and positions are simulated. This project has no link with Hyperliquid.
 
 ## Status
 
@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 985 tests on the shared vectors, core, screens, glass, tokens, embed policy and headers
+npm test             # Vitest: 1214 tests on the shared vectors, core, screens, glass, tokens, embed policy and headers
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -57,15 +57,32 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 node scripts/audit-
 
 ## Shared trading core
 
-`src/core/` holds the logic the native app and this demo share: size, quantity, liquidation price from margin and size, PnL, return on margin, take profit and stop loss, distance to liquidation and buffer, fees at each fill, funding, closing part of a position, adding margin, number formatting, the keypad amount input, ticket validation, the order flow state machine and the seeded demo price walk. Money uses decimal arithmetic (decimal.js at 38 significant digits, halves away from zero), never binary floating point.
+`src/core/` holds the logic the native app and this demo share: size, quantity, liquidation price from margin and size, PnL, return on margin, take profit and stop loss, distance to liquidation and buffer, fees at each fill, funding, closing part of a position, adding margin, number formatting, the keypad amount input, ticket validation, the order flow state machine and the seeded price walk. Money uses decimal arithmetic (decimal.js at 38 significant digits, halves away from zero), never binary floating point.
 
 The risk state is one rule: the worse of the buffer reading and a distance floor, so a position is never Safe within 5% of its liquidation price. Price driven changes go through a hysteresis band, so a mark wobbling on a threshold does not flicker the state or repeat an alert. Displayed figures round toward danger: the liquidation price toward the mark, distance and buffer down. Price decimals and the K, M, B or T unit are chosen from the value after the rounding used to display it, so 0.99999 reads $1.00, a long liquidation price of 0.99994 reads $1.00, 999.995 reads $1.00K and 999,999 reads $1.00M, and the demo price walk stores each price at the decimals it is shown with. Every formatter takes the region's decimal and grouping marks.
 
-Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (645 cases, each with a stable id, including a scripted visit on the demo account and every way a reward can and cannot pay). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. The `source` block of the file names the spec, that script and the generator with their SHA-256; they are not published. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
+Both cores are driven by one file of test vectors, `src/core/vectors/test-vectors.json` (678 cases, each with a stable id, including the opening account on live prices, a scripted visit on the demo account and every way a reward can and cannot pay). They are generated from the product spec with the same functions as the script that verifies every figure in it, so the spec, the vectors and the cores cannot drift apart without a check failing. The `source` block of the file names the spec, that script and the generator with their SHA-256; they are not published. A test fails if any vector has no test. `npm run vectors:sync` refreshes the copy from the shared file next to the native project, and a test fails if the two differ.
 
-### Live market data
+### Prices
 
-`src/core/live/` holds a read only client for the venue's public market data. **No screen uses it yet**: the demo runs on the scripted walk below, and the client is exercised by tests only. A session uses one source, chosen when it starts: the venue's public info API and one WebSocket (`activeAssetCtx` per listed market), or the deterministic demo walk; the two are never mixed. In live mode a market with no valid mark for 10 s is Stale: its last reading stays and every write is refused until prices return. On return, the candles that cover the gap decide whether a simulated position was liquidated meanwhile, and that check is reported before the fresh price. Liquidation follows the venue's isolated rule with its maintenance tiers, and the fee at each fill is 0.045%. Funds and orders stay simulated. Tests run on fixtures derived from the venue's public docs (`src/core/live/fixtures/`, copied from the shared folder by `npm run vectors:sync`); `npm run probe:hyperliquid` checks the real responses where the host is reachable.
+`src/core/live/` holds a read only client for Hyperliquid's public market data: one request for the markets, repeated every minute, and one WebSocket with the price of each. No key, and nothing about the visitor is sent beyond the request itself, which shows Hyperliquid the visitor's address as any site sees it. The browser connects as soon as `/demo` is on screen. The other pages of this site contact nobody.
+
+| Source | Who sees it |
+| --- | --- |
+| Live | Every visitor. Prices, 24 hour change, funding, open interest, volume, maximum leverage and margin tiers are the venue's |
+| Saved, `?prices=snapshot` | One real answer of 22 December 2026 (`src/core/live/saved/`), moved by a script. For recordings, and for a visitor who chooses it when live prices do not answer |
+| Fixed table, `?prices=table` | An invented table with rules of its own, for tests and review links. The vectors are written on it |
+
+A visit uses one source from start to end.
+
+- **Start.** A visit opens on the splash and goes on to Home by itself: the field comes in, the mark eases in over it, and when the mark has rested and the request and the socket have both answered, the splash leaves while Home's blocks come in one after another. After 2 seconds of waiting it says what it is waiting for. An error, an answer that cannot be read or 6 seconds without both is a failure: the visitor can try again, or open the demo with the saved prices. A reload goes back to live ones.
+- **The three open positions** are examples placed around the price of that moment: SOL and ETH with a small gain, DOGE solved backwards from its liquidation price so it opens 4.3% away, in Caution. That holds up to a DOGE price of about $0.99. Nothing is kept: a reload starts again.
+- **Delays.** A market with no price for 10 seconds keeps its last one and every write waits. When prices return, the candles of the gap decide whether a position was liquidated meanwhile, before the new price is shown.
+- **Rules.** Liquidation follows the venue's isolated rule with its margin tiers, by market, and each fill costs 0.045%.
+- **Charts.** Candles of 1 minute for the last hour and of 5 minutes for 24 hours, asked for when a chart opens. The live price moves the last one.
+- **Drawing.** Prices are gathered and drawn at most twice a second. Lists change order at most once a minute. The account is valued at each draw, so a price that crosses a liquidation, stop or limit price and comes back inside that half second is not seen; a hidden tab draws less often.
+
+Tests never touch the network: they run on the saved answer, on fixtures from the venue's public docs (`src/core/live/fixtures/`) and on a scripted socket.
 
 ### Coin icons
 
@@ -107,7 +124,7 @@ Full results and screenshots: `docs/lab/`. The large sheet is the expensive case
 
 ## Embedding
 
-The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io` and `*.canvas.webflow.com` (`Content-Security-Policy: frame-ancestors`). Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. `glass=regular|clear|solid` and `motion=reduce` set the material and Reduce Motion from the case page.
+The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io` and `*.canvas.webflow.com` (`Content-Security-Policy: frame-ancestors`). The same header allows connections to this site and to `api.hyperliquid.xyz` only. Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. `glass=regular|clear|solid` and `motion=reduce` set the material and Reduce Motion from the case page.
 
 Inside an allowed frame the demo talks to its parent with versioned messages, and only to that origin:
 
@@ -126,11 +143,11 @@ The page must check `event.origin`; the demo ignores messages from any origin bu
 - Native glass reacts to touch, morphs between controls and adapts its tint with system knowledge of the content. Here the merge is a shader effect and the adaptive veil is measured from the backdrop.
 - System settings: there is no web equivalent of Increase Contrast for the material, and Safari does not report Reduce Transparency, so the lab offers a switch.
 
-## Demo data
+## What is simulated
 
-Prices come from a seeded random walk over the 22 markets of the demo and move one step every 3 seconds. They are not real prices, and nothing on this site places orders or holds funds.
+Money, orders, fills, fees, funding and positions. Nothing on this site places an order or holds funds.
 
-The markets are BTC, ETH, XRP, SOL, LTC, UNI, ADA, TRX, DOGE, PENGU, JUP, DOT, BNB, LINK, ARB, SUSHI, SUI, AVAX, NEAR, RENDER, LDO and TIA. Opening prices, 24 hour changes, balances, positions and each market's maximum leverage are demo figures. The leverage limits are not a venue's limits, and the 0.5% maintenance margin and 0.05% fee are assumptions of the demo.
+The markets are BTC, ETH, XRP, SOL, LTC, UNI, ADA, TRX, DOGE, PENGU, JUP, DOT, BNB, LINK, ARB, SUSHI, SUI, AVAX, NEAR, RENDER, LDO and TIA. One that the venue stops listing is hidden.
 
 The reward cards on Home are demo money too. Each pays once, when the first position in its market opens: the core credits it after the open and its fee, the card reads Paid, and Wallet lists it as a row of its own.
 
@@ -139,6 +156,6 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 - Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept. The case page has its own subset, `public/case/fonts/`, under the same licence.
 - The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them.
 - The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
-- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup` and `reward-dot` in `public/app/`: not covered by the repository licence. They may not be reused.
+- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
 - The images and films of the case page in `public/case/media/` and `public/case/img/`: not covered by the repository licence. They may not be reused.
 - decimal.js, MIT. Development tools: axe-core (MPL 2.0) and playwright-core (Apache 2.0) for the audit scripts.

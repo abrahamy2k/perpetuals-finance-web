@@ -10,7 +10,7 @@ export const metadata: Metadata = {
     template: "%s · Perpetuals Finance on the web",
   },
   description:
-    "Web recreation of the Perpetuals Finance iOS app: the shared trading core and a real time Liquid Glass material study. Demo data.",
+    "Web recreation of the Perpetuals Finance iOS app: the shared trading core and a real time Liquid Glass material study. Live prices, simulated money.",
   robots: { index: false, follow: false },
 };
 

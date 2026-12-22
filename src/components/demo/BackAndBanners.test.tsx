@@ -143,7 +143,7 @@ describe("Back returns to where the person came from", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /DOGE-USD/ })[0]!);
     act(() => vi.advanceTimersByTime(600));
     tap("Back");
-    expect(screen.getByRole("heading", { name: "Open positions" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "Positions" })).toBeTruthy();
   });
 });
 
@@ -176,7 +176,7 @@ describe("a second and a third SOL long", () => {
 
   it("lists only that position's events in its detail, and the seeded SOL reads 2d ago", () => {
     renderRoot();
-    tap("New trade");
+    tap("Trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
     act(() => vi.advanceTimersByTime(600));
     keys("70");

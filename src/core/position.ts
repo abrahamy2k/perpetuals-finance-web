@@ -105,7 +105,7 @@ export interface CloseEstimate {
   readonly fee: Decimal;
   readonly netPnL: Decimal;
   /**
-   * The one result after fees, the same on the sheet, the button, the banner, the
+   * The one result after fees, the same on the sheet, the banner, the
    * history and the summary: gross minus this close's fee minus the closed share of the open fee, each in
    * cents. SOL 50% at $187.01: +$4.42 − $0.09 − $0.09 = +$4.24.
    */

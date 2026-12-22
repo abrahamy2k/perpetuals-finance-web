@@ -9,6 +9,8 @@ import { payReward } from "./rewards";
 import type { OrderPreview } from "./ticket";
 import type { Trigger } from "./triggers";
 import { checkTrigger } from "./triggers";
+import type { RulesSource } from "./rulesByMarket";
+import { rulesOf } from "./rulesByMarket";
 import type { AutoClose, Position, TradingRules } from "./types";
 
 /**
@@ -141,6 +143,19 @@ export function debit(account: DemoAccount, amount: Decimal): DemoAccount {
   return { ...account, available: account.available.minus(amount) };
 }
 
+/**
+ * A liquidation found after the fact: the candles of a gap show the mark reached the line while prices were
+ * delayed. The margin is lost at the liquidation price, as when it is seen live.
+ */
+export function liquidateAt(account: DemoAccount, positionId: string, price: Decimal): { readonly account: DemoAccount; readonly ending: Ending } | undefined {
+  const position = account.positions.find((p) => p.id === positionId);
+  if (!position) return undefined;
+  return {
+    account: { ...account, positions: account.positions.filter((p) => p.id !== positionId) },
+    ending: { positionId, position, kind: "liquidated", result: position.margin.negated(), returned: ZERO, price },
+  };
+}
+
 export interface MarkEvents {
   /** Orders that filled, with the position each became. */
   readonly filled: ReadonlyArray<{ readonly order: RestingOrder; readonly positionId: string }>;
@@ -155,7 +170,7 @@ export interface MarkEvents {
 export function applyMarks(
   account: DemoAccount,
   marks: ReadonlyMap<string, Decimal>,
-  rules: TradingRules,
+  rulesSource: RulesSource,
   nextId: () => string,
 ): { readonly account: DemoAccount; readonly events: MarkEvents } {
   let next = account;
@@ -178,6 +193,7 @@ export function applyMarks(
   const endings: Ending[] = [];
   for (const position of next.positions) {
     const mark = marks.get(position.marketSymbol);
+    const rules = rulesOf(rulesSource, position.marketSymbol);
     const trigger: Trigger | undefined = mark ? checkTrigger(position, mark, rules) : undefined;
     if (!trigger) continue;
     if (trigger.type === "liquidated") {

@@ -67,7 +67,7 @@ describe("the Wallet ledger reconciles with available", () => {
 
   it("an open moves available by margin and fee, and its row says so", () => {
     renderRoot();
-    tap("New trade");
+    tap("Trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
     wait(600);
     for (const key of "70") tap(key);
@@ -165,6 +165,18 @@ describe("the position chart reads against the position", () => {
     expect(mark.style.top).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
   });
 
+  it("widens the gutter for prices with six decimals", () => {
+    const { container } = render(
+      <PriceChart
+        points={points(0.0471, 0.04742)}
+        now={1_000_000 + 29 * 60_000}
+        label="DOGE-USD price"
+        references={{ entry: exact("0.047877"), liquidation: exact("0.045357"), mark: exact("0.04742"), direction: "long", danger: false }}
+      />,
+    );
+    expect((container.querySelector("svg")!.parentElement as HTMLElement).style.marginRight).toBe("78px");
+  });
+
   it("keeps a far liquidation off the plot as an edge label", () => {
     render(
       <PriceChart
@@ -181,7 +193,7 @@ describe("the position chart reads against the position", () => {
 describe("the ticket title carries the price", () => {
   it("shows SOL and $187.01 in the toolbar, not above the amount", () => {
     renderRoot();
-    tap("New trade");
+    tap("Trade");
     fireEvent.click(within(screen.getByRole("dialog", { name: /Trade/i })).getAllByRole("button", { name: /^SOL/ })[0]!);
     wait(600);
     const header = document.querySelector("header") as HTMLElement;
@@ -295,7 +307,7 @@ describe("the context panel", () => {
     expect(figure?.textContent).toBe("1.5%");
     expect(figure?.style.fontVariationSettings).toBe('"wdth" 88, "wght" 680');
     expect(screen.getByText("Danger")).toBeTruthy();
-    expect(screen.getByText(/keeps the state it had, so it never flickers between the two\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
+    expect(screen.getByText(/In the Positions list, a position between 45% and half lost keeps the form it had\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
     expect(screen.getByText("Demo data. Prices follow a scripted walk. No real orders or funds.")).toBeTruthy();
     expect(document.querySelector("button, a, input")).toBeNull();
   });

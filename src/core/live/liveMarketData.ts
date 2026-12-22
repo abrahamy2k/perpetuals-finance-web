@@ -92,6 +92,9 @@ export const LIVENESS_WINDOW_MS = 2 * PING_EVERY_MS;
  */
 export const HEALTHY_AFTER_MS = 30_000;
 
+/** A connection whose request and socket have not both answered this long after it was asked for is lost, and tried again. */
+export const CONNECT_TIMEOUT_MS = 15_000;
+
 /** The gap's candles are waited for at most this long; then the check runs on the restored mark alone. */
 export const GAP_CANDLES_TIMEOUT_MS = 5_000;
 
@@ -249,6 +252,12 @@ export class LiveMarketData implements MarketData {
     this.openedAt = undefined;
     this.pending.clear();
     this.emit({ type: "connection", state: "connecting" });
+    // A request or a socket that never answers would hold the reconnection for as long as the browser waits.
+    this.later(() => {
+      if (!this.running || generation !== this.generation || this.openedAt !== undefined) return;
+      this.emit({ type: "error", message: "The venue did not answer in time: reconnecting" });
+      this.lost();
+    }, CONNECT_TIMEOUT_MS);
     const requestedAt = this.scheduler.now();
     this.transport
       .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
@@ -302,7 +311,7 @@ export class LiveMarketData implements MarketData {
       if (!this.running || generation !== this.generation) return;
       const requestedAt = this.scheduler.now();
       this.transport
-        .postInfo(metaAndAssetCtxsRequest(), this.requests.signal)
+        .postInfo(metaAndAssetCtxsRequest(), this.limited(CONNECT_TIMEOUT_MS))
         .then((body) => {
           if (generation !== this.generation) return;
           this.applySnapshot(body, requestedAt);
@@ -317,6 +326,19 @@ export class LiveMarketData implements MarketData {
           if (generation === this.generation) this.scheduleRefresh(generation);
         });
     }, this.refreshEveryMs);
+  }
+
+  /**
+   * A signal for a request that ends with its connection, or after `ms` without an answer. The minute's
+   * refresh uses it: one that never answers would otherwise be the last one of the visit.
+   */
+  private limited(ms: number): AbortSignal {
+    const own = new AbortController();
+    const connection = this.requests.signal;
+    if (connection.aborted) own.abort();
+    else connection.addEventListener("abort", () => own.abort(), { once: true });
+    this.later(() => own.abort(), ms);
+    return own.signal;
   }
 
   private subscribeListed(): void {
@@ -367,7 +389,10 @@ export class LiveMarketData implements MarketData {
     if (market === undefined) return;
     const updated = withContext(market, message.context);
     if (this.arrived(updated, this.scheduler.now(), false)) this.listed.set(updated.symbol, updated);
-    this.healthy = true;
+    if (!this.healthy) {
+      this.healthy = true;
+      this.emit({ type: "connection", state: "delivering" });
+    }
   }
 
   /**
@@ -391,12 +416,15 @@ export class LiveMarketData implements MarketData {
       return false;
     }
     if (at < before.lastMarkAt) return false;
-    if (before.staleSince === undefined) {
+    // A mark 10 s or more after the last one ends a gap, also when the clock that checks it did not run
+    // meanwhile (a tab asleep, a computer woken up).
+    const aged = age(before, at);
+    if (aged.staleSince === undefined) {
       this.freshness.set(market.symbol, markArrived(before, at).freshness);
       this.emit({ type: "price", market, at });
       return true;
     }
-    this.restore(market, at, { staleSince: before.staleSince, restoredAt: at, firstRestoredMark: market.price });
+    this.restore(market, at, { staleSince: aged.staleSince, restoredAt: at, firstRestoredMark: market.price });
     return false;
   }
 

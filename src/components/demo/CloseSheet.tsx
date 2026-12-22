@@ -4,7 +4,7 @@ import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
-import { ONE, ZERO, cents } from "@/core/decimal";
+import { Decimal, ONE, ZERO, cents } from "@/core/decimal";
 import { dollars, fixed, liquidationPrice, signedDollars } from "@/core/format";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
@@ -13,8 +13,6 @@ import type { TradingRules } from "@/core/types";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 import { useWrite } from "./useWrite";
-
-const SHARE_WORDS: Record<string, string> = { "0.25": "A quarter", "0.5": "Half", "0.75": "Three quarters", "1": "All" };
 
 export interface CloseSheetProps {
   readonly open: boolean;
@@ -31,11 +29,24 @@ export interface CloseSheetProps {
   readonly onClose: () => void;
 }
 
+/**
+ * The share on the button, in whole percent. A part is never called the whole, and something is never called
+ * nothing: just under all of it reads 99%, and the smallest part 1%.
+ */
+export function closeShareText(share: Decimal): string {
+  if (share.greaterThanOrEqualTo(ONE)) return "100%";
+  const percent = share.times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
+  return `${Math.min(99, Math.max(1, percent))}%`;
+}
+
 /** Close: a share by chip or a size on the keypad, the result after fees, then close. */
 export function CloseSheet(props: CloseSheetProps) {
+  // On its way out the sheet keeps the figures it was sent with: the position under it has already changed.
+  const [sent, setSent] = useState(props.snapshot);
+  if (props.open && sent !== props.snapshot) setSent(props.snapshot);
   return (
     <SheetDialog open={props.open} labelledBy="close-title" onClose={props.onClose}>
-      <CloseBody {...props} />
+      <CloseBody {...props} snapshot={props.open ? props.snapshot : sent} />
     </SheetDialog>
   );
 }
@@ -61,8 +72,6 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
     onUnknown ? () => onUnknown(closeEstimate(snapshot, share, rules)) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
-  const percentText = `${fixed(share.times(100).toDecimalPlaces(0, 4), 0, false)}%`;
-  const word = SHARE_WORDS[share.toString()];
 
   function press(key: AmountKey) {
     setAmount((current) => AmountInput.press(current, key).state);
@@ -99,16 +108,14 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
         onKeyDown={onKeyDown}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
       >
-        <SheetHeader id="close-title" title="Close" onClose={onClose} />
+        <SheetHeader id="close-title" title="Close" onClose={onClose} dismissLabel="Cancel" />
         <div className="flex flex-col items-center gap-4 pt-8">
           <output aria-live="polite" className="type-wide-balance text-text-primary">
             {AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount)}
           </output>
-          {valid ? (
-            <p className="type-body-strong text-text-primary">Back to available {dollars(estimate.returnedToAvailable)}</p>
-          ) : null}
-          <p className="type-wide-caption text-text-secondary">
-            {word && !overSize ? `${word} of the ${dollars(size)} size` : `Of the ${dollars(size)} size`}
+          {/* One line, always here: what comes back, or the size that bounds the amount when it is not valid. */}
+          <p className={valid ? "type-body-strong text-text-primary" : "type-wide-caption flex min-h-[22px] items-center text-text-secondary"}>
+            {valid ? `Back to available ${dollars(estimate.returnedToAvailable)}` : `Of the ${dollars(size)} size`}
           </p>
         </div>
         <div role="group" aria-label="Share to close" className="flex justify-between gap-8">
@@ -142,6 +149,7 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
           <p className="type-wide-caption text-center text-text-secondary">You can close this. The position shows Pending until it clears.</p>
         ) : null}
         {stale && !busy ? <StaleWrites /> : null}
+        {/* The action and its share, nothing else: the result is in the rows above. */}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
           {write.phase === "submitting"
             ? "Closing…"
@@ -149,7 +157,9 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
               ? "Checking…"
               : write.phase === "rejected"
                 ? "Try again"
-                : `Close ${percentText} · about ${resultText} after fees`}
+                : valid
+                  ? `Close ${closeShareText(share)}`
+                  : "Close"}
         </PrimaryButton>
         <Keypad onPress={(key) => !busy && press(key)} />
       </section>

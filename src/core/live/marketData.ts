@@ -5,16 +5,18 @@ import type { LiveMarket } from "./markets";
 
 /**
  * One source of market data per session: `live` (the venue's public info API
- * and one WebSocket) or `demo` (the deterministic walk). A session picks one when it starts and
- * never mixes them: live mode has no demo fallback; a feed failure is Stale with writes disabled.
+ * and one WebSocket), `saved` (one real answer of the venue, moved by the deterministic walk) or `demo`
+ * (the walk over the fixed demo table, for tests). A session picks one when it starts and never mixes them:
+ * live mode has no fallback; a feed failure is Stale with writes disabled.
  */
 
-export type MarketDataSource = "live" | "demo";
+export type MarketDataSource = "live" | "saved" | "demo";
 
 /** Live: venue prices arriving. Stale: no valid mark for 10 s; the last reading stays, writes stop. */
 export type FeedState = "loading" | "live" | "stale";
 
-export type ConnectionState = "connecting" | "open" | "closed";
+/** `delivering`: the open socket has brought its first price. */
+export type ConnectionState = "connecting" | "open" | "delivering" | "closed";
 
 /** The gap a market spent Stale, handed to the liquidation check on Restored. */
 export interface RestoredGap {

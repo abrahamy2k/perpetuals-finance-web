@@ -2,14 +2,16 @@ import { coinMark, isCoinTicker } from "../coinIcons";
 import { DEMO_RULES, DEMO_SOL_STATS, SPEC_DEMO_MARKETS } from "../demoData";
 import { DemoPriceWalk } from "../priceWalk";
 import type { Market } from "../types";
+import { savedMarkets } from "./savedSnapshot";
 import type { FeedState, MarketData, MarketDataListener, Scheduler } from "./marketData";
 import { systemScheduler } from "./marketData";
 import type { LiveMarket } from "./markets";
 
 /**
- * Demo market data: the deterministic walk over every market of the demo dataset,
- * starting from its fixtures, for the case's scripted scenarios. Same interface as `LiveMarketData`. Never mixed with live prices: a session is either demo or live from the start.
- * Demo data, not real prices. Prices never go Stale here, so writes are always allowed.
+ * Scripted market data: the deterministic walk over a set of markets, either the saved answer of the venue
+ * (example prices, with the venue's limits and rules) or the fixed demo table (tests). Same interface as
+ * `LiveMarketData`, and never mixed with it: a session keeps the source it started with. Prices never go
+ * Stale here, so writes are always allowed.
  */
 
 function demoMarket(market: Market, order: number): LiveMarket {
@@ -36,8 +38,12 @@ function demoMarket(market: Market, order: number): LiveMarket {
   };
 }
 
+/** The fixed demo table, with its own invented limits and rules. */
+export function tableMarkets(): LiveMarket[] {
+  return SPEC_DEMO_MARKETS.map(demoMarket);
+}
+
 export class DemoMarketData implements MarketData {
-  readonly source = "demo" as const;
   private readonly listeners = new Set<MarketDataListener>();
   private readonly current = new Map<string, LiveMarket>();
   private readonly walk: DemoPriceWalk;
@@ -48,9 +54,10 @@ export class DemoMarketData implements MarketData {
     seed: bigint,
     private readonly scheduler: Scheduler = systemScheduler,
     private readonly stepEveryMs = 1_000,
-    markets: readonly Market[] = SPEC_DEMO_MARKETS,
+    readonly source: "saved" | "demo" = "demo",
   ) {
-    markets.forEach((market, order) => this.current.set(market.symbol, demoMarket(market, order)));
+    const markets = source === "saved" ? savedMarkets() : tableMarkets();
+    for (const market of markets) this.current.set(market.symbol, market);
     this.walk = new DemoPriceWalk(markets, seed);
   }
 

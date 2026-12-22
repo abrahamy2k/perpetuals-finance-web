@@ -1,5 +1,9 @@
-import type { ContextReading } from "@/core/contextPanel";
+"use client";
+
+import type { ContextReading, PriceSource } from "@/core/contextPanel";
 import { CONTEXT_RULE, contextDemoLine } from "@/core/contextPanel";
+import { useContext } from "react";
+import { EntranceContext } from "./entrance";
 import { DangerGlyph } from "./Sheet";
 
 /**
@@ -7,9 +11,11 @@ import { DangerGlyph } from "./Sheet";
  * the core: the screen, the riskiest open position at its state width with its full label, the rule and the
  * demo line. A complementary landmark with no controls, and not a live region (the app announces changes).
  */
-export function ContextPanel({ screen, reading }: { readonly screen: string; readonly reading: ContextReading }) {
+export function ContextPanel({ screen, reading, source = "table" }: { readonly screen: string; readonly reading: ContextReading; readonly source?: PriceSource }) {
+  // It comes in with Home's first block when the app arrives from the splash.
+  const { entering } = useContext(EntranceContext);
   return (
-    <div className="flex flex-col gap-24">
+    <div {...(entering ? { "data-enter": "" } : {})} className="flex flex-col gap-24">
       <h2 className="type-wide-section text-text-primary">{screen}</h2>
       {reading.positionId === undefined ? (
         <p className="type-wide-label text-text-secondary">{reading.empty}</p>
@@ -35,7 +41,7 @@ export function ContextPanel({ screen, reading }: { readonly screen: string; rea
         </div>
       )}
       <p className="type-wide-label max-w-[320px] text-text-secondary">{CONTEXT_RULE}</p>
-      <p className="type-wide-label max-w-[320px] text-text-secondary">{contextDemoLine(false)}</p>
+      <p className="type-wide-label max-w-[320px] text-text-secondary">{contextDemoLine(source)}</p>
     </div>
   );
 }

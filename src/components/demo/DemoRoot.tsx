@@ -5,8 +5,9 @@ import type { AddFundsOutcome } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
 import { ZERO, cents } from "@/core/decimal";
 import type { DemoAccount } from "@/core/account";
-import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, openPosition, placeLimit, reservedForOrders, setAutoClose } from "@/core/account";
-import { DEMO_AVAILABLE, DEMO_POSITIONS, DEMO_RULES, DEMO_SOL_STATS } from "@/core/demoData";
+import type { Ending } from "@/core/account";
+import { addMarginTo, applyMarks, cancelLimit, closePosition, credit, debit, liquidateAt, openPosition, placeLimit, reservedForOrders, setAutoClose } from "@/core/account";
+import { DEMO_AVAILABLE, DEMO_POSITIONS } from "@/core/demoData";
 import { dollars, effectiveLeverage, leverage, liquidationPrice, riskPercent, signedDollars } from "@/core/format";
 import { sortedByRisk } from "@/core/risk";
 import type { HistoryEntry } from "@/core/history";
@@ -15,11 +16,13 @@ import type { ConfirmationKind } from "@/core/copy";
 import { confirmationBanner } from "@/core/copy";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
-import type { CloseEstimate } from "@/core/position";
+import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import type { SendOutcome } from "@/core/send";
 import { shortAddress } from "@/core/send";
 import type { OrderPreview } from "@/core/ticket";
-import { rememberedLeverage } from "@/core/ticket";
+import { rememberedLeverageUnder, savedMarkets } from "@/core/live";
+import type { RulesFor } from "@/core/rulesByMarket";
+import { seededAccount } from "@/core/seed";
 import type { AutoClose, Position } from "@/core/types";
 import { AddFundsSheet } from "./AddFundsSheet";
 import type { Confirmation } from "./ConfirmationBanner";
@@ -46,19 +49,23 @@ import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "
 import { cautionThreshold } from "@/core/copy";
 import { lastUpdatedText } from "./StaleNote";
 import { createPortal } from "react-dom";
+import type { PriceSource } from "@/core/contextPanel";
 import { contextReading } from "@/core/contextPanel";
 import { ContextPanel } from "./ContextPanel";
 import { scrollPosition, scrollToPosition } from "./frame";
+import { travel } from "./motion";
 import type { CashRow } from "@/core/ledger";
 import { closeCash, closedRow, limitCancelledRow, limitFilledRow, limitPlacedRow, marginAddedRow, openedRow, rewardRow } from "@/core/ledger";
 import { rewardCards, rewardFor } from "@/core/rewards";
-import { closeEstimate, snapshot } from "@/core/position";
-import { useDemoSession } from "./useDemoSession";
+import { accountSummary, closeEstimate, snapshot } from "@/core/position";
+import type { LiveFeed } from "./liveFeed";
+import type { PriceFeed, ScriptedSource } from "./useFeed";
+import { useLiveFeed, useScriptedFeed } from "./useFeed";
 import { WalletScreen } from "./WalletScreen";
 
 type Screen =
   | { readonly name: "home" }
-  | { readonly name: "positions"; readonly focus?: "orders" }
+  | { readonly name: "positions"; readonly focus?: "orders"; /** Has just opened: its row arrives last. */ readonly arriving?: string }
   | { readonly name: "position"; readonly id: string; readonly from: Origin }
   | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short" }
   | { readonly name: "markets" }
@@ -72,9 +79,6 @@ type Origin =
   | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" };
 
 type Sheet = "none" | "send" | "picker" | "addFunds" | "close" | "addMargin" | "autoClose";
-
-/** Last leverage per market, seeded from the demo account's open positions (SOL 5X, ETH 10X…). */
-const OPENING_LEVERAGE: ReadonlyMap<string, number> = new Map(DEMO_POSITIONS.map((p) => [p.marketSymbol, p.leverage]));
 
 let sequence = 0;
 /** A fresh id and the time it was made, for rows and positions created in this visit. */
@@ -91,14 +95,13 @@ const walletRow = (row: CashRow, detail: string) => ({ title: row.title, detail,
 /** The leverage an open position shows: size over the margin in it now. */
 const shownLeverage = (position: Position) => effectiveLeverage(position.size.dividedBy(position.margin));
 
-export interface DemoRootProps {
+/** How the writes of a visit answer, and where it is shown: the same on any prices. */
+export interface VisitProps {
   readonly sendOutcome: SendOutcome;
   readonly addFundsOutcome: AddFundsOutcome;
   readonly orderAnswer: VenueAnswer;
   readonly closeAnswer: WriteAnswer;
   readonly marginAnswer: WriteAnswer;
-  readonly feed: FeedMode;
-  readonly move?: ScriptedMove | undefined;
   /** How an unknown write clears in the demo, and when. */
   readonly resolve?: PendingResolve | undefined;
   readonly resolveAfterMs?: number | undefined;
@@ -108,43 +111,89 @@ export interface DemoRootProps {
   readonly contextSlot?: HTMLElement | null | undefined;
 }
 
+export interface DemoRootProps extends VisitProps {
+  readonly feed: FeedMode;
+  readonly move?: ScriptedMove | undefined;
+  readonly source?: ScriptedSource | undefined;
+}
+
+/** What each source starts from. The table's account is the one its tests know, figure by figure. */
+function startingAccount(source: ScriptedSource): DemoAccount {
+  const table: DemoAccount = { available: DEMO_AVAILABLE, positions: DEMO_POSITIONS, orders: [] };
+  if (source === "table") return table;
+  const markets = new Map(savedMarkets().map((market) => [market.symbol, market] as const));
+  const account = seededAccount((symbol) => markets.get(symbol));
+  if (!account) throw new Error("The saved prices hold the three example markets");
+  return account;
+}
+
+/** The demo on scripted prices: the saved ones of the venue, or the fixed table of the tests. */
+export function DemoRoot({ feed, move, source = "table", ...visit }: DemoRootProps) {
+  const session = useScriptedFeed(source, feed, move);
+  const [start] = useState(() => startingAccount(source));
+  return <DemoScreens session={session} start={start} source={source} {...visit} />;
+}
+
+/** The demo on live prices, once they have started; `start` is the account placed around them. */
+export function LiveRoot({ feed, start, ...visit }: VisitProps & { readonly feed: LiveFeed; readonly start: DemoAccount }) {
+  const session = useLiveFeed(feed);
+  return <DemoScreens session={session} start={start} source="live" {...visit} />;
+}
+
 /** Still checking, in the demo, for a write that never clears (`resolve=stuck`). */
 const STILL_CHECKING_MS = 20_000;
 
 /**
- * The demo app once the notice is read: one account (available, positions, limit orders, history),
- * the screens and the sheets over them. Everything is simulated on the scripted prices.
+ * The demo app, under the splash and after it: one account (available, positions, limit orders, history),
+ * the screens and the sheets over them. Money, orders and positions are simulated on the prices of `session`.
  */
-export function DemoRoot({
+function DemoScreens({
+  session,
+  start,
+  source,
   sendOutcome,
   addFundsOutcome,
   orderAnswer,
   closeAnswer,
   marginAnswer,
-  feed,
-  move,
   resolve = "filled",
   resolveAfterMs = 12_000,
   whileAway = false,
   contextSlot,
-}: DemoRootProps) {
+}: VisitProps & { readonly session: PriceFeed; readonly start: DemoAccount; readonly source: PriceSource }) {
+  const { markets } = session;
+  // Every value of the account is worked out with the rules of its own market.
+  const rulesFor: RulesFor = (symbol) => {
+    const market = markets.get(symbol);
+    if (!market) throw new Error(`No rules for ${symbol}`);
+    return market.rules;
+  };
   // The While you were away card: what ended while the app was closed.
   const [awayCard, setAwayCard] = useState<{ readonly text: string; readonly events: readonly AwayEvent[] } | undefined>(undefined);
   const closedApp = useRef(whileAway);
   // The account (available, positions, resting limits) changes only through the core (src/core/account.ts).
-  const [demo, setDemo] = useState<DemoAccount>({ available: DEMO_AVAILABLE, positions: DEMO_POSITIONS, orders: [] });
+  const [demo, setDemo] = useState<DemoAccount>(start);
   const { available, positions, orders } = demo;
-  const [history, setHistory] = useState<readonly HistoryEntry[]>(() => seededHistory(Date.now()));
+  const [history, setHistory] = useState<readonly HistoryEntry[]>(() => seededHistory(Date.now(), rulesFor("SOL-USD")));
   // When each open position opened: the seeded ones match their history rows.
   const [openedAt, setOpenedAt] = useState<ReadonlyMap<string, number>>(() => seededOpenedAt(Date.now()));
   const [closed, setClosed] = useState<ReadonlyMap<string, ClosedSummary>>(new Map());
   const reserved = useMemo(() => reservedForOrders(demo), [demo]);
   const held = useMemo(() => heldWhileChecking(demo), [demo]);
   const pending = demo.pending ?? [];
-  const session = useDemoSession(available, positions, feed, move, reserved, held);
-  const { markets, account, snapshots } = session;
+  const snapshots = useMemo(
+    () =>
+      positions.flatMap((position) => {
+        const market = markets.get(position.marketSymbol);
+        return market === undefined ? [] : [snapshot(position, market.price, market.rules)];
+      }),
+    [markets, positions],
+  );
+  const account = useMemo(() => accountSummary(available, snapshots, reserved, held), [available, snapshots, reserved, held]);
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [sheet, setSheet] = useState<Sheet>("none");
+  /** The last reading of the position the person closed in full just now, while its end is on screen. */
+  const [ending, setEnding] = useState<PositionSnapshot | undefined>(undefined);
   const [recent, setRecent] = useState<readonly string[]>(["SOL-USD", "ETH-USD"]);
   const [lastOpened, setLastOpened] = useState<string | undefined>(undefined);
   // A forced review outcome (?send=, ?add=, ?order=, ?close=, ?margin=) applies to the first try of the visit only.
@@ -157,7 +206,7 @@ export function DemoRoot({
     close: closeAnswer !== "done",
     margin: marginAnswer !== "done",
   });
-  const [lastLeverage, setLastLeverage] = useState<ReadonlyMap<string, number>>(OPENING_LEVERAGE);
+  const [lastLeverage, setLastLeverage] = useState<ReadonlyMap<string, number>>(() => new Map(start.positions.map((p) => [p.marketSymbol, p.leverage] as const)));
   // One confirmation at a time, after a confirmed write that closes its sheet with no result screen.
   const [confirmation, setConfirmation] = useState<Confirmation | undefined>(undefined);
   const confirm = (kind: ConfirmationKind) => setConfirmation((current) => ({ text: confirmationBanner(kind), key: (current?.key ?? 0) + 1 }));
@@ -200,11 +249,11 @@ export function DemoRoot({
   /** The outcome came back by the client order ID: release or use the hold, write history, report once. */
   function settle(id: string, outcome: PendingOutcome) {
     const before = demoRef.current;
-    const result = resolvePending(before, id, outcome, DEMO_RULES, id);
+    const result = resolvePending(before, id, outcome, rulesFor, id);
     if (!result) return;
     change(() => result.account);
     setResolutions((current) => new Map(current).set(id, outcome));
-    const report = resolutionReport(before, result.pending, outcome, DEMO_RULES);
+    const report = resolutionReport(before, result.pending, outcome, rulesFor);
     recordResolution(result.pending, report, before, result.account);
     // Review still open on this order shows the outcome itself: no banner.
     if (reviewPending.current === id || !report.banner) return;
@@ -240,8 +289,9 @@ export function DemoRoot({
       case "close": {
         const position = before.positions.find((x) => x.id === p.positionId);
         if (!position) break;
-        const estimate = closeEstimate(snapshot(position, p.markPrice, DEMO_RULES), p.share, DEMO_RULES);
-        const cash = closeCash(position, estimate, DEMO_RULES);
+        const rules = rulesFor(position.marketSymbol);
+        const estimate = closeEstimate(snapshot(position, p.markPrice, rules), p.share, rules);
+        const cash = closeCash(position, estimate, rules);
         const net = cash.result;
         const all = p.share.greaterThanOrEqualTo(1);
         if (all) {
@@ -300,10 +350,10 @@ export function DemoRoot({
     }
   }
 
-  /** Events are kept in the order they happen; every list shows them newest first through the core. */
-  function record(entry: Omit<HistoryEntry, "id" | "at">) {
+  /** Events are kept in the order they are known; every list shows them newest first through the core. */
+  function record(entry: Omit<HistoryEntry, "id" | "at">, happenedAt?: number) {
     const { id, at } = stamp("event");
-    setHistory((current) => [...current, { ...entry, id, at }]);
+    setHistory((current) => [...current, { ...entry, id, at: happenedAt ?? at }]);
   }
   const activity = useMemo(() => newestFirst(history), [history]);
   // Home's scroll when a person left it for a position, so Back lands where they were.
@@ -344,12 +394,93 @@ export function DemoRoot({
     record({ ...row, tone: "neutral", asset: assetOf(reward.marketSymbol), cash: row });
   }
 
+  /**
+   * A position the system ended: its summary, its row and the news of it. `whileDelayed`: the candles of a gap
+   * showed it after the fact, so it happened at `at`, not now.
+   */
+  function recordEnding(ending: Ending, at: number, whileDelayed = false) {
+    const { position } = ending;
+    // An ending the person did not watch happen is announced: a banner anywhere but Home
+    // and that position's detail, and the Home line until seen.
+    const event = awayEventFrom(ending, at);
+    const watching = screen.name === "position" && screen.id === position.id;
+    if (event && closedApp.current) {
+      // Ended while the app was closed: the next open says so once, on the card, not as a banner or line.
+      const seen = { ...event, seen: true };
+      setAwayEvents((current) => [...current, seen]);
+      setAwayCard((current) => ({
+        text: `While the app was closed, ${awayBanner(event)}`,
+        events: [...(current?.events ?? []), seen],
+      }));
+    } else if (event && !watching) {
+      setAwayEvents((current) => [...current, event]);
+      if (screen.name !== "home") {
+        setEventBanner((current) => ({
+          text: awayBanner(event),
+          tone: event.kind === "liquidated" ? "liquidated" : "event",
+          key: (current?.key ?? 0) + 1000,
+          onOpen: () => openEndedRef.current([event]),
+        }));
+      }
+    }
+    const side = sideWord(position.direction);
+    const detail = `${position.marketSymbol} ${shownLeverage(position)}`;
+    setClosed((current) =>
+      new Map(current).set(position.id, {
+        marketSymbol: position.marketSymbol,
+        direction: position.direction,
+        kind: ending.kind,
+        result: ending.result,
+        returned: ending.returned,
+        price: ending.price,
+        margin: position.margin,
+        whileDelayed,
+      }),
+    );
+    if (ending.kind === "liquidated") {
+      record({
+        positionId: position.id,
+        title: `Liquidated · ${side}`,
+        detail,
+        value: signedDollars(ending.result),
+        tone: "loss",
+        note: "Margin lost",
+        asset: assetOf(position.marketSymbol),
+        cash: { title: "Liquidated", detail, value: dollars(ZERO), note: `Margin ${dollars(position.margin)} lost` },
+      }, whileDelayed ? at : undefined);
+    } else {
+      record({
+        positionId: position.id,
+        title: `${ending.kind === "takeProfit" ? "Take profit" : "Stop loss"} · ${side}`,
+        detail,
+        value: signedDollars(ending.result),
+        tone: ending.result.isNegative() ? "loss" : "gain",
+        note: "After fees",
+        asset: assetOf(position.marketSymbol),
+        cash: {
+          title: ending.kind === "takeProfit" ? "Take profit" : "Stop loss",
+          detail,
+          value: cashAmount(ending.returned),
+          note: `After ${dollars(cents(ending.position.size.times(ending.price).dividedBy(ending.position.entryPrice).times(rulesFor(position.marketSymbol).feeRate)))} fee`,
+        },
+      });
+    }
+  }
+
+  /** Prices came back and show that the mark reached the liquidation price while they were delayed. */
+  function onGapLiquidation(positionId: string, price: Decimal, at: number) {
+    const done = liquidateAt(demoRef.current, positionId, price);
+    if (!done) return;
+    change(() => done.account);
+    recordEnding(done.ending, at, true);
+  }
+
   // New marks: limits fill (fee charged then) and positions trigger (liquidation, then stop loss and take
   // profit), all in the core. A Stale market is skipped: nothing fills or triggers on an old price.
   useEffect(() => {
     if (session.feedError) return;
     const marks = new Map([...markets.values()].filter((m) => !session.isStale(m.symbol)).map((m) => [m.symbol, m.price] as const));
-    const { account: next, events } = applyMarks(demoRef.current, marks, DEMO_RULES, () => stamp("opened").id);
+    const { account: next, events } = applyMarks(demoRef.current, marks, rulesFor, () => stamp("opened").id);
     if (events.filled.length === 0 && events.endings.length === 0) return;
     // The fill or trigger is an outside event (the scripted price), so state follows it here.
     change(() => next);
@@ -357,79 +488,14 @@ export function DemoRoot({
       recordOpened(next, order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
     }
-    const now = session.now;
-    for (const ending of events.endings) {
-      const { position } = ending;
-      // An ending the person did not watch happen is announced: a banner anywhere but Home
-      // and that position's detail, and the Home line until seen.
-      const event = awayEventFrom(ending, now);
-      const watching = screen.name === "position" && screen.id === position.id;
-      if (event && closedApp.current) {
-        // Ended while the app was closed: the next open says so once, on the card, not as a banner or line.
-        const seen = { ...event, seen: true };
-        setAwayEvents((current) => [...current, seen]);
-        setAwayCard((current) => ({
-          text: `While the app was closed, ${awayBanner(event)}`,
-          events: [...(current?.events ?? []), seen],
-        }));
-      } else if (event && !watching) {
-        setAwayEvents((current) => [...current, event]);
-        if (screen.name !== "home") {
-          setEventBanner((current) => ({
-            text: awayBanner(event),
-            tone: event.kind === "liquidated" ? "liquidated" : "event",
-            key: (current?.key ?? 0) + 1000,
-            onOpen: () => openEndedRef.current([event]),
-          }));
-        }
-      }
-      const side = sideWord(position.direction);
-      const detail = `${position.marketSymbol} ${shownLeverage(position)}`;
-      setClosed((current) =>
-        new Map(current).set(position.id, {
-          marketSymbol: position.marketSymbol,
-          direction: position.direction,
-          kind: ending.kind,
-          result: ending.result,
-          returned: ending.returned,
-          price: ending.price,
-          margin: position.margin,
-        }),
-      );
-      if (ending.kind === "liquidated") {
-        record({
-          positionId: position.id,
-          title: `Liquidated · ${side}`,
-          detail,
-          value: signedDollars(ending.result),
-          tone: "loss",
-          note: "Margin lost",
-          asset: assetOf(position.marketSymbol),
-          cash: { title: "Liquidated", detail, value: dollars(ZERO), note: `Margin ${dollars(position.margin)} lost` },
-        });
-      } else {
-        record({
-          positionId: position.id,
-          title: `${ending.kind === "takeProfit" ? "Take profit" : "Stop loss"} · ${side}`,
-          detail,
-          value: signedDollars(ending.result),
-          tone: ending.result.isNegative() ? "loss" : "gain",
-          note: "After fees",
-          asset: assetOf(position.marketSymbol),
-          cash: {
-            title: ending.kind === "takeProfit" ? "Take profit" : "Stop loss",
-            detail,
-            value: cashAmount(ending.returned),
-            note: `After ${dollars(cents(ending.position.size.times(ending.price).dividedBy(ending.position.entryPrice).times(DEMO_RULES.feeRate)))} fee`,
-          },
-        });
-      }
-    }
+    for (const ending of events.endings) recordEnding(ending, session.now);
     closedApp.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markets]);
 
   function go(next: Screen) {
+    // The end of a close is seen on its detail and then on Positions, once.
+    if (next.name !== "positions" || screen.name !== "position" || screen.id !== ending?.position.id) setEnding(undefined);
     if (next.name !== "ticket") reviewPending.current = undefined;
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");
@@ -512,33 +578,36 @@ export function DemoRoot({
 
   const detailId = screen.name === "position" ? screen.id : undefined;
   const detail = detailId ? snapshots.find((s) => s.position.id === detailId) : undefined;
+  // What the position's sheets stand on. The sheet that closed it leaves over its last reading, as any other does.
+  const under = detail ?? (ending?.position.id === detailId ? ending : undefined);
   const detailMarket = detail ? markets.get(detail.position.marketSymbol) : undefined;
 
   function onClosed(sheetEstimate: CloseEstimate) {
     if (!detail) return;
     const { position } = detail;
     setSheet("none");
-    const done = closePosition(demoRef.current, position.id, sheetEstimate.share, detail.markPrice, DEMO_RULES);
+    const done = closePosition(demoRef.current, position.id, sheetEstimate.share, detail.markPrice, rulesFor(position.marketSymbol));
     if (!done) return;
     // What returned to available, in cents, as the core credited it: the banner and the ledger read the same figure.
-    const { estimate, ending, returned } = done;
+    const { estimate, ending: closing, returned } = done;
     change(() => done.account);
-    const all = ending !== undefined;
-    if (ending) {
+    const all = closing !== undefined;
+    if (closing) {
+      setEnding(detail);
       setClosed((current) =>
         new Map(current).set(position.id, {
           marketSymbol: position.marketSymbol,
           direction: position.direction,
           kind: "closed",
-          result: ending.result,
-          returned: ending.returned,
+          result: closing.result,
+          returned: closing.returned,
           margin: position.margin,
         }),
       );
     }
     if (!all) confirm({ type: "closedPart", share: estimate.share, returned });
     // The result after fees is the sum of the cash rows: gross, minus this close's fee and its share of the open fee.
-    const cash = closeCash(position, estimate, DEMO_RULES);
+    const cash = closeCash(position, estimate, rulesFor(position.marketSymbol));
     record({
       positionId: position.id,
       title: all ? `Closed ${sideWord(position.direction)}` : `Closed part · ${sideWord(position.direction)}`,
@@ -642,7 +711,13 @@ export function DemoRoot({
   useEffect(() => {
     settleRef.current = settle;
     openEndedRef.current = openEnded;
+    session.connect(() => demoRef.current.positions, (id, outcome) => onGapLiquidation(id, outcome.price, outcome.at));
   });
+
+  // On live prices the chart on screen asks for its candles; an ended position shows no chart.
+  const chartSymbol = screen.name === "market" ? screen.symbol : detail?.position.marketSymbol;
+  const { openChart } = session;
+  useEffect(() => openChart(chartSymbol), [openChart, chartSymbol]);
 
   let content;
   if (ticketMarket) {
@@ -652,14 +727,17 @@ export function DemoRoot({
         market={ticketMarket}
         available={available}
         initialDirection={screen.name === "ticket" ? screen.direction : "long"}
-        initialLeverage={rememberedLeverage(lastLeverage.get(ticketMarket.symbol), DEMO_RULES)}
+        initialLeverage={rememberedLeverageUnder(lastLeverage.get(ticketMarket.symbol), ticketMarket.maxLeverage, ticketMarket.rules)}
         onBack={() => go({ name: "home" })}
         onAddFunds={() => setSheet("addFunds")}
         onLeverageChosen={(chosen) => setLastLeverage((current) => new Map(current).set(ticketMarket.symbol, chosen))}
         answer={forced.order ? orderAnswer : "filled"}
         onAnswered={() => setForced((f) => ({ ...f, order: false }))}
         onOpened={onOrderOpened}
-        onDone={() => go({ name: "home" })}
+        onDone={(outcome) =>
+          // A placed limit has opened nothing: it goes home, as before.
+          outcome.type === "limitOrderPlaced" ? go({ name: "home" }) : travel("done", () => go({ name: "positions", ...(lastOpened ? { arriving: lastOpened } : {}) }))
+        }
         stale={session.isStale(ticketMarket.symbol)}
         openSides={openSides}
         pendingWrites={pending}
@@ -675,7 +753,7 @@ export function DemoRoot({
         onView={(outcome) =>
           outcome.type === "limitOrderPlaced" || !lastOpened
             ? go({ name: "positions", focus: "orders" })
-            : go({ name: "position", id: lastOpened, from: { name: "positions" } })
+            : travel("view", () => go({ name: "position", id: lastOpened, from: { name: "positions" } }))
         }
       />
     );
@@ -693,6 +771,8 @@ export function DemoRoot({
         onNewTrade={() => setSheet("picker")}
         stale={snapshots.some((s) => session.isStale(s.position.marketSymbol))}
         openedAt={openedAt}
+        arriving={screen.arriving}
+        closing={ending}
         pending={pending}
         onOpenPending={(id) => go({ name: "position", id, from: { name: "positions" } })}
       />
@@ -703,7 +783,9 @@ export function DemoRoot({
     const symbol = detail?.position.marketSymbol ?? summary?.marketSymbol ?? (pendingOrder && "preview" in pendingOrder ? pendingOrder.preview.marketSymbol : undefined);
     content = (
       <PositionDetail
+        key={screen.id}
         snapshot={detail}
+        last={ending?.position.id === screen.id ? ending : undefined}
         closed={summary}
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={activityFor(history, screen.id).slice(0, 4)}
@@ -713,7 +795,8 @@ export function DemoRoot({
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}
         onBrowseMarkets={() => go({ name: "markets" })}
-        points={symbol ? (session.history.get(symbol) ?? []) : []}
+        chart={symbol ? session.chart(symbol) : undefined}
+        onRetryChart={() => session.openChart(symbol)}
         stale={symbol ? session.isStale(symbol) : false}
         lastUpdate={symbol ? session.lastUpdate.get(symbol) : undefined}
         pendingNote={detailPendingNote}
@@ -724,6 +807,7 @@ export function DemoRoot({
     content = (
       <MarketsScreen
         markets={markets}
+        ranking={session.ranking}
         recent={recent}
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
         onTab={onTab}
@@ -738,8 +822,8 @@ export function DemoRoot({
     const market = markets.get(screen.symbol);
     content = market ? (
       <MarketDetail
+        key={market.symbol}
         market={market}
-        high24h={market.symbol === "SOL-USD" ? DEMO_SOL_STATS.high24h : undefined}
         positions={snapshots.filter((s) => s.position.marketSymbol === market.symbol)}
         available={available}
         activity={activity.filter((h) => h.asset === market.baseAsset).slice(0, 3)}
@@ -747,7 +831,8 @@ export function DemoRoot({
         onBack={() => go({ name: screen.back })}
         onOpenPosition={(id) => go({ name: "position", id, from: { name: "market", symbol: market.symbol, back: screen.back } })}
         onTrade={(direction) => trade(market.symbol, direction)}
-        points={session.history.get(market.symbol) ?? []}
+        chart={session.chart(market.symbol)}
+        onRetryChart={() => session.openChart(market.symbol)}
         stale={session.isStale(market.symbol)}
         lastUpdate={session.lastUpdate.get(market.symbol)}
       />
@@ -769,6 +854,7 @@ export function DemoRoot({
     content = (
       <HomeScreen
         markets={markets}
+        ranking={session.ranking}
         account={account}
         rewards={rewardCards(demo)}
         onAction={onHomeAction}
@@ -823,7 +909,7 @@ export function DemoRoot({
   return (
     <>
       {content}
-      {contextSlot ? createPortal(<ContextPanel screen={screenName} reading={contextReading(snapshots)} />, contextSlot) : null}
+      {contextSlot ? createPortal(<ContextPanel screen={screenName} reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
       {screen.name !== "home" && eventBanner ? (
         <ConfirmationBanner confirmation={eventBanner} onDone={clearEvent} />
       ) : (
@@ -858,7 +944,7 @@ export function DemoRoot({
           });
         }}
       />
-      <MarketPicker open={sheet === "picker"} markets={markets} recent={recent} onPick={pick} onClose={closeSheet} />
+      <MarketPicker open={sheet === "picker"} markets={markets} ranking={session.ranking} recent={recent} onPick={pick} onClose={closeSheet} />
       <AddFundsSheet
         open={sheet === "addFunds"}
         available={available}
@@ -886,58 +972,58 @@ export function DemoRoot({
         }}
         onClose={closeSheet}
       />
-      {detail ? (
+      {under ? (
         <>
           <CloseSheet
             open={sheet === "close"}
-            snapshot={detail}
-            base={assetOf(detail.position.marketSymbol)}
-            rules={DEMO_RULES}
+            snapshot={under}
+            base={assetOf(under.position.marketSymbol)}
+            rules={rulesFor(under.position.marketSymbol)}
             answer={forced.close ? closeAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, close: false }))}
             onClosed={onClosed}
             onUnknown={(estimate) => {
-              const { position } = detail;
+              const { position } = under;
               hold({
                 kind: "close",
                 positionId: position.id,
                 share: estimate.share,
-                markPrice: detail.markPrice,
-                returned: closeCash(position, estimate, DEMO_RULES).returned,
+                markPrice: under.markPrice,
+                returned: closeCash(position, estimate, rulesFor(position.marketSymbol)).returned,
               });
             }}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AddMarginSheet
             open={sheet === "addMargin"}
-            snapshot={detail}
+            snapshot={under}
             available={available}
-            rules={DEMO_RULES}
+            rules={rulesFor(under.position.marketSymbol)}
             answer={forced.margin ? marginAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
             onAdded={onMarginAdded}
             onUnknown={(amount) => {
-              hold({ kind: "addMargin", positionId: detail.position.id, amount });
+              hold({ kind: "addMargin", positionId: under.position.id, amount });
             }}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
           <AutoCloseSheet
             open={sheet === "autoClose"}
             isLimit={false}
-            current={detail.position.autoClose}
+            current={under.position.autoClose}
             basis={{
-              direction: detail.position.direction,
-              referencePrice: detail.markPrice,
-              leverage: detail.position.leverage,
-              liquidationPrice: detail.liquidationPrice,
-              size: detail.position.size,
-              entryPrice: detail.position.entryPrice,
-              margin: detail.position.margin,
+              direction: under.position.direction,
+              referencePrice: under.markPrice,
+              leverage: under.position.leverage,
+              liquidationPrice: under.liquidationPrice,
+              size: under.position.size,
+              entryPrice: under.position.entryPrice,
+              margin: under.position.margin,
             }}
             onSet={onPositionAutoClose}
-            stale={session.isStale(detail.position.marketSymbol)}
+            stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
           />
         </>

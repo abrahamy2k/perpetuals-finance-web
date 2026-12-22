@@ -7,7 +7,9 @@ import type { CashRow } from "./ledger";
 import { addFundsRow, closeCash, closedRow, limitCancelledRow, limitPlacedRow, marginAddedRow, openedRow, sentRow } from "./ledger";
 import { closeEstimate, snapshot } from "./position";
 import type { OrderPreview } from "./ticket";
-import type { Direction, TradingRules } from "./types";
+import type { RulesSource } from "./rulesByMarket";
+import { rulesOf } from "./rulesByMarket";
+import type { Direction } from "./types";
 
 /**
  * Writes whose outcome is unknown. A write that gets no answer belongs to
@@ -114,7 +116,7 @@ export function resolvePending(
   account: DemoAccount,
   id: string,
   outcome: PendingOutcome,
-  rules: TradingRules,
+  rules: RulesSource,
   positionId: string = id,
 ): { readonly account: DemoAccount; readonly pending: PendingWrite } | undefined {
   const pending = (account.pending ?? []).find((p) => p.id === id);
@@ -132,9 +134,11 @@ export function resolvePending(
     case "limit":
       next = placeLimit(next, pending.preview, positionId);
       break;
-    case "close":
-      next = closePosition(next, pending.positionId, pending.share, pending.markPrice, rules)?.account ?? next;
+    case "close": {
+      const position = next.positions.find((p) => p.id === pending.positionId);
+      if (position) next = closePosition(next, position.id, pending.share, pending.markPrice, rulesOf(rules, position.marketSymbol))?.account ?? next;
       break;
+    }
     case "addMargin":
       next = addMarginTo(next, pending.positionId, pending.amount);
       break;
@@ -157,7 +161,7 @@ export function resolvePending(
  * nothing left to act on (the order filled first, the position ended), because then available did not move.
  * An open's reward is a row of its own (`rewardFor`).
  */
-export function resolvedRow(before: DemoAccount, pending: PendingWrite, rules: TradingRules): CashRow | undefined {
+export function resolvedRow(before: DemoAccount, pending: PendingWrite, source: RulesSource): CashRow | undefined {
   switch (pending.kind) {
     case "open":
       return openedRow(pending.preview);
@@ -166,6 +170,7 @@ export function resolvedRow(before: DemoAccount, pending: PendingWrite, rules: T
     case "close": {
       const position = before.positions.find((p) => p.id === pending.positionId);
       if (!position) return undefined;
+      const rules = rulesOf(source, position.marketSymbol);
       return closedRow(pending.share, closeCash(position, closeEstimate(snapshot(position, pending.markPrice, rules), pending.share, rules), rules));
     }
     case "addMargin":
@@ -203,7 +208,7 @@ export interface ResolutionReport {
  * `before` is the account that still held the write. With nothing left to act on, a close says nothing, because
  * the ending was already announced; added margin comes back, and a cancel says the order filled first.
  */
-export function resolutionReport(before: DemoAccount, pending: PendingWrite, outcome: PendingOutcome, rules: TradingRules): ResolutionReport {
+export function resolutionReport(before: DemoAccount, pending: PendingWrite, outcome: PendingOutcome, rules: RulesSource): ResolutionReport {
   if (nothingLeft(before, pending)) {
     if (pending.kind === "close") return {};
     const name = pending.subject ? `${base(pending.subject.marketSymbol)} ${pending.kind === "cancel" ? "limit " : ""}${pending.subject.direction}` : pending.kind === "cancel" ? "order" : "position";

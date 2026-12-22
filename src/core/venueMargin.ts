@@ -1,5 +1,5 @@
 import type { Decimal } from "./decimal";
-import { ONE, ZERO, whole } from "./decimal";
+import { ONE, ZERO, settled, whole } from "./decimal";
 import type { Direction, MarginTier } from "./types";
 
 /**
@@ -91,7 +91,7 @@ export function venueLiquidation(
       direction === "long"
         ? entryPrice.times(ONE.minus(share)).dividedBy(ONE.minus(tier.rate))
         : entryPrice.times(ONE.plus(share)).dividedBy(ONE.plus(tier.rate));
-    const price = raw.greaterThan(0) ? raw : ZERO;
+    const price = raw.greaterThan(0) ? settled(raw) : ZERO;
     const value = quantity.times(price);
     const fits = value.greaterThanOrEqualTo(tier.lowerBound) && (next === undefined || value.lessThan(next.lowerBound));
     if (fits || (index === 0 && price.isZero())) {
