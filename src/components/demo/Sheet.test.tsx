@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { SheetDialog } from "./Sheet";
+import { SheetDialog, openSheet } from "./Sheet";
 
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -78,5 +78,51 @@ describe("Reduce Motion", () => {
     expect(container.querySelector("dialog")?.open).toBe(false);
     expect(screen.queryByText("Title")).toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("opening a sheet", () => {
+  /** A dialog as a browser opens it: the focus goes to its first control, and the scroll follows it down. */
+  function dialogWithButton() {
+    const dialog = document.createElement("dialog");
+    const button = document.createElement("button");
+    dialog.append(button);
+    document.body.append(dialog);
+    dialog.showModal = function showModal(this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+      button.focus();
+      this.scrollTop = 137;
+    };
+    return { dialog, button };
+  }
+
+  it("opens on its top, also when the focus pulled it down", () => {
+    const { dialog } = dialogWithButton();
+    openSheet(dialog);
+    expect(dialog.scrollTop).toBe(0);
+    dialog.remove();
+  });
+
+  it("leaves no control focused after a touch or a click, and keeps the focus after a key", () => {
+    window.dispatchEvent(new Event("pointerdown"));
+    const touched = dialogWithButton();
+    openSheet(touched.dialog);
+    expect(document.activeElement).not.toBe(touched.button);
+    touched.dialog.remove();
+
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter" }));
+    const keyed = dialogWithButton();
+    openSheet(keyed.dialog);
+    expect(document.activeElement).toBe(keyed.button);
+    keyed.dialog.remove();
+  });
+
+  it("does nothing to a sheet that is already open", () => {
+    const { dialog } = dialogWithButton();
+    openSheet(dialog);
+    dialog.scrollTop = 40;
+    openSheet(dialog);
+    expect(dialog.scrollTop).toBe(40);
+    dialog.remove();
   });
 });
