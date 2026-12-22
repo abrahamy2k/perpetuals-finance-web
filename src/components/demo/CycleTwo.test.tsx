@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { readFileSync } from "node:fs";
 import type { ComponentProps } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { exact } from "@/core/decimal";
@@ -10,6 +11,7 @@ import { AddMarginSheet } from "./AddMarginSheet";
 import { BANNER_SPACE_PROPERTY } from "./ConfirmationBanner";
 import { ContextPanel } from "./ContextPanel";
 import { DemoRoot } from "./DemoRoot";
+import { RESULT_MS } from "./motion";
 import { PriceChart } from "./PriceChart";
 import type { PricePoint } from "./priceHistory";
 
@@ -225,19 +227,16 @@ describe("from the Add margin form to its result, with motion", () => {
   function added(onClose = () => {}) {
     vi.stubGlobal("matchMedia", (query: string) => ({ matches: false, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
     vi.useFakeTimers();
-    const sheet = (open: boolean) => (
-      <AddMarginSheet open={open} snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={onClose} />
+    const sheet = (
+      <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={onClose} />
     );
-    const { rerender } = render(sheet(true));
+    render(sheet);
     fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
     const before = document.querySelector(".demo-sheet");
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     wait(1000);
-    return { before, close: () => rerender(sheet(false)) };
+    return { before };
   }
-  const axes = () => document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")[1]?.style.fontVariationSettings;
-  const CAUTION = '"wdth" 106, "wght" 520';
-  const SAFE = '"wdth" 125, "wght" 400';
 
   afterEach(() => vi.unstubAllGlobals());
 
@@ -260,25 +259,29 @@ describe("from the Add margin form to its result, with motion", () => {
 
   it("holds the before width until 620 ms, with the final width reserved, then steps once", () => {
     added();
-    expect(axes()).toBe(CAUTION);
+    const figure = document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")[1];
+    expect(figure?.className).toContain("demo-figure-step");
+    expect(figure?.style.getPropertyValue("--axes-before")).toBe('"wdth" 106, "wght" 520');
+    expect(figure?.style.fontVariationSettings).toBe('"wdth" 125, "wght" 400');
     const reserve = document.querySelector<HTMLElement>(".demo-reserve");
     expect(reserve?.dataset.reserve).toBe("6.9%");
-    expect(reserve?.style.getPropertyValue("--reserve-axes")).toBe(SAFE);
-    wait(619);
-    expect(axes()).toBe(CAUTION);
-    wait(1);
-    expect(axes()).toBe(SAFE);
+    expect(reserve?.style.getPropertyValue("--reserve-axes")).toBe('"wdth" 125, "wght" 400');
   });
 
-  it("takes Done from the first frame, and closing early cancels the step", () => {
+  it("draws every part for as long as the sheet waits for it", () => {
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const rule = (name: string) => new RegExp(`\\n\\.${name} \\{([^}]*)\\}`).exec(css)?.[1] ?? "";
+    expect(rule("demo-form-out")).toContain(` ${RESULT_MS.formOut}ms `);
+    expect(rule("demo-result-in")).toContain(` ${RESULT_MS.resultIn}ms ease-out ${RESULT_MS.formOut}ms both`);
+    expect(rule("demo-sheet-resize")).toContain(`height ${RESULT_MS.sheet}ms cubic-bezier(0.32, 0.72, 0, 1)`);
+    expect(rule("demo-figure-step")).toContain(` ${RESULT_MS.step}ms cubic-bezier(0.165, 0.84, 0.44, 1) ${RESULT_MS.sheet + RESULT_MS.hold}ms both`);
+  });
+
+  it("takes Done from the first frame", () => {
     const onClose = vi.fn();
-    const { close } = added(onClose);
+    added(onClose);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onClose).toHaveBeenCalledTimes(1);
-    wait(500);
-    close();
-    wait(200);
-    expect(axes()).toBe(CAUTION);
   });
 });
 

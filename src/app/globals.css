@@ -676,6 +676,21 @@
   animation: demo-fade-in 200ms ease-out 160ms both;
 }
 
+/* The after figure: the before state's width while the sheet lands (420) and 200 more, then one 240 ms step. */
+.demo-figure-step {
+  animation: demo-figure-step 240ms cubic-bezier(0.165, 0.84, 0.44, 1) 620ms both;
+}
+
+.demo-dialog[data-leaving] .demo-figure-step {
+  animation-play-state: paused;
+}
+
+@keyframes demo-figure-step {
+  from {
+    font-variation-settings: var(--axes-before);
+  }
+}
+
 /* Text that changes keeps the width of its widest form (`data-reserve`), so what stands beside it stays put. */
 .demo-reserve {
   display: inline-grid;
@@ -1108,13 +1123,14 @@ html[data-framed] .demo-dialog.m-auto {
   .demo-sheet-resize,
   .demo-result-in,
   .demo-leverage-grow,
+  .demo-figure-step,
   .demo-distance-figure {
     transition: none !important;
     animation: none !important;
   }
 }
 
-[data-motion="reduce"] :is(.demo-unfold, .demo-row-in, .demo-sheet-resize, .demo-result-in, .demo-leverage-grow, .demo-distance-figure) {
+[data-motion="reduce"] :is(.demo-unfold, .demo-row-in, .demo-sheet-resize, .demo-result-in, .demo-leverage-grow, .demo-figure-step, .demo-distance-figure) {
   transition: none !important;
   animation: none !important;
 }

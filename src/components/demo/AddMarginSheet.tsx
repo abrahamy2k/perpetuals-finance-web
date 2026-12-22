@@ -1,7 +1,7 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent } from "react";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
@@ -20,7 +20,7 @@ import { DangerGlyph } from "./Sheet";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
 import { Unfold } from "./Unfold";
-import { RESULT_MS, reducedMotion, useReduceMotion } from "./motion";
+import { RESULT_MS, reducedMotion } from "./motion";
 import { useWrite } from "./useWrite";
 
 export interface AddMarginSheetProps {
@@ -105,7 +105,7 @@ function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
         )}
         {added ? (
           <div ref={result} className="demo-result-in relative">
-            <AddedResult added={added} open={props.open} onDone={props.onClose} />
+            <AddedResult added={added} onDone={props.onClose} />
           </div>
         ) : null}
       </section>
@@ -333,7 +333,7 @@ function StateChange({ from, to }: { readonly from: PositionSnapshot; readonly t
 }
 
 /** P4 Added (Figma 1737:11650): the new reading, and that the return is now measured on the larger margin. */
-function AddedResult({ added, open, onDone }: { readonly added: Added; readonly open: boolean; readonly onDone: () => void }) {
+function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone: () => void }) {
   const { before, after } = added;
   const { headline, note } = marginAddedResult(added.amount, after);
   return (
@@ -347,7 +347,7 @@ function AddedResult({ added, open, onDone }: { readonly added: Added; readonly 
             {headline}
           </h2>
         </div>
-        <RoomBack before={before} after={after} open={open} />
+        <RoomBack before={before} after={after} />
       </div>
       <dl className="flex flex-col gap-12">
         <Change term="Margin" from={dollars(before.position.margin)} to={dollars(after.position.margin)} />
@@ -364,17 +364,11 @@ function AddedResult({ added, open, onDone }: { readonly added: Added; readonly 
  * The room coming back: "4.3% → 6.9% to liquidation", each figure in its state's width. The before figure is
  * the past, small and grey. The after one is set at Distance/Display (44 px): it keeps the before state's width
  * while the sheet lands and for a moment more, then steps to its own once, on duration/step. Its final width is
- * reserved from the start, so the arrow and the before figure never shift. Closing cancels the step, and with
- * Reduce Motion the figure has its final width from the first frame.
+ * reserved from the start, so the arrow and the before figure never shift. The wait and the step are one CSS
+ * animation (`demo-figure-step`), on the same clock as the sheet: closing stops it, and with Reduce Motion there
+ * is none, so the figure has its final width from the first frame.
  */
-function RoomBack({ before, after, open }: { readonly before: PositionSnapshot; readonly after: PositionSnapshot; readonly open: boolean }) {
-  const [stepped, setStepped] = useState(false);
-  const arrived = useReduceMotion() || stepped;
-  useEffect(() => {
-    if (!open) return undefined;
-    const timer = window.setTimeout(() => setStepped(true), RESULT_MS.sheet + RESULT_MS.hold);
-    return () => window.clearTimeout(timer);
-  }, [open]);
+function RoomBack({ before, after }: { readonly before: PositionSnapshot; readonly after: PositionSnapshot }) {
   const figure = riskPercent(after.risk.distanceToLiquidation);
   const reserve = { "--reserve-axes": meterAxes(after.assessment.state) } as CSSProperties;
   return (
@@ -389,9 +383,9 @@ function RoomBack({ before, after, open }: { readonly before: PositionSnapshot; 
         <span className="sr-only">to</span>
         <span className="demo-reserve tabular-nums text-[44px] leading-[52px]" data-reserve={figure} style={reserve}>
           <span
-            className="demo-distance-figure justify-self-start text-text-primary"
+            className="demo-distance-figure demo-figure-step justify-self-start text-text-primary"
             data-meter-state={after.assessment.state}
-            style={{ fontVariationSettings: meterAxes(arrived ? after.assessment.state : before.assessment.state) }}
+            style={{ fontVariationSettings: meterAxes(after.assessment.state), "--axes-before": meterAxes(before.assessment.state) } as CSSProperties}
           >
             {figure}
           </span>

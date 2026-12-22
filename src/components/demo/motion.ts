@@ -21,6 +21,6 @@ export function useReduceMotion(): boolean {
 /**
  * Add margin, from the form to its result, in ms from the frame the result begins. The sheet resizes over
  * `sheet`; the figure holds its old width through `hold` more, long enough to be read, then steps once.
- * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`) uses the same values.
+ * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`, `demo-figure-step`) uses the same values.
  */
-export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200 } as const;
+export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200, step: 240 } as const;
