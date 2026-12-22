@@ -408,7 +408,8 @@ describe("pending writes", () => {
     expect(screen.queryByText("Checking your cancel")).toBeNull();
     wait(3000);
     expect(banner()).toContain("Not cancelled. Your SOL limit long filled first.");
-    expect(screen.getByText("Cancel not done").closest("li")?.textContent).toContain("SOL-USD 5X");
+    // The fill charged its fee, so this row makes no claim about charges.
+    expect(screen.getByText("Cancel not done").closest("li")?.textContent).toBe("Cancel not doneSOL-USD 5X · Just now$0.00");
     expect(screen.queryByText("Limit long cancelled")).toBeNull();
     tap("Wallet");
     expect(screen.getAllByText("$1,879.96").length).toBeGreaterThan(0);

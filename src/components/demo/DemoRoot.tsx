@@ -211,7 +211,7 @@ export function DemoRoot({
     announce(report.banner.text, report.banner.kind);
   }
 
-  function recordResolution(p: PendingWrite, { row, notCompleted }: ResolutionReport, before: DemoAccount, after: DemoAccount) {
+  function recordResolution(p: PendingWrite, { row, notCompleted, endedFirst }: ResolutionReport, before: DemoAccount, after: DemoAccount) {
     if (notCompleted) {
       // Positions history only, at $0.00: nothing moved.
       const symbol = p.kind === "open" || p.kind === "limit" ? p.preview.marketSymbol : p.subject?.marketSymbol;
@@ -221,7 +221,7 @@ export function DemoRoot({
         detail,
         value: dollars(ZERO),
         tone: "neutral",
-        note: "Nothing charged",
+        note: endedFirst ? undefined : "Nothing charged",
         asset: symbol ? assetOf(symbol) : undefined,
         positionId: p.kind === "close" || p.kind === "addMargin" ? p.positionId : undefined,
       });

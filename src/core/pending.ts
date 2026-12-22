@@ -195,6 +195,8 @@ export interface ResolutionReport {
   readonly row?: CashRow | undefined;
   /** The title of the $0.00 history row of one that did not. */
   readonly notCompleted?: string | undefined;
+  /** The position or order ended first: its own rows say what was charged. */
+  readonly endedFirst?: boolean | undefined;
 }
 
 /**
@@ -209,7 +211,7 @@ export function resolutionReport(before: DemoAccount, pending: PendingWrite, out
       pending.kind === "cancel"
         ? `Not cancelled. Your ${name} filled first.`
         : `Margin not added. Your ${name} ended first. ${dollars(pending.held)} back to available.`;
-    return { banner: { kind: "outcome", text }, notCompleted: notCompletedTitle(pending, "rejected") };
+    return { banner: { kind: "outcome", text }, notCompleted: notCompletedTitle(pending, "rejected"), endedFirst: true };
   }
   const banner = pendingBanner(pending, outcome);
   return outcome === "filled" ? { banner, row: resolvedRow(before, pending, rules) } : { banner, notCompleted: notCompletedTitle(pending, outcome) };
