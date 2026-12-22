@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
+import { cautionThreshold } from "@/core/copy";
 import { meterAxes } from "@/core/meterStyle";
 import type { Decimal } from "@/core/decimal";
 import { liquidationPrice, riskPercent } from "@/core/format";
 import { riskWord } from "@/core/leverage";
-import type { RiskState } from "@/core/risk";
+import type { OpenTimeline } from "@/core/openMoment";
+import type { RiskAssessment, RiskState } from "@/core/risk";
 import { meterPosition } from "@/core/risk";
 import type { Direction } from "@/core/types";
 import { DangerGlyph } from "./Sheet";
@@ -18,6 +21,7 @@ export function MeterTrack({
   entryGap,
   before,
   beforeState,
+  born,
 }: {
   readonly distance: Decimal;
   readonly state: RiskState;
@@ -25,20 +29,39 @@ export function MeterTrack({
   readonly before?: Decimal | undefined;
   /** The before marker takes Danger's colour only when the position was in Danger; Caution has no colour. */
   readonly beforeState?: RiskState | undefined;
+  /**
+   * The position has just opened: the fill and the marker travel to the distance once, on this timeline, and the
+   * ticks they pass answer. The scale (track, ticks, liquidation line) is still from the first frame.
+   */
+  readonly born?: OpenTimeline | undefined;
 }) {
   const danger = state === "danger";
   const at = (gap: Decimal) => meterPosition(gap).fraction.toNumber();
   const fraction = at(distance);
+  const passed = (threshold: "2" | "5") => born?.crossings.find((crossing) => crossing.threshold === threshold)?.atMs;
+  const timeline = born
+    ? ({
+        "--open-to": born.to,
+        "--open-delay": `${born.delayMs}ms`,
+        "--open-draw": `${born.drawMs}ms`,
+        "--open-land": `${born.landAtMs}ms`,
+        "--open-tick-2": `${passed("2") ?? 0}ms`,
+        "--open-tick-5": `${passed("5") ?? 0}ms`,
+      } as CSSProperties)
+    : undefined;
   return (
-    <div className="relative h-20" aria-hidden="true">
+    <div className={`relative h-20 ${born ? "demo-meter-born" : ""}`} style={timeline} aria-hidden="true">
       <i className="absolute inset-x-0 top-[9.5px] h-px bg-risk-track" />
-      <i className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
-      <i className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
+      <i data-meter={passed("2") === undefined ? undefined : "tick-2"} className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
+      <i data-meter={passed("5") === undefined ? undefined : "tick-5"} className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
       <i
+        data-meter="fill"
         className="absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
         style={{ transform: `scaleX(${fraction})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
       />
-      {entryGap ? <i className="absolute top-[4px] h-12 w-px bg-text-secondary" style={{ left: `calc(2px + (100% - 2px) * ${at(entryGap)})` }} /> : null}
+      {entryGap ? (
+        <i data-meter="entry" className="absolute top-[4px] h-12 w-px bg-text-secondary" style={{ left: `calc(2px + (100% - 2px) * ${at(entryGap)})` }} />
+      ) : null}
       <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
       {before ? (
         <i
@@ -48,9 +71,53 @@ export function MeterTrack({
         />
       ) : null}
       <i
+        data-meter="marker"
         className="absolute top-[7px] -ml-[3px] size-6 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-raised)]"
         style={{ left: `calc(2px + (100% - 2px) * ${fraction})` }}
       />
+    </div>
+  );
+}
+
+/**
+ * The full reading of a position's distance: the figure at its state's width, the state, the meter and the
+ * liquidation price. Position detail's card holds it, and the result of an order shows it first, drawn once
+ * (`born`). It is one object in both places, so it can travel from one to the other.
+ */
+export function DistanceReading({
+  distance,
+  assessment,
+  liquidation,
+  direction,
+  entryGap,
+  reason,
+  born,
+}: {
+  readonly distance: Decimal;
+  readonly assessment: RiskAssessment;
+  readonly liquidation: Decimal;
+  readonly direction: Direction;
+  readonly entryGap?: Decimal | undefined;
+  /** Danger's reason line. Caution states its threshold in the label. */
+  readonly reason?: string | undefined;
+  readonly born?: OpenTimeline | undefined;
+}) {
+  const state = assessment.state;
+  const land = born ? ({ "--open-land": `${born.landAtMs}ms`, "--open-follow": `${born.followAtMs}ms` } as CSSProperties) : undefined;
+  return (
+    <div data-distance-reading className="flex flex-col gap-8" style={land}>
+      <p className={`flex items-baseline gap-8 ${born ? "demo-open-land" : ""}`}>
+        <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: meterAxes(state) }}>
+          {riskPercent(distance)}
+        </span>
+        <span className="type-body-default text-text-secondary">to liquidation</span>
+      </p>
+      <div className={born ? "demo-open-follow" : undefined}>
+        <StateWord state={state} threshold={cautionThreshold(assessment)} />
+      </div>
+      {reason ? <p className={`type-wide-caption text-text-secondary ${born ? "demo-open-follow" : ""}`}>{reason}</p> : null}
+      <MeterTrack distance={distance} state={state} entryGap={entryGap} born={born} />
+      <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(liquidation, direction)}</p>
     </div>
   );
 }

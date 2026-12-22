@@ -2,7 +2,7 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ZERO } from "@/core/decimal";
 import { dollars, effectiveLeverage, leverage, price, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
@@ -13,6 +13,7 @@ import { heldRows, sameRows } from "@/core/positionRows";
 import type { RestingOrder } from "@/core/account";
 import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
+import { revealAbove } from "./frame";
 import { Dock } from "./Dock";
 import { ConfirmDialog } from "./ConfirmDialog";
 import type { RowNote } from "./PositionRows";
@@ -38,7 +39,12 @@ export interface PositionsScreenProps {
   /** Writes still being checked: orders on top, a close or margin as a position's third line. */
   readonly pending?: readonly PendingWrite[] | undefined;
   readonly onOpenPending?: ((id: string) => void) | undefined;
+  /** The position that has just opened, when its result was left by Done: every other row is in place and it comes last. */
+  readonly arriving?: string | undefined;
 }
+
+/** What the dock and its fade cover at the bottom of the screen. */
+const DOCK = 136;
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
@@ -57,6 +63,7 @@ export function PositionsScreen({
   openedAt,
   pending = [],
   onOpenPending,
+  arriving,
 }: PositionsScreenProps) {
   const pendingOrders = pending.filter((p) => p.kind === "open" || p.kind === "limit");
   const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
@@ -68,6 +75,10 @@ export function PositionsScreen({
   if (!pressed && !sameRows(rows, next)) setRows(next);
   useSettle(main, rows.map((row) => `${row.id}:${row.state === "safe" ? "row" : "card"}`).join(" "));
   const [cancelling, setCancelling] = useState<RestingOrder | undefined>(undefined);
+  // The new row is on screen when it arrives: below the fold, the screen opens scrolled to it.
+  useLayoutEffect(() => {
+    if (arriving) revealAbove(DOCK, document.querySelector(`[data-settle="${CSS.escape(arriving)}"]`));
+  }, [arriving]);
   // Rows of one market and side carry a last line, entry and time, so each reads apart.
   const sameSide = (row: PositionSnapshot) =>
     snapshots.filter((other) => other.position.marketSymbol === row.position.marketSymbol && other.position.direction === row.position.direction).length > 1;
@@ -119,7 +130,7 @@ export function PositionsScreen({
 
         {snapshots.length > 0 ? (
           <section aria-label="Open positions">
-            <PositionRows rows={rows} snapshots={snapshots} noteFor={noteFor} onOpen={onOpenPosition} />
+            <PositionRows rows={rows} snapshots={snapshots} noteFor={noteFor} arriving={arriving} onOpen={onOpenPosition} />
           </section>
         ) : null}
 

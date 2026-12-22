@@ -1,16 +1,14 @@
 "use client";
 
 import type { PendingWrite } from "@/core/pending";
-import { meterAxes } from "@/core/meterStyle";
 import { coinMark } from "@/core/coinIcons";
 import type { Decimal } from "@/core/decimal";
-import { cautionThreshold } from "@/core/copy";
 import { dollars, effectiveLeverage, fundingPercent, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { returnForPrice, returnText } from "@/core/autoCloseForm";
 import type { PositionSnapshot } from "@/core/position";
 import { CoinTitle } from "./CoinMark";
-import { MeterTrack, StateWord } from "./DistanceMeter";
+import { DistanceReading } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
@@ -256,17 +254,15 @@ function Open({
       <p className="type-wide-caption -mb-12 text-center text-text-secondary">
         {position.direction === "long" ? "Long" : "Short"} · {effectiveLeverage(snapshot.effectiveLeverage)}
       </p>
-      <section aria-label="Distance to liquidation" className="demo-glass-card flex flex-col gap-8 rounded-[20px] px-16 py-16">
-        <p className="flex items-baseline gap-8">
-          <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: meterAxes(state) }}>
-            {riskPercent(snapshot.risk.distanceToLiquidation)}
-          </span>
-          <span className="type-body-default text-text-secondary">to liquidation</span>
-        </p>
-        <StateWord state={state} threshold={cautionThreshold(snapshot.assessment)} />
-        {reason ? <p className="type-wide-caption text-text-secondary">{reason}</p> : null}
-        <MeterTrack distance={snapshot.risk.distanceToLiquidation} state={state} entryGap={snapshot.entryGap} />
-        <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(snapshot.liquidationPrice, position.direction)}</p>
+      <section aria-label="Distance to liquidation" className="demo-glass-card rounded-[20px] px-16 py-16">
+        <DistanceReading
+          distance={snapshot.risk.distanceToLiquidation}
+          assessment={snapshot.assessment}
+          liquidation={snapshot.liquidationPrice}
+          direction={position.direction}
+          entryGap={snapshot.entryGap}
+          reason={reason}
+        />
       </section>
 
       <section aria-label="Unrealised PnL" className="flex flex-col items-center gap-4">

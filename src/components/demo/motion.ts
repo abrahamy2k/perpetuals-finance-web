@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 
 const REDUCE_MOTION = "(prefers-reduced-motion: reduce)";
 
@@ -9,6 +10,7 @@ export function reducedMotion(): boolean {
 }
 
 function subscribe(onChange: () => void): () => void {
+  if (typeof window.matchMedia !== "function") return () => undefined;
   const query = window.matchMedia(REDUCE_MOTION);
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
@@ -48,3 +50,27 @@ export const HOME_ENTRANCE_MS = { rise: 360, apart: 50, all: 800 } as const;
  * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`, `demo-figure-step`) uses the same values.
  */
 export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200, step: STEP_MS } as const;
+
+/**
+ * Leaves an order's result for the next screen in one movement (the browser's view transition): `view` carries the
+ * reading to Position detail, `done` lets it go. With Reduce Motion, or where the browser has none, the change is
+ * immediate.
+ */
+export function travel(to: "view" | "done", change: () => void): void {
+  if (reducedMotion() || typeof document.startViewTransition !== "function") {
+    change();
+    return;
+  }
+  const root = document.documentElement;
+  root.dataset.travel = to;
+  const transition = document.startViewTransition(() => flushSync(change));
+  // One that the browser skips, in a hidden tab or for a newer one, has still made its change.
+  transition.ready.catch(() => undefined);
+  const end = () => {
+    if (current === transition) delete root.dataset.travel;
+  };
+  current = transition;
+  transition.finished.then(end, end);
+}
+
+let current: ViewTransition | undefined;

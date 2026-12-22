@@ -1359,3 +1359,145 @@ html[data-framed] .demo-dialog.m-auto {
   translate: 0 -50%;
   width: 300px;
 }
+
+/*
+ * The moment a position opens. The result draws the Distance meter once: the scale is still, the fill
+ * and the marker travel from the liquidation line to the distance on `ease/in-out-cubic`, for a time that grows with the
+ * travel (src/core/openMoment.ts). A threshold tick answers as the marker passes it. When the marker rests the
+ * entry tick is set and the figure shows, once and final, on `duration/step`; the state word and the receipt's
+ * rows follow on `duration/fade`. Opacity and transform only, nothing moves in the layout. Reduce Motion: none of
+ * it, the final reading at once.
+ */
+.demo-dialog[open] .demo-outcome[data-opened] {
+  animation: none;
+}
+
+.demo-open-ground {
+  animation: demo-fade-in 120ms ease-out both;
+}
+
+.demo-open-content {
+  animation: demo-fade-in 240ms ease-out both;
+}
+
+.demo-meter-born {
+  container-type: inline-size;
+}
+
+.demo-meter-born [data-meter="fill"] {
+  animation: demo-open-draw var(--open-draw) var(--ease-in-out-cubic) var(--open-delay) both;
+}
+
+.demo-meter-born [data-meter="marker"] {
+  animation: demo-open-ride var(--open-draw) var(--ease-in-out-cubic) var(--open-delay) both;
+}
+
+.demo-meter-born [data-meter="tick-2"] {
+  animation: demo-open-tick 280ms ease-out var(--open-tick-2) both;
+}
+
+.demo-meter-born [data-meter="tick-5"] {
+  animation: demo-open-tick 280ms ease-out var(--open-tick-5) both;
+}
+
+.demo-meter-born [data-meter="entry"] {
+  animation: demo-open-entry 120ms ease-out var(--open-land) both;
+}
+
+.demo-open-land {
+  animation: demo-fade-in 240ms var(--ease-out-quart) var(--open-land) both;
+}
+
+.demo-open-follow {
+  animation: demo-fade-in 200ms ease-out var(--open-follow) both;
+}
+
+@keyframes demo-open-draw {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes demo-open-ride {
+  from {
+    transform: translateX(calc((100cqw - 2px) * -1 * var(--open-to)));
+  }
+}
+
+@keyframes demo-open-tick {
+  30% {
+    transform: scaleY(1.67);
+    background-color: var(--color-text-primary);
+  }
+}
+
+@keyframes demo-open-entry {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+/*
+ * Leaving the result, as one view transition (`travel` in motion.ts). `data-travel` is on the root only while it
+ * runs, so the names below cost nothing the rest of the time. View position: the receipt clears, then the reading
+ * goes to Position detail's card on the sheet curve and the detail comes in around it; it is the same in both, so
+ * only the new one is drawn. Done: the receipt lets go, Positions comes in, and the new row arrives last. In the
+ * framed column only the column changes; the page around it just crosses over.
+ */
+:root[data-travel="view"] [data-distance-reading] {
+  view-transition-name: distance-reading;
+}
+
+:root[data-travel][data-framed] .demo-frame {
+  view-transition-name: demo-column;
+}
+
+:root[data-travel][data-framed] [data-opened] {
+  view-transition-name: demo-result;
+  border-radius: 44px;
+}
+
+/* A tap during the travel is for the screen that is already there. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(distance-reading) {
+  /* Longhands: the browser names the animation itself. */
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  animation-delay: 60ms;
+  animation-fill-mode: both;
+  z-index: 1;
+}
+
+::view-transition-old(distance-reading),
+::view-transition-old(demo-column) {
+  display: none;
+}
+
+::view-transition-new(distance-reading) {
+  animation: none;
+}
+
+::view-transition-old(root),
+::view-transition-old(demo-result) {
+  animation: demo-fade-out 120ms ease-out both;
+}
+
+::view-transition-new(root),
+::view-transition-new(demo-column) {
+  animation: demo-fade-in 240ms ease-out 140ms both;
+}
+
+:root[data-framed]::view-transition-old(root) {
+  animation: demo-fade-out 240ms ease-out both;
+}
+
+:root[data-framed]::view-transition-new(root) {
+  animation: demo-fade-in 240ms ease-out both;
+}
+
+.demo-row-arrive {
+  animation: demo-fade-in 200ms ease-out 260ms both;
+}

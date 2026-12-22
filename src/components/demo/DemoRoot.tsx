@@ -53,6 +53,7 @@ import type { PriceSource } from "@/core/contextPanel";
 import { contextReading } from "@/core/contextPanel";
 import { ContextPanel } from "./ContextPanel";
 import { scrollPosition, scrollToPosition } from "./frame";
+import { travel } from "./motion";
 import type { CashRow } from "@/core/ledger";
 import { closeCash, closedRow, limitCancelledRow, limitFilledRow, limitPlacedRow, marginAddedRow, openedRow, rewardRow } from "@/core/ledger";
 import { rewardCards, rewardFor } from "@/core/rewards";
@@ -64,7 +65,7 @@ import { WalletScreen } from "./WalletScreen";
 
 type Screen =
   | { readonly name: "home" }
-  | { readonly name: "positions"; readonly focus?: "orders" }
+  | { readonly name: "positions"; readonly focus?: "orders"; /** Has just opened: its row arrives last. */ readonly arriving?: string }
   | { readonly name: "position"; readonly id: string; readonly from: Origin }
   | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short" }
   | { readonly name: "markets" }
@@ -726,7 +727,10 @@ function DemoScreens({
         answer={forced.order ? orderAnswer : "filled"}
         onAnswered={() => setForced((f) => ({ ...f, order: false }))}
         onOpened={onOrderOpened}
-        onDone={() => go({ name: "home" })}
+        onDone={(outcome) =>
+          // A placed limit has opened nothing: it goes home, as before.
+          outcome.type === "limitOrderPlaced" ? go({ name: "home" }) : travel("done", () => go({ name: "positions", ...(lastOpened ? { arriving: lastOpened } : {}) }))
+        }
         stale={session.isStale(ticketMarket.symbol)}
         openSides={openSides}
         pendingWrites={pending}
@@ -742,7 +746,7 @@ function DemoScreens({
         onView={(outcome) =>
           outcome.type === "limitOrderPlaced" || !lastOpened
             ? go({ name: "positions", focus: "orders" })
-            : go({ name: "position", id: lastOpened, from: { name: "positions" } })
+            : travel("view", () => go({ name: "position", id: lastOpened, from: { name: "positions" } }))
         }
       />
     );
@@ -760,6 +764,7 @@ function DemoScreens({
         onNewTrade={() => setSheet("picker")}
         stale={snapshots.some((s) => session.isStale(s.position.marketSymbol))}
         openedAt={openedAt}
+        arriving={screen.arriving}
         pending={pending}
         onOpenPending={(id) => go({ name: "position", id, from: { name: "positions" } })}
       />

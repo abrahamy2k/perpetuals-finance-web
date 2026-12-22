@@ -68,6 +68,7 @@ describe("a reward pays when its trade opens", () => {
     open("XRP");
     expect(document.body.textContent).not.toContain("Reward");
     tap("Done");
+    tap("Home");
     expect(screen.getByText("$1,884.96 available")).toBeTruthy();
     expect(screen.getByRole("button", { name: "+5 USDC Paid for trading XRP" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "+15 USDC Trade ETH" })).toBeTruthy();
@@ -117,6 +118,7 @@ describe("a reward pays when its trade opens", () => {
     start();
     open("SOL");
     tap("Done");
+    tap("Home");
     expect(screen.getByText("$1,879.96 available")).toBeTruthy();
     expect(screen.queryByText("Paid")).toBeNull();
   });

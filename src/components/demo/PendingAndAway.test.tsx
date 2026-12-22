@@ -68,7 +68,6 @@ const tap = (name: string | RegExp) => {
 const keys = (text: string) => {
   for (const key of text) tap(key);
 };
-const onHome = () => screen.queryByRole("heading", { name: "Home" }) !== null;
 const axesOf = (element: Element | null) => (element as HTMLElement | null)?.style.fontVariationSettings;
 function openSolTicket() {
   tap("Trade");
@@ -246,6 +245,7 @@ describe("the ticket leaves room for the fee", () => {
     tap(/^Open long/);
     wait(1200);
     tap("Done");
+    tap("Home");
     expect(screen.getByText("$0.00 available")).toBeTruthy();
   });
 
@@ -609,7 +609,7 @@ describe("Review while the ticket behind it changes", () => {
     wait(1200);
     expect(screen.getByText("Long SOL opened")).toBeTruthy();
     tap("Done");
-    expect(onHome()).toBe(true);
+    expect(screen.getByRole("heading", { level: 1, name: "Positions" })).toBeTruthy();
   });
 
   it("keeps an unknown order on Review while its hold leaves too little for another", () => {

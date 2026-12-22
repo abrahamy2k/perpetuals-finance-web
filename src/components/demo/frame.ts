@@ -28,6 +28,13 @@ export function scrollMetrics(): { readonly top: number; readonly view: number; 
   return { top: window.scrollY, view: window.innerHeight, height: document.documentElement.scrollHeight };
 }
 
+/** Scrolls down just enough to show `element` above what covers the last `covered` px of the host. */
+export function revealAbove(covered: number, element: Element | null): void {
+  if (!element) return;
+  const hidden = element.getBoundingClientRect().bottom - (hostBottom() - covered);
+  if (hidden > 0) scrollToPosition(scrollPosition() + hidden);
+}
+
 /** The bottom edge, in viewport coordinates, of what fixed layers are placed against. */
 export function hostBottom(): number {
   const frame = frameElement();

@@ -135,11 +135,13 @@ export function PositionRows({
   rows,
   snapshots,
   noteFor,
+  arriving,
   onOpen,
 }: {
   readonly rows: readonly HeldRow[];
   readonly snapshots: readonly PositionSnapshot[];
   readonly noteFor: (snapshot: PositionSnapshot) => RowNote | undefined;
+  readonly arriving?: string | undefined;
   readonly onOpen: (id: string) => void;
 }) {
   const byId = new Map(snapshots.map((snapshot) => [snapshot.position.id, snapshot]));
@@ -161,7 +163,7 @@ export function PositionRows({
             data-settle={row.id}
             data-form={row.quiet ? "row" : "card"}
             data-divided={row.quiet && index > cards ? "" : undefined}
-            className={`relative z-[1] col-start-1 ${gap(index)}`}
+            className={`relative z-[1] col-start-1 ${gap(index)} ${row.id === arriving ? "demo-row-arrive" : ""}`}
             style={line(index)}
           >
             <button type="button" onClick={() => onOpen(row.id)} className={row.quiet ? QUIET : CARD}>
