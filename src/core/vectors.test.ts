@@ -41,7 +41,9 @@ import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeRiskAction, h
 import { switchSide, openCount } from "./ticketSide";
 import { METER_STEP_MS, METER_STYLE, METER_SURFACES } from "./meterStyle";
 import { shortAddress } from "./send";
-import { closeCash, openCash } from "./ledger";
+import type { CashRow } from "./ledger";
+import { closeCash, closedRow, limitFilledRow, limitPlacedRow, openCash, openedRow, rewardRow } from "./ledger";
+import { REWARDS, rewardCards, rewardFor } from "./rewards";
 import { chartScale } from "./chartScale";
 import { contextReading } from "./contextPanel";
 import vectors from "./vectors/test-vectors.json";
@@ -1293,7 +1295,9 @@ describe("cash ledger", () => {
           const ticket: OrderTicket = { market: testMarket(String(i.marketSymbol), String(i.entryPrice), 80), direction: direction(i.direction), kind: { type: "market" }, amountMode: "margin", leverage: Number(i.leverage), autoClose: {} };
           const preview = orderPreview(ticket, d(String(i.margin)), rules);
           ({ amount: moved, note } = openCash(preview.margin, preview.fee));
-          expect(openPosition({ available: before, positions: [], orders: [] }, preview, "x").available.toFixed(2)).toBe(e.availableAfter);
+          // The open alone: a reward is a step of its own after it, checked by the rewards cases.
+          const opened = openPosition({ available: before, positions: [], orders: [] }, preview, "x");
+          expect(opened.available.minus(rewardFor(opened, "x")?.amount ?? 0).toFixed(2)).toBe(e.availableAfter);
           break;
         }
         case "limitPlaced":
@@ -1350,6 +1354,9 @@ describe("cash ledger", () => {
           moved = d("1500").times(d("-0.000041")).toDecimalPlaces(2);
           note = "On $1,500.00";
           break;
+        case "reward":
+          ({ amount: moved, note } = rewardRow(d(String(i.amount))));
+          break;
         case "send":
           moved = debit({ available: before, positions: [], orders: [] }, d(String(i.amount)).plus(d(String(i.fee)))).available.minus(before);
           note = `Incl. ${dollars(d(String(i.fee)))} fee`;
@@ -1362,6 +1369,156 @@ describe("cash ledger", () => {
       expect(moved.isZero() ? dollars(moved) : Format.signedDollars(moved)).toBe(e.display);
       expect(note).toBe(e.note);
       expect(before.plus(moved).toFixed(2)).toBe(e.availableAfter);
+    });
+  }
+});
+
+/** A step of a `rewards` case, as the file writes it. */
+interface RewardStep {
+  readonly op: string;
+  readonly expected: {
+    readonly available: string;
+    readonly availableDisplay: string;
+    readonly reserved: string;
+    readonly held: string;
+    readonly positions: number;
+    readonly orders: number;
+    readonly rewards: ReadonlyArray<{ readonly marketSymbol: string; readonly amount: string }>;
+    readonly paid: readonly string[];
+    readonly cashMoves: ReadonlyArray<{ readonly title: string; readonly amount: string; readonly display: string; readonly note: string }>;
+  };
+  readonly positionId?: string;
+  readonly orderId?: string;
+  readonly pendingId?: string;
+  readonly outcome?: string;
+  readonly share?: string;
+  readonly markPrice?: string;
+  readonly marks?: Readonly<Record<string, string>>;
+  readonly newPositionIds?: readonly string[];
+  readonly request?: RewardOrder;
+}
+interface RewardOrder {
+  readonly marketSymbol?: string;
+  readonly direction?: string;
+  readonly margin?: string;
+  readonly leverage?: number;
+  readonly entryPrice?: string;
+  readonly limitPrice?: string;
+}
+
+describe("rewards", () => {
+  const preview = (raw: RewardOrder) =>
+    orderPreview(
+      {
+        market: testMarket(String(raw.marketSymbol), String(raw.limitPrice ?? raw.entryPrice)),
+        direction: direction(raw.direction),
+        kind: raw.limitPrice ? { type: "limit", price: d(raw.limitPrice) } : { type: "market" },
+        amountMode: "margin",
+        leverage: Number(raw.leverage),
+        autoClose: {},
+      },
+      d(raw.margin),
+      rules,
+    );
+
+  it(`${vectors.rewards.cards.id}: the four cards, unpaid and paid`, () => {
+    const paid = { rewards: REWARDS.map((r) => ({ ...r, positionId: "x" })) };
+    const actual = REWARDS.map((reward, i) => ({
+      marketSymbol: reward.marketSymbol,
+      amount: reward.amount.toFixed(2),
+      cardAmount: rewardCards({})[i]?.amount,
+      unpaid: rewardCards({})[i]?.label,
+      paid: rewardCards(paid)[i]?.label,
+    }));
+    expect(actual).toEqual(vectors.rewards.cards.expected);
+    expect(rewardCards(paid).map((c) => c.amount)).toEqual(rewardCards({}).map((c) => c.amount));
+  });
+
+  for (const c of vectors.rewards.cases) {
+    it(c.id, () => {
+      const start: DemoAccount = { available: d(c.start.available), positions: c.start.positionIds.map((id) => definedPosition(id)), orders: [] };
+      expect(c.start.paid).toEqual([]);
+      let account = start;
+      for (const [index, step] of (c.steps as readonly (RewardStep & RewardOrder)[]).entries()) {
+        const label = `step ${index} ${step.op}`;
+        const before = account;
+        // The rows this step writes, in the order it writes them; a reward goes right after the open that earned it.
+        const rows: CashRow[] = [];
+        const opened = (row: CashRow, id: string) => {
+          rows.push(row);
+          const payment = rewardFor(account, id);
+          if (payment) rows.push(rewardRow(payment.amount));
+        };
+        switch (step.op) {
+          case "open": {
+            const order = preview(step);
+            account = openPosition(account, order, String(step.positionId));
+            opened(openedRow(order), String(step.positionId));
+            break;
+          }
+          case "placeLimit": {
+            const order = preview(step);
+            account = placeLimit(account, order, String(step.orderId));
+            rows.push(limitPlacedRow(order));
+            break;
+          }
+          case "marks": {
+            const ids = [...(step.newPositionIds ?? [])];
+            const marks = new Map(Object.entries(step.marks ?? {}).map(([k, v]) => [k, d(v)] as const));
+            const result = applyMarks(account, marks, rules, () => ids.shift() ?? "unexpected");
+            account = result.account;
+            for (const { order, positionId } of result.events.filled) opened(limitFilledRow(order.preview), positionId);
+            expect(ids, label).toEqual([]);
+            break;
+          }
+          case "hold":
+            account = holdPending(account, { kind: "open", preview: preview(step.request ?? {}) }, String(step.pendingId), 0);
+            break;
+          case "resolve": {
+            const id = String(step.pendingId);
+            if (step.outcome === "stillChecking") {
+              account = markStillChecking(account, id);
+              break;
+            }
+            const outcome = step.outcome === "filled" ? "filled" : step.outcome === "rejected" ? "rejected" : "notSent";
+            expect(outcome, label).toBe(step.outcome);
+            const result = resolvePending(account, id, outcome, rules, step.positionId);
+            if (!result) throw new Error("nothing pending");
+            account = result.account;
+            if (outcome === "filled" && result.pending.kind === "open") opened(openedRow(result.pending.preview), String(step.positionId));
+            break;
+          }
+          case "close": {
+            const closed = closePosition(account, String(step.positionId), d(step.share), d(step.markPrice), rules);
+            const position = account.positions.find((p) => p.id === step.positionId);
+            if (!closed || !position) throw new Error("not closed");
+            account = closed.account;
+            rows.push(closedRow(closed.estimate.share, closeCash(position, closed.estimate, rules)));
+            break;
+          }
+          default:
+            throw new Error(`Unknown step ${step.op}`);
+        }
+        const moves = rows.toReversed().map((row) => ({ title: row.title, amount: row.amount.toFixed(2), display: signedDollars(row.amount), note: row.note }));
+        expect(
+          {
+            available: account.available.toFixed(2),
+            availableDisplay: dollars(account.available),
+            reserved: reservedForOrders(account).toFixed(2),
+            held: heldWhileChecking(account).toFixed(2),
+            positions: account.positions.length,
+            orders: account.orders.length,
+            rewards: (account.rewards ?? []).slice(before.rewards?.length ?? 0).map((r) => ({ marketSymbol: r.marketSymbol, amount: r.amount.toFixed(2) })),
+            paid: (account.rewards ?? []).map((r) => r.marketSymbol),
+            cashMoves: moves,
+          },
+          label,
+        ).toEqual(step.expected);
+        // The rows add up to the change in available, apart from what a pending write holds or releases.
+        const heldChange = heldWhileChecking(account).minus(heldWhileChecking(before));
+        const moved = rows.reduce((sum, row) => sum.plus(row.amount), d("0"));
+        expect(account.available.minus(before.available).plus(heldChange).toFixed(2), label).toBe(moved.toFixed(2));
+      }
     });
   }
 });

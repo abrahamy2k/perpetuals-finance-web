@@ -12,6 +12,7 @@ import { DemoRoot } from "./DemoRoot";
 import type { ScriptedMove } from "./feedMode";
 import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
+import { rewardCards } from "@/core/rewards";
 
 /** Gate 4 fix cycle 1 (flows.md v2.5): meter widths, Home lines, pending writes, away events and the side control. */
 
@@ -114,7 +115,7 @@ describe("V2 and P2 Home lines", () => {
     ...over,
   });
   const home = (props: Partial<ComponentProps<typeof HomeScreen>>) =>
-    render(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} {...props} />);
+    render(<HomeScreen markets={markets} rewards={rewardCards({})} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} {...props} />);
 
   it("sets Danger in the wide label voice with the ticker through the axes, and names the state", () => {
     const { container } = home({ line: line() });
@@ -148,9 +149,9 @@ describe("V2 and P2 Home lines", () => {
     const { rerender } = home({ line: line({ state: "caution", distance: "4.3%" }) });
     const region = () => screen.getAllByRole("status").find((n) => n.className.includes("sr-only"));
     const first = region()?.textContent;
-    rerender(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line({ state: "caution", distance: "4.2%" })} />);
+    rerender(<HomeScreen markets={markets} rewards={rewardCards({})} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line({ state: "caution", distance: "4.2%" })} />);
     expect(region()?.textContent).toBe(first);
-    rerender(<HomeScreen markets={markets} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line()} />);
+    rerender(<HomeScreen markets={markets} rewards={rewardCards({})} account={{ available: DEMO_AVAILABLE, reservedForOrders: exact("0"), heldWhileChecking: exact("0"), marginInPositions: exact("420"), unrealisedPnL: exact("-78.39"), equity: exact("2291.75") }} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line()} />);
     expect(region()?.textContent).toBe("DOGE long entered Danger. 1.5% to liquidation at $0.2118.");
   });
 });

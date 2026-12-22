@@ -31,7 +31,8 @@ describe("search (Markets)", () => {
     fireEvent.focus(field);
     expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
     fireEvent.change(field, { target: { value: "do" } });
-    expect(screen.getByText("2 markets")).toBeTruthy();
+    // Dogecoin, Polkadot and Lido DAO.
+    expect(screen.getByText("3 markets")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(screen.getByRole("group", { name: "Filters" })).toBeTruthy();
   });

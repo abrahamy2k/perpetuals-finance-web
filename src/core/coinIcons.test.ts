@@ -53,15 +53,20 @@ describe("coin icons", () => {
     expect(coinIcon("RENDER")?.src).toBe("/coins/rndr.svg");
   });
 
-  it("draws every Top gainer and loser with its licensed icon, and drops SKY and PUMP", () => {
-    for (const ticker of ["SUI", "RAY", "NEAR", "RENDER", "HIVE", "TIA"]) {
+  it("draws every Top gainer and loser with its licensed icon, and drops the retired markets", () => {
+    for (const ticker of ["SUI", "AVAX", "NEAR", "RENDER", "LDO", "TIA"]) {
       expect(coinMark(ticker).kind, ticker).toBe("icon");
     }
     expect(coinIcon("SUI")?.src).toBe("/coins/sui.svg");
     expect(coinIcon("NEAR")?.src).toBe("/coins/near.svg");
     expect(coinIcon("TIA")?.src).toBe("/coins/tia.svg");
-    expect(COIN_TICKERS).not.toContain("SKY");
-    expect(COIN_TICKERS).not.toContain("PUMP");
+    expect(coinIcon("AVAX")?.src).toBe("/coins/avax.svg");
+    expect(coinIcon("LINK")?.src).toBe("/coins/link.svg");
+    expect(coinIcon("LDO")?.src).toBe("/coins/ldo.svg");
+    for (const retired of ["SKY", "PUMP", "RAY", "HIVE", "OM"]) {
+      expect(COIN_TICKERS, retired).not.toContain(retired);
+      expect(existsSync(publicDir(`/coins/${retired.toLowerCase()}.svg`)), retired).toBe(false);
+    }
   });
 
   it("matches the copy next to the native project when it is present", () => {

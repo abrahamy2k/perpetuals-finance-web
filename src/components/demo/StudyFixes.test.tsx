@@ -15,6 +15,7 @@ import { CloseSheet } from "./CloseSheet";
 import { ConfirmationBanner } from "./ConfirmationBanner";
 import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
+import { rewardCards } from "@/core/rewards";
 import { PositionDetail } from "./PositionDetail";
 import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
@@ -106,7 +107,7 @@ describe("Home (Abraham, 21 Dec 2026)", () => {
     onOpen: () => {},
   });
   const home = (line?: HomeLine, summary = account) =>
-    render(<HomeScreen markets={markets} account={summary} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line} />);
+    render(<HomeScreen markets={markets} rewards={rewardCards({})} account={summary} onAction={() => {}} onTab={() => {}} onOpenMarket={() => {}} line={line} />);
 
   it("shows the available balance under total equity, and hides it at $0", () => {
     home();

@@ -39,20 +39,22 @@ export const DEMO_MARKETS: readonly Market[] = [
 /**
  * Every market of the flows.md §7 demo dataset, in its order: the ten above plus the Home rewards,
  * banner and Top gainers and losers markets. The scripted demo session walks all of them.
+ * The walk draws by position, so a market added or swapped here keeps the order of the others. Maximum
+ * leverage is a demo figure for each market, not a venue's limit.
  */
 export const SPEC_DEMO_MARKETS: readonly Market[] = [
   ...DEMO_MARKETS,
   market("JUP", "Jupiter", "0.5120", "0.0012", 10),
   market("DOT", "Polkadot", "3.72", "-0.0115", 25),
   market("BNB", "BNB", "812.52", "-0.0103", 40),
-  market("OM", "MANTRA", "0.2700", "0.0180", 10),
+  market("LINK", "Chainlink", "18.42", "0.0180", 10),
   market("ARB", "Arbitrum", "0.4800", "0.0218", 80),
   market("SUSHI", "Sushi", "0.8500", "0.0144", 25),
   market("SUI", "Sui", "3.86", "0.1745", 10),
-  market("RAY", "Raydium", "2.84", "0.1231", 20),
+  market("AVAX", "Avalanche", "24.36", "0.1420", 10),
   market("NEAR", "NEAR Protocol", "2.71", "0.1199", 10),
   market("RENDER", "Render", "3.48", "-0.1567", 10),
-  market("HIVE", "Hive", "0.2410", "-0.1491", 5),
+  market("LDO", "Lido DAO", "1.12", "-0.1491", 5),
   market("TIA", "Celestia", "1.62", "-0.1317", 10),
 ];
 

@@ -161,14 +161,14 @@ describe("live markets", () => {
 
   it("falls back to the venue's maximum when it is below 3X", () => {
     const body = [
-      { universe: [{ name: "HIVE", szDecimals: 0, maxLeverage: 2 }], marginTables: [] },
+      { universe: [{ name: "LDO", szDecimals: 0, maxLeverage: 2 }], marginTables: [] },
       [{ markPx: "0.2410", prevDayPx: "0.2410" }],
     ];
-    const [hive] = listedMarkets(parseMetaAndAssetCtxs(body));
-    if (hive === undefined) throw new Error("HIVE is listed in this body");
-    expect(liveRememberedLeverage(undefined, hive)).toBe(2);
-    expect(liveRememberedLeverage(25, hive)).toBe(2);
-    expect(liveRememberedLeverage(1, hive)).toBe(1);
+    const [ldo] = listedMarkets(parseMetaAndAssetCtxs(body));
+    if (ldo === undefined) throw new Error("LDO is listed in this body");
+    expect(liveRememberedLeverage(undefined, ldo)).toBe(2);
+    expect(liveRememberedLeverage(25, ldo)).toBe(2);
+    expect(liveRememberedLeverage(1, ldo)).toBe(1);
   });
 });
 
@@ -617,13 +617,17 @@ describe("demo market data", () => {
     const data = createMarketData({ source: "demo", seed: 7n }, new ManualScheduler(T0));
     expect(data.markets().map((m) => m.baseAsset)).toEqual([
       "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-      "DOT", "BNB", "OM", "ARB", "SUSHI", "SUI", "RAY", "NEAR", "RENDER", "HIVE", "TIA",
+      "DOT", "BNB", "LINK", "ARB", "SUSHI", "SUI", "AVAX", "NEAR", "RENDER", "LDO", "TIA",
     ]);
     expect(data.market("TIA-USD")?.price.toFixed()).toBe("1.62");
     expect(data.market("SUI-USD")?.change24h?.toFixed()).toBe("0.1745");
     expect(data.market("DOT-USD")?.change24h?.toFixed()).toBe("-0.0115");
-    expect(data.market("SKY-USD")).toBeUndefined();
-    expect(data.market("PUMP-USD")).toBeUndefined();
+    expect([data.market("LINK-USD"), data.market("AVAX-USD"), data.market("LDO-USD")].map((m) => [m?.name, m?.price.toFixed(), m?.change24h?.toFixed(), m?.maxLeverage])).toEqual([
+      ["Chainlink", "18.42", "0.018", 10],
+      ["Avalanche", "24.36", "0.142", 10],
+      ["Lido DAO", "1.12", "-0.1491", 5],
+    ]);
+    for (const retired of ["SKY-USD", "PUMP-USD", "RAY-USD", "HIVE-USD", "OM-USD"]) expect(data.market(retired), retired).toBeUndefined();
     expect(data.market("SOL-USD")?.stats.volume24h?.toFixed()).toBe("5930000000");
     expect(data.market("SOL-USD")?.rules).toBe(DEMO_RULES);
   });

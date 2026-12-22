@@ -1,7 +1,8 @@
 import type { Decimal } from "./decimal";
-import { cents } from "./decimal";
+import { ONE, cents } from "./decimal";
 import { dollars } from "./format";
 import type { CloseEstimate } from "./position";
+import type { OrderPreview } from "./ticket";
 import type { Position, TradingRules } from "./types";
 
 /**
@@ -45,4 +46,37 @@ export function closeCash(position: Position, estimate: CloseEstimate, rules: Tr
   const openFee = cents(position.size.times(estimate.share).times(rules.feeRate));
   // The result is the estimate's own result after fees: one definition for every place that shows it.
   return { gross, fee, returned, openFee, result: estimate.resultAfterFees, note: `After ${dollars(fee)} fee` };
+}
+
+/** A row of Wallet's USDC activity: a cash move with the title it reads under. */
+export interface CashRow extends CashMove {
+  readonly title: string;
+}
+
+type OrderLine = Pick<OrderPreview, "marketSymbol" | "direction" | "margin" | "fee">;
+
+/** "Opened XRP long". */
+export function openedRow({ marketSymbol, direction, margin, fee }: OrderLine): CashRow {
+  return { title: `Opened ${marketSymbol.replace(/-USD$/, "")} ${direction}`, ...openCash(margin, fee) };
+}
+
+/** "Limit long placed": the margin moves to reserved. */
+export function limitPlacedRow({ direction, margin }: OrderLine): CashRow {
+  return { title: `Limit ${direction} placed`, amount: margin.negated(), note: "Reserved" };
+}
+
+/** "Limit long filled": the margin was already reserved, so only the fee leaves available. */
+export function limitFilledRow({ direction, fee }: OrderLine): CashRow {
+  return { title: `Limit ${direction} filled`, amount: cents(fee).negated(), note: "Fee at fill" };
+}
+
+/** "Closed 50%", or "Margin and result back" when nothing stays open. */
+export function closedRow(share: Decimal, cash: Pick<CloseCash, "returned" | "note">): CashRow {
+  const title = share.greaterThanOrEqualTo(ONE) ? "Margin and result back" : `Closed ${share.times(100).toDecimalPlaces(0).toString()}%`;
+  return { title, amount: cash.returned, note: cash.note };
+}
+
+/** "Reward": a row of its own, above the open that earned it. */
+export function rewardRow(amount: Decimal): CashRow {
+  return { title: "Reward", amount, note: "To available" };
 }

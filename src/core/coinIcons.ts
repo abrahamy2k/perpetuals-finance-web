@@ -10,7 +10,7 @@
 
 export const COIN_TICKERS = [
   "BTC", "ETH", "XRP", "SOL", "LTC", "UNI", "ADA", "TRX", "DOGE", "PENGU", "JUP",
-  "DOT", "BNB", "OM", "ARB", "SUSHI", "SUI", "RAY", "NEAR", "RENDER", "HIVE", "TIA",
+  "DOT", "BNB", "LINK", "ARB", "SUSHI", "SUI", "AVAX", "NEAR", "RENDER", "LDO", "TIA",
 ] as const;
 
 export type CoinTicker = (typeof COIN_TICKERS)[number];

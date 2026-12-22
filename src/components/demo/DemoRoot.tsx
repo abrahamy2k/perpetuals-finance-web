@@ -49,7 +49,9 @@ import { createPortal } from "react-dom";
 import { contextReading } from "@/core/contextPanel";
 import { ContextPanel } from "./ContextPanel";
 import { scrollPosition, scrollToPosition } from "./frame";
-import { closeCash, openCash } from "@/core/ledger";
+import type { CashRow } from "@/core/ledger";
+import { closeCash, closedRow, limitFilledRow, limitPlacedRow, openedRow, rewardRow } from "@/core/ledger";
+import { rewardCards, rewardFor } from "@/core/rewards";
 import { closeEstimate, snapshot } from "@/core/position";
 import { useDemoSession } from "./useDemoSession";
 import { WalletScreen } from "./WalletScreen";
@@ -84,6 +86,8 @@ function stamp(prefix: string): { readonly id: string; readonly at: number } {
 const assetOf = (symbol: string) => symbol.replace(/-USD$/, "");
 
 const sideWord = (direction: "long" | "short") => (direction === "long" ? "long" : "short");
+/** A core cash row as Wallet shows it. */
+const walletRow = (row: CashRow, detail: string) => ({ title: row.title, detail, value: cashAmount(row.amount), note: row.note });
 /** The leverage an open position shows: size over the margin in it now (flows.md §7). */
 const shownLeverage = (position: Position) => effectiveLeverage(position.size.dividedBy(position.margin));
 
@@ -195,14 +199,14 @@ export function DemoRoot({
     demoRef.current = result.account;
     setDemo(result.account);
     setResolutions((current) => new Map(current).set(id, outcome));
-    recordResolution(result.pending, outcome, before);
+    recordResolution(result.pending, outcome, before, result.account);
     // Review still open on this order shows the outcome itself: no banner.
     if (reviewPending.current === id) return;
     const banner = pendingBanner(result.pending, outcome);
     announce(banner.text, banner.kind);
   }
 
-  function recordResolution(p: PendingWrite, outcome: PendingOutcome, before: DemoAccount) {
+  function recordResolution(p: PendingWrite, outcome: PendingOutcome, before: DemoAccount, after: DemoAccount) {
     if (outcome !== "filled") {
       // Positions history only, at $0.00 (nothing moved), the same titles as iOS.
       const sent = outcome === "notSent";
@@ -235,7 +239,7 @@ export function DemoRoot({
     }
     switch (p.kind) {
       case "open":
-        recordOpened(p.preview, `Opened ${sideWord(p.preview.direction)}`, p.id);
+        recordOpened(after, p.preview, `Opened ${sideWord(p.preview.direction)}`, p.id);
         setOpenedAt((current) => new Map(current).set(p.id, Date.now()));
         setLastOpened(p.id);
         break;
@@ -277,7 +281,7 @@ export function DemoRoot({
           tone: net.isZero() ? "neutral" : net.isPositive() ? "gain" : "loss",
           note: "After fees",
           asset: assetOf(position.marketSymbol),
-          cash: { title: `Closed ${p.share.times(100).toDecimalPlaces(0).toString()}%`, detail, value: cashAmount(p.returned), note: cash.note },
+          cash: walletRow(closedRow(p.share, { returned: p.returned, note: cash.note }), detail),
         });
         break;
       }
@@ -325,24 +329,26 @@ export function DemoRoot({
   const homeScroll = useRef(0);
   const restoreScroll = useRef<number | undefined>(undefined);
 
-  function recordOpened(preview: OrderPreview, title: string, positionId: string, filledLimit = false) {
+  /** An open or a limit fill, then the reward it earned: `after` is the account that holds both. */
+  function recordOpened(after: DemoAccount, preview: OrderPreview, title: string, positionId: string, filledLimit = false) {
     // The cash ledger (flows.md §7, v2.6): the Wallet row is the change in available, with what is inside it.
-    const cash = filledLimit
-      ? { title: `Limit ${sideWord(preview.direction)} filled`, value: cashAmount(cents(preview.fee).negated()), note: "Fee at fill" }
-      : (() => {
-          const move = openCash(preview.margin, preview.fee);
-          return { title: `Opened ${assetOf(preview.marketSymbol)} ${sideWord(preview.direction)}`, value: cashAmount(move.amount), note: move.note };
-        })();
+    const detail = `${preview.marketSymbol} ${leverage(preview.leverage)}`;
     record({
       positionId,
       title,
-      detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
+      detail,
       value: dollars(preview.size),
       tone: "neutral",
       note: `Margin ${dollars(preview.margin)}`,
       asset: assetOf(preview.marketSymbol),
-      cash: { ...cash, detail: `${preview.marketSymbol} ${leverage(preview.leverage)}` },
+      cash: walletRow(filledLimit ? limitFilledRow(preview) : openedRow(preview), detail),
     });
+    // The reward is an event of its own, above the open. It carries its market and no position, so the
+    // market's activity lists it and the position's does not.
+    const reward = rewardFor(after, positionId);
+    if (!reward) return;
+    const row = walletRow(rewardRow(reward.amount), reward.marketSymbol);
+    record({ ...row, tone: "neutral", asset: assetOf(reward.marketSymbol), cash: row });
   }
 
   // New marks: limits fill (fee charged then) and positions trigger (liquidation, then stop loss and take
@@ -356,7 +362,7 @@ export function DemoRoot({
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDemo(next);
     for (const { order, positionId } of events.filled) {
-      recordOpened(order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
+      recordOpened(next, order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
     }
     const now = session.now;
@@ -492,20 +498,17 @@ export function DemoRoot({
         tone: "neutral",
         note: "Reserved",
         asset: assetOf(preview.marketSymbol),
-        cash: {
-          title: `Limit ${sideWord(preview.direction)} placed`,
-          detail: `${preview.marketSymbol} ${leverage(preview.leverage)}`,
-          value: cashAmount(preview.margin.negated()),
-          note: "Reserved",
-        },
+        cash: walletRow(limitPlacedRow(preview), `${preview.marketSymbol} ${leverage(preview.leverage)}`),
       });
       setLastOpened(undefined);
       return;
     }
     const { id } = stamp("opened");
-    setDemo((current) => openPosition(current, preview, id));
+    const next = openPosition(demoRef.current, preview, id);
+    demoRef.current = next;
+    setDemo(next);
     setOpenedAt((current) => new Map(current).set(id, Date.now()));
-    recordOpened(preview, `Opened ${sideWord(preview.direction)}`, id);
+    recordOpened(next, preview, `Opened ${sideWord(preview.direction)}`, id);
     setLastOpened(id);
   }
 
@@ -570,12 +573,7 @@ export function DemoRoot({
       tone: cash.result.isZero() ? "neutral" : cash.result.isPositive() ? "gain" : "loss",
       note: "After fees",
       asset: assetOf(position.marketSymbol),
-      cash: {
-        title: `Closed ${estimate.share.times(100).toDecimalPlaces(0).toString()}%`,
-        detail: `${position.marketSymbol} ${shownLeverage(position)}`,
-        value: cashAmount(returned),
-        note: cash.note,
-      },
+      cash: walletRow(closedRow(estimate.share, { returned, note: cash.note }), `${position.marketSymbol} ${shownLeverage(position)}`),
     });
   }
 
@@ -797,6 +795,7 @@ export function DemoRoot({
       <HomeScreen
         markets={markets}
         account={account}
+        rewards={rewardCards(demo)}
         onAction={onHomeAction}
         onTab={onTab}
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "home" })}

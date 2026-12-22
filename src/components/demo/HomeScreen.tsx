@@ -12,7 +12,7 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { DangerGlyph } from "./Sheet";
 import { Glyph } from "./Glyph";
-import type { Reward } from "./RewardsCarousel";
+import type { RewardCard } from "@/core/rewards";
 import { RewardsCarousel } from "./RewardsCarousel";
 
 /** Markets shown on Home, in the order of the approved frame (Home / Overview / Default, 1473:5024). */
@@ -21,18 +21,10 @@ const HOME_MARKETS = [
   { symbol: "ETH-USD", subtitle: "Ethereum" },
   { symbol: "XRP-USD", subtitle: "XRP" },
   { symbol: "SOL-USD", subtitle: "Solana" },
-  { symbol: "DOGE-USD", subtitle: "DOGE" },
+  { symbol: "DOGE-USD", subtitle: "Dogecoin" },
   { symbol: "TRX-USD", subtitle: "Tron" },
   { symbol: "LTC-USD", subtitle: "Litecoin" },
 ] as const;
-
-/** Rewards (flows.md §7): paid in USDC, once per account; art is Abraham's approved renders. */
-const REWARDS: readonly Reward[] = [
-  { amount: "+5 USDC", label: "Trade XRP", symbol: "XRP-USD", art: "/app/reward-xrp.png", width: 72.5, height: 72, flip: false },
-  { amount: "+10 USDC", label: "Trade JUP", symbol: "JUP-USD", art: "/app/reward-jup.png", width: 68.5, height: 72, flip: false },
-  { amount: "+15 USDC", label: "Trade ETH", symbol: "ETH-USD", art: "/app/banner-eth.png", width: 65, height: 72, flip: true },
-  { amount: "+10 USDC", label: "Trade DOT", symbol: "DOT-USD", art: "/app/reward-dot.png", width: 63.3, height: 72, flip: false },
-];
 
 /** Home actions with a balance (brief 14). Icons are Abraham's Tabler set in /app/icons/ui, swappable here. */
 const ACTIONS = [
@@ -105,6 +97,8 @@ function MarketRow({ market, subtitle, onOpen }: { readonly market: LiveMarket; 
 export interface HomeScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
   readonly account: AccountSummary;
+  /** The reward cards as the account stands: "Trade XRP", then "Paid" (src/core/rewards.ts). */
+  readonly rewards: readonly RewardCard[];
   readonly onAction: (action: HomeAction) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onOpenMarket: (symbol: string) => void;
@@ -167,7 +161,7 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only (flows.md §8). */
-export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
+export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
   const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
@@ -275,7 +269,7 @@ export function HomeScreen({ markets, account, onAction, onTab, onOpenMarket, li
 
         <section aria-labelledby="rewards-title" className="flex w-full flex-col gap-12">
           <SectionTitle id="rewards-title">Your rewards</SectionTitle>
-          <RewardsCarousel rewards={REWARDS} onOpen={onOpenMarket} />
+          <RewardsCarousel rewards={rewards} onOpen={onOpenMarket} />
         </section>
 
         <div className="flex w-full flex-col gap-48">

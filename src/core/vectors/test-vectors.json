@@ -4,10 +4,10 @@
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
     "spec": "out/flows.md, version 2",
-    "specSha256": "5c0278fa2d22f7ed30639b218030b71b4a1bc55e0fd7945759923771fdc6be46",
+    "specSha256": "f8b9fd79c9df6f526a2c6112db790210b8eb8d0f591857aba74893ad8bb13eac",
     "verifier": "out/verify_numbers.py",
-    "verifierSha256": "3304ef878ffa0d6eaf4abbafaa0a4547ff97ce3d47adfa03622f53a0db4c1efa",
-    "verifierResult": "365 of 365 checks passed.",
+    "verifierSha256": "7b47048e368fbade61a36a49540ff544c7487575d35f11f12144284a0959566e",
+    "verifierResult": "387 of 387 checks passed.",
     "generator": "shared/generate-vectors.py"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 623,
+  "count": 635,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -6972,6 +6972,837 @@
       }
     }
   ],
+  "rewards": {
+    "cards": {
+      "id": "rewards.cards",
+      "expected": [
+        {
+          "marketSymbol": "XRP-USD",
+          "amount": "5.00",
+          "cardAmount": "+5 USDC",
+          "unpaid": "Trade XRP",
+          "paid": "Paid"
+        },
+        {
+          "marketSymbol": "JUP-USD",
+          "amount": "10.00",
+          "cardAmount": "+10 USDC",
+          "unpaid": "Trade JUP",
+          "paid": "Paid"
+        },
+        {
+          "marketSymbol": "ETH-USD",
+          "amount": "15.00",
+          "cardAmount": "+15 USDC",
+          "unpaid": "Trade ETH",
+          "paid": "Paid"
+        },
+        {
+          "marketSymbol": "DOT-USD",
+          "amount": "10.00",
+          "cardAmount": "+10 USDC",
+          "unpaid": "Trade DOT",
+          "paid": "Paid"
+        }
+      ]
+    },
+    "cases": [
+      {
+        "id": "rewards.a-market-fill-pays",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "open",
+            "positionId": "opened-1",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3.52",
+            "expected": {
+              "available": "1884.96",
+              "availableDisplay": "$1,884.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.a-limit-pays-at-its-fill-and-not-when-placed",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "placeLimit",
+            "orderId": "order-1",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "limitPrice": "3.50",
+            "expected": {
+              "available": "1880.14",
+              "availableDisplay": "$1,880.14",
+              "reserved": "70.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 1,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": [
+                {
+                  "title": "Limit long placed",
+                  "amount": "-70.00",
+                  "display": "−$70.00",
+                  "note": "Reserved"
+                }
+              ]
+            }
+          },
+          {
+            "op": "marks",
+            "marks": {
+              "XRP-USD": "3.51"
+            },
+            "newPositionIds": [],
+            "expected": {
+              "available": "1880.14",
+              "availableDisplay": "$1,880.14",
+              "reserved": "70.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 1,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          },
+          {
+            "op": "marks",
+            "marks": {
+              "XRP-USD": "3.49"
+            },
+            "newPositionIds": [
+              "filled-1"
+            ],
+            "expected": {
+              "available": "1884.96",
+              "availableDisplay": "$1,884.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Limit long filled",
+                  "amount": "-0.18",
+                  "display": "−$0.18",
+                  "note": "Fee at fill"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.an-unknown-order-pays-when-it-resolves-to-filled",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "hold",
+            "pendingId": "pending-1",
+            "request": {
+              "kind": "open",
+              "orderType": "market",
+              "marketSymbol": "XRP-USD",
+              "direction": "long",
+              "margin": "70",
+              "leverage": 5,
+              "entryPrice": "3.52"
+            },
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "70.18",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          },
+          {
+            "op": "resolve",
+            "pendingId": "pending-1",
+            "outcome": "filled",
+            "positionId": "opened-1",
+            "expected": {
+              "available": "1884.96",
+              "availableDisplay": "$1,884.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.an-unknown-order-that-was-rejected-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "hold",
+            "pendingId": "pending-1",
+            "request": {
+              "kind": "open",
+              "orderType": "market",
+              "marketSymbol": "XRP-USD",
+              "direction": "long",
+              "margin": "70",
+              "leverage": 5,
+              "entryPrice": "3.52"
+            },
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "70.18",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          },
+          {
+            "op": "resolve",
+            "pendingId": "pending-1",
+            "outcome": "rejected",
+            "expected": {
+              "available": "1950.14",
+              "availableDisplay": "$1,950.14",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.an-unknown-order-that-was-not-sent-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "hold",
+            "pendingId": "pending-1",
+            "request": {
+              "kind": "open",
+              "orderType": "market",
+              "marketSymbol": "XRP-USD",
+              "direction": "long",
+              "margin": "70",
+              "leverage": 5,
+              "entryPrice": "3.52"
+            },
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "70.18",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          },
+          {
+            "op": "resolve",
+            "pendingId": "pending-1",
+            "outcome": "notSent",
+            "expected": {
+              "available": "1950.14",
+              "availableDisplay": "$1,950.14",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.an-unknown-order-still-checking-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "hold",
+            "pendingId": "pending-1",
+            "request": {
+              "kind": "open",
+              "orderType": "market",
+              "marketSymbol": "XRP-USD",
+              "direction": "long",
+              "margin": "70",
+              "leverage": 5,
+              "entryPrice": "3.52"
+            },
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "70.18",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          },
+          {
+            "op": "resolve",
+            "pendingId": "pending-1",
+            "outcome": "stillChecking",
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "70.18",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": []
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.a-second-xrp-position-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "open",
+            "positionId": "opened-1",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3.52",
+            "expected": {
+              "available": "1884.96",
+              "availableDisplay": "$1,884.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          },
+          {
+            "op": "open",
+            "positionId": "opened-2",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3.52",
+            "expected": {
+              "available": "1814.78",
+              "availableDisplay": "$1,814.78",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 5,
+              "orders": 0,
+              "rewards": [],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.two-limits-filled-by-one-mark-pay-once",
+        "note": "The first order placed fills first and takes the reward.",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "placeLimit",
+            "orderId": "order-1",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "limitPrice": "3.50",
+            "expected": {
+              "available": "1880.14",
+              "availableDisplay": "$1,880.14",
+              "reserved": "70.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 1,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": [
+                {
+                  "title": "Limit long placed",
+                  "amount": "-70.00",
+                  "display": "−$70.00",
+                  "note": "Reserved"
+                }
+              ]
+            }
+          },
+          {
+            "op": "placeLimit",
+            "orderId": "order-2",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "limitPrice": "3.48",
+            "expected": {
+              "available": "1810.14",
+              "availableDisplay": "$1,810.14",
+              "reserved": "140.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 2,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": [
+                {
+                  "title": "Limit long placed",
+                  "amount": "-70.00",
+                  "display": "−$70.00",
+                  "note": "Reserved"
+                }
+              ]
+            }
+          },
+          {
+            "op": "marks",
+            "marks": {
+              "XRP-USD": "3.47"
+            },
+            "newPositionIds": [
+              "filled-1",
+              "filled-2"
+            ],
+            "expected": {
+              "available": "1814.78",
+              "availableDisplay": "$1,814.78",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 5,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Limit long filled",
+                  "amount": "-0.18",
+                  "display": "−$0.18",
+                  "note": "Fee at fill"
+                },
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Limit long filled",
+                  "amount": "-0.18",
+                  "display": "−$0.18",
+                  "note": "Fee at fill"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.closing-keeps-the-reward-and-a-new-position-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "open",
+            "positionId": "opened-1",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3.52",
+            "expected": {
+              "available": "1884.96",
+              "availableDisplay": "$1,884.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "XRP-USD",
+                  "amount": "5.00"
+                }
+              ],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "5.00",
+                  "display": "+$5.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          },
+          {
+            "op": "close",
+            "positionId": "opened-1",
+            "share": "1",
+            "markPrice": "3.52",
+            "expected": {
+              "available": "1954.78",
+              "availableDisplay": "$1,954.78",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 3,
+              "orders": 0,
+              "rewards": [],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Margin and result back",
+                  "amount": "69.82",
+                  "display": "+$69.82",
+                  "note": "After $0.18 fee"
+                }
+              ]
+            }
+          },
+          {
+            "op": "open",
+            "positionId": "opened-2",
+            "marketSymbol": "XRP-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3.52",
+            "expected": {
+              "available": "1884.60",
+              "availableDisplay": "$1,884.60",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [],
+              "paid": [
+                "XRP-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Opened XRP long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.sol-pays-nothing",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "open",
+            "positionId": "opened-1",
+            "marketSymbol": "SOL-USD",
+            "direction": "long",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "187.01",
+            "expected": {
+              "available": "1879.96",
+              "availableDisplay": "$1,879.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [],
+              "paid": [],
+              "cashMoves": [
+                {
+                  "title": "Opened SOL long",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      },
+      {
+        "id": "rewards.eth-pays-with-the-seeded-eth-short-open",
+        "note": "The seeded ETH position opened before the cards, so the card is unpaid.",
+        "start": {
+          "available": "1950.14",
+          "positionIds": [
+            "demo-sol-long",
+            "demo-eth-short",
+            "demo-doge-long"
+          ],
+          "paid": []
+        },
+        "steps": [
+          {
+            "op": "open",
+            "positionId": "opened-1",
+            "marketSymbol": "ETH-USD",
+            "direction": "short",
+            "margin": "70",
+            "leverage": 5,
+            "entryPrice": "3790.12",
+            "expected": {
+              "available": "1894.96",
+              "availableDisplay": "$1,894.96",
+              "reserved": "0.00",
+              "held": "0.00",
+              "positions": 4,
+              "orders": 0,
+              "rewards": [
+                {
+                  "marketSymbol": "ETH-USD",
+                  "amount": "15.00"
+                }
+              ],
+              "paid": [
+                "ETH-USD"
+              ],
+              "cashMoves": [
+                {
+                  "title": "Reward",
+                  "amount": "15.00",
+                  "display": "+$15.00",
+                  "note": "To available"
+                },
+                {
+                  "title": "Opened ETH short",
+                  "amount": "-70.18",
+                  "display": "−$70.18",
+                  "note": "Incl. $0.18 fee"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  },
   "historyResult": [
     {
       "id": "historyResult.seeded-xrp-close",
@@ -7273,7 +8104,7 @@
           "change": "-0.1567"
         },
         {
-          "ticker": "HIVE",
+          "ticker": "LDO",
           "change": "-0.1491"
         },
         {
@@ -7281,8 +8112,8 @@
           "change": "-0.1317"
         },
         {
-          "ticker": "RAY",
-          "change": "0.1231"
+          "ticker": "AVAX",
+          "change": "0.1420"
         },
         {
           "ticker": "ARB",
@@ -7296,8 +8127,8 @@
       "expected": [
         "SUI",
         "RENDER",
-        "HIVE",
-        "TIA"
+        "LDO",
+        "AVAX"
       ]
     },
     {

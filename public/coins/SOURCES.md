@@ -15,7 +15,7 @@ openly licensed package; none were drawn, redrawn or recoloured.
 | Source repository | https://github.com/0xa3k5/web3icons |
 | Release tag | `@web3icons/core@4.0.62`, commit `fa69d7cacf4c819f988523b3190c255c422acbb5` (30 Nov 2026) |
 | Licence | MIT, "Copyright (c) 2024 0xa3k5" |
-| Retrieved | 16 Dec 2026 |
+| Retrieved | 16 Dec 2026; again on 22 Dec 2026 for AVAX, LINK and LDO, same SHA-1 and integrity |
 
 **Licence file.** The npm tarball of 4.0.62 ships no licence file; its `package.json` declares `"license": "MIT"`.
 `LICENSE` in this folder is a byte for byte copy of `LICENCE` at the root of the repository at the release
@@ -24,8 +24,8 @@ that governs that release. MIT allows copying, modification and redistribution, 
 repository, provided the copyright notice and permission notice travel with the files: keep `LICENSE`
 next to the icons wherever they are copied (web `public/coins/`, the iOS asset catalog folder).
 
-**Checked and not used.** `cryptocurrency-icons` 0.18.1 (CC0 1.0, `LICENSE.md` in the tarball) covers
-only 14 of the 22 markets and lacks PENGU, JUP, OM, ARB, POLS, MINA, RARI and HIVE; one set keeps one
+**Checked and not used.** `cryptocurrency-icons` 0.18.1 (CC0 1.0, `LICENSE.md` in the tarball) covered
+only 14 of the 22 markets listed on 16 Dec 2026 and lacked PENGU, JUP, OM, ARB, POLS, MINA, RARI and HIVE; one set keeps one
 drawing style, so it was not mixed in.
 
 ## Variant and edits
@@ -58,12 +58,12 @@ Path is inside the tarball's `package/` folder. SHA-256 is of the SVG file in th
 | JUP | `jup.svg` | `dist/svgs/tokens/branded/JUP.svg.js` | `de5ffd99e1dc240ed401e8a8bbdbfa37dcda640cda3230319d0de05fc28e341d` |
 | DOT | `dot.svg` | `dist/svgs/tokens/branded/DOT.svg.js` | `d75ae829c28cd5012dcf9aa0849d7f3b3efe820994256517e7975adc0814030c` |
 | BNB | `bnb.svg` | `dist/svgs/tokens/branded/BNB.svg.js` | `d4234666d23d88a2bf98acc83f9f83a3dfa7e9cf15e053f470282795f6eebbda` |
-| OM | `om.svg` | `dist/svgs/tokens/branded/OM.svg.js` | `0006ba66daef350953f354127949d655a302aa0b8e935820790ccf6f2f943387` |
+| LINK | `link.svg` | `dist/svgs/tokens/branded/LINK.svg.js` | `4ce53cf47d401f8f2ec108176ecc0f7b8965c105f73c7e990285579028733298` |
 | ARB | `arb.svg` | `dist/svgs/networks/branded/arbitrum-one.svg.js` | `8480f7abfc5cbecf40d7239543c6659e884fb598fd34a689c613dd08347465d7` |
 | SUSHI | `sushi.svg` | `dist/svgs/tokens/branded/SUSHI.svg.js` | `37a62371348bb3ed9746b45b96c29cfde24cee1cb7c12955af7141901d73b0b4` |
-| RAY | `ray.svg` | `dist/svgs/tokens/branded/RAY.svg.js` | `30750adca81764c355e1a87c86b78f8fffc0ce1c9772d33779df47290d9ebc77` |
+| AVAX | `avax.svg` | `dist/svgs/tokens/branded/AVAX.svg.js` | `934510d01241d60f387f444cf273c3a52ceee3ae75ed104bad9b9ba0a0009e46` |
 | RENDER | `rndr.svg` | `dist/svgs/tokens/branded/RNDR.svg.js` | `60871b015ae22c8fe2e8d04e9f05edefb54ddbb37d81b16fe61dd023a971f70c` |
-| HIVE | `hive.svg` | `dist/svgs/tokens/branded/HIVE.svg.js` | `23561f38c9b0adf5d1c86be44a94ce1ab3c11c62aeb1061ca5178ab497f7324a` |
+| LDO | `ldo.svg` | `dist/svgs/tokens/branded/LDO.svg.js` | `c57a81742cc3c89ea83cfc2383b1a92f8c54193127929824ca96219263eac22f` |
 | SUI | `sui.svg` | `dist/svgs/tokens/branded/SUI.svg.js` | `b6096f9fbb54441a73aecca45cf65d4e70b8f7bd193593fbe9843fba9348c1df` |
 | NEAR | `near.svg` | `dist/svgs/tokens/branded/NEAR.svg.js` | `fc4ef9351264e49cc14becdc183953cacf8c742a857688f754e119d9c850ea70` |
 | TIA | `tia.svg` | `dist/svgs/tokens/branded/TIA.svg.js` | `32f9f0d589ee3c48e020ff186e8e39b1c217308a8d3bed91ed1c09c3a311cdb5` |
@@ -88,6 +88,19 @@ the same method; re-extracting `RNDR.svg.js` that way reproduces the `rndr.svg` 
 USDC is the only collateral, so Wallet and Add funds rows lead with its mark (brief 17 item 19). `usdc.svg` comes from the
 same tarball by the same method; rendered on the dark surface it is Circle's USD Coin mark (white dollar sign in rings on blue).
 
+## Market changes, 22 Dec 2026
+
+The venue does not list RAY and HIVE and has delisted OM, so the PM replaced them: AVAX takes RAY's slot, LDO takes HIVE's
+and LINK takes OM's. `avax.svg`, `link.svg` and `ldo.svg` come from the same tarball by the same method (SHA-1 and integrity
+checked again; re-extracting BTC, DOGE, SUI, NEAR, RNDR, RAY, HIVE and OM that way reproduces their files byte for byte).
+`ray.svg`, `hive.svg` and `om.svg` are no longer used; they are kept, unchanged, in `archive/` with the same licence:
+
+| Ticker | File | Origin in the package | SHA-256 |
+|---|---|---|---|
+| RAY | `archive/ray.svg` | `dist/svgs/tokens/branded/RAY.svg.js` | `30750adca81764c355e1a87c86b78f8fffc0ce1c9772d33779df47290d9ebc77` |
+| HIVE | `archive/hive.svg` | `dist/svgs/tokens/branded/HIVE.svg.js` | `23561f38c9b0adf5d1c86be44a94ce1ab3c11c62aeb1061ca5178ab497f7324a` |
+| OM | `archive/om.svg` | `dist/svgs/tokens/branded/OM.svg.js` | `0006ba66daef350953f354127949d655a302aa0b8e935820790ccf6f2f943387` |
+
 ## Identity checks (rendered and compared by eye)
 
 - **ARB: substituted.** The package's `tokens/branded/ARB` art is not Arbitrum: it shows an "AR BIT"
@@ -96,9 +109,10 @@ same tarball by the same method; rendered on the dark surface it is Circle's USD
 - **JUP.** The metadata entry is "Jupiter Project" with old ERC 20 addresses, but the art is Jupiter's
   mark (the gradient rings of the Solana aggregator), which is the JUP-USD market. Kept; recheck if the
   package changes it.
-- **OM.** The MANTRA art is the wordmark, not a symbol; it is hard to read at 24 to 32 pt. Kept as the
-  source draws it; the Design System lead decides whether OM rows can use it.
 - **PENGU: missing** from every acceptable set checked. Not drawn, not invented.
 - **SUI, NEAR, TIA.** Rendered on the app's dark surface and compared by eye: Sui's water drop, NEAR's N mark
   and Celestia's orbit mark, each matching its project's own logo and market.
+- **AVAX, LINK, LDO.** Rendered at 32 px on `bg/canvas` (#020F1A) and compared by eye: Avalanche's red A with its small
+  triangle, Chainlink's blue hexagon and Lido's two part drop, each matching its project's own logo and market. LINK is the
+  darkest of the three, 3.6:1 on the canvas (ADA is 3.9:1); it reads at 32 px.
 - All other tickers match their market by name and mark.

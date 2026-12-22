@@ -4,6 +4,8 @@ import type { CloseEstimate } from "./position";
 import { canClose, closeEstimate, snapshot } from "./position";
 import { closeCash } from "./ledger";
 import type { PendingWrite } from "./pending";
+import type { RewardPayment } from "./rewards";
+import { payReward } from "./rewards";
 import type { OrderPreview } from "./ticket";
 import type { Trigger } from "./triggers";
 import { checkTrigger } from "./triggers";
@@ -28,6 +30,8 @@ export interface DemoAccount {
   readonly orders: readonly RestingOrder[];
   /** Writes whose outcome is unknown, each holding what its fill would take (src/core/pending.ts). */
   readonly pending?: readonly PendingWrite[] | undefined;
+  /** Rewards already paid, in the order they were earned (src/core/rewards.ts). None at the start of a visit. */
+  readonly rewards?: readonly RewardPayment[] | undefined;
 }
 
 /** How a position that is gone ended. */
@@ -60,16 +64,17 @@ export function reservedForOrders(account: Pick<DemoAccount, "orders">): Decimal
   return account.orders.reduce((sum, order) => sum.plus(order.preview.margin), ZERO);
 }
 
-/** A filled market order: margin and the fee in cents leave available. */
+/** A filled market order: margin and the fee in cents leave available, then an unpaid reward for its market arrives. */
 export function openPosition(account: DemoAccount, preview: OrderPreview, id: string): DemoAccount {
-  return {
+  const opened: DemoAccount = {
     ...account,
     available: account.available.minus(preview.margin).minus(cents(preview.fee)),
     positions: [...account.positions, positionFrom(preview, id)],
   };
+  return payReward(opened, preview.marketSymbol, id);
 }
 
-/** A placed limit reserves its margin; the fee is charged at the fill. */
+/** A placed limit reserves its margin; the fee is charged, and a reward paid, at the fill. */
 export function placeLimit(account: DemoAccount, preview: OrderPreview, id: string): DemoAccount {
   return { ...account, available: account.available.minus(preview.margin), orders: [...account.orders, { id, preview }] };
 }
@@ -144,7 +149,7 @@ export interface MarkEvents {
 
 /**
  * Applies new marks. A limit fills when the mark reaches its price (long at or below, short at or
- * above) and charges its fee then; then every position checks liquidation first, then its stop loss and
+ * above), charges its fee and pays its market's reward then, in the order placed; then every position checks liquidation first, then its stop loss and
  * take profit (src/core/triggers.ts). A liquidation loses the margin and nothing else.
  */
 export function applyMarks(
@@ -161,12 +166,13 @@ export function applyMarks(
     const reached = order.preview.direction === "long" ? mark.lessThanOrEqualTo(order.preview.entryPrice) : mark.greaterThanOrEqualTo(order.preview.entryPrice);
     if (!reached) continue;
     const positionId = nextId();
-    next = {
+    const opened: DemoAccount = {
       ...next,
       orders: next.orders.filter((o) => o.id !== order.id),
       available: next.available.minus(cents(order.preview.fee)),
       positions: [...next.positions, positionFrom(order.preview, positionId)],
     };
+    next = payReward(opened, order.preview.marketSymbol, positionId);
     filled.push({ order, positionId });
   }
   const endings: Ending[] = [];
