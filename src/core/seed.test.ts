@@ -58,7 +58,7 @@ describe("the example positions, placed around the price of the moment", () => {
     expect(dollars(accountSummary(account.available, valued(checked)).equity)).toBe("$2,380.36");
   });
 
-  it("opens DOGE at 4.3% in Caution at any price it has under a dollar, and SOL and ETH in Safe with a gain", () => {
+  it("opens DOGE at 4.3% in Caution at any price it has up to $0.99, and SOL and ETH in Safe with a gain", () => {
     for (const factor of ["0.0137", "0.21", "0.5", "0.98", "1", "1.3", "2.08", "4.61", "9.7", "18"]) {
       const market = (symbol: string) => {
         const m = markets.get(symbol);

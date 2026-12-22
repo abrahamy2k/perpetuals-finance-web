@@ -20,8 +20,8 @@ const ETH_ENTRY = exact("1.0138");
 const TAKE_PROFIT = exact("1.10");
 const STOP_LOSS = exact("0.95");
 /**
- * DOGE opens this far from liquidation. Not 0.043: rounding the entry could then show 4.2%. It holds while
- * DOGE is under a dollar, where its price is shown with four decimals or more.
+ * DOGE opens this far from liquidation. Not 0.043: rounding the entry could then show 4.2%. It holds up to a
+ * mark of about $0.99: from there the entry reaches a dollar and is rounded to two decimals, not four.
  */
 export const DOGE_OPENING_DISTANCE = exact("0.0435");
 
