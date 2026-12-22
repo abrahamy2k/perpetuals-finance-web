@@ -32,6 +32,8 @@ export interface ReviewSheetProps {
   readonly stale?: boolean | undefined;
   /** "You already have a SOL long. This opens a second position.", repeated above the button. */
   readonly secondPosition?: string | undefined;
+  /** Why the ticket can no longer be sent, if the price made it invalid while it was under review. */
+  readonly problem?: string | undefined;
   /**
    * An order with no answer becomes a pending write in the account. Returns its
    * client order ID. Without it, the sheet finds the order by itself a moment later.
@@ -62,6 +64,7 @@ function ReviewFlow({
   onClose,
   stale = false,
   secondPosition,
+  problem,
   onUnknown,
   resolutions,
 }: ReviewSheetProps & { readonly preview: OrderPreview }) {
@@ -161,6 +164,10 @@ function ReviewFlow({
       disabled: false,
     };
 
+  // Only before the order is sent: once it is, its own margin leaves available, and the ticket behind this
+  // sheet may no longer afford the same order again. That says nothing about the order in flight.
+  const blocked = busy ? undefined : problem;
+
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
@@ -194,12 +201,13 @@ function ReviewFlow({
           </dl>
         ) : null}
         {note ? <InlineNote>{note}</InlineNote> : null}
-        {secondPosition && !note ? <InlineNote>{secondPosition}</InlineNote> : null}
+        {blocked ? <InlineNote>{blocked}</InlineNote> : null}
+        {secondPosition && !note && !blocked ? <InlineNote>{secondPosition}</InlineNote> : null}
         <p className="type-wide-caption text-text-primary">
           You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
         </p>
         {stale && !busy ? <StaleWrites /> : null}
-        <PrimaryButton disabled={button.disabled || (stale && !busy)} busy={busy} onClick={button.onClick}>
+        <PrimaryButton disabled={button.disabled || blocked !== undefined || (stale && !busy)} busy={busy} onClick={button.onClick}>
           {button.label}
         </PrimaryButton>
         {state.type === "unknown" || state.type === "stillChecking" ? (

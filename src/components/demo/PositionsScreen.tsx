@@ -175,6 +175,30 @@ export function PositionsScreen({
   );
 }
 
+/**
+ * The first line of a position: market, side and leverage on the left, result and return on the right. When it
+ * does not fit, both sides give up the same share of the width, so both break together: the side goes under the
+ * market and the return under the result. No figure is cut, and the right edge holds.
+ */
+export function PositionHeadline({ snapshot }: { readonly snapshot: PositionSnapshot }) {
+  const { position, unrealisedPnL: pnl } = snapshot;
+  const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
+  return (
+    <span data-headline className="flex w-full items-baseline justify-between gap-8 whitespace-nowrap">
+      <span className="flex flex-wrap items-baseline gap-x-8 gap-y-4">
+        <span className="type-wide-label text-text-primary">{position.marketSymbol}</span>
+        <span className="type-wide-caption text-text-secondary">
+          {position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
+        </span>
+      </span>
+      <span className="flex flex-wrap items-baseline justify-end gap-x-8 gap-y-4">
+        <span className={`type-wide-label ${tone}`}>{signedDollars(pnl)}</span>
+        <span className={`type-wide-caption ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
+      </span>
+    </span>
+  );
+}
+
 function PositionRow({
   snapshot,
   onOpen,
@@ -188,8 +212,6 @@ function PositionRow({
   readonly checking?: string | undefined;
 }) {
   const { position } = snapshot;
-  const pnl = snapshot.unrealisedPnL;
-  const tone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
   const state = snapshot.assessment.state;
   return (
     <button
@@ -197,21 +219,9 @@ function PositionRow({
       onClick={onOpen}
       className="demo-glass-card flex w-full flex-col gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
     >
-      <span className="flex w-full items-baseline justify-between gap-8">
-        <span className="flex items-baseline gap-8">
-          <span className="type-wide-label whitespace-nowrap text-text-primary">{position.marketSymbol}</span>
-          <span className="type-wide-caption whitespace-nowrap text-text-secondary">
-            {position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
-          </span>
-        </span>
-        <span className="flex items-baseline gap-8">
-          <span className={`type-wide-label whitespace-nowrap ${tone}`}>{signedDollars(pnl)}</span>
-          <span className={`type-wide-caption whitespace-nowrap ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
-        </span>
-      </span>
-      {/* Line two, one phrase and the short state label: two lines in every state. */}
-      {/* an 8 pt gap before the label, no dot (the dot sits inside the label); read as one phrase. */}
-      <span className="flex w-full flex-wrap items-baseline gap-x-8 whitespace-nowrap">
+      <PositionHeadline snapshot={snapshot} />
+      {/* One phrase and the short state label, 8 px apart with no dot (the dot sits inside the label), read as one. */}
+      <span className="flex w-full flex-wrap items-baseline gap-x-8 gap-y-4 whitespace-nowrap">
         <span className="type-wide-label text-text-primary">
           {riskPercent(snapshot.risk.distanceToLiquidation)}{" "}
           <span className="type-caption-default text-text-secondary">

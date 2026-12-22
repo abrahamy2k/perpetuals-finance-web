@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from "node:fs";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { SheetDialog } from "./Sheet";
@@ -53,5 +54,29 @@ describe("sheet dialog", () => {
     expect(cancel.defaultPrevented).toBe(true);
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(dialog.open).toBe(true);
+  });
+});
+
+describe("Reduce Motion", () => {
+  it("removes transitions and animations, never shortens them", () => {
+    // A transition of any length, even an instant one, paints the old value for a frame on every element.
+    const css = readFileSync("src/app/globals.css", "utf8");
+    const rules = [
+      /@media \(prefers-reduced-motion: reduce\) \{\s*\*,[^{]*\{([^}]*)\}/.exec(css)?.[1],
+      /\n\[data-motion="reduce"\] \*,[^{]*\{([^}]*)\}/.exec(css)?.[1],
+    ];
+    for (const rule of rules) expect(rule?.split(";").map((line) => line.trim()).filter(Boolean)).toEqual(["transition: none !important", "animation: none !important"]);
+    expect(css).not.toContain("0.01ms");
+  });
+
+  it("closes a sheet at once, with nothing to wait for", () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("matchMedia", (query: string) => ({ matches: true, media: query, addEventListener: () => {}, removeEventListener: () => {} }));
+    const { rerender, container } = render(sheet(true));
+    rerender(sheet(false));
+    act(() => vi.advanceTimersByTime(17));
+    expect(container.querySelector("dialog")?.open).toBe(false);
+    expect(screen.queryByText("Title")).toBeNull();
+    vi.unstubAllGlobals();
   });
 });

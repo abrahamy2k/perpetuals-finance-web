@@ -508,7 +508,8 @@ export function TicketScreen({
       <ReviewSheet
         open={reviewing}
         market={market}
-        preview={state.type === "valid" ? state.preview : undefined}
+        preview={preview}
+        problem={state.type === "invalid" ? note?.text : undefined}
         answer={answer}
         onAnswered={onAnswered}
         onOpened={onOpened}

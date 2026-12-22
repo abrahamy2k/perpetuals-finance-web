@@ -68,6 +68,7 @@ const tap = (name: string | RegExp) => {
 const keys = (text: string) => {
   for (const key of text) tap(key);
 };
+const onHome = () => screen.queryByRole("heading", { name: "Home" }) !== null;
 const axesOf = (element: Element | null) => (element as HTMLElement | null)?.style.fontVariationSettings;
 function openSolTicket() {
   tap("New trade");
@@ -367,5 +368,48 @@ describe("pending writes", () => {
     expect(screen.getByText("Adding USDC")).toBeTruthy();
     wait(8000);
     expect(document.querySelector(".demo-banner")?.textContent).toContain("$500.00 added after a delay.");
+  });
+});
+
+describe("Review while the ticket behind it changes", () => {
+  it("shows the result of an order that takes more than half of available", () => {
+    renderRoot();
+    openSolTicket();
+    keys("1700");
+    tap("Review");
+    tap("Open long · $1,700");
+    expect(screen.getByRole("button", { name: /Opening long/ })).toBeTruthy();
+    wait(1200);
+    expect(screen.getByText("Long SOL opened")).toBeTruthy();
+    tap("Done");
+    expect(onHome()).toBe(true);
+  });
+
+  it("keeps an unknown order on Review while its hold leaves too little for another", () => {
+    renderRoot({ orderAnswer: "unknown" });
+    openSolTicket();
+    keys("1700");
+    tap("Review");
+    tap("Open long · $1,700");
+    wait(1200);
+    expect(screen.getByText("We could not confirm this order. It may have opened. Checking your positions.")).toBeTruthy();
+    wait(8000);
+    expect(screen.getByText("Long SOL opened after a delay")).toBeTruthy();
+  });
+
+  it("stops an order the price made invalid, and says why", () => {
+    renderRoot({}, { symbol: "SOL-USD", price: "191.00", afterMs: 20_000 });
+    openSolTicket();
+    keys("70");
+    fireEvent.click(screen.getByRole("switch", { name: "Auto close" }));
+    wait(600);
+    tap("+10%");
+    tap("Set");
+    tap("Review");
+    expect((screen.getByRole("button", { name: "Open long · $70" }) as HTMLButtonElement).disabled).toBe(false);
+    wait(20_000);
+    const dialog = document.querySelector("dialog[open]") as HTMLElement;
+    expect(within(dialog).getByText("A take profit on a long must be above the current price, $191.00. Edit Auto close.")).toBeTruthy();
+    expect((within(dialog).getByRole("button", { name: "Accept new price" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

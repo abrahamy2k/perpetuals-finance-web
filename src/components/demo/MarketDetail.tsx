@@ -1,7 +1,7 @@
 "use client";
 
 import type { Decimal } from "@/core/decimal";
-import { compactDollars, dollars, effectiveLeverage, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { compactDollars, dollars, fundingPercent, leverage, liquidationPrice, price, riskPercent, signedPercent } from "@/core/format";
 import { rowStateLabel } from "@/core/copy";
 import type { HistoryEntry } from "@/core/history";
 import type { LiveMarket } from "@/core/live";
@@ -10,7 +10,7 @@ import type { Direction } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
 import { StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
-import { HistoryList } from "./PositionsScreen";
+import { HistoryList, PositionHeadline } from "./PositionsScreen";
 import { PriceChart } from "./PriceChart";
 import type { PricePoint } from "./priceHistory";
 import { StaleNote } from "./StaleNote";
@@ -78,8 +78,6 @@ export function MarketDetail({
               Your position
             </h2>
             {positions.map((snapshot) => {
-              const pnl = snapshot.unrealisedPnL;
-              const pnlTone = pnl.isZero() ? "text-text-secondary" : pnl.isPositive() ? "text-text-gain" : "text-text-loss";
               const state = snapshot.assessment.state;
               return (
                 <button
@@ -88,18 +86,7 @@ export function MarketDetail({
                   onClick={() => onOpenPosition(snapshot.position.id)}
                   className="demo-glass-card flex w-full flex-col gap-8 rounded-[20px] px-16 py-16 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
                 >
-                  <span className="flex w-full items-baseline justify-between gap-8">
-                    <span className="flex items-baseline gap-8">
-                      <span className="type-wide-label whitespace-nowrap text-text-primary">{market.symbol}</span>
-                      <span className="type-wide-caption whitespace-nowrap text-text-secondary">
-                        {snapshot.position.direction === "long" ? "Long" : "Short"} {effectiveLeverage(snapshot.effectiveLeverage)}
-                      </span>
-                    </span>
-                    <span className="flex items-baseline gap-8">
-                      <span className={`type-wide-label whitespace-nowrap ${pnlTone}`}>{signedDollars(pnl)}</span>
-                      <span className={`type-wide-caption whitespace-nowrap ${pnlTone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
-                    </span>
-                  </span>
+                  <PositionHeadline snapshot={snapshot} />
                   <span className="flex w-full flex-wrap items-baseline gap-x-12 gap-y-4">
                     <span className="type-wide-label text-text-primary">
                       {riskPercent(snapshot.risk.distanceToLiquidation)} <span className="type-wide-caption text-text-secondary">to liquidation</span>

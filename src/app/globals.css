@@ -440,25 +440,27 @@
 }
 
 /*
- * Reduce Motion, from the system or from the embedding page (?motion=reduce on the demo). Important,
- * so no component's own transition or animation can outrank it.
+ * Reduce Motion, from the system or from the embedding page (?motion=reduce on the demo). Important, so no
+ * component's own transition or animation can outrank it. None rather than an instant one: a duration of any
+ * length turns every property change on every element into a transition, and its first frame paints the old
+ * value. Nothing in the app waits for a transition or an animation to end.
  */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
-  *::after {
-    transition-duration: 0.01ms !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
+  *::after,
+  *::backdrop {
+    transition: none !important;
+    animation: none !important;
   }
 }
 
 [data-motion="reduce"] *,
 [data-motion="reduce"] *::before,
-[data-motion="reduce"] *::after {
-  transition-duration: 0.01ms !important;
-  animation-duration: 0.01ms !important;
-  animation-iteration-count: 1 !important;
+[data-motion="reduce"] *::after,
+[data-motion="reduce"] *::backdrop {
+  transition: none !important;
+  animation: none !important;
 }
 
 /*
@@ -997,7 +999,7 @@
   transition: height 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
 }
 
-/* Banner / Confirmation: fades in, holds 4 s, fades out (the global Reduce Motion rule shortens both). */
+/* Banner / Confirmation: fades in, holds 4 s, fades out (Reduce Motion drops both fades). */
 /*
  * Confirmation banner material: surface/tint-strong over a
  * 40 px background blur, on a dark base so no text under it stays legible (material condition 1).
@@ -1114,23 +1116,4 @@ html[data-framed] .demo-dialog.m-auto {
   top: calc(var(--frame-top) + var(--frame-height) / 2);
   translate: 0 -50%;
   width: 300px;
-}
-
-/* Reduce Motion draws the last frame first: no transition at all, rather than one that lasts an instant. */
-@media (prefers-reduced-motion: reduce) {
-  .demo-unfold,
-  .demo-row-in,
-  .demo-sheet-resize,
-  .demo-result-in,
-  .demo-leverage-grow,
-  .demo-figure-step,
-  .demo-distance-figure {
-    transition: none !important;
-    animation: none !important;
-  }
-}
-
-[data-motion="reduce"] :is(.demo-unfold, .demo-row-in, .demo-sheet-resize, .demo-result-in, .demo-leverage-grow, .demo-figure-step, .demo-distance-figure) {
-  transition: none !important;
-  animation: none !important;
 }
