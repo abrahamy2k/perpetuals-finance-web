@@ -37,6 +37,7 @@ export const palette = {
   heat400: rgba("#FF8457"),
   heat500: rgba("#FF6A2B"),
   white100: rgba("#FFFFFF"),
+  whiteA85: rgba("#FFFFFF", 0.85),
   whiteA72: rgba("#FFFFFF", 0.72),
   whiteA64: rgba("#FFFFFF", 0.64),
   whiteA50: rgba("#FFFFFF", 0.5),
@@ -86,6 +87,7 @@ export const color = {
   "risk-tick": palette.whiteA64,
   "icon-primary": palette.white100,
   "icon-secondary": palette.whiteA64,
+  "keypad-letters": palette.whiteA85,
 } as const;
 
 export type ColorToken = keyof typeof color;
@@ -157,6 +159,8 @@ export const textStyles = {
   "brand-tab-label": style(11, 12, 100, 600),
   "brand-button": style(17, 22, 100, 700),
   "brand-link": style(15, 20, 100, 600),
+  /* The letters under a keypad digit, 1.5px apart. */
+  "keypad-letters": style(10, 12, 100, 600, { trackingPercent: 15 }),
 } as const satisfies Record<string, TextStyle>;
 
 export type TextStyleToken = keyof typeof textStyles;

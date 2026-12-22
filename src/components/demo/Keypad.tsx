@@ -2,26 +2,29 @@ import type { KeyboardEvent } from "react";
 import type { AmountKey } from "@/core/amountInput";
 import { Glyph } from "./Glyph";
 
-const KEYS: ReadonlyArray<{ readonly key: AmountKey; readonly label: string }> = [
+const KEYS: ReadonlyArray<{ readonly key: AmountKey; readonly label: string; readonly letters?: string }> = [
   { key: { type: "digit", digit: 1 }, label: "1" },
-  { key: { type: "digit", digit: 2 }, label: "2" },
-  { key: { type: "digit", digit: 3 }, label: "3" },
-  { key: { type: "digit", digit: 4 }, label: "4" },
-  { key: { type: "digit", digit: 5 }, label: "5" },
-  { key: { type: "digit", digit: 6 }, label: "6" },
-  { key: { type: "digit", digit: 7 }, label: "7" },
-  { key: { type: "digit", digit: 8 }, label: "8" },
-  { key: { type: "digit", digit: 9 }, label: "9" },
+  { key: { type: "digit", digit: 2 }, label: "2", letters: "ABC" },
+  { key: { type: "digit", digit: 3 }, label: "3", letters: "DEF" },
+  { key: { type: "digit", digit: 4 }, label: "4", letters: "GHI" },
+  { key: { type: "digit", digit: 5 }, label: "5", letters: "JKL" },
+  { key: { type: "digit", digit: 6 }, label: "6", letters: "MNO" },
+  { key: { type: "digit", digit: 7 }, label: "7", letters: "PQRS" },
+  { key: { type: "digit", digit: 8 }, label: "8", letters: "TUV" },
+  { key: { type: "digit", digit: 9 }, label: "9", letters: "WXYZ" },
   { key: { type: "decimalSeparator" }, label: "." },
   { key: { type: "digit", digit: 0 }, label: "0" },
   { key: { type: "delete" }, label: "Delete" },
 ];
 
-/** The amount keypad: digits, the decimal point and delete. No phone letters: an amount never needs them. */
+/**
+ * The amount keypad: digits, the decimal point and delete, with the letters of the system keypad under the
+ * digits. The letters are drawn only: a key's name is its digit.
+ */
 export function Keypad({ onPress }: { readonly onPress: (key: AmountKey) => void }) {
   return (
     <div role="group" aria-label="Keypad" className="grid grid-cols-3 gap-8">
-      {KEYS.map(({ key, label }) => (
+      {KEYS.map(({ key, label, letters }) => (
         <button
           key={label}
           type="button"
@@ -34,6 +37,12 @@ export function Keypad({ onPress }: { readonly onPress: (key: AmountKey) => void
           ) : (
             <>
               <span className="text-[24px] leading-[28px]">{label}</span>
+              {letters ? (
+                // The tracking adds a space after the last letter; the indent balances it.
+                <span aria-hidden="true" className="type-keypad-letters indent-[0.15em] text-keypad-letters">
+                  {letters}
+                </span>
+              ) : null}
             </>
           )}
         </button>

@@ -40,6 +40,7 @@
   --color-risk-tick: rgba(255, 255, 255, 0.64);
   --color-icon-primary: #ffffff;
   --color-icon-secondary: rgba(255, 255, 255, 0.64);
+  --color-keypad-letters: rgba(255, 255, 255, 0.85);
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -288,6 +289,13 @@
   letter-spacing: 0;
 }
 
+@utility type-keypad-letters {
+  font-size: 10px;
+  line-height: 12px;
+  font-weight: 600;
+  font-variation-settings: "wdth" 100, "wght" 600;
+  letter-spacing: 0.15em;
+}
 
 @layer base {
   html {

@@ -7,6 +7,7 @@ import { dollars } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { createMarketData } from "@/core/live";
 import { AddFundsSheet } from "./AddFundsSheet";
+import { Keypad } from "./Keypad";
 import { searchMarkets, topMovers } from "./MarketPicker";
 import type { VenueAnswer } from "@/core/orderAnswer";
 import { TicketScreen } from "./TicketScreen";
@@ -80,6 +81,20 @@ describe("market picker", () => {
     expect(movers.some((m) => m.symbol === "SOL-USD")).toBe(false);
     const sizes = movers.map((m) => m.change24h?.abs().toNumber() ?? 0);
     expect(sizes).toEqual([...sizes].sort((a, b) => b - a));
+    expect(movers.map((m) => m.baseAsset)).toEqual(["SUI", "RENDER", "LDO", "AVAX"]);
+  });
+});
+
+describe("keypad", () => {
+  it("draws the letters of the system keypad and keeps each key's name to its digit", () => {
+    const onPress = vi.fn();
+    render(<Keypad onPress={onPress} />);
+    const keys = screen.getAllByRole("button");
+    expect(keys.map((key) => key.textContent)).toEqual(["1", "2ABC", "3DEF", "4GHI", "5JKL", "6MNO", "7PQRS", "8TUV", "9WXYZ", ".", "0", ""]);
+    fireEvent.click(screen.getByRole("button", { name: "7" }));
+    expect(onPress).toHaveBeenCalledWith({ type: "digit", digit: 7 });
+    expect(screen.getByRole("button", { name: "Decimal point" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Delete" })).toBeTruthy();
   });
 });
 

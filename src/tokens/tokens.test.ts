@@ -49,6 +49,6 @@ describe("tokens", () => {
     expect(palette.whiteA64.alpha).toBe(0.64);
     expect(palette.heat500.hex).toBe("#FF6A2B");
     expect(color["risk-danger"]).toBe(palette.heat500);
-    expect(Object.keys(color)).toHaveLength(34);
+    expect(Object.keys(color)).toHaveLength(35);
   });
 });
