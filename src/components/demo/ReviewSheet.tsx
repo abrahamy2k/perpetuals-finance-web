@@ -41,6 +41,8 @@ export interface ReviewSheetProps {
   readonly secondPosition?: string | undefined;
   /** Why the ticket can no longer be sent, if the price made it invalid while it was under review. */
   readonly problem?: string | undefined;
+  /** The part of it that says why the venue refuses the order: the market is already past its limit price. */
+  readonly refusal?: string | undefined;
   /**
    * An order with no answer becomes a pending write in the account. Returns its
    * client order ID. Without it, the sheet finds the order by itself a moment later.
@@ -72,6 +74,7 @@ function ReviewFlow({
   stale = false,
   secondPosition,
   problem,
+  refusal,
   onUnknown,
   resolutions,
 }: ReviewSheetProps & { readonly preview: OrderPreview }) {
@@ -89,9 +92,9 @@ function ReviewFlow({
   const notSent = resolution === "notSent";
 
   // The ticket behind this sheet, as it is when the answer comes: a balance that no longer covers the order refuses it.
-  const latestProblem = useRef(problem);
+  const latest = useRef({ problem, refusal });
   useEffect(() => {
-    latestProblem.current = problem;
+    latest.current = { problem, refusal };
   });
   const [refused, setRefused] = useState(false);
 
@@ -106,8 +109,10 @@ function ReviewFlow({
       // A new try is a new order: the one that did not go through no longer speaks for it.
       pending.current = undefined;
       const timer = window.setTimeout(() => {
-        const stopped = latestProblem.current !== undefined;
-        const next: VenueAnswer = stopped ? "rejected" : answered.current ? "filled" : answer;
+        const venue = answered.current ? "filled" : answer;
+        // A limit that was right when it was sent and gets no answer is on its way as it was sent.
+        const stopped = latest.current.problem !== undefined && !(latest.current.refusal !== undefined && venue === "unknown");
+        const next: VenueAnswer = stopped ? "rejected" : venue;
         setRefused(stopped);
         answered.current = true;
         onAnswered(next);
@@ -172,7 +177,7 @@ function ReviewFlow({
   } else if (state.type === "rejected" && pending.current) {
     note = notSent ? "Order not sent. Nothing was charged. Check your connection." : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected" && refused) {
-    note = "Not placed. Nothing was charged.";
+    note = refusal ? `Not placed. Nothing was charged. ${refusal}` : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected") {
     note = `Not placed. Nothing was charged. ${market.baseAsset} moved more than 0.5% before it filled.`;
   } else if (state.type === "notSent") {
@@ -243,7 +248,7 @@ function ReviewFlow({
               </dl>
             ) : null}
             {note ? <InlineNote>{note}</InlineNote> : null}
-            {blocked ? <InlineNote>{blocked}</InlineNote> : null}
+            {blocked && !(refused && refusal && state.type === "rejected") ? <InlineNote>{blocked}</InlineNote> : null}
             {secondPosition && !note && !blocked ? <InlineNote>{secondPosition}</InlineNote> : null}
             <p className="type-wide-caption text-text-primary">
               You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.

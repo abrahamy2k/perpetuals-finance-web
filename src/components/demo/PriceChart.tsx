@@ -6,6 +6,7 @@ import { chartScale } from "@/core/chartScale";
 import { liquidationPrice, price, riskPercent } from "@/core/format";
 import type { Decimal } from "@/core/decimal";
 import { exact } from "@/core/decimal";
+import { distanceToLiquidation } from "@/core/math";
 import type { Direction } from "@/core/types";
 import { ChartPlot, DimAfterPoint } from "./ChartPlot";
 import type { ChartTouch } from "./chartTouch";
@@ -130,7 +131,7 @@ export function PriceChart({
   const yOf = (value: Decimal) => (domain ? (1 - (value.toNumber() - domain.low) / (domain.high - domain.low || 1)) * 100 : 50);
   const referenceText = references
     ? ` Entry ${price(references.entry)}. Liquidation ${liquidationPrice(references.liquidation, references.direction)}, ${riskPercent(
-        references.mark.minus(references.liquidation).abs().dividedBy(references.mark),
+        distanceToLiquidation(references.direction, references.mark, references.liquidation),
       )} ${references.direction === "long" ? "below" : "above"} the mark.`
     : "";
   const summary =

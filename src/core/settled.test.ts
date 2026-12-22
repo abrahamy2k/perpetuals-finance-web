@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { chartScale } from "./chartScale";
 import { Decimal, exact, rounded, settled, whole } from "./decimal";
-import { riskPercent } from "./format";
-import { bufferLeft, distanceToLiquidation } from "./math";
+import { liquidationPrice as shownLiquidation, price as shownPrice, riskPercent } from "./format";
+import { bufferLeft, distanceToLiquidation, liquidationPrice, moveToLiquidation, priceMove } from "./math";
 import { RISK_RULE, assessRisk } from "./risk";
 import { pricedTiers, venueLiquidation } from "./venueMargin";
 
@@ -88,5 +88,54 @@ describe("a value on a step shows that step", () => {
     // 0.125 as a sixth of three quarters: kept as 0.12499999... it would round to 0.12.
     expect(rounded(exact("0.12499999999999999999999999999999999999"), 2).toString()).toBe("0.13");
     expect(rounded(exact("0.1249999999999999"), 2).toString()).toBe("0.12");
+  });
+
+  it("reads the fixed table's liquidation price on its exact cent, at every price, leverage and side", () => {
+    const rate = exact("0.005");
+    expect(shownLiquidation(liquidationPrice("short", exact("0.4800"), whole(70), whole(210), rate), "short")).toBe("$0.6376");
+    const wrong: string[] = [];
+    for (const text of [...PRICES, "0.4800", "0.36", "1.20", "187.01"]) {
+      const places = text.split(".")[1]?.length ?? 0;
+      const units = BigInt(text.replace(".", ""));
+      for (const leverage of [2, 3, 6, 7, 9, 12, 15, 18, 25]) {
+        for (const direction of ["long", "short"] as const) {
+          // P × (1 ∓ (1/L − 1/200)), in whole numbers.
+          const l = BigInt(leverage);
+          const top = units * (direction === "long" ? 200n * l - 200n + l : 200n * l + 200n - l);
+          const bottom = 200n * l * 10n ** BigInt(places);
+          const shown = shownLiquidation(liquidationPrice(direction, exact(text), whole(70), whole(70 * leverage), rate), direction).replace(/[$,]/g, "");
+          const scale = 10n ** BigInt(shown.split(".")[1]?.length ?? 0);
+          // Towards the mark: up on a long, down on a short.
+          const steps = direction === "long" ? (top * scale + bottom - 1n) / bottom : (top * scale) / bottom;
+          if (BigInt(shown.replace(".", "")) !== steps) wrong.push(`${direction} ${leverage}X at ${text}: ${shown}`);
+        }
+      }
+    }
+    expect(wrong).toEqual([]);
+  });
+
+  it("settles in the formats too, for a value that comes from anywhere else", () => {
+    const third = new Decimal(1).dividedBy(3);
+    for (const [near, percent, up, down] of [
+      [third.times("0.6"), "20.0%", "$0.2000", "$0.2000"],
+      [third.times("0.03"), "1.0%", "$0.010000", "$0.010000"],
+    ] as const) {
+      expect(riskPercent(near)).toBe(percent);
+      expect(shownLiquidation(near, "long")).toBe(up);
+      expect(shownLiquidation(near, "short")).toBe(down);
+    }
+    // A hair under a dollar is a dollar, with a dollar's decimals.
+    expect(shownLiquidation(third.times(3), "short")).toBe("$1.00");
+    expect(shownPrice(exact("0.99994"))).toBe("$0.9999");
+  });
+
+  it("keeps the thresholds of a new order exact: the remembered leverage and the 0.50% move", () => {
+    // 1/L − mmr is exactly 5% at 18X with this rate: Safe, not a hair under.
+    const rate = new Decimal(1).dividedBy(18).minus("0.05");
+    expect(moveToLiquidation(18, rate).equals(exact("0.05"))).toBe(true);
+    for (const text of PRICES) {
+      const reviewed = exact(text).dividedBy(3);
+      expect(priceMove(reviewed, reviewed.times("1.005")).equals(exact("0.005")), text).toBe(true);
+    }
   });
 });

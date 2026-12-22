@@ -215,8 +215,9 @@ describe("limit orders and auto close", () => {
     expect(field.value).toMatch(/^\$\d/);
     for (let i = 0; i < 8; i += 1) fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     fireEvent.click(screen.getByRole("button", { name: /^Margin \$0, type with the keypad/ }));
+    // Emptied and left, it goes back to where it starts.
+    expect(field.value).toMatch(/^\$\d/);
     type("70");
-    expect(note()).toBe("Enter a limit price.");
     fireEvent.focus(field);
     for (const key of "180") fireEvent.keyDown(field, { key });
     expect(screen.getByText("Opens if SOL reaches $180.00")).toBeTruthy();

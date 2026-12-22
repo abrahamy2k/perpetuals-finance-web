@@ -1024,6 +1024,8 @@ function DemoScreens({
             }}
             onSet={onPositionAutoClose}
             stale={session.isStale(under.position.marketSymbol)}
+            points={session.chart(under.position.marketSymbol)?.points.day ?? []}
+            danger={under.assessment.state === "danger"}
             onClose={closeSheet}
           />
         </>

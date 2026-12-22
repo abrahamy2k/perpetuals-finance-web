@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1226 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
+npm test             # Vitest: 1285 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -120,7 +120,7 @@ Headless Chromium 1243 on Linux, software WebGL (llvmpipe), device pixel ratio 1
 | Frost | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.8 ms | 0.3 ms |
 | Solid | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 16.7 ms, 16.7 ms | 0.3 ms |
 
-Full results and screenshots: `docs/lab/`. The large sheet is the expensive case for the lens on a CPU rasteriser; DOM rungs are composited outside the main thread, so their cost does not show in these timings. On a real device, open `/lab/glass` and read the live readout.
+Full results and screenshots: `docs/lab/`, measured on 15 December 2026, before the rows moved to the saved prices of the venue. The large sheet is the expensive case for the lens on a CPU rasteriser; DOM rungs are composited outside the main thread, so their cost does not show in these timings. On a real device, open `/lab/glass` and read the live readout.
 
 ## Embedding
 

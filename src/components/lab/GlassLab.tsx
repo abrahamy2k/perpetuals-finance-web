@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { DEMO_MARKETS } from "@/core/demoData";
 import { postToParent, subscribeToParent } from "@/embed/channel";
 import * as Format from "@/core/format";
+import { SAVED_DAY, savedMarkets } from "@/core/live";
 import { DemoPriceWalk } from "@/core/priceWalk";
 import { adaptStrength, meanLuminance } from "@/glass/adaptive";
 import { isSoftwareRenderer } from "@/glass/detect";
@@ -23,6 +23,9 @@ import { drawScene } from "@/glass/scene";
 import type { AmbientToken } from "@/tokens/tokens";
 import { archivo } from "@/app/fonts";
 import { Segmented, Toggle } from "./Segmented";
+
+/** The saved prices of the venue, as in the app's example prices: the study never invents one, and asks nobody for one. */
+const MARKETS = savedMarkets();
 
 /** Rows scroll on their own to stand in for a finger. Pixels per second. */
 const SCROLL_SPEED = 28;
@@ -51,12 +54,12 @@ interface SceneData {
 }
 
 function initialRows(): SceneRow[] {
-  return DEMO_MARKETS.map((market) => ({
+  return MARKETS.map((market) => ({
     ticker: market.baseAsset,
     name: market.name,
     price: Format.price(market.price),
-    change: Format.signedPercent(market.change24h),
-    isGain: !market.change24h.isNegative(),
+    change: market.change24h ? Format.signedPercent(market.change24h) : "",
+    isGain: !market.change24h?.isNegative(),
   }));
 }
 
@@ -162,7 +165,7 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
     if (!sceneCanvas || !lensCanvas || !stageElement || !context) return;
 
     sceneData.current ??= {
-      walk: new DemoPriceWalk(DEMO_MARKETS, 7n),
+      walk: new DemoPriceWalk(MARKETS, 7n),
       rows: initialRows(),
       scroll: 0,
       merge: merged ? 1 : 0,
@@ -184,7 +187,7 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
     probe.height = 4;
     const probeContext = probe.getContext("2d", { willReadFrequently: true });
     const stats = new FrameStats();
-    const changes = DEMO_MARKETS.map((market) => market.change24h);
+    const changes = MARKETS.map((market) => market.change24h);
 
     let frame = 0;
     let running = false;
@@ -414,8 +417,8 @@ export function GlassLab({ initial, showControls }: GlassLabProps) {
           ))}
         </div>
         <figcaption className="type-caption-default text-text-secondary">
-          Material study. {RENDERERS[active].name} renderer ({RENDERERS[active].technique}) over scrolling price rows. Demo
-          data, not real prices.
+          Material study. {RENDERERS[active].name} renderer ({RENDERERS[active].technique}) over scrolling price rows. Prices of{" "}
+          {SAVED_DAY}, moved by a script.
         </figcaption>
         <p role="status" aria-live="polite" className="type-body-default text-text-warning">
           {note ?? ""}

@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { Decimal } from "./decimal";
 import type { HoldEvent, HoldState } from "./holdToSend";
 import { AT_REST, HOLD, holdStep } from "./holdToSend";
 import { SeededGenerator } from "./seededGenerator";
@@ -59,7 +58,7 @@ describe("hold to send", () => {
 
   it("never sends without 700 ms of intent, in 20,000 random visits", () => {
     const random = new SeededGenerator(29n);
-    const below = (limit: number) => new Decimal(random.next().toString()).mod(limit).toNumber();
+    const below = (limit: number) => Number(random.next() % BigInt(limit));
     let sends = 0;
     for (let visit = 0; visit < 20_000; visit += 1) {
       let state: HoldState = AT_REST;

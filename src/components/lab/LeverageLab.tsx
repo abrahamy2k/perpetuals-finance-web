@@ -1,28 +1,30 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { exact } from "@/core/decimal";
-import { DEMO_RULES, SPEC_DEMO_MARKETS } from "@/core/demoData";
+import { ZERO, exact } from "@/core/decimal";
 import { dollars, price } from "@/core/format";
 import { leverageReadings } from "@/core/leverage";
+import { savedMarkets } from "@/core/live";
 import type { OrderTicket } from "@/core/ticket";
 import { LeverageSheet } from "@/components/demo/LeverageSheet";
 
 const MARGIN = exact("70");
+const MARKETS = savedMarkets();
+const CHOICES = MARKETS.filter((market) => market.symbol === "SOL-USD" || market.symbol === "BTC-USD").toSorted((a, b) => a.maxLeverage - b.maxLeverage);
 
 /**
  * The leverage sheet on its own, over the ticket line it edits, so it can be tried without opening a ticket.
- * SOL (max 25X) reaches Caution; BTC (max 80X) reaches Danger.
+ * Prices, limits and rules are the venue's, as saved: SOL (max 20X) reaches Caution, BTC (max 40X) reaches Danger.
  */
 export function LeverageLab({ symbol }: { readonly symbol: "SOL-USD" | "BTC-USD" }) {
-  const market = SPEC_DEMO_MARKETS.find((m) => m.symbol === symbol) ?? SPEC_DEMO_MARKETS[0];
+  const market = MARKETS.find((m) => m.symbol === symbol);
   const [leverage, setLeverage] = useState(5);
   const [open, setOpen] = useState(true);
   const ticket = useMemo<OrderTicket | undefined>(
-    () => (market ? { market, direction: "long", kind: { type: "market" }, amountMode: "margin", leverage, autoClose: {} } : undefined),
+    () => (market ? { market: { ...market, change24h: market.change24h ?? ZERO }, direction: "long", kind: { type: "market" }, amountMode: "margin", leverage, autoClose: {} } : undefined),
     [market, leverage],
   );
-  const reading = useMemo(() => (ticket ? leverageReadings(ticket, MARGIN, DEMO_RULES)[leverage - 1] : undefined), [ticket, leverage]);
+  const reading = useMemo(() => (ticket && market ? leverageReadings(ticket, MARGIN, market.rules)[leverage - 1] : undefined), [ticket, market, leverage]);
   if (!market || !ticket || !reading) return null;
 
   return (
@@ -38,11 +40,14 @@ export function LeverageLab({ symbol }: { readonly symbol: "SOL-USD" | "BTC-USD"
           Leverage {leverage}X
         </button>
         <nav aria-label="Market" className="mt-8 flex gap-8">
-          <a className="demo-chip type-label-chip flex h-44 items-center rounded-full px-16 text-text-primary" href="/lab/leverage?market=SOL">SOL, max 25X</a>
-          <a className="demo-chip type-label-chip flex h-44 items-center rounded-full px-16 text-text-primary" href="/lab/leverage?market=BTC">BTC, max 80X</a>
+          {CHOICES.map((choice) => (
+            <a key={choice.symbol} className="demo-chip type-label-chip flex h-44 items-center rounded-full px-16 text-text-primary" href={`/lab/leverage?market=${choice.baseAsset}`}>
+              {choice.baseAsset}, max {choice.maxLeverage}X
+            </a>
+          ))}
         </nav>
       </main>
-      <LeverageSheet open={open} ticket={ticket} margin={MARGIN} onDone={setLeverage} onClose={() => setOpen(false)} />
+      <LeverageSheet open={open} ticket={ticket} margin={MARGIN} rules={market.rules} onDone={setLeverage} onClose={() => setOpen(false)} />
     </div>
   );
 }

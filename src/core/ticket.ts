@@ -1,6 +1,6 @@
 import { liquidation, moveToLiquidation } from "./liquidationModel";
-import type { Decimal } from "./decimal";
-import { ONE, cents } from "./decimal";
+import { Decimal, ONE, cents, exact, rounded, settled } from "./decimal";
+import { priceScale } from "./format";
 import * as TradingMath from "./math";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
@@ -104,6 +104,8 @@ export type TicketIssue =
   | { readonly type: "belowMinimum"; readonly minimumMargin: Decimal }
   | { readonly type: "leverageOutOfRange"; readonly maximum: number }
   | { readonly type: "limitPriceMissing" }
+  /** The market is already past the limit: the order would open at once, at the worse of the two prices. */
+  | { readonly type: "limitWrongSide"; readonly limitPrice: Decimal }
   /** The take profit is not beyond the reference price on the profitable side. */
   | { readonly type: "takeProfitWrongSide"; readonly referencePrice: Decimal }
   /** The stop loss is not between the reference price and the liquidation price: it would close at once. */
@@ -125,6 +127,30 @@ export type TicketState =
   /** The preview is still provided when it can be computed, so the screen keeps showing figures. */
   | { readonly type: "invalid"; readonly preview?: OrderPreview | undefined; readonly issues: readonly TicketIssue[] };
 
+/**
+ * Whether the market is already past a limit: a long waits for the price to come down to it, a short for it to come
+ * up. Both prices are read as they are shown, so a limit at the price on screen is allowed.
+ */
+export function isLimitPassed(direction: Direction, limitPrice: Decimal, marketPrice: Decimal): boolean {
+  const limit = rounded(limitPrice, priceScale(limitPrice));
+  const market = rounded(marketPrice, priceScale(marketPrice));
+  return direction === "long" ? limit.greaterThan(market) : limit.lessThan(market);
+}
+
+/** How far from the price shown a limit starts, on the side it waits on: room for an ordinary move. */
+const LIMIT_START = exact("0.005");
+
+/**
+ * Where a limit price starts: 0.5% under the price shown for a long, 0.5% over it for a short, rounded away from it,
+ * so it never starts closer than that or on the wrong side.
+ */
+export function limitStart(direction: Direction, marketPrice: Decimal): Decimal {
+  const shown = rounded(marketPrice, priceScale(marketPrice));
+  const start = settled(shown.times(direction === "long" ? ONE.minus(LIMIT_START) : ONE.plus(LIMIT_START)));
+  const away = direction === "long" ? Decimal.ROUND_FLOOR : Decimal.ROUND_CEIL;
+  return start.toDecimalPlaces(priceScale(start, away), away);
+}
+
 export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: TradingRules): TicketState {
   const amount = ticket.amount;
   if (amount === undefined || amount.lessThanOrEqualTo(0)) return { type: "empty" };
@@ -138,6 +164,9 @@ export function evaluateTicket(ticket: OrderTicket, available: Decimal, rules: T
 
   const preview = orderPreview(ticket, amount, rules);
   const issues: TicketIssue[] = [];
+  if (ticket.kind.type === "limit" && isLimitPassed(ticket.direction, ticket.kind.price, ticket.market.price)) {
+    issues.push({ type: "limitWrongSide", limitPrice: ticket.kind.price });
+  }
   if (preview.margin.greaterThan(available)) {
     issues.push({ type: "aboveAvailable", available });
   } else {
