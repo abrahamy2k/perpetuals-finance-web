@@ -1,6 +1,12 @@
 import type { Decimal } from "./decimal";
-import { exact } from "./decimal";
-import { dollars, signedDollars } from "./format";
+import { ONE, exact, whole } from "./decimal";
+import { DEMO_RULES } from "./demoData";
+import { dollars, leverage, signedDollars } from "./format";
+import { addFundsRow, closeCash, closedRow, openedRow } from "./ledger";
+import type { CashRow } from "./ledger";
+import { fee } from "./math";
+import { closeEstimate, snapshot } from "./position";
+import type { Direction, Position, TradingRules } from "./types";
 
 /**
  * Positions history and its rows. The seeded rows are the demo account's past;
@@ -56,50 +62,69 @@ export function seededOpenedAt(now: number): ReadonlyMap<string, number> {
 /** When a seeded event happened, for a visit that started at `now`. */
 export const seededAt = (id: string, now: number): number => now - (SEEDED_LEDGER_HOURS[id] ?? 0) * HOUR;
 
-/** The demo account's past, in seed order; `newestFirst` gives the order every list shows. */
-export function seededHistory(now: number): HistoryEntry[] {
+/** A core cash row as Wallet shows it. */
+const wallet = (row: CashRow, detail: string) => ({ title: row.title, detail, value: cashAmount(row.amount), note: row.note });
+
+/** Two positions that ended before the visit. Their prices give the move and are never shown. */
+const past = (marketSymbol: string, direction: Direction, margin: number, times: number, entry: string): Position => ({
+  id: `past-${marketSymbol}`,
+  marketSymbol,
+  direction,
+  leverage: times,
+  margin: whole(margin),
+  size: whole(margin * times),
+  entryPrice: exact(entry),
+  autoClose: {},
+});
+const PAST_XRP = past("XRP-USD", "long", 100, 10, "3.40");
+const PAST_TRX = past("TRX-USD", "short", 50, 5, "0.3340");
+
+/**
+ * The demo account's past, in seed order; `newestFirst` gives the order every list shows. Its amounts come
+ * from sizes and fees through the ledger, so each Wallet row explains its change at the fee in force.
+ */
+export function seededHistory(now: number, rules: TradingRules = DEMO_RULES): HistoryEntry[] {
+  const opened = (id: string, positionId: string, asset: string, direction: Direction, margin: number, times: number): HistoryEntry => {
+    const marketSymbol = `${asset}-USD`;
+    const size = whole(margin * times);
+    const detail = `${marketSymbol} ${leverage(times)}`;
+    return {
+      id,
+      title: `Opened ${direction}`,
+      detail,
+      value: dollars(size),
+      tone: "neutral",
+      note: `Margin ${dollars(whole(margin))}`,
+      asset,
+      at: seededAt(id, now),
+      positionId,
+      cash: wallet(openedRow({ marketSymbol, direction, margin: whole(margin), fee: fee(size, rules.feeRate) }), detail),
+    };
+  };
+  const ended = (position: Position, exit: string) => closeCash(position, closeEstimate(snapshot(position, exact(exit), rules), ONE, rules), rules);
+  const xrp = ended(PAST_XRP, "3.52");
+  const trx = ended(PAST_TRX, "0.3412");
+  const funding = { detail: "ETH-USD", value: signedDollars(exact("-0.06")), note: "On $1,500.00" };
+  const funds = wallet(addFundsRow(whole(500)), "USDC");
   return [
-    {
-      id: "h-sol",
-      title: "Opened long",
-      detail: "SOL-USD 5X",
-      value: "$350.00",
-      tone: "neutral",
-      note: "Margin $70.00",
-      asset: "SOL",
-      at: seededAt("h-sol", now),
-      positionId: "demo-sol-long",
-      cash: { title: "Opened SOL long", detail: "SOL-USD 5X", value: "−$70.18", note: "Incl. $0.18 fee" },
-    },
-    {
-      id: "h-eth",
-      title: "Opened short",
-      detail: "ETH-USD 10X",
-      value: "$1,500.00",
-      tone: "neutral",
-      note: "Margin $150.00",
-      asset: "ETH",
-      at: seededAt("h-eth", now),
-      positionId: "demo-eth-short",
-      cash: { title: "Opened ETH short", detail: "ETH-USD 10X", value: "−$150.75", note: "Incl. $0.75 fee" },
-    },
+    opened("h-sol", "demo-sol-long", "SOL", "long", 70, 5),
+    opened("h-eth", "demo-eth-short", "ETH", "short", 150, 10),
     {
       id: "h-xrp",
       title: "Closed long",
       detail: "XRP-USD 10X",
-      // The result is the sum of its cash rows: −$100.50 at open, +$134.77 at close.
-      value: signedDollars(exact("34.27")),
+      value: signedDollars(xrp.result),
       tone: "gain",
       note: "After fees",
       asset: "XRP",
       at: seededAt("h-xrp", now),
-      cash: { title: "Margin and result back", detail: "XRP-USD 10X", value: "+$134.77", note: "After $0.52 fee" },
+      cash: wallet(closedRow(ONE, xrp), "XRP-USD 10X"),
     },
     {
       id: "h-trx",
       title: "Stop loss · short",
       detail: "TRX-USD 5X",
-      value: signedDollars(exact("-5.65")),
+      value: signedDollars(trx.result),
       tone: "loss",
       note: "After fees",
       asset: "TRX",
@@ -108,25 +133,14 @@ export function seededHistory(now: number): HistoryEntry[] {
     {
       id: "h-funding",
       title: "Funding",
-      detail: "ETH-USD",
-      value: signedDollars(exact("-0.06")),
+      ...funding,
       tone: "loss",
-      note: "On $1,500.00",
       asset: "ETH",
       at: seededAt("h-funding", now),
       positionId: "demo-eth-short",
-      cash: { title: "Funding", detail: "ETH-USD", value: "−$0.06", note: "On $1,500.00" },
+      cash: { title: "Funding", ...funding },
     },
-    {
-      id: "h-funds",
-      title: "Add funds",
-      detail: "USDC",
-      value: signedDollars(exact("500")),
-      tone: "neutral",
-      note: "To available",
-      at: seededAt("h-funds", now),
-      cash: { title: "Add funds", detail: "USDC", value: "+$500.00", note: "To available" },
-    },
+    { id: "h-funds", ...funds, tone: "neutral", at: seededAt("h-funds", now), cash: funds },
   ];
 }
 
