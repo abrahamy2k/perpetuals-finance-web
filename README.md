@@ -26,7 +26,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1214 tests on the shared vectors, core, screens, glass, tokens, embed policy and headers
+npm test             # Vitest: 1226 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
 npm run build        # production build
 npm run check        # all of the above in order
 ```

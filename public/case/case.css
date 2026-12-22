@@ -244,7 +244,7 @@
   font-variation-settings: "wdth" 88, "wght" 680;
 }
 
-/* Widest case, "99.5%" at Safe, so nothing beside the figure ever moves. */
+/* Widest case in the band, two digits at Safe, so nothing beside the figure ever moves. */
 .pf-slot {
   display: inline-block;
   min-width: 3.47em;
@@ -975,6 +975,23 @@ html:not(.js) .pf-ruler-focus {
 .pf-film figcaption {
   grid-column: 1;
   grid-row: 2;
+}
+
+/* Two takes in one film. A still keeps only the second, so both final frames stand side by side wherever there is no film. */
+.pf-pair-film:not([data-webm]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pf-pair-film:not([data-webm]) > .pf-screen {
+  grid-column: auto;
+}
+
+.pf-pair-film:not([data-webm]) > figcaption {
+  grid-column: 1 / -1;
+}
+
+.pf-pair-film[data-webm] > .pf-other {
+  display: none;
 }
 
 /* The room for the control is there from the first frame; it shows once there is a film to pause. */
@@ -2015,6 +2032,22 @@ html:not(.js) .pf-toggle {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .pf-pair-film[data-webm] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-pair-film[data-webm] > .pf-screen {
+    grid-column: auto;
+  }
+
+  .pf-pair-film[data-webm] > .pf-other {
+    display: block;
+  }
+
+  .pf-pair-film[data-webm] > figcaption {
+    grid-column: 1 / -1;
+  }
+
   .pf-figure,
   .pf-band .pf-light,
   .pf-ink-row li > i,

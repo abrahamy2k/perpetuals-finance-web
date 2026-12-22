@@ -5,8 +5,8 @@
 (() => {
   "use strict";
 
-  /** Demo markets of the module: price in cents and the demo's leverage limit. */
-  const MARKETS = { SOL: { cents: 18701, max: 25 }, BTC: { cents: 11814272, max: 80 } };
+  /** Markets of the module: price in thousandths of a dollar and leverage limit, as the demo's saved prices of 22 December 2026. */
+  const MARKETS = { SOL: { mills: 57332, max: 20 }, BTC: { mills: 45284000, max: 40 } };
   const WORD = { safe: "Safe", caution: "Caution", danger: "Danger" };
   /** Caution always carries its threshold: in full beside a large figure, short in the narrow band. */
   const LABEL = { ...WORD, caution: "Caution · under 5% to liquidation" };
@@ -15,25 +15,35 @@
   const AXES = { safe: [125, 400], caution: [106, 520], danger: [88, 680] };
 
   /**
-   * A new long at one leverage. The move that liquidates it is 1/L less 0.5% of maintenance margin,
-   * kept as whole numbers, (200 − L) / 200L, so no reading depends on floating point.
+   * The move that liquidates a new long at leverage L, as [top, bottom]. Maintenance is half the initial margin at
+   * the market's limit M, 1 / 2M, so the move is (1/L − 1/2M) / (1 − 1/2M). Kept as whole numbers,
+   * (2M − L) / L(2M − 1), so no reading depends on floating point.
    */
+  const move = (market, leverage) => {
+    const twice = 2 * MARKETS[market].max;
+    return [twice - leverage, leverage * (twice - 1)];
+  };
+
+  /** Share of the room that is left. 20% of price opens it whole. */
+  const share = (market, leverage) => {
+    const [top, bottom] = move(market, leverage);
+    return Math.min(1, (5 * top) / bottom);
+  };
+
+  /** Everything the page says about a new long at one leverage. */
   function reading(market, leverage) {
-    const { cents } = MARKETS[market];
-    const top = 200 - leverage;
-    const bottom = 200 * leverage;
+    const [top, bottom] = move(market, leverage);
     const tenths = Math.floor((1000 * top) / bottom);
     const distance = tenths >= 10 ? (tenths / 10).toFixed(1) : (Math.floor((10000 * top) / bottom) / 100).toFixed(2);
     const state = 50 * top < bottom ? "danger" : 20 * top < bottom ? "caution" : "safe";
-    // Rounded up, toward the price. Two decimals from $1, four under it, as in the demo.
-    const exact = (cents * (bottom - top)) / bottom;
-    const [price, digits] = exact >= 100 ? [Math.ceil(exact) / 100, 2] : [Math.ceil(exact * 100) / 10000, 4];
-    const liquidation = `$${price.toLocaleString("en-US", { minimumFractionDigits: digits, maximumFractionDigits: digits })}`;
+    // Rounded up, toward the price, as in the demo.
+    const cents = Math.ceil((MARKETS[market].mills * (bottom - top)) / (10 * bottom));
+    const liquidation = `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     return {
       distance: `${distance}%`,
       state,
       liquidation,
-      room: Math.min(1, (5 * top) / bottom),
+      room: share(market, leverage),
       text: `${leverage}X. Liquidation price ${liquidation}, ${distance}% below. ${WORD[state]}.`,
     };
   }
@@ -67,16 +77,12 @@
     const switcher = root.querySelector("[data-markets]");
     /** The least travel for one step. From about 28X on a phone a step costs this much, so one pull reaches Danger. */
     const LEAST_TRAVEL = 2.2;
-    /** Where the state changes, and the travel it holds for, so the eye sees the type step before the figure moves on. */
-    const GATES = [18.5, 40.5];
+    /** The travel a change of state holds for, so the eye sees the type step before the figure moves on. */
     const GATE_TRAVEL = 10;
-    /**
-     * Where one pull comes to rest: the last step with one decimal, "1.0%", and the narrowest figure there is. From 67X
-     * the reading takes a digit more and grows, so the way on to the limit is a second pull, a tap or a key.
-     */
-    const REST = 66;
     const FASTEST = 120;
-    let market = "BTC";
+    /** The market the page opens on is the one its markup has pressed. */
+    let market = switcher.querySelector('[aria-pressed="true"]').dataset.market;
+    let gates = [];
     let leverage = 5;
     let position = 5;
     let target = 5;
@@ -86,7 +92,6 @@
     let last = 0;
     let rolled = 0;
     let held = 0;
-    let wall = Infinity;
     let drag = null;
     let bars = [];
     let width = 0;
@@ -95,25 +100,29 @@
     let grow = 1;
 
     /** The room's right edge at any leverage: 20% of price is the width of the text column. */
-    const reach = (at) => edge + (width - 2 * edge) * clamp(5 * (1 / at - 0.005), 0, 1);
+    const reach = (at) => edge + (width - 2 * edge) * share(market, at);
 
     function measure() {
       width = slider.clientWidth;
       edge = parseFloat(getComputedStyle(reader).paddingLeft);
       grow = parseFloat(getComputedStyle(root).getPropertyValue("--grow"));
-      unit = Math.max(36, (reach(5) - edge) / 20);
+      // From 5X, the fifteen steps to SOL's limit fill the light, so there is always a tick at its far edge.
+      unit = Math.max(36, (reach(5) - edge) / 15);
       paint();
     }
 
     function build() {
-      bars = Array.from({ length: MARKETS[market].max }, (_, index) => {
+      const { max } = MARKETS[market];
+      const state = (at) => reading(market, at).state;
+      gates = Array.from({ length: max - 1 }, (_, index) => index + 1.5).filter((at) => state(at - 0.5) !== state(at + 0.5));
+      bars = Array.from({ length: max }, (_, index) => {
         const line = document.createElement("b");
         const label = document.createElement("u");
         label.textContent = String(index + 1);
         return { line, label };
       });
       ticks.replaceChildren(...bars.flatMap(({ line, label }) => [line, label]));
-      slider.setAttribute("aria-valuemax", String(MARKETS[market].max));
+      slider.setAttribute("aria-valuemax", String(max));
     }
 
     function paint() {
@@ -168,7 +177,7 @@
       for (let done = 0; done < elapsed; done += 4) {
         const dt = Math.min(4, elapsed - done) / 1000;
         velocity += (-w * w * (position - target) - 2 * w * velocity) * dt;
-        position = clamp(position + velocity * dt, 1, wall);
+        position = Math.max(1, position + velocity * dt);
       }
       const rest = Math.abs(position - target) < 0.002 && Math.abs(velocity) < 0.02;
       if (rest) {
@@ -181,7 +190,7 @@
     }
 
     function go(to, seconds = 0.35) {
-      target = clamp(to, 1, Math.min(wall, MARKETS[market].max));
+      target = clamp(to, 1, MARKETS[market].max);
       response = seconds;
       if (reduce.matches) {
         position = target;
@@ -210,9 +219,9 @@
           continue;
         }
         const from = position;
-        const travel = position > 4.9 ? Math.max(LEAST_TRAVEL, (5 * (width - 2 * edge)) / position ** 2) : 40;
-        position = clamp(position - step / travel, 1, Math.min(wall, MARKETS[market].max));
-        const gate = GATES.find((at) => (from - at) * (position - at) < 0);
+        const travel = share(market, position) < 1 ? Math.max(LEAST_TRAVEL, reach(position - 0.5) - reach(position + 0.5)) : 40;
+        position = clamp(position - step / travel, 1, MARKETS[market].max);
+        const gate = gates.find((at) => (from - at) * (position - at) < 0);
         if (gate) {
           position = gate + Math.sign(position - from) * 0.02;
           held = GATE_TRAVEL;
@@ -228,7 +237,6 @@
       drag = null;
       if (moved < 6) {
         // A click or a tap: the ruler goes to the tick that was under it.
-        wall = Infinity;
         const at = event.clientX - slider.getBoundingClientRect().left;
         return go(onTicks && event.type === "pointerup" ? Math.round(position + (reach(position) - at) / unit) : leverage, 0.6);
       }
@@ -246,7 +254,6 @@
       if (event.button !== 0 || event.target.closest("[data-markets]")) return;
       halt();
       held = 0;
-      wall = position < REST ? REST : Infinity;
       surface.setPointerCapture(event.pointerId);
       const onTicks = slider.contains(event.target) && !event.target.closest("[data-needle]");
       drag = { x: event.clientX, moved: 0, onTicks, samples: [{ at: position, time: event.timeStamp }] };
@@ -266,7 +273,6 @@
     surface.addEventListener("pointercancel", release);
     // Left and right follow the needle on screen, as a right to left range does; up and down follow the value.
     slider.addEventListener("keydown", (event) => {
-      wall = Infinity;
       const from = frame ? target : leverage;
       const steps = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
       if (event.key in steps) go(from + steps[event.key]);
@@ -311,7 +317,7 @@
 
   /** The rule at work: one state goes in, and the figure steps on the four screens at once. */
   function machine(root) {
-    const LEVERAGE = { safe: 5, caution: 25, danger: 41 };
+    const LEVERAGE = { safe: 5, caution: 25, danger: 32 };
     const switcher = root.querySelector("[data-states]");
     const buttons = [...switcher.children];
     let timer = 0;
@@ -363,7 +369,6 @@
     const act = result.closest("section");
     const actFilm = act.querySelector("[data-cue]");
     const actScreen = actFilm.querySelector(".pf-screen");
-    const sizeFilm = root.querySelector("[data-steps]");
     const marks = [...root.querySelectorAll("[data-mark]")].map((element) => {
       const [distance, wide, state, name] = element.dataset.mark.split("|");
       const film = element.previousElementSibling?.querySelector?.(".pf-film .pf-screen");
@@ -371,24 +376,14 @@
     });
     const resultMark = marks.find(({ hold }) => hold);
     const actMark = marks.find(({ element }) => element === act);
-    const sizeMark = marks.find(({ element }) => element.contains(sizeFilm));
-    const steps = [];
-    let name = "SOL";
-    for (const token of sizeFilm.dataset.steps.split(" ")) {
-      if (token in MARKETS) name = token;
-      else {
-        const [frame, leverage] = token.split(":").map(Number);
-        steps.push({ from: frame / 60, name, ...reading(name, leverage) });
-      }
-    }
 
     let current = null;
     let shown = null;
     let timer = 0;
     let queued = false;
     let waiting = false;
-    /** What the Leverage film shows now. */
-    let size = null;
+    /** What each film with data-steps shows now, by section. */
+    const live = new Map();
 
     function set(next) {
       if (shown && shown.distance === next.distance && shown.name === next.name) return;
@@ -402,7 +397,7 @@
       if (!current) return;
       const section = current.element.closest("section");
       if (section === act) set(waiting ? actMark : resultMark);
-      else set((section === sizeMark.element && size) || current);
+      else set(live.get(section) ?? current);
     }
 
     /** One state for the line and the band: the position as it stands, or the result. Only Replay takes the result back. */
@@ -441,10 +436,34 @@
       refresh();
     }
 
-    sizeFilm.addEventListener("pf:frame", ({ detail }) => {
-      size = steps.filter(({ from }) => from <= detail + 0.004).pop();
-      refresh();
-    });
+    // data-steps is what a film reads, taken from the film: a market, then frame:distance at 60 frames a second.
+    for (const film of root.querySelectorAll("[data-steps]")) {
+      const section = film.closest("section");
+      const steps = [];
+      let name = "";
+      for (const token of film.dataset.steps.split(" ")) {
+        const [frame, percent] = token.split(":");
+        if (percent) steps.push({ from: frame / 60, name, distance: `${percent}%`, room: Math.min(1, percent / 20), state: percent < 2 ? "danger" : percent < 5 ? "caution" : "safe" });
+        else name = token;
+      }
+      const follow = (step) => {
+        live.set(section, step);
+        refresh();
+      };
+      // A still shows a film at its narrowest, and that is also where a film that plays once comes to rest.
+      const narrowest = () => follow(steps.reduce((least, step) => (step.room < least.room ? step : least)));
+      if (reduce.matches || !film.dataset.webm) narrowest();
+      else follow(steps[0]);
+      film.addEventListener("pf:frame", ({ detail }) => follow(steps.filter(({ from }) => from <= detail + 0.004).pop()));
+      if ("once" in film.dataset) {
+        film.addEventListener("pf:replay", () => follow(steps[0]));
+        film.addEventListener("pf:refused", () => {
+          narrowest();
+          film.dispatchEvent(new Event("pf:rest"));
+        });
+      }
+      reduce.addEventListener("change", narrowest);
+    }
     // The line, the band and the film step on one frame.
     actFilm.addEventListener("pf:frame", ({ detail }) => {
       clearTimeout(timer);
@@ -459,7 +478,6 @@
       if (Math.min(line.top, screen.top) < band.offsetHeight || line.bottom > window.innerHeight) window.scrollBy({ top, behavior: "smooth" });
     });
     actFilm.addEventListener("pf:refused", finish);
-    if (reduce.matches) size = { name: "BTC", ...reading("BTC", 41) };
     reduce.addEventListener("change", finish);
 
     const onScroll = () => {
@@ -477,13 +495,17 @@
   /**
    * A film lies over its poster, so nothing moves when it arrives. It loads one screen before the reader gets to it,
    * plays only while it is in view, and stays paused if the reader paused it. Reduced motion keeps the still.
-   * "pf:frame" carries the second on screen. A film with data-cue tells a story that ends: it begins at data-start,
-   * plays once and rests on its last frame, and its button offers the whole of it again.
+   * "pf:frame" carries the second on screen. A film with data-once tells a story that ends: it begins at data-start,
+   * plays once and rests on its last frame, and its button offers the whole of it again. With data-cue it also waits
+   * for the figure it moves.
    */
   function film(figure) {
     const { webm, mp4, stillAlt, start, cue } = figure.dataset;
-    const poster = figure.querySelector("img");
-    const still = figure.querySelector("source");
+    const once = "once" in figure.dataset;
+    // A film of two takes has a second still beside it, for when there is no film.
+    const screen = figure.querySelector(".pf-screen:not(.pf-other)");
+    const poster = screen.querySelector("img");
+    const still = screen.querySelector("source");
     const button = figure.querySelector("button");
     const posterAlt = poster.alt;
     const stillMedia = still.media;
@@ -524,7 +546,7 @@
 
     function load() {
       video = document.createElement("video");
-      Object.assign(video, { muted: true, loop: !cue, playsInline: true, preload: "auto" });
+      Object.assign(video, { muted: true, loop: !once, playsInline: true, preload: "auto" });
       video.setAttribute("aria-hidden", "true");
       for (const [src, type] of [[webm, "video/webm"], [mp4, "video/mp4"]]) {
         video.append(Object.assign(document.createElement("source"), { src, type }));
@@ -539,7 +561,7 @@
       });
       video.addEventListener("seeked", () => { if (rested) video?.classList.toggle("is-on", atEnd()); });
       video.addEventListener("ended", rest);
-      figure.querySelector(".pf-screen").append(video);
+      screen.append(video);
       video.lastElementChild.addEventListener("error", () => say("pf:refused"));
       button.dataset.ready = "";
       watch();
@@ -648,7 +670,7 @@
     });
   }
 
-  for (const [selector, start] of [["[data-ruler]", ruler], ["[data-ink]", ink], ["[data-trade]", trade], ["[data-film]", film], ["[data-machine]", machine], ["[data-demo]", demo]]) {
+  for (const [selector, start] of [["[data-ruler]", ruler], ["[data-ink]", ink], ["[data-trade]", trade], ["[data-webm]", film], ["[data-machine]", machine], ["[data-demo]", demo]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();
