@@ -169,10 +169,14 @@ export function DemoRoot({
   const clearEvent = useCallback(() => setEventBanner(undefined), []);
 
   // Pending writes: what each became, and the one an open Review is showing.
+  // The account as of the last change, before React has drawn it: two changes in one frame build on each other.
   const demoRef = useRef(demo);
-  useEffect(() => {
-    demoRef.current = demo;
-  });
+  /** The one way the account changes: always from the latest one, never from the one a screen was drawn with. */
+  function change(next: (current: DemoAccount) => DemoAccount): DemoAccount {
+    demoRef.current = next(demoRef.current);
+    setDemo(demoRef.current);
+    return demoRef.current;
+  }
   const [resolutions, setResolutions] = useState<ReadonlyMap<string, PendingOutcome | "stillChecking">>(new Map());
   const reviewPending = useRef<string | undefined>(undefined);
   const settleRef = useRef<(id: string, outcome: PendingOutcome) => void>(() => undefined);
@@ -181,10 +185,10 @@ export function DemoRoot({
   /** A write reached Unknown: it joins the account, holds what its fill would take, and clears later. */
   function hold(request: PendingRequest): string {
     const { id, at } = stamp("pending");
-    setDemo((current) => holdPending(current, request, id, at));
+    change((current) => holdPending(current, request, id, at));
     if (resolve === "stuck") {
       window.setTimeout(() => {
-        setDemo((current) => markStillChecking(current, id));
+        change((current) => markStillChecking(current, id));
         setResolutions((current) => new Map(current).set(id, "stillChecking"));
       }, STILL_CHECKING_MS);
     } else {
@@ -198,8 +202,7 @@ export function DemoRoot({
     const before = demoRef.current;
     const result = resolvePending(before, id, outcome, DEMO_RULES, id);
     if (!result) return;
-    demoRef.current = result.account;
-    setDemo(result.account);
+    change(() => result.account);
     setResolutions((current) => new Map(current).set(id, outcome));
     const row = outcome === "filled" ? resolvedRow(before, result.pending, DEMO_RULES) : undefined;
     // Filled with nothing left to act on (the order filled first, the position ended): that event has its own row.
@@ -363,11 +366,10 @@ export function DemoRoot({
   useEffect(() => {
     if (session.feedError) return;
     const marks = new Map([...markets.values()].filter((m) => !session.isStale(m.symbol)).map((m) => [m.symbol, m.price] as const));
-    const { account: next, events } = applyMarks(demo, marks, DEMO_RULES, () => stamp("opened").id);
+    const { account: next, events } = applyMarks(demoRef.current, marks, DEMO_RULES, () => stamp("opened").id);
     if (events.filled.length === 0 && events.endings.length === 0) return;
     // The fill or trigger is an outside event (the scripted price), so state follows it here.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDemo(next);
+    change(() => next);
     for (const { order, positionId } of events.filled) {
       recordOpened(next, order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
@@ -497,15 +499,13 @@ export function DemoRoot({
   function onOrderOpened(outcome: OrderOutcome) {
     const { preview } = outcome;
     if (outcome.type === "limitOrderPlaced") {
-      setDemo((current) => placeLimit(current, preview, stamp("order").id));
+      change((current) => placeLimit(current, preview, stamp("order").id));
       recordLimitPlaced(preview);
       setLastOpened(undefined);
       return;
     }
     const { id } = stamp("opened");
-    const next = openPosition(demoRef.current, preview, id);
-    demoRef.current = next;
-    setDemo(next);
+    const next = change((current) => openPosition(current, preview, id));
     setOpenedAt((current) => new Map(current).set(id, Date.now()));
     recordOpened(next, preview, `Opened ${sideWord(preview.direction)}`, id);
     setLastOpened(id);
@@ -520,7 +520,7 @@ export function DemoRoot({
       hold({ kind: "cancel", orderId: id, amount: order.preview.margin });
       return;
     }
-    setDemo((current) => cancelLimit(current, id));
+    change((current) => cancelLimit(current, id));
     confirm({ type: "orderCancelled", amount: order.preview.margin });
     recordCancelled(order.preview);
   }
@@ -533,11 +533,11 @@ export function DemoRoot({
     if (!detail) return;
     const { position } = detail;
     setSheet("none");
-    const done = closePosition(demo, position.id, sheetEstimate.share, detail.markPrice, DEMO_RULES);
+    const done = closePosition(demoRef.current, position.id, sheetEstimate.share, detail.markPrice, DEMO_RULES);
     if (!done) return;
     // What returned to available, in cents, as the core credited it: the banner and the ledger read the same figure.
     const { estimate, ending, returned } = done;
-    setDemo(done.account);
+    change(() => done.account);
     const all = ending !== undefined;
     if (ending) {
       setClosed((current) =>
@@ -570,7 +570,7 @@ export function DemoRoot({
     if (!detail) return;
     const { position } = detail;
     // The sheet stays open on its result; Done closes it.
-    setDemo((current) => addMarginTo(current, position.id, amount));
+    change((current) => addMarginTo(current, position.id, amount));
     const after = { ...position, margin: position.margin.plus(amount) };
     // Detail is "{market} {leverage} · {time}" only; the leverage now is the effective one.
     const what = `${position.marketSymbol} ${shownLeverage(after)}`;
@@ -590,7 +590,7 @@ export function DemoRoot({
     if (!detail) return;
     const id = detail.position.id;
     setSheet("none");
-    setDemo((current) => setAutoClose(current, id, autoClose));
+    change((current) => setAutoClose(current, id, autoClose));
     confirm({ type: autoClose.takeProfit === undefined && autoClose.stopLoss === undefined ? "autoCloseRemoved" : "autoCloseSet" });
   }
 
@@ -857,7 +857,7 @@ export function DemoRoot({
           go({ name: "wallet" });
         }}
         onSent={(total, address) => {
-          setDemo((current) => debit(current, total));
+          change((current) => debit(current, total));
           const value = cashAmount(total.negated());
           const detail = `To ${shortAddress(address)}`;
           record({
@@ -884,7 +884,7 @@ export function DemoRoot({
           go({ name: "wallet" });
         }}
         onAdded={(amount) => {
-          setDemo((current) => credit(current, amount));
+          change((current) => credit(current, amount));
           confirm({ type: "fundsAdded", amount });
           const value = cashAmount(amount);
           record({

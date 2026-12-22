@@ -53,7 +53,10 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
   // The estimate is re-read when the close completes, so the result uses the mark at that moment.
   const write = useWrite(
     answer,
-    () => onClosed(closeEstimate(snapshot, share, rules)),
+    () => {
+      onClosed(closeEstimate(snapshot, share, rules));
+      return true;
+    },
     onAnswered,
     onUnknown ? () => onUnknown(closeEstimate(snapshot, share, rules)) : undefined,
   );

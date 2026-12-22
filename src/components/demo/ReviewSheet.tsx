@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useReducer, useRef } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { dollars, liquidationPrice, price, riskPercent } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import type { OrderFlowEvent, OrderFlowState, OrderOutcome } from "@/core/orderFlow";
@@ -81,6 +81,13 @@ function ReviewFlow({
   const resolution = pending.current ? resolutions?.get(pending.current) : undefined;
   const notSent = resolution === "notSent";
 
+  // The ticket behind this sheet, as it is when the answer comes: a balance that no longer covers the order refuses it.
+  const latestProblem = useRef(problem);
+  useEffect(() => {
+    latestProblem.current = problem;
+  });
+  const [refused, setRefused] = useState(false);
+
   // Each new price goes to the flow; it decides whether the move asks for new figures (0.50% or a state change).
   useEffect(() => {
     dispatch({ type: "priceUpdated", preview });
@@ -89,7 +96,9 @@ function ReviewFlow({
   useEffect(() => {
     if (state.type === "submitting") {
       const timer = window.setTimeout(() => {
-        const next: VenueAnswer = answered.current ? "filled" : answer;
+        const stopped = latestProblem.current !== undefined;
+        const next: VenueAnswer = stopped ? "rejected" : answered.current ? "filled" : answer;
+        setRefused(stopped);
         answered.current = true;
         onAnswered(next);
         dispatch({ type: next === "filled" ? "filled" : next === "unknown" ? "timedOut" : next });
@@ -141,6 +150,8 @@ function ReviewFlow({
   // eslint-disable-next-line react-hooks/refs
   } else if (state.type === "rejected" && pending.current) {
     note = notSent ? "Order not sent. Nothing was charged. Check your connection." : "Not placed. Nothing was charged.";
+  } else if (state.type === "rejected" && refused) {
+    note = "Not placed. Nothing was charged.";
   } else if (state.type === "rejected") {
     note = `Not placed. Nothing was charged. ${market.baseAsset} moved more than 0.5% before it filled.`;
   } else if (state.type === "notSent") {

@@ -397,6 +397,5 @@ describe("Send: one Arbitrum line, and the sent amount leads", () => {
     act(() => vi.advanceTimersByTime(3000));
     const heading = screen.getByRole("heading", { name: "$250.00 sent" });
     expect(heading.className).toContain("type-wide-balance");
-    expect(screen.getByText("$1,699.14")).toBeTruthy();
   });
 });

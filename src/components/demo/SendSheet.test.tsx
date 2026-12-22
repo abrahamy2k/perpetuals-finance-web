@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { DEMO_AVAILABLE } from "@/core/demoData";
 import { dollars } from "@/core/format";
@@ -28,7 +29,23 @@ afterEach(() => {
 function setup(outcome: SendOutcome = "sent") {
   const sent: Decimal[] = [];
   const onClose = vi.fn();
-  render(<SendSheet open available={DEMO_AVAILABLE} outcome={outcome} onClose={onClose} onSent={(total) => sent.push(total)} />);
+  /** The account behind the sheet: a send leaves its available balance. */
+  function Account() {
+    const [available, setAvailable] = useState(DEMO_AVAILABLE);
+    return (
+      <SendSheet
+        open
+        available={available}
+        outcome={outcome}
+        onClose={onClose}
+        onSent={(total) => {
+          sent.push(total);
+          setAvailable((current) => current.minus(total));
+        }}
+      />
+    );
+  }
+  render(<Account />);
   return { sent, onClose };
 }
 

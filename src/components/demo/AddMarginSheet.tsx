@@ -136,11 +136,13 @@ function AddMarginForm({
   const write = useWrite(
     answer,
     () => {
-      if (!typed || state.type === "empty") return;
+      // Available fell while this was being answered and no longer covers it: nothing is added, and the note says why.
+      if (!typed || state.type !== "valid") return false;
       onAdded({ amount: typed, available, before: snapshot, after: state.after });
+      return true;
     },
     onAnswered,
-    onUnknown && typed ? () => onUnknown(typed) : undefined,
+    onUnknown && typed && state.type === "valid" ? () => onUnknown(typed) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
   const direction = snapshot.position.direction;

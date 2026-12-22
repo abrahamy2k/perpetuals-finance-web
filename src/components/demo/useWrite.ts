@@ -11,9 +11,10 @@ const LOOKUP_MS = 3000;
 /**
  * A simulated write to the venue (close, add margin): submitting, then done, rejected (nothing
  * changed, Try again) or unknown (no retry; it resolves as done a moment later). The forced answer
- * applies to the first submit only; a retry goes through.
+ * applies to the first submit only; a retry goes through. `onDone` returns false when the write no longer
+ * fits the account as the answer comes: nothing changed, and the form is back.
  */
-export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: () => void, onUnknown?: () => void) {
+export function useWrite(answer: WriteAnswer, onDone: () => boolean, onAnswered: () => void, onUnknown?: () => void) {
   const [phase, setPhase] = useState<WritePhase>("idle");
   const tried = useRef(false);
   const done = useRef(onDone);
@@ -29,8 +30,8 @@ export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: ()
         const next = tried.current ? "done" : answer;
         tried.current = true;
         onAnswered();
-        if (next === "done") done.current();
-        else setPhase(next);
+        if (next !== "done") setPhase(next);
+        else if (!done.current()) setPhase("idle");
       }, ANSWER_MS);
       return () => window.clearTimeout(timer);
     }
@@ -40,7 +41,9 @@ export function useWrite(answer: WriteAnswer, onDone: () => void, onAnswered: ()
       return undefined;
     }
     if (phase === "unknown") {
-      const timer = window.setTimeout(() => done.current(), LOOKUP_MS);
+      const timer = window.setTimeout(() => {
+        if (!done.current()) setPhase("idle");
+      }, LOOKUP_MS);
       return () => window.clearTimeout(timer);
     }
     return undefined;

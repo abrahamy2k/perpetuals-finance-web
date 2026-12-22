@@ -94,17 +94,27 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
   const [address, setAddress] = useState("");
   const [fullAddress, setFullAddress] = useState(false);
   const [attempt, setAttempt] = useState(0);
-  const [startBalance] = useState(available);
+  // The balance as it is now: a limit can fill, or a late write clear, while this is open.
+  const latest = useRef(available);
+  useEffect(() => {
+    latest.current = available;
+  });
 
   const value = AmountInput.value(amount);
-  const amountCheck = checkSendAmount(value, startBalance);
-  const maximum = maxSend(startBalance);
+  const amountCheck = checkSendAmount(value, available);
+  const maximum = maxSend(available);
   const isMax = value !== undefined && value.equals(maximum);
-  const review = value === undefined ? undefined : sendReview(value, startBalance);
+  const review = value === undefined ? undefined : sendReview(value, available);
+  // If the balance no longer covers the amount before it is sent, the amount step comes back and says so.
+  if ((step === "address" || step === "review") && amountCheck !== "valid") setStep("amount");
 
   useEffect(() => {
     if (step !== "sending") return;
     const timer = window.setTimeout(() => {
+      if (checkSendAmount(value, latest.current) !== "valid") {
+        setStep("amount");
+        return;
+      }
       const result = attempt === 0 ? outcome : "sent";
       if (result === "sent" && review) onSent(review.total, normaliseAddress(address));
       else onNotSent?.();
@@ -137,7 +147,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
       >
         <dl className="mt-24 flex w-full flex-col gap-16">
           <Row term="To" detail={shortAddress(address)} />
-          <Row term="Available" detail={dollars(review.availableAfter)} />
+          <Row term="Available" detail={dollars(available)} />
           <Row term="Network" detail={SEND_NETWORK} />
           <Row term="Network fee" detail={dollars(review.fee)} />
           <Row term="Total" detail={dollars(review.total)} />
@@ -208,7 +218,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
               <output aria-live="polite" aria-label={`Amount ${AmountInput.display(amount)}`} className="type-wide-balance text-text-primary">
                 {AmountInput.display(amount)}
               </output>
-              <p className="type-wide-caption text-text-secondary">{dollars(startBalance)} available</p>
+              <p className="type-wide-caption text-text-secondary">{dollars(available)} available</p>
             </div>
             <div className="flex justify-center">
               <button
