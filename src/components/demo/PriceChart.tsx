@@ -10,8 +10,8 @@ import type { Direction } from "@/core/types";
 import { ChartPlot, DimAfterPoint } from "./ChartPlot";
 import type { ChartTouch } from "./chartTouch";
 import { createChartTouch } from "./chartTouch";
-import type { ChartRange, PricePoint } from "./priceHistory";
-import { CHART_RANGES, inRange } from "./priceHistory";
+import type { ChartPoints, ChartRange, PricePoint } from "./priceHistory";
+import { CHART_RANGES, pointsIn } from "./priceHistory";
 
 const WIDTH = 370;
 const HEIGHT = 168;
@@ -64,7 +64,7 @@ export function PriceChart({
   references,
   touch: shared,
 }: {
-  readonly points: readonly PricePoint[];
+  readonly points: readonly PricePoint[] | ChartPoints;
   readonly now: number;
   readonly label: string;
   readonly stale?: boolean;
@@ -81,7 +81,7 @@ export function PriceChart({
   const [own] = useState(createChartTouch);
   const touch = shared ?? own;
   const reading = useSyncExternalStore(touch.subscribe, () => touch.get().on, () => false);
-  const live = inRange(points, range, now);
+  const live = pointsIn(points, range, now);
   const prices = live.map((p) => p.p);
   const liveScale =
     references && prices.length > 1
