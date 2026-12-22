@@ -416,12 +416,15 @@ export class LiveMarketData implements MarketData {
       return false;
     }
     if (at < before.lastMarkAt) return false;
-    if (before.staleSince === undefined) {
+    // A mark 10 s or more after the last one ends a gap, also when the clock that checks it did not run
+    // meanwhile (a tab asleep, a computer woken up).
+    const aged = age(before, at);
+    if (aged.staleSince === undefined) {
       this.freshness.set(market.symbol, markArrived(before, at).freshness);
       this.emit({ type: "price", market, at });
       return true;
     }
-    this.restore(market, at, { staleSince: before.staleSince, restoredAt: at, firstRestoredMark: market.price });
+    this.restore(market, at, { staleSince: aged.staleSince, restoredAt: at, firstRestoredMark: market.price });
     return false;
   }
 
