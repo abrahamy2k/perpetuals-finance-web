@@ -5,6 +5,27 @@ import { useEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
 
+/** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
+let byKeyboard = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (byKeyboard = true), true);
+  window.addEventListener("pointerdown", () => (byKeyboard = false), true);
+}
+
+/**
+ * Opens a sheet on its top. Opening puts the focus on the first control while the sheet is still below the
+ * edge, on its way up, and the browser scrolls the dialog down to follow it: a sheet taller than the screen
+ * then opened on its bottom, with its title cut.
+ * Opened by a finger or the mouse, no control keeps the focus, so none shows a focus ring nobody asked for; Tab
+ * goes on from the top of the sheet. Opened from the keyboard, the focus stays where it landed, with its ring.
+ */
+export function openSheet(element: HTMLDialogElement): void {
+  if (element.open) return;
+  element.showModal();
+  element.scrollTop = 0;
+  if (!byKeyboard && document.activeElement instanceof HTMLElement && element.contains(document.activeElement)) document.activeElement.blur();
+}
+
 /** Exit timing, matched to `demo-sheet-out` in globals.css. */
 const EXIT_MS = 220;
 
@@ -36,7 +57,7 @@ export function SheetDialog({
     if (!element) return;
     if (open) {
       delete element.dataset.leaving;
-      if (!element.open) element.showModal();
+      openSheet(element);
       return;
     }
     const finish = () => {

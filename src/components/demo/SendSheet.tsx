@@ -24,7 +24,7 @@ import {
 } from "@/core/send";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, StaleWrites } from "./Sheet";
+import { InlineNote, PrimaryButton, StaleWrites, openSheet } from "./Sheet";
 
 type Step = "amount" | "address" | "review" | "sending" | SendOutcome;
 
@@ -57,7 +57,7 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (open && !element.open) element.showModal();
+    if (open) openSheet(element);
     if (!open && element.open) element.close();
   }, [open]);
 

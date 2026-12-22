@@ -1,5 +1,6 @@
 "use client";
 
+import { openSheet } from "./Sheet";
 import { meterAxes } from "@/core/meterStyle";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -42,7 +43,7 @@ export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLa
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (open && !element.open) element.showModal();
+    if (open) openSheet(element);
     if (!open && element.open) element.close();
   }, [open]);
 
