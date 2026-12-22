@@ -738,6 +738,7 @@ export function DemoRoot({
     const market = markets.get(screen.symbol);
     content = market ? (
       <MarketDetail
+        key={market.symbol}
         market={market}
         high24h={market.symbol === "SOL-USD" ? DEMO_SOL_STATS.high24h : undefined}
         positions={snapshots.filter((s) => s.position.marketSymbol === market.symbol)}
