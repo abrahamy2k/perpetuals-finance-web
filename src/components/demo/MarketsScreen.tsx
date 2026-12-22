@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { leverage, price, signedPercent } from "@/core/format";
@@ -8,22 +9,27 @@ import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { Glyph } from "./Glyph";
-import { RecentAndMovers, searchMarkets } from "./MarketPicker";
+import { RecentAndMovers, asNow, searchMarkets } from "./MarketPicker";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { FeedErrorNote, StaleNote } from "./StaleNote";
 
-type Filter = "gainers" | "losers" | "max80";
+type Filter = "gainers" | "losers" | "highest";
 
-const FILTERS: ReadonlyArray<{ readonly key: Filter; readonly label: string }> = [
-  { key: "gainers", label: "Gainers" },
-  { key: "losers", label: "Losers" },
-  { key: "max80", label: "80X" },
-];
+/**
+ * The leverage chip. The fixed table has several markets at 80X. On the venue's limits the highest maximum
+ * belongs to one market, so the chip gathers the few that allow 20X or more.
+ */
+export function leverageFilter(markets: readonly LiveMarket[]): { readonly label: string; readonly from: number } {
+  return markets.filter((m) => m.maxLeverage >= 80).length > 1 ? { label: "80X", from: 80 } : { label: "20X+", from: 20 };
+}
 
-/** The list after search and filters. Gainers and Losers sort by the move; 80X keeps the markets that allow it. */
+/** The list after search and filters. Gainers and Losers sort by the move; the leverage chip keeps the markets that allow it. */
 export function filterMarkets(markets: readonly LiveMarket[], query: string, filters: ReadonlySet<Filter>): LiveMarket[] {
   let list = query.trim() === "" ? [...markets] : searchMarkets(markets, query);
-  if (filters.has("max80")) list = list.filter((m) => m.maxLeverage >= 80);
+  if (filters.has("highest")) {
+    const { from } = leverageFilter(markets);
+    list = list.filter((m) => m.maxLeverage >= from);
+  }
   const up = filters.has("gainers");
   const down = filters.has("losers");
   if (up !== down) {
@@ -42,6 +48,10 @@ function Change({ value }: { readonly value: Decimal | undefined }) {
 
 export interface MarketsScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  /** What the list is ordered by, when that is refreshed less often than the prices: rows then do not jump. */
+  readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
+  /** First line under the title: the example prices note. */
+  readonly note?: ReactNode;
   /** The markets last traded, newest first: what Search shows, with the top movers, before anything is typed. */
   readonly recent: readonly string[];
   readonly onOpenMarket: (symbol: string) => void;
@@ -53,14 +63,20 @@ export interface MarketsScreenProps {
   readonly now: number;
 }
 
-/** Markets: search, Gainers, Losers and 80X filters, every market. */
-export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
+/** Markets: search, Gainers, Losers and leverage filters, every market. */
+export function MarketsScreen({ markets, ranking = markets, note, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
   // Search: focusing the field gives the screen to Recent and Top movers, then to the results, with Cancel.
   const [searching, setSearching] = useState(false);
-  const list = filterMarkets([...markets.values()], query, filters);
-  const active = FILTERS.filter((f) => filters.has(f.key)).map((f) => f.label);
+  const ordered = [...ranking.values()];
+  const list = asNow(filterMarkets(ordered, query, filters), markets);
+  const chips: ReadonlyArray<{ readonly key: Filter; readonly label: string }> = [
+    { key: "gainers", label: "Gainers" },
+    { key: "losers", label: "Losers" },
+    { key: "highest", label: leverageFilter(ordered).label },
+  ];
+  const active = chips.filter((f) => filters.has(f.key)).map((f) => f.label);
 
   function toggle(key: Filter) {
     setFilters((current) => {
@@ -81,6 +97,7 @@ export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade
       <TitleBand title="Markets" quiet={searching} />
       <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle quiet={searching}>Markets</ScreenTitle>
+        {note}
         {feedError ? (
           <FeedErrorNote onRetry={onRetry} />
         ) : stale ? (
@@ -125,7 +142,7 @@ export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade
           ) : null
         ) : (
           <div role="group" aria-label="Filters" className="flex gap-8">
-            {FILTERS.map((filter) => {
+            {chips.map((filter) => {
               const on = filters.has(filter.key);
               return (
                 <button
@@ -142,7 +159,7 @@ export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade
           </div>
         )}
         {searching && query.trim() === "" ? (
-          <RecentAndMovers markets={markets} recent={recent} onPick={onOpenMarket} heading="h2" />
+          <RecentAndMovers markets={markets} ranking={ranking} recent={recent} onPick={onOpenMarket} heading="h2" />
         ) : list.length === 0 ? (
           <div role="status" className="flex flex-col items-center gap-12 py-32 text-center">
             <p className="type-body-default text-text-secondary">

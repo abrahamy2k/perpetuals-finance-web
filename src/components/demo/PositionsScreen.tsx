@@ -2,6 +2,7 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import { rowStateLabel } from "@/core/copy";
 import { ZERO } from "@/core/decimal";
@@ -37,6 +38,8 @@ export interface PositionsScreenProps {
   /** Writes still being checked: orders on top, a close or margin as a position's third line. */
   readonly pending?: readonly PendingWrite[] | undefined;
   readonly onOpenPending?: ((id: string) => void) | undefined;
+  /** First line under the title: the example prices note. */
+  readonly note?: ReactNode;
 }
 
 const base = (symbol: string) => symbol.replace(/-USD$/, "");
@@ -56,6 +59,7 @@ export function PositionsScreen({
   openedAt,
   pending = [],
   onOpenPending,
+  note,
 }: PositionsScreenProps) {
   const pendingOrders = pending.filter((p) => p.kind === "open" || p.kind === "limit");
   const pendingOn = (positionId: string) => pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === positionId);
@@ -86,6 +90,7 @@ export function PositionsScreen({
               </>
             )}
           </div>
+          {note}
           {stale ? <StaleNote now={now} /> : null}
         </div>
 

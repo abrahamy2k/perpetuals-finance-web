@@ -13,8 +13,8 @@ import { CoinTitle } from "./CoinMark";
 import { MeterTrack, StateWord } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { HistoryList } from "./PositionsScreen";
-import { PriceChart } from "./PriceChart";
-import type { PricePoint } from "./priceHistory";
+import type { ChartSeries } from "./liveFeed";
+import { ChartOf } from "./PriceChart";
 import { DangerGlyph } from "./Sheet";
 import { StaleNote } from "./StaleNote";
 
@@ -40,6 +40,8 @@ export interface ClosedSummary {
   /** The fill price for an auto close, the liquidation price for a liquidation. */
   readonly price?: Decimal | undefined;
   readonly margin: Decimal;
+  /** A liquidation the candles of a gap showed, once prices were back. */
+  readonly whileDelayed?: boolean | undefined;
 }
 
 export interface PositionDetailProps {
@@ -54,7 +56,8 @@ export interface PositionDetailProps {
   readonly onClose: () => void;
   readonly onEditAutoClose: () => void;
   readonly onBrowseMarkets: () => void;
-  readonly points: readonly PricePoint[];
+  readonly chart: ChartSeries | undefined;
+  readonly onRetryChart: () => void;
   readonly stale: boolean;
   readonly lastUpdate: number | undefined;
   /** A close or margin on this position is still being checked: the banner says so and writes pause. */
@@ -75,7 +78,8 @@ export function PositionDetail({
   onClose,
   onEditAutoClose,
   onBrowseMarkets,
-  points,
+  chart,
+  onRetryChart,
   stale,
   lastUpdate,
   pendingNote,
@@ -104,7 +108,8 @@ export function PositionDetail({
           activity={activity}
           now={now}
           onEditAutoClose={onEditAutoClose}
-          points={points}
+          chart={chart}
+          onRetryChart={onRetryChart}
           stale={stale}
           lastUpdate={lastUpdate}
         />
@@ -169,7 +174,7 @@ function Ended({ closed, activity, now }: { readonly closed: ClosedSummary; read
         <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-primary">
           <DangerGlyph />
           <span>
-            {asset} {side} was liquidated at {at}. You lost the {dollars(closed.margin)} margin on this position. Your other funds were not affected.
+            {asset} {side} was liquidated at {at}{closed.whileDelayed ? " while prices were delayed" : ""}. You lost the {dollars(closed.margin)} margin on this position. Your other funds were not affected.
           </span>
         </p>
         <section aria-label="Result" className="flex flex-col items-center gap-4">
@@ -206,7 +211,8 @@ function Open({
   activity,
   now,
   onEditAutoClose,
-  points,
+  chart,
+  onRetryChart,
   stale,
   lastUpdate,
   pendingNote,
@@ -217,7 +223,8 @@ function Open({
   readonly activity: readonly HistoryEntry[];
   readonly now: number;
   readonly onEditAutoClose: () => void;
-  readonly points: readonly PricePoint[];
+  readonly chart: ChartSeries | undefined;
+  readonly onRetryChart: () => void;
   readonly stale: boolean;
   readonly lastUpdate: number | undefined;
 }) {
@@ -269,8 +276,9 @@ function Open({
           <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
         </p>
       </section>
-      <PriceChart
-        points={points}
+      <ChartOf
+        chart={chart}
+        onRetry={onRetryChart}
         now={now}
         label={`${position.marketSymbol} price`}
         stale={stale}

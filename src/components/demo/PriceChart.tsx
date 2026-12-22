@@ -10,6 +10,7 @@ import type { Direction } from "@/core/types";
 import { ChartPlot, DimAfterPoint } from "./ChartPlot";
 import type { ChartTouch } from "./chartTouch";
 import { createChartTouch } from "./chartTouch";
+import type { ChartSeries } from "./liveFeed";
 import type { ChartPoints, ChartRange, PricePoint } from "./priceHistory";
 import { CHART_RANGES, pointsIn } from "./priceHistory";
 
@@ -18,6 +19,8 @@ const HEIGHT = 168;
 const PAD = 6;
 /** The position chart keeps its scale labels in a gutter right of the plot, so no series, reference line or mark can run through them. */
 const LABEL_GUTTER = 60;
+/** Wide enough for the longest label of the scale: `$187.50` fits in the least, `$0.048000` needs more. */
+const gutterFor = (labels: readonly string[]) => Math.max(LABEL_GUTTER, ...labels.map((label) => label.length * 9 - 3));
 /** The current price mark, in CSS px: drawn as a round mark over the plot and held fully inside it. */
 const MARK = 6;
 /** An entry line above this share of the plot, in percent, has its label where the reading's two lines go. */
@@ -51,6 +54,39 @@ export function chartPaths(points: readonly PricePoint[], domain?: Domain): { li
   return { line, area: `${line}L${WIDTH},${HEIGHT}L0,${HEIGHT}Z`, last: place(lastPoint) };
 }
 
+interface PriceChartProps {
+  readonly points: readonly PricePoint[] | ChartPoints;
+  readonly now: number;
+  readonly label: string;
+  readonly stale?: boolean;
+  /** On a position: a quiet scale, the entry dashed, the liquidation line (Danger colour only in Danger). */
+  readonly references?:
+    | { readonly entry: Decimal; readonly liquidation: Decimal; readonly mark: Decimal; readonly direction: Direction; readonly danger: boolean }
+    | undefined;
+  /** Given by a screen whose big price follows the reading; the label then carries only the time. */
+  readonly touch?: ChartTouch | undefined;
+}
+
+/** A chart whose points may still be on their way, or may not have come. The price above it goes on. */
+export function ChartOf({ chart, onRetry, ...props }: Omit<PriceChartProps, "points"> & { readonly chart: ChartSeries | undefined; readonly onRetry: () => void }) {
+  if (chart?.status === "ready") return <PriceChart {...props} points={chart.points} />;
+  // As tall as the chart and its ranges, so nothing below moves when it arrives.
+  return (
+    <div role="status" className="flex h-[220px] flex-col items-center justify-center gap-4">
+      {chart?.status === "error" ? (
+        <>
+          <p className="type-wide-caption text-text-secondary">The chart did not load.</p>
+          <button type="button" onClick={onRetry} className="type-brand-link min-h-44 px-8 text-brand-accent-soft">
+            Try again
+          </button>
+        </>
+      ) : (
+        <p className="type-wide-caption text-text-secondary">Loading the chart</p>
+      )}
+    </div>
+  );
+}
+
 /**
  * The price chart of a market and of a position: an area in the brand teal, the last price
  * marked, and range chips. Stale draws it in grey. It can be read point by point: while it is, the
@@ -63,18 +99,7 @@ export function PriceChart({
   stale = false,
   references,
   touch: shared,
-}: {
-  readonly points: readonly PricePoint[] | ChartPoints;
-  readonly now: number;
-  readonly label: string;
-  readonly stale?: boolean;
-  /** On a position: a quiet scale, the entry dashed, the liquidation line (Danger colour only in Danger). */
-  readonly references?:
-    | { readonly entry: Decimal; readonly liquidation: Decimal; readonly mark: Decimal; readonly direction: Direction; readonly danger: boolean }
-    | undefined;
-  /** Given by a screen whose big price follows the reading; the label then carries only the time. */
-  readonly touch?: ChartTouch | undefined;
-}) {
+}: PriceChartProps) {
   const [range, setRange] = useState<ChartRange>("1h");
   const gradient = useId();
   const mask = useId();
@@ -99,6 +124,7 @@ export function PriceChart({
     return { x: percent(x, WIDTH), y: percent(y, HEIGHT) };
   };
   const readable = shown.length > 1;
+  const gutter = gutterFor(scale?.gridlines.map((g) => price(g)) ?? []);
   const first = shown[0]?.p;
   const end = shown.at(-1)?.p;
   const yOf = (value: Decimal) => (domain ? (1 - (value.toNumber() - domain.low) / (domain.high - domain.low || 1)) * 100 : 50);
@@ -116,7 +142,7 @@ export function PriceChart({
   return (
     <figure className={`flex flex-col ${scale && !scale.liquidationInside ? "gap-32" : "gap-16"}`}>
       <div className="relative">
-      <div className="relative" style={scale ? { marginRight: LABEL_GUTTER } : undefined}>
+      <div className="relative" style={scale ? { marginRight: gutter } : undefined}>
       <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-[168px] w-full" preserveAspectRatio="none" role="img" aria-label={summary}>
         {scale
           ? scale.gridlines.map((g) => (
@@ -206,7 +232,7 @@ export function PriceChart({
         </div>
       ) : null}
       {readable ? (
-        <div className="absolute inset-0" style={scale ? { right: LABEL_GUTTER } : undefined}>
+        <div className="absolute inset-0" style={scale ? { right: gutter } : undefined}>
           <ChartPlot
             touch={touch}
             points={shown}

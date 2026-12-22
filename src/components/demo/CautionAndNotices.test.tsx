@@ -167,7 +167,8 @@ describe("Caution label with its threshold", () => {
         onClose={() => {}}
         onEditAutoClose={() => {}}
         onBrowseMarkets={() => {}}
-        points={[]}
+        chart={{ status: "ready", points: { minute: [], hour: [], day: [] }, high24h: undefined }}
+        onRetryChart={() => {}}
         stale={false}
         lastUpdate={undefined}
       />,

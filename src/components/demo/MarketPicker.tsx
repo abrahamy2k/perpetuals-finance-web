@@ -22,6 +22,11 @@ export function topMovers(markets: readonly LiveMarket[], exclude: readonly stri
   return coreTopMovers(listed, exclude, (m) => m.symbol, (m) => m.change24h, count);
 }
 
+/** Markets put in order by an earlier reading, with the figures they have now. */
+export function asNow(ordered: readonly LiveMarket[], markets: ReadonlyMap<string, LiveMarket>): LiveMarket[] {
+  return ordered.map((market) => markets.get(market.symbol) ?? market);
+}
+
 /** Search by ticker or name, case and spaces ignored: "sol", "Solana" and "SOL-USD" all find SOL. */
 export function searchMarkets(markets: readonly LiveMarket[], query: string): LiveMarket[] {
   const needle = query.trim().toLowerCase().replace(/\s+/g, "");
@@ -32,21 +37,23 @@ export function searchMarkets(markets: readonly LiveMarket[], query: string): Li
 export interface MarketPickerProps {
   readonly open: boolean;
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  /** The markets as ordered by their moves, when that is refreshed less often than the prices. */
+  readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
   readonly recent: readonly string[];
   readonly onPick: (symbol: string) => void;
   readonly onClose: () => void;
 }
 
 /** New trade: recent markets, then top movers, with search. */
-export function MarketPicker({ open, markets, recent, onPick, onClose }: MarketPickerProps) {
+export function MarketPicker({ open, markets, ranking, recent, onPick, onClose }: MarketPickerProps) {
   return (
     <SheetDialog open={open} labelledBy="picker-title" onClose={onClose}>
-      <PickerBody markets={markets} recent={recent} onPick={onPick} onClose={onClose} />
+      <PickerBody markets={markets} ranking={ranking} recent={recent} onPick={onPick} onClose={onClose} />
     </SheetDialog>
   );
 }
 
-function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps, "open">) {
+function PickerBody({ markets, ranking, recent, onPick, onClose }: Omit<MarketPickerProps, "open">) {
   const [query, setQuery] = useState("");
   const list = [...markets.values()];
   const results = searchMarkets(list, query);
@@ -79,7 +86,7 @@ function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps
               </p>
             )
           ) : (
-            <RecentAndMovers markets={markets} recent={recent} onPick={onPick} heading="h3" />
+            <RecentAndMovers markets={markets} ranking={ranking} recent={recent} onPick={onPick} heading="h3" />
           )}
         </div>
       </section>
@@ -90,17 +97,19 @@ function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps
 /** Before anything is typed, in the picker and in Search: the recent markets, then the ones that moved most. */
 export function RecentAndMovers({
   markets,
+  ranking = markets,
   recent,
   onPick,
   heading,
 }: {
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
   readonly recent: readonly string[];
   readonly onPick: (symbol: string) => void;
   readonly heading: "h2" | "h3";
 }) {
   const recentMarkets = recent.flatMap((symbol) => markets.get(symbol) ?? []);
-  const movers = topMovers([...markets.values()], recent);
+  const movers = asNow(topMovers([...ranking.values()], recent), markets);
   return (
     <div className="flex flex-col gap-32">
       {recentMarkets.length > 0 ? <MarketList title="Recent" id="recent-markets" markets={recentMarkets} onPick={onPick} heading={heading} /> : null}

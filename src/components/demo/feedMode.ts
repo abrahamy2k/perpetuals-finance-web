@@ -9,6 +9,21 @@ export function isFeedMode(value: string | undefined): value is FeedMode {
   return value === "walk" || value === "stale" || value === "error" || value === "frozen";
 }
 
+/**
+ * Where a visit's prices come from. Every visitor gets `live`. `?prices=snapshot` shows the prices saved on
+ * 22 December 2026 (films and captures) and `?prices=table` the fixed table of the tests.
+ */
+export type Prices = "live" | "saved" | "table";
+
+/** The review parameters. A link with one of them keeps the fixed table, unless `prices=` says otherwise. */
+const REVIEW_PARAMETERS = ["feed", "move", "moveAfter", "order", "close", "margin", "send", "add", "resolve", "resolveAfter", "while-away"] as const;
+
+export function pricesFor(params: Readonly<Record<string, string | readonly string[] | undefined>>): Prices {
+  if (params.prices === "snapshot") return "saved";
+  if (params.prices === "table") return "table";
+  return REVIEW_PARAMETERS.some((name) => name in params) ? "table" : "live";
+}
+
 /** One scripted mark for a frozen capture: `?move=SOL-USD:188.00` sets SOL to $188.00 after `afterMs`. */
 export interface ScriptedMove {
   readonly symbol: string;

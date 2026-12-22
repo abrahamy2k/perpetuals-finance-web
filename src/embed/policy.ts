@@ -12,9 +12,12 @@ export const FRAME_ANCESTORS: readonly string[] = [
   "https://*.canvas.webflow.com",
 ];
 
-/** The `Content-Security-Policy` value served on every route. */
+/** Where the demo reads live prices: the venue's public data, over one address for requests and one for its socket. */
+export const PRICE_SOURCES: readonly string[] = ["https://api.hyperliquid.xyz", "wss://api.hyperliquid.xyz"];
+
+/** The `Content-Security-Policy` value served on every route: who may frame the site, and where it may connect. */
 export function contentSecurityPolicy(ancestors: readonly string[] = FRAME_ANCESTORS): string {
-  return `frame-ancestors 'self' ${ancestors.join(" ")}`;
+  return `frame-ancestors 'self' ${ancestors.join(" ")}; connect-src 'self' ${PRICE_SOURCES.join(" ")}`;
 }
 
 /**

@@ -21,7 +21,7 @@ export function SiteChrome({ embed, children }: SiteChromeProps) {
       </header>
       <main className="mx-auto w-full max-w-[1200px] px-16 py-32 lg:px-32 lg:py-48">{children}</main>
       <footer className="type-caption-legal mx-auto w-full max-w-[1200px] px-16 pb-32 text-text-secondary lg:px-32">
-        <p>Demo data. No real prices, balances or results. Archivo is used under the SIL Open Font License 1.1.</p>
+        <p>The demo runs on live prices; money, orders and positions are simulated. The studies use demo data. Archivo is used under the SIL Open Font License 1.1.</p>
       </footer>
     </>
   );

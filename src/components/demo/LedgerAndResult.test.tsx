@@ -165,6 +165,18 @@ describe("the position chart reads against the position", () => {
     expect(mark.style.top).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
   });
 
+  it("widens the gutter for prices with six decimals", () => {
+    const { container } = render(
+      <PriceChart
+        points={points(0.0471, 0.04742)}
+        now={1_000_000 + 29 * 60_000}
+        label="DOGE-USD price"
+        references={{ entry: exact("0.047877"), liquidation: exact("0.045357"), mark: exact("0.04742"), direction: "long", danger: false }}
+      />,
+    );
+    expect((container.querySelector("svg")!.parentElement as HTMLElement).style.marginRight).toBe("78px");
+  });
+
   it("keeps a far liquidation off the plot as an edge label", () => {
     render(
       <PriceChart

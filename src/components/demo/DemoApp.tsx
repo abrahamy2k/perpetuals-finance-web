@@ -4,9 +4,12 @@ import type { ReactNode } from "react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { SendOutcome } from "@/core/send";
-import { meterAxes } from "@/core/meterStyle";
-import { DemoRoot } from "./DemoRoot";
-import type { FeedMode, PendingResolve, ScriptedMove } from "./feedMode";
+import type { DemoAccount } from "@/core/account";
+import type { LiveTransport } from "@/core/live";
+import { SAVED_DAY, browserTransport, startLive } from "@/core/live";
+import { DemoRoot, LiveRoot } from "./DemoRoot";
+import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode";
+import { LiveFeed } from "./liveFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
 const ACKNOWLEDGED = "perpetuals-demo-notice";
@@ -78,17 +81,61 @@ function acknowledge(): void {
   try {
     window.sessionStorage.setItem(ACKNOWLEDGED, "1");
   } catch {
-    // Storage can be blocked (private mode, embedded frames): the notice simply shows again next time.
+    // Storage can be blocked (private mode, embedded frames): the demo opens and the notice shows again next time.
   }
   for (const listener of listeners) listener();
 }
 
+type Phase =
+  | { readonly name: "notice" }
+  | { readonly name: "waiting" }
+  | { readonly name: "failed" }
+  | { readonly name: "live"; readonly feed: LiveFeed; readonly start: DemoAccount }
+  /** Example prices, chosen after live ones did not answer. */
+  | { readonly name: "example" };
+
+const PRIMARY =
+  "type-brand-button min-h-48 rounded-full bg-fill-primary px-24 text-text-primary shadow-[inset_0_0_0_1px_var(--color-border-glass)] transition-colors duration-150 ease-out hover:bg-fill-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
+const SECONDARY =
+  "type-brand-button min-h-48 rounded-full px-24 text-brand-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
+
+function Notice({ children }: { readonly children: ReactNode }) {
+  return (
+    <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
+      <h1 className="sr-only">Perpetuals Finance, web demo</h1>
+      {children}
+    </main>
+  );
+}
+
+/** Live prices are asked for while this is on screen, and only then. */
+function Waiting({ transport, onResult }: { readonly transport: LiveTransport | undefined; readonly onResult: (phase: Phase) => void }) {
+  useEffect(() => {
+    const feed = new LiveFeed(transport ?? browserTransport());
+    return startLive(feed.data, (result) => {
+      if (result.type === "failed") return onResult({ name: "failed" });
+      feed.show();
+      onResult({ name: "live", feed, start: result.account });
+    });
+  }, [transport, onResult]);
+  return (
+    <Notice>
+      <p role="status" className="type-wide-label text-text-primary">
+        Getting live prices
+      </p>
+    </Notice>
+  );
+}
+
 /**
- * The demo shell. Before any figure is shown it says, once per visit, that the demo runs on demo data
- * with simulated funds. The product screens themselves carry no demo labels.
+ * The demo shell. Before any figure is shown, and before the browser talks to anyone else, it says once per
+ * visit where the prices come from and what is simulated. If live prices do not answer the person chooses:
+ * try again, or example prices, which the screens then name. A visit never moves from one to the other by itself.
  */
 export function DemoApp({
   glass,
+  prices = "live",
+  transport,
   sendOutcome = "sent",
   addFundsOutcome = "added",
   orderAnswer = "filled",
@@ -103,6 +150,9 @@ export function DemoApp({
   whileAway = false,
 }: {
   readonly glass: "auto" | "solid";
+  readonly prices?: Prices;
+  /** The browser's own unless a test gives one. */
+  readonly transport?: LiveTransport | undefined;
   readonly sendOutcome?: SendOutcome;
   readonly addFundsOutcome?: AddFundsOutcome;
   readonly orderAnswer?: VenueAnswer;
@@ -121,21 +171,73 @@ export function DemoApp({
 }) {
   const seen = useSyncExternalStore(subscribe, acknowledged, () => false);
   const wide = useSyncExternalStore(subscribeWide, isWide, () => false);
-  const root = (slot: HTMLElement | null) => (
-    <DemoRoot
-      sendOutcome={sendOutcome}
-      addFundsOutcome={addFundsOutcome}
-      orderAnswer={orderAnswer}
-      closeAnswer={closeAnswer}
-      marginAnswer={marginAnswer}
-      feed={feed}
-      move={move}
-      resolve={resolve}
-      resolveAfterMs={resolveAfterMs}
-      whileAway={whileAway}
-      contextSlot={slot}
-    />
-  );
+  const [phase, setPhase] = useState<Phase>({ name: "notice" });
+  const visit = { sendOutcome, addFundsOutcome, orderAnswer, closeAnswer, marginAnswer, resolve, resolveAfterMs, whileAway };
+  const framed = (root: (slot: HTMLElement | null) => ReactNode) => (wide ? <Framed>{root}</Framed> : root(null));
+
+  function open() {
+    acknowledge();
+    setPhase({ name: "waiting" });
+  }
+
+  let content: ReactNode;
+  if (phase.name === "notice" && !seen) {
+    content = (
+      <Notice>
+        {prices === "live" ? (
+          <>
+            <p className="type-wide-label text-text-primary">Prices are live. Money, orders and positions are simulated.</p>
+            <p className="type-wide-caption text-text-secondary">
+              Opening the demo connects your browser to Hyperliquid&apos;s public prices. It has no link with Hyperliquid. The three open
+              positions are examples, placed around the current price.
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="type-wide-label text-text-primary">Every figure here is demo data. No real orders or funds exist.</p>
+            <p className="type-wide-caption text-text-secondary">
+              {prices === "saved"
+                ? `Example prices from ${SAVED_DAY}, moved by a script, not the market. The three open positions are examples.`
+                : "Prices follow a scripted walk, not the market. It recreates the iOS app in the browser, screen by screen."}
+            </p>
+          </>
+        )}
+        <button type="button" onClick={open} className={PRIMARY}>
+          Open the demo
+        </button>
+      </Notice>
+    );
+  } else if (prices !== "live") {
+    content = framed((slot) => <DemoRoot source={prices} feed={feed} move={move} contextSlot={slot} {...visit} />);
+  } else if (phase.name === "live") {
+    content = framed((slot) => <LiveRoot feed={phase.feed} start={phase.start} contextSlot={slot} {...visit} />);
+  } else if (phase.name === "example") {
+    content = framed((slot) => (
+      <DemoRoot source="saved" feed="walk" contextSlot={slot} onRestartLive={() => setPhase({ name: "waiting" })} {...visit} />
+    ));
+  } else if (phase.name === "failed") {
+    content = (
+      <Notice>
+        <div role="alert" className="flex flex-col gap-24">
+          <p className="type-wide-label text-text-primary">Live prices did not answer.</p>
+          <p className="type-wide-caption text-text-secondary">
+            You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script.
+          </p>
+        </div>
+        <div className="flex flex-col gap-8">
+          <button type="button" onClick={() => setPhase({ name: "waiting" })} className={PRIMARY}>
+            Try again
+          </button>
+          <button type="button" onClick={() => setPhase({ name: "example" })} className={SECONDARY}>
+            Open with example prices
+          </button>
+        </div>
+      </Notice>
+    );
+  } else {
+    content = <Waiting transport={transport} onResult={setPhase} />;
+  }
+
   return (
     <div
       data-glass={glass}
@@ -143,31 +245,7 @@ export function DemoApp({
       data-contrast={contrast === "more" ? "more" : undefined}
       className="min-h-dvh bg-bg-canvas"
     >
-      {seen ? (
-        wide ? <Framed>{root}</Framed> : root(null)
-      ) : (
-        <main className="mx-auto flex min-h-dvh w-full max-w-[402px] flex-col justify-center gap-24 px-24">
-          <h1 className="sr-only">Perpetuals Finance, web demo</h1>
-          {/* Demo data first, before any figure; then the product's phrase as its specimen. */}
-          <p className="type-wide-label text-text-primary">Every figure here is demo data. No real orders or funds exist.</p>
-          <p className="flex items-baseline gap-8" aria-hidden="true">
-            <span className="demo-distance-figure text-[20px] leading-[24px] text-text-primary" style={{ fontVariationSettings: meterAxes("safe") }}>
-              19.5%
-            </span>
-            <span className="type-body-default text-text-secondary">to liquidation</span>
-          </p>
-          <p className="type-wide-caption text-text-secondary">
-            Prices follow a scripted walk, not the market. It recreates the iOS app in the browser, screen by screen.
-          </p>
-          <button
-            type="button"
-            onClick={acknowledge}
-            className="type-brand-button min-h-48 rounded-full bg-fill-primary px-24 text-text-primary shadow-[inset_0_0_0_1px_var(--color-border-glass)] transition-colors duration-150 ease-out hover:bg-fill-primary-pressed focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent"
-          >
-            Open the demo
-          </button>
-        </main>
-      )}
+      {content}
     </div>
   );
 }

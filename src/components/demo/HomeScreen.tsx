@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import type { ReactNode } from "react";
 import { useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import type { HomeAction } from "@/core/home";
@@ -10,6 +11,7 @@ import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
 import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
+import { asNow } from "./MarketPicker";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { DangerGlyph } from "./Sheet";
@@ -98,6 +100,10 @@ function MarketRow({ market, subtitle, onOpen }: { readonly market: LiveMarket; 
 
 export interface HomeScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  /** What the gainers and losers are ordered by, when that is refreshed less often than the prices. */
+  readonly ranking?: ReadonlyMap<string, LiveMarket> | undefined;
+  /** First line under total equity: the example prices note. */
+  readonly note?: ReactNode;
   readonly account: AccountSummary;
   /** The reward cards as the account stands: "Trade XRP", then "Paid" (src/core/rewards.ts). */
   readonly rewards: readonly RewardCard[];
@@ -163,15 +169,16 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
-export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
+export function HomeScreen({ markets, ranking = markets, note, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
   const [hidden, setHidden] = useState(false);
   const caption = homeCaption(account.equity, account.available);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
   const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
   const [spoken, setSpoken] = useState({ key: slotKey, text: "" });
   if (spoken.key !== slotKey) setSpoken({ key: slotKey, text: lineAnnouncement(line) });
-  const list = [...markets.values()];
-  const { gainers, losers } = gainersAndLosers(list);
+  const movers = gainersAndLosers([...ranking.values()]);
+  const gainers = asNow(movers.gainers, markets);
+  const losers = asNow(movers.losers, markets);
   const homeMarkets = HOME_MARKETS.flatMap(({ symbol, subtitle }) => {
     const market = markets.get(symbol);
     return market ? [{ market, subtitle }] : [];
@@ -222,6 +229,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
+        {note}
         {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="w-[370px] max-w-[calc(100%-32px)]" /> : null}
         {status?.kind === "stale" ? (
           <p className="demo-note type-wide-caption flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
@@ -278,6 +286,8 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         </section>
 
         <div className="flex w-full flex-col gap-48">
+          {/* On a day when nothing rose, or nothing fell, that list is not there. */}
+          {gainers.length > 0 ? (
           <section aria-labelledby="gainers-title" className="flex flex-col gap-20">
             <SectionTitle id="gainers-title">Top gainers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
@@ -286,6 +296,8 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               ))}
             </ul>
           </section>
+          ) : null}
+          {losers.length > 0 ? (
           <section aria-labelledby="losers-title" className="flex flex-col gap-20">
             <SectionTitle id="losers-title">Top losers</SectionTitle>
             <ul className="grid grid-cols-[repeat(3,max-content)] justify-between gap-x-8 px-16 max-[380px]:px-12">
@@ -294,6 +306,7 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
               ))}
             </ul>
           </section>
+          ) : null}
         </div>
 
         <section
