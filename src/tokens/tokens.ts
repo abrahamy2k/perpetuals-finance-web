@@ -149,6 +149,8 @@ export const textStyles = {
   "caption-legal": style(12, 16, 100, 400),
   /* Direction C (brand alignment): wide is what you read, normal width is what you press. */
   "wide-balance": style(44, 52, 125, 480, { tabular: true }),
+  /* A card's headline: the distance to liquidation on Positions. */
+  "wide-figure": style(28, 32, 125, 480, { trackingPercent: -1, tabular: true }),
   "wide-section": style(16, 20, 125, 550, { trackingPercent: 5 }),
   "wide-banner": style(17, 22, 125, 550, { trackingPercent: 0.6 }),
   "wide-ticker": style(16, 20, 125, 550, { trackingPercent: 1.25 }),

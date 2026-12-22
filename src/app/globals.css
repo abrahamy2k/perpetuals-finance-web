@@ -199,6 +199,15 @@
   font-variant-numeric: tabular-nums;
 }
 
+@utility type-wide-figure {
+  font-size: 28px;
+  line-height: 32px;
+  font-weight: 480;
+  font-variation-settings: "wdth" 125, "wght" 480;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
 @utility type-wide-section {
   font-size: 16px;
   line-height: 20px;
@@ -929,6 +938,65 @@ html:has([data-title-band]),
 .demo-ticket-rows {
   background-color: rgba(255, 255, 255, 0.04);
   box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
+}
+
+/*
+ * Positions. The quiet group, for Safe and pending rows: the ticket rows' material over the glass card's own ink,
+ * so small text holds AA over the field's warm corner. A card or row too narrow for two columns (a small phone, a
+ * page zoomed for larger text) drops the coin, then stacks.
+ */
+.demo-quiet-group {
+  background-image: linear-gradient(rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.04)), linear-gradient(rgba(4, 18, 30, 0.62), rgba(4, 18, 30, 0.62));
+  box-shadow: inset 0 0 0 0.5px var(--color-glass-rim-side);
+}
+
+[data-glass="solid"] .demo-quiet-group {
+  background-image: none;
+  background-color: var(--color-bg-sheet);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-quiet-group {
+    background-image: none;
+    background-color: var(--color-bg-sheet);
+  }
+}
+
+.demo-position-list > [data-divided]::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.demo-quiet-rows > li + li {
+  border-top: 0.5px solid rgba(255, 255, 255, 0.08);
+}
+
+.demo-position-list {
+  container-type: inline-size;
+}
+
+@container (max-width: 300px) {
+  .demo-position-coin-row {
+    display: none;
+  }
+}
+
+@container (max-width: 280px) {
+  .demo-position-coin {
+    display: none;
+  }
+
+  .demo-position-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+
+  .demo-position-result {
+    align-items: flex-start;
+  }
 }
 
 .demo-ticket-rows > div + div {

@@ -18,6 +18,9 @@ export function useReduceMotion(): boolean {
   return useSyncExternalStore(subscribe, reducedMotion, () => false);
 }
 
+/** The step, in ms: a state that changes, a block that opens, a position that changes form. On `ease/out-quart`. */
+export const STEP_MS = 240;
+
 /**
  * The splash, in ms. The field comes in from the canvas colour over `field`. The mark eases in over `logo`,
  * starting `logoDelay` after the field began. Home waits for live prices and for the mark to have rested
@@ -44,4 +47,4 @@ export const HOME_ENTRANCE_MS = { rise: 360, apart: 50, all: 800 } as const;
  * `sheet`; the figure holds its old width through `hold` more, long enough to be read, then steps once.
  * The CSS that draws each part (`demo-form-out`, `demo-result-in`, `demo-sheet-resize`, `demo-figure-step`) uses the same values.
  */
-export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200, step: 240 } as const;
+export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200, step: STEP_MS } as const;

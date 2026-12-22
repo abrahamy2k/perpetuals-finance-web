@@ -141,10 +141,9 @@ describe("Home", () => {
 describe("Caution label with its threshold", () => {
   it("says the short threshold on the row, set by the distance floor", () => {
     renderPositions();
-    // Rows take the short label so they keep two lines.
-    // Drawn with an 8 pt gap and no dot; read as "· Caution · under 5%".
+    // On its own line under the figure; read as "· Caution · under 5%".
     expect(screen.getByText("Caution · under 5%").textContent).toBe("· Caution · under 5%");
-    expect(screen.getByText(/to liquidation at \$0\.2118/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: /4\.3% to liquidation at \$0\.2118/ })).toBeTruthy();
   });
 
   it("says the short buffer threshold when the loss set it", () => {
