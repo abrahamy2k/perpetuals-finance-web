@@ -802,11 +802,11 @@ html:has([data-title-band]),
 }
 
 /*
- * The mark ends 63.4% down the image, which covers the ground from its centre: 13.4% of the image's height
+ * The mark ends 60.2% down the image, which covers the ground from its centre: 10.2% of the image's height
  * under the middle, plus 24 px of air. On a short screen this gives way before the words do.
  */
 .demo-splash-under-mark {
-  flex: 0 1 calc(50% + max(13.4cqh, 29.13cqw) + 24px);
+  flex: 0 1 calc(50% + max(10.2cqh, 22.18cqw) + 24px);
 }
 
 .demo-splash-words {
