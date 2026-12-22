@@ -8,8 +8,8 @@ import { CoinMark } from "./CoinMark";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { Glyph } from "./Glyph";
-import { searchMarkets } from "./MarketPicker";
-import { StaleNote } from "./StaleNote";
+import { RecentAndMovers, searchMarkets } from "./MarketPicker";
+import { FeedErrorNote, StaleNote } from "./StaleNote";
 
 type Filter = "gainers" | "losers" | "max80";
 
@@ -41,6 +41,8 @@ function Change({ value }: { readonly value: Decimal | undefined }) {
 
 export interface MarketsScreenProps {
   readonly markets: ReadonlyMap<string, LiveMarket>;
+  /** The markets last traded, newest first: what Search shows, with the top movers, before anything is typed. */
+  readonly recent: readonly string[];
   readonly onOpenMarket: (symbol: string) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
@@ -51,10 +53,10 @@ export interface MarketsScreenProps {
 }
 
 /** Markets: search, Gainers, Losers and 80X filters, every market. */
-export function MarketsScreen({ markets, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
+export function MarketsScreen({ markets, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
-  // Search: focusing the field gives the screen to the results, with Cancel.
+  // Search: focusing the field gives the screen to Recent and Top movers, then to the results, with Cancel.
   const [searching, setSearching] = useState(false);
   const list = filterMarkets([...markets.values()], query, filters);
   const active = FILTERS.filter((f) => filters.has(f.key)).map((f) => f.label);
@@ -78,12 +80,7 @@ export function MarketsScreen({ markets, onOpenMarket, onTab, onNewTrade, feedEr
       <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[72px] pb-[136px]">
         <h1 className={searching ? "sr-only" : "type-title-sheet text-center text-text-primary"}>Markets</h1>
         {feedError ? (
-          <div role="status" className="demo-note flex items-center justify-between gap-12 rounded-[16px] px-16 py-12">
-            <span className="type-wide-caption text-text-secondary">Prices are not updating. Check your connection.</span>
-            <button type="button" onClick={onRetry} className="type-brand-link min-h-44 shrink-0 px-8 text-brand-accent-soft">
-              Try again
-            </button>
-          </div>
+          <FeedErrorNote onRetry={onRetry} />
         ) : stale ? (
           <StaleNote now={now} />
         ) : null}
@@ -142,7 +139,9 @@ export function MarketsScreen({ markets, onOpenMarket, onTab, onNewTrade, feedEr
             })}
           </div>
         )}
-        {list.length === 0 ? (
+        {searching && query.trim() === "" ? (
+          <RecentAndMovers markets={markets} recent={recent} onPick={onOpenMarket} heading="h2" />
+        ) : list.length === 0 ? (
           <div role="status" className="flex flex-col items-center gap-12 py-32 text-center">
             <p className="type-body-default text-text-secondary">
               {query.trim() !== ""

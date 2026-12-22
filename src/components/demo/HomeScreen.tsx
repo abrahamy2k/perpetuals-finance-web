@@ -12,6 +12,7 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { DangerGlyph } from "./Sheet";
 import { Glyph } from "./Glyph";
+import { FeedErrorNote } from "./StaleNote";
 import type { RewardCard } from "@/core/rewards";
 import { RewardsCarousel } from "./RewardsCarousel";
 
@@ -189,18 +190,12 @@ export function HomeScreen({ markets, account, rewards, onAction, onTab, onOpenM
         <span role="status" aria-live="polite" className="sr-only">
           {spoken.text}
         </span>
-        {status ? (
-          <div className="demo-note -mt-8 flex w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-12 rounded-[16px] px-16 py-12">
-            <span className="type-wide-caption flex gap-8 text-text-secondary">
-              <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
-              {status.kind === "error" ? "Prices are not updating. Check your connection." : "Prices are delayed. Reconnecting."}
-            </span>
-            {status.kind === "error" ? (
-              <button type="button" onClick={status.onRetry} className="type-brand-link min-h-44 shrink-0 px-8 text-brand-accent-soft">
-                Try again
-              </button>
-            ) : null}
-          </div>
+        {status?.kind === "error" ? <FeedErrorNote onRetry={status.onRetry} className="-mt-8 w-[370px] max-w-[calc(100%-32px)]" /> : null}
+        {status?.kind === "stale" ? (
+          <p className="demo-note type-wide-caption -mt-8 flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
+            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
+            Prices are delayed. Reconnecting.
+          </p>
         ) : null}
         <section aria-labelledby="equity-label" className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8">
           <p id="equity-label" className="type-wide-label text-text-secondary">

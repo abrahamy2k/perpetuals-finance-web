@@ -739,6 +739,7 @@ export function DemoRoot({
     content = (
       <MarketsScreen
         markets={markets}
+        recent={recent}
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}

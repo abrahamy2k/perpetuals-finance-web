@@ -49,10 +49,6 @@ export function MarketPicker({ open, markets, recent, onPick, onClose }: MarketP
 function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps, "open">) {
   const [query, setQuery] = useState("");
   const list = [...markets.values()];
-  const recentMarkets = recent.flatMap((symbol) => {
-    const market = markets.get(symbol);
-    return market ? [market] : [];
-  });
   const results = searchMarkets(list, query);
   const searching = query.trim() !== "";
 
@@ -83,13 +79,32 @@ function PickerBody({ markets, recent, onPick, onClose }: Omit<MarketPickerProps
               </p>
             )
           ) : (
-            <div className="flex flex-col gap-32">
-              {recentMarkets.length > 0 ? <MarketList title="Recent" id="picker-recent" markets={recentMarkets} onPick={onPick} /> : null}
-              <MarketList title="Top movers" id="picker-movers" markets={topMovers(list, recent)} onPick={onPick} />
-            </div>
+            <RecentAndMovers markets={markets} recent={recent} onPick={onPick} heading="h3" />
           )}
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Before anything is typed, in the picker and in Search: the recent markets, then the ones that moved most. */
+export function RecentAndMovers({
+  markets,
+  recent,
+  onPick,
+  heading,
+}: {
+  readonly markets: ReadonlyMap<string, LiveMarket>;
+  readonly recent: readonly string[];
+  readonly onPick: (symbol: string) => void;
+  readonly heading: "h2" | "h3";
+}) {
+  const recentMarkets = recent.flatMap((symbol) => markets.get(symbol) ?? []);
+  const movers = topMovers([...markets.values()], recent);
+  return (
+    <div className="flex flex-col gap-32">
+      {recentMarkets.length > 0 ? <MarketList title="Recent" id="recent-markets" markets={recentMarkets} onPick={onPick} heading={heading} /> : null}
+      {movers.length > 0 ? <MarketList title="Top movers" id="top-movers" markets={movers} onPick={onPick} heading={heading} /> : null}
     </div>
   );
 }
@@ -99,17 +114,19 @@ function MarketList({
   id,
   markets,
   onPick,
+  heading: Heading = "h3",
 }: {
   readonly title: string;
   readonly id: string;
   readonly markets: readonly LiveMarket[];
   readonly onPick: (symbol: string) => void;
+  readonly heading?: "h2" | "h3";
 }) {
   return (
     <section aria-labelledby={id} className="flex flex-col gap-8">
-      <h3 id={id} className="type-wide-section text-text-primary">
+      <Heading id={id} className="type-wide-section text-text-primary">
         {title}
-      </h3>
+      </Heading>
       <ul className="flex flex-col">
         {markets.map((market) => (
           <li key={market.symbol}>
