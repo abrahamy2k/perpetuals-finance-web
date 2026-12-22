@@ -844,18 +844,6 @@ html:not(.js) .pf-ruler-focus {
   .pf-stayed .pf-screen:first-child {
     aspect-ratio: 390 / 332;
   }
-
-  .pf-pair section + section {
-    margin-top: 24px;
-  }
-
-  .pf-pair .pf-h2 + * {
-    margin-top: 16px;
-  }
-
-  .pf-pair figure {
-    margin-top: 20px;
-  }
 }
 
 .pf :is(.pf-market, .pf-watch) :is(.pf-kept, .pf-rejected) {
@@ -927,6 +915,7 @@ html:not(.js) .pf-ruler-focus {
 
 .pf-film {
   display: grid;
+  align-content: start;
   grid-template-columns: minmax(0, 1fr) auto;
   column-gap: 16px;
 }
@@ -984,6 +973,15 @@ html:not(.js) .pf-ruler-focus {
 
 .pf-pair-film:not([data-webm]) > .pf-screen {
   grid-column: auto;
+}
+
+/* Both cut at the same line, so the two distances are read against each other. */
+.pf-pair-film > .pf-screen {
+  aspect-ratio: 390 / 384;
+}
+
+.pf-pair-film[data-webm] > .pf-screen {
+  aspect-ratio: 804 / 1748;
 }
 
 .pf-pair-film:not([data-webm]) > figcaption {
@@ -1071,7 +1069,7 @@ html:not(.js) .pf-toggle {
 
 .pf-result .pf-slot {
   min-width: 0;
-  width: 3.7em;
+  width: 2.95em;
   transition: transform var(--step);
 }
 
@@ -1144,6 +1142,16 @@ html:not(.js) .pf-toggle {
 
 .pf-card-glass {
   background: linear-gradient(160deg, #3b4650, #17252f 62%, #0f1f2a);
+}
+
+/* The opened trade has no card: it stands on the app's own light. */
+.pf-card-open {
+  background: linear-gradient(rgba(2, 15, 26, 0.5), rgba(2, 15, 26, 0.66)), var(--ink) url("media/room.webp") 0 0 / cover no-repeat;
+}
+
+.pf-card-open > p:first-child {
+  color: #fff;
+  font-variation-settings: "wdth" 100, "wght" 600;
 }
 
 .pf-split {
@@ -1524,8 +1532,13 @@ html:not(.js) .pf-toggle {
     grid-column: 1 / span 6;
   }
 
-  .pf-went {
+  .pf-largest {
     grid-column: 7 / -1;
+  }
+
+  .pf-four {
+    grid-template-columns: repeat(4, minmax(0, 201px));
+    gap: 20px;
   }
 
   /* 5 */
@@ -1545,7 +1558,7 @@ html:not(.js) .pf-toggle {
     align-self: center;
   }
 
-  .pf-handoff {
+  .pf-review .pf-film {
     grid-column: 7 / -1;
   }
 
@@ -1613,23 +1626,27 @@ html:not(.js) .pf-toggle {
     padding-bottom: 56px;
   }
 
-  /* 9 and 10, side by side */
-  .pf-pair > * {
+  /* 9 */
+  .pf-handoff {
     grid-column: 1 / span 6;
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: 1 / span 3;
-    row-gap: 20px;
+    grid-row: 1;
+    align-self: center;
   }
 
-  .pf-pair > * + * {
+  .pf-answers .pf-text {
     grid-column: 7 / -1;
+    align-self: center;
   }
 
   /* 11 */
   .pf-surfaces {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
+  }
+
+  /* The trade as it opens stands between deciding and holding, as wide as both. */
+  .pf-surfaces li:nth-child(3) {
+    grid-column: 1 / -1;
   }
 
   .pf-surfaces li {
@@ -1879,21 +1896,19 @@ html:not(.js) .pf-toggle {
     align-self: end;
   }
 
-  .pf-stayed {
+  .pf-stayed,
+  .pf-largest,
+  .pf-went {
     grid-column: span 4;
   }
 
-  .pf-went {
-    grid-column: span 8;
-  }
-
   .pf-four {
-    grid-template-columns: repeat(4, minmax(0, 201px));
-    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 201px));
+    gap: 16px;
   }
 
   .pf-four .pf-screen {
-    aspect-ratio: 402 / 1000;
+    aspect-ratio: 402 / 590;
     border-radius: 18px;
   }
 
@@ -1920,11 +1935,12 @@ html:not(.js) .pf-toggle {
 
   /* 6 */
   .pf-review .pf-text {
-    grid-column: 1 / span 6;
+    grid-column: 1 / span 5;
   }
 
-  .pf-handoff {
-    grid-column: 8 / -1;
+  .pf-review .pf-film:not([data-webm]) {
+    grid-column: 6 / -1;
+    column-gap: 24px;
   }
 
   /* 7 */
@@ -1953,23 +1969,27 @@ html:not(.js) .pf-toggle {
 
   /* 1.5% is shorter than 10.8%, and the reading before is not there yet: the words close up to it. */
   .pf-result.is-waiting .pf-result-words {
-    transform: translateX(-7.2em);
-  }
-
-  /* 9 and 10 */
-  .pf-pair .pf-h2 {
-    font-size: 32px;
-    line-height: 40px;
-  }
-
-  .pf-pair figure {
-    max-width: 486px;
+    transform: translateX(-5.5em);
   }
 
   /* Large: this is the picture of the paper half. */
   .pf-surfaces {
-    --k: 1.6;
+    --k: 1.3;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 24px;
+  }
+
+  .pf-surfaces li {
+    grid-column: span 2;
+  }
+
+  .pf-surfaces li:nth-child(3) {
+    grid-column: span 2;
+  }
+
+  .pf-surfaces li:nth-child(n + 4) {
+    --k: 1.6;
+    grid-column: span 3;
   }
 
   .pf-card {
@@ -2038,6 +2058,7 @@ html:not(.js) .pf-toggle {
 
   .pf-pair-film[data-webm] > .pf-screen {
     grid-column: auto;
+    aspect-ratio: 390 / 384;
   }
 
   .pf-pair-film[data-webm] > .pf-other {

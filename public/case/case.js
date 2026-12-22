@@ -405,8 +405,8 @@
       clearTimeout(timer);
       waiting = waits;
       result.classList.toggle("is-waiting", waits);
-      after.textContent = waits ? "1.5%" : "10.8%";
-      after.dataset.s = waits ? "danger" : "safe";
+      after.textContent = (waits ? actMark : resultMark).distance;
+      after.dataset.s = (waits ? actMark : resultMark).state;
       refresh();
     }
 
