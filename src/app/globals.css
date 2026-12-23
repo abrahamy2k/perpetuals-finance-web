@@ -1339,6 +1339,11 @@ html:has([data-title-band]),
   .demo-frame .min-h-dvh {
     min-height: 100%;
   }
+
+  /* On a wide page the light fades before its sides; the column has an edge of its own, and the light reaches it. */
+  .demo-frame .demo-field-edges {
+    mask-image: linear-gradient(180deg, #000 80%, transparent 100%);
+  }
 }
 
 /* Sheets live in the top layer: when framed they open over the column, not the viewport. */
@@ -1406,10 +1411,32 @@ html[data-framed] .demo-dialog.m-auto {
  * Hold to open, only in Danger. The fill is the time left, so it is linear and lasts what the hold lasts (HOLD in
  * the core). Let go, it goes back from where it was. With Reduce Motion nothing sweeps: the label says to keep holding.
  */
-/* It clips its fill, so its rim is inside: it has no border for the rim to stand on. */
+/*
+ * It clips its fill, so its rim is inside: it has no border for the rim to stand on. The colour of a primary button
+ * at 36% over the glass says that it can be used; the words and the fill say how far it has gone.
+ */
 .demo-hold {
   -webkit-touch-callout: none;
   border: 0;
+}
+
+.demo-hold:not(:disabled) {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--color-fill-primary) 36%, transparent) 0 0),
+    linear-gradient(var(--color-glass-wash), var(--color-glass-wash)),
+    linear-gradient(var(--color-glass-tint), var(--color-glass-tint));
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .demo-hold:not(:disabled) {
+    background-image: none;
+    background-color: #13434c;
+  }
+}
+
+[data-glass="solid"] .demo-hold:not(:disabled) {
+  background-image: none;
+  background-color: #13434c;
 }
 
 .demo-hold::after {
