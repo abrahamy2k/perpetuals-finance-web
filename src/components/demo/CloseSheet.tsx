@@ -11,7 +11,7 @@ import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
 import { useWrite } from "./useWrite";
 
 export interface CloseSheetProps {
@@ -51,7 +51,10 @@ export function CloseSheet(props: CloseSheetProps) {
   );
 }
 
-function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnknown, onClose, stale = false }: CloseSheetProps) {
+function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed, onUnknown, onClose, stale = false }: CloseSheetProps) {
+  const [pressing, setPressing] = useState(false);
+  // Under a press the figures stand still. The close itself is settled at the price of its answer.
+  const snapshot = useStill(latest, pressing);
   const size = snapshot.position.size;
   const margin = snapshot.position.margin;
   const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times("0.5")), 2, false) }));
@@ -65,11 +68,11 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
   const write = useWrite(
     answer,
     () => {
-      onClosed(closeEstimate(snapshot, share, rules));
+      onClosed(closeEstimate(latest, share, rules));
       return true;
     },
     onAnswered,
-    onUnknown ? () => onUnknown(closeEstimate(snapshot, share, rules)) : undefined,
+    onUnknown ? () => onUnknown(closeEstimate(latest, share, rules)) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
   const leave = useSending(write.phase === "submitting", onClose);
@@ -151,7 +154,7 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
         ) : null}
         {stale && !busy ? <StaleWrites /> : null}
         {/* The action and its share, nothing else: the result is in the rows above. */}
-        <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
+        <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit} onPressing={setPressing}>
           {write.phase === "submitting"
             ? "Closing…"
             : write.phase === "unknown"

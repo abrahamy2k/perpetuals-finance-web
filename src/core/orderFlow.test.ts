@@ -37,6 +37,49 @@ describe("price moved (0.50% or a change of state)", () => {
   });
 });
 
+describe("what a press sends", () => {
+  const rejected: OrderFlowState = { type: "rejected", preview: previewAt("187.01") };
+  const under = { type: "priceUpdated", preview: previewAt("187.90"), pressing: true } as const;
+
+  it("the figures stand still while it lasts, up to 0.50%, and then it no longer counts", () => {
+    expect(reduceOrderFlow(rejected, under)).toBe(rejected);
+    const moved = reduceOrderFlow(rejected, { type: "priceUpdated", preview: previewAt("187.95"), pressing: true });
+    expect(moved).toEqual({ type: "rejected", preview: previewAt("187.95") });
+    expect(reduceOrderFlow(moved, { type: "retry", on: rejected })).toBe(moved);
+  });
+
+  it("sends what it landed on, or nothing", () => {
+    const reviewing: OrderFlowState = { type: "reviewing", preview: previewAt("187.01") };
+    expect(reduceOrderFlow(reviewing, { type: "confirm", on: reviewing }).type).toBe("submitting");
+    expect(reduceOrderFlow(reviewing, { type: "confirm", on: { ...reviewing } })).toBe(reviewing);
+  });
+
+  it("Accept is not heard once the price is back and the button sends the order", () => {
+    const reviewing: OrderFlowState = { type: "reviewing", preview: previewAt("187.01") };
+    const asked = reduceOrderFlow(reviewing, { type: "priceUpdated", preview: previewAt("188.00") });
+    expect(asked.type).toBe("priceMoved");
+    // Another price that asks the same: the figures under the finger stay.
+    expect(reduceOrderFlow(asked, { type: "priceUpdated", preview: previewAt("188.10"), pressing: true })).toBe(asked);
+    const back = reduceOrderFlow(asked, { type: "priceUpdated", preview: previewAt("187.05"), pressing: true });
+    expect(back.type).toBe("reviewing");
+    expect(reduceOrderFlow(back, { type: "confirm", on: asked })).toBe(back);
+    expect(reduceOrderFlow(back, { type: "acceptNewPrice", on: asked })).toBe(back);
+  });
+
+  it("an order that opens in Danger is sent only by what was held", () => {
+    const danger = previewAt("187.01", 80);
+    expect(danger.assessment.state).toBe("danger");
+    for (const [state, type] of [
+      [{ type: "reviewing", preview: danger }, "confirm"],
+      [{ type: "rejected", preview: danger }, "retry"],
+      [{ type: "notSent", preview: danger }, "retry"],
+    ] as const) {
+      expect(reduceOrderFlow(state, { type })).toBe(state);
+      expect(reduceOrderFlow(state, { type, held: true }).type).toBe("submitting");
+    }
+  });
+});
+
 describe("a second try", () => {
   const failed = (type: "rejected" | "notSent"): OrderFlowState => ({ type, preview: previewAt("187.01") });
 
@@ -52,9 +95,10 @@ describe("a second try", () => {
     }
   });
 
-  it("keeps its figures under a 0.50% move, as while reviewing", () => {
-    const before = failed("rejected");
-    expect(reduceOrderFlow(before, { type: "priceUpdated", preview: previewAt("187.34") })).toBe(before);
+  it("follows every price, however small the move", () => {
+    const now = reduceOrderFlow(failed("rejected"), { type: "priceUpdated", preview: previewAt("187.02") });
+    expect(now).toEqual({ type: "rejected", preview: previewAt("187.02") });
+    expect(reduceOrderFlow(now, { type: "priceUpdated", preview: previewAt("187.02") })).toBe(now);
   });
 
   it("follows a change into or out of Danger, for a limit order too", () => {

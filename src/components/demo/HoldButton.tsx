@@ -9,22 +9,30 @@ import { useReduceMotion } from "./motion";
 /** The click that ends a touch comes right after it. One that comes later is a press of its own. */
 const CLICK_AFTER_MS = 500;
 
+const isPress = (state: HoldState) => state.phase === "holding" || state.phase === "full" || state.phase === "asking";
+
 /**
  * The write button of an order that opens in Danger. The finger holds it while it fills, and letting go cancels. A
  * tap, a key or assistive technology takes two steps instead: the first asks, the second sends, and it is heard
- * only once the same pause has passed. The rule is `holdStep` in the core; this reads the events for it. Give it a
- * `key` that names the order: another order is another button, and starts from rest.
+ * only once the same pause has passed. The rule is `holdStep` in the core; this reads the events for it. A hold or a
+ * question is about one `order`: when it changes under it, the button goes back to rest.
  */
 export function HoldButton({
   label,
   confirmLabel,
   disabled = false,
+  order,
   onConfirm,
+  onPressing,
 }: {
   readonly label: string;
   readonly confirmLabel: string;
   readonly disabled?: boolean;
+  /** What it would send: the same object while the figures on screen are the same. */
+  readonly order?: unknown;
   readonly onConfirm: () => void;
+  /** It is being held, or its question waits for an answer: the figures stand still meanwhile. */
+  readonly onPressing?: ((pressing: boolean) => void) | undefined;
 }) {
   const [phase, setPhase] = useState<HoldState["phase"]>("rest");
   const state = useRef<HoldState>(AT_REST);
@@ -35,7 +43,7 @@ export function HoldButton({
   /** When the press that a click will complete began, and when a finger that came to hold was lifted. */
   const pressed = useRef<number | undefined>(undefined);
   const lifted = useRef<number | undefined>(undefined);
-  const latest = useRef({ disabled, onConfirm });
+  const latest = useRef({ disabled, order, onConfirm, onPressing });
   const reduce = useReduceMotion();
 
   const step = useCallback((event: HoldEvent) => {
@@ -47,12 +55,14 @@ export function HoldButton({
       setPhase(next.state.phase);
     }
     if (next.send && !latest.current.disabled) latest.current.onConfirm();
+    if (isPress(before) !== isPress(next.state)) latest.current.onPressing?.(isPress(next.state));
   }, []);
 
   // Before anything else can happen: an order that can no longer be sent ends what was under way.
   useLayoutEffect(() => {
-    latest.current = { disabled, onConfirm };
-    if (disabled) step({ type: "changed" });
+    const another = latest.current.order !== order && isPress(state.current);
+    latest.current = { disabled, order, onConfirm, onPressing };
+    if (disabled || another) step({ type: "changed" });
   });
 
   // Each phase that passes by itself.

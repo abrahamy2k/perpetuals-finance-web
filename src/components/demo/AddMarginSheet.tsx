@@ -18,7 +18,7 @@ import type { TradingRules } from "@/core/types";
 import { MeterFigure, MeterTrack, StateWord } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending, useStill } from "./Sheet";
 import { Unfold } from "./Unfold";
 import { RESULT_MS, reducedMotion } from "./motion";
 import { useWrite } from "./useWrite";
@@ -115,7 +115,7 @@ function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
 }
 
 function AddMarginForm({
-  snapshot,
+  snapshot: latest,
   available,
   rules,
   answer,
@@ -126,6 +126,8 @@ function AddMarginForm({
   stale = false,
   titleId,
 }: Omit<AddMarginSheetProps, "onAdded"> & { readonly titleId: string; readonly onAdded: (added: Added) => void }) {
+  const [pressing, setPressing] = useState(false);
+  const snapshot = useStill(latest, pressing);
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   // The chip that filled the amount; typing clears it.
   // Nothing is chosen when the sheet opens, so the button waits for an amount.
@@ -276,7 +278,7 @@ function AddMarginForm({
           ) : null}
         </Unfold>
       </div>
-      <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit}>
+      <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit} onPressing={setPressing}>
         {write.phase === "submitting"
           ? `Adding ${label}…`
           : write.phase === "unknown"

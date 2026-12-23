@@ -26,7 +26,7 @@ export type OrderFlowState =
   | { readonly type: "completed"; readonly outcome: OrderOutcome }
   /**
    * The venue confirmed it refused. "Not placed. Nothing was charged." Try again is offered, on `preview`: it follows
-   * the price as a review does, so a second try never goes out on the figures of the first.
+   * every price, so a second try goes out on the figures on screen and not on those of the first.
    */
   | { readonly type: "rejected"; readonly preview: OrderPreview }
   /** The request never left the device. "Order not sent. Nothing was charged." */
@@ -38,10 +38,10 @@ export type OrderFlowState =
 
 export type OrderFlowEvent =
   | { readonly type: "review"; readonly preview: OrderPreview }
-  /** A fresh preview computed from the latest price. */
-  | { readonly type: "priceUpdated"; readonly preview: OrderPreview }
-  | { readonly type: "acceptNewPrice" }
-  | { readonly type: "confirm" }
+  /** A fresh preview computed from the latest price. `pressing`: a finger, a key or a question is on the button. */
+  | { readonly type: "priceUpdated"; readonly preview: OrderPreview; readonly pressing?: boolean | undefined }
+  | (Pressed & { readonly type: "acceptNewPrice" })
+  | (Pressed & { readonly type: "confirm" })
   /** `preview`: the order at the price of the answer, when that is not the one it was sent at. */
   | { readonly type: "filled"; readonly preview?: OrderPreview | undefined }
   | { readonly type: "rejected" }
@@ -53,8 +53,16 @@ export type OrderFlowEvent =
   | { readonly type: "absent" }
   /** 60 seconds of queries passed without an answer. */
   | { readonly type: "lookupExpired" }
-  | { readonly type: "retry" }
+  | (Pressed & { readonly type: "retry" })
   | { readonly type: "edit" };
+
+/** A press on the sheet's button. */
+interface Pressed {
+  /** The state it landed on, its button and its figures. If the flow has moved on since, the press does nothing. */
+  readonly on?: OrderFlowState | undefined;
+  /** It was held until it filled, or asked and confirmed: the only way to send an order that opens in Danger. */
+  readonly held?: boolean | undefined;
+}
 
 export const EDITING: OrderFlowState = { type: "editing" };
 
@@ -81,7 +89,14 @@ export function hasPriceMoved(
   return move.greaterThanOrEqualTo(rules.priceMovedThreshold) || reviewed.assessment.state !== current.assessment.state;
 }
 
-const changesDanger = (a: OrderPreview, b: OrderPreview) => (a.assessment.state === "danger") !== (b.assessment.state === "danger");
+const sameFigures = (a: OrderPreview, b: OrderPreview) =>
+  a.entryPrice.equals(b.entryPrice) && a.margin.equals(b.margin) && a.liquidationPrice.equals(b.liquidationPrice) && a.assessment.state === b.assessment.state;
+
+/** The figures on screen in a state that has a button to press. */
+function pressable(state: OrderFlowState): OrderPreview | undefined {
+  if (state.type === "priceMoved") return state.current;
+  return state.type === "reviewing" || state.type === "rejected" || state.type === "notSent" ? state.preview : undefined;
+}
 
 /** "Nothing was charged" is said only after a confirmed rejection or a request that never left. */
 export function nothingCharged(state: OrderFlowState): boolean {
@@ -93,6 +108,17 @@ export function reduceOrderFlow(
   event: OrderFlowEvent,
   rules: OrderFlowRules = ORDER_FLOW_RULES,
 ): OrderFlowState {
+  if (event.type === "confirm" || event.type === "retry" || event.type === "acceptNewPrice") {
+    if (event.on !== undefined && event.on !== state) return state;
+    if (event.type !== "acceptNewPrice" && !event.held && pressable(state)?.assessment.state === "danger") return state;
+  }
+  if (event.type === "priceUpdated" && event.pressing) {
+    // The figures stand still under a press, unless the button would be another or the price has moved 0.50%.
+    const shown = pressable(state);
+    const next = reduceOrderFlow(state, { type: "priceUpdated", preview: event.preview }, rules);
+    return next.type !== state.type || (shown && hasPriceMoved(shown, event.preview, rules)) ? next : state;
+  }
+
   const submit = (preview: OrderPreview): OrderFlowState => ({
     type: "submitting",
     preview,
@@ -175,7 +201,7 @@ export function reduceOrderFlow(
       switch (event.type) {
         case "priceUpdated":
           // Nothing is on its way: a second try is on the figures of now, and the sheet shows them first.
-          return hasPriceMoved(state.preview, event.preview, rules) || changesDanger(state.preview, event.preview) ? { ...state, preview: event.preview } : state;
+          return sameFigures(state.preview, event.preview) ? state : { ...state, preview: event.preview };
         case "retry":
           return submit(state.preview);
         case "edit":

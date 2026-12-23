@@ -107,11 +107,17 @@ function ReviewFlow({
   });
   const [refused, setRefused] = useState(false);
 
+  // What a press landed on. While it lasts the figures stand still; if they had to change, it no longer counts.
+  const [pressedOn, setPressedOn] = useState<OrderFlowState | undefined>(undefined);
+  const pressing = pressedOn === state;
+  const onPressing = (down: boolean) => setPressedOn(down ? state : undefined);
+  const pressed = (type: "confirm" | "retry" | "acceptNewPrice", held = false) => dispatch({ type, held, on: pressedOn ?? state });
+
   // Each new price goes to the flow; it decides whether the move asks for new figures (0.50% or a state change).
-  // So does the price of now at each step: it may have moved while the answer was on its way.
+  // So does the price of now at each step, which may have moved while the answer was on its way, or during a press.
   useEffect(() => {
-    dispatch({ type: "priceUpdated", preview });
-  }, [preview, state.type]);
+    dispatch({ type: "priceUpdated", preview, pressing });
+  }, [preview, state.type, pressing]);
 
   useAnswer(
     state.type === "submitting",
@@ -207,16 +213,17 @@ function ReviewFlow({
     note = "Still checking. Do not place it again.";
   }
 
+  const write = state.type === "rejected" || state.type === "notSent" ? "retry" : "confirm";
   let button: { label: string; onClick: () => void; disabled: boolean };
-  if (move) button = { label: "Accept new price", onClick: () => dispatch({ type: "acceptNewPrice" }), disabled: false };
-  else if (state.type === "rejected" || state.type === "notSent") button = { label: "Try again", onClick: () => dispatch({ type: "retry" }), disabled: false };
+  if (move) button = { label: "Accept new price", onClick: () => pressed("acceptNewPrice"), disabled: false };
+  else if (write === "retry") button = { label: "Try again", onClick: () => pressed(write), disabled: false };
   else if (state.type === "submitting" || held)
     button = { label: limit ? `Placing limit ${side}…` : `Opening ${side}…`, onClick: () => undefined, disabled: true };
   else if (busy) button = { label: "Checking…", onClick: () => undefined, disabled: true };
   else
     button = {
       label: limit ? `Place limit ${side} · ${margin}` : `Open ${side} · ${margin}`,
-      onClick: () => dispatch({ type: "confirm" }),
+      onClick: () => pressed(write),
       disabled: false,
     };
 
@@ -225,7 +232,6 @@ function ReviewFlow({
   const blocked = busy ? undefined : problem;
   // What sends an order that opens in Danger is held, not tapped; a second try too, by the figures it will go out on.
   // Accepting new figures sends nothing, so it is a tap.
-  const retrying = state.type === "rejected" || state.type === "notSent";
   const danger = shown.assessment.state === "danger";
   const what = `${limit ? `limit ${side}` : side} · ${margin}`;
 
@@ -275,12 +281,12 @@ function ReviewFlow({
             {stale && !busy ? <StaleWrites /> : null}
             {danger && !move && !busy ? (
               <HoldButton
-                // Another order, or the same one at other figures, is another button: a hold or a question never outlives it.
-                key={[state.type, shown.entryPrice, shown.liquidationPrice, shown.size].join(" ")}
-                label={retrying ? "Hold to try again" : `Hold to ${limit ? "place" : "open"} ${what}`}
+                order={state}
+                label={write === "retry" ? "Hold to try again" : `Hold to ${limit ? "place" : "open"} ${what}`}
                 confirmLabel={`Confirm: ${limit ? "place" : "open"} ${what}`}
                 disabled={blocked !== undefined || stale}
-                onConfirm={button.onClick}
+                onConfirm={() => pressed(write, true)}
+                onPressing={onPressing}
               />
             ) : (
               <PrimaryButton
@@ -288,6 +294,7 @@ function ReviewFlow({
                 disabled={button.disabled || blocked !== undefined || (stale && !busy)}
                 busy={busy}
                 onClick={button.onClick}
+                onPressing={onPressing}
               >
                 {button.label}
               </PrimaryButton>

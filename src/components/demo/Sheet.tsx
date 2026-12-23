@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
+import { usePress } from "./usePress";
 
 /** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
 let byKeyboard = false;
@@ -194,12 +195,20 @@ export function StaleWrites() {
   );
 }
 
+/** The value as it was when the press began, until it is over. */
+export function useStill<T>(value: T, pressing: boolean): T {
+  const [kept, setKept] = useState(value);
+  if (!pressing && kept !== value) setKept(value);
+  return pressing ? kept : value;
+}
+
 /** The primary button (`fill/primary`), full width, 50 px. */
 export function PrimaryButton({
   disabled,
   busy,
   held = false,
   onClick,
+  onPressing,
   children,
 }: {
   /** It takes the place of a button that was held until it filled. */
@@ -207,14 +216,17 @@ export function PrimaryButton({
   readonly disabled?: boolean;
   readonly busy?: boolean;
   readonly onClick: () => void;
+  /** A press has begun, or is over: the figures it acts on stand still between the two. */
+  readonly onPressing?: ((pressing: boolean) => void) | undefined;
   readonly children: ReactNode;
 }) {
+  const press = usePress(typeof children === "string" ? children : undefined, onClick, onPressing);
   return (
     <button
       type="button"
       disabled={disabled}
       aria-busy={busy}
-      onClick={onClick}
+      {...press}
       className={`type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted ${held ? "demo-held" : ""}`}
     >
       {children}
