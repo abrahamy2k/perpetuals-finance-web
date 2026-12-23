@@ -327,14 +327,14 @@ const base = (symbol: string) => symbol.replace(/-USD$/, "");
 
 /** The ticket's notice for a duplicate order. */
 export function duplicateNotice(verdict: DuplicateVerdict, asset: string, direction: Direction): string | undefined {
-  if (verdict === "blocked") return `A ${asset} ${direction} like this one is still being checked. Wait until it clears.`;
-  if (verdict === "warned") return `A ${asset} ${direction} is still being checked. If it opened, this opens another position.`;
+  if (verdict === "blocked") return `Your ${asset} ${direction} is still being checked. Wait for it.`;
+  if (verdict === "warned") return `Your ${asset} ${direction} is still being checked. If it opened, this opens another.`;
   return undefined;
 }
 
 /** The Send notice for a blocked repeat. */
 export function duplicateSendNotice(amount: Decimal, shortAddress: string): string {
-  return `A ${dollars(amount)} send to ${shortAddress} is still being checked. Wait until it clears.`;
+  return `Your ${dollars(amount)} send to ${shortAddress} is still being checked. Wait for it.`;
 }
 
 export interface PendingBanner {
@@ -378,25 +378,25 @@ export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): P
   let text: string;
   switch (pending.kind) {
     case "open":
-      text = `${base(pending.preview.marketSymbol)} ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. Nothing was charged. ${back}`;
+      text = `${base(pending.preview.marketSymbol)} ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. ${back}`;
       break;
     case "limit":
-      text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. Nothing was charged. ${back}`;
+      text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} not ${notSent ? "sent" : "placed"}. ${back}`;
       break;
     case "close":
       text = notSent ? "Close not sent. Your position is unchanged." : "Not closed. Your position is unchanged.";
       break;
     case "addMargin":
-      text = `Margin not ${notSent ? "sent" : "added"}. Nothing was charged. ${back}`;
+      text = `Margin not ${notSent ? "sent" : "added"}. ${back}`;
       break;
     case "cancel":
       text = notSent ? "Cancel not sent. Your order is still open." : "Not cancelled. Your order is still open.";
       break;
     case "send":
-      text = `Send not ${notSent ? "sent" : "accepted"}. Nothing was charged. ${back}`;
+      text = `USDC not sent. ${back}`;
       break;
     case "addFunds":
-      text = notSent ? "Add funds not sent. Nothing was added." : "Funds not added. Nothing was added.";
+      text = "Funds not added.";
       break;
   }
   return { kind: "outcome", text };
@@ -412,7 +412,7 @@ export function pendingLines(pending: PendingWrite, leverageText?: string): { re
       const what = pending.kind === "limit" ? "this limit order" : "this order";
       return {
         title: `${pending.preview.marketSymbol} ${side} ${leverageText ?? `${pending.preview.leverage}X`}`,
-        detail: still ? "Still checking. Do not place it again until this clears." : `Checking ${what} · ${dollars(pending.held)} held`,
+        detail: still ? "Still checking. Do not place it again." : `Checking ${what} · ${dollars(pending.held)} held`,
         trailing: "Pending",
       };
     }

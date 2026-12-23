@@ -112,7 +112,7 @@ describe("order ticket", () => {
     type("5");
     expect(note()).toBe("The smallest margin is $10.00.");
     type("<2500");
-    expect(note()).toBe("You have $1,950.14 available. Add funds or lower the amount.");
+    expect(note()).toBe("You have $1,950.14 available.");
     fireEvent.click(screen.getAllByRole("button", { name: "Add funds" }).at(-1) as HTMLElement);
     expect(onAddFunds).toHaveBeenCalled();
   });
@@ -243,7 +243,7 @@ describe("limit orders and auto close", () => {
     fireEvent.focus(stopLoss);
     for (let i = 0; i < 8; i += 1) fireEvent.keyDown(stopLoss, { key: "Backspace" });
     for (const key of "100") fireEvent.keyDown(stopLoss, { key });
-    expect(screen.getByText(/^This position is liquidated at \$[\d.]+, before this stop loss\. Set it above \$[\d.]+\.$/)).toBeTruthy();
+    expect(screen.getByText(/^Set it above \$[\d.]+, where it is liquidated\.$/)).toBeTruthy();
     expect(screen.getByRole("button", { name: "Set" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "−25%" }));
     fireEvent.click(screen.getByRole("button", { name: "Set" }));

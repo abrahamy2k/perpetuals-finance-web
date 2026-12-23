@@ -115,7 +115,7 @@ describe("the Add margin result", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add $27" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(screen.getByText("$27.00 added. Liquidation now $0.2087.")).toBeTruthy();
-    expect(screen.getByText("PnL in dollars stays the same. Return % now uses $227.00 of margin.")).toBeTruthy();
+    expect(screen.getByText("PnL in dollars stays the same.")).toBeTruthy();
   });
 });
 
@@ -169,9 +169,9 @@ describe("a second and a third SOL long", () => {
       />
     );
     const { rerender } = render(ticket(1));
-    expect(screen.getByText("You already have a SOL long. This opens a second position.")).toBeTruthy();
+    expect(screen.getByText("This opens a second SOL long.")).toBeTruthy();
     rerender(ticket(2));
-    expect(screen.getByText("You already have 2 SOL longs. This opens another position.")).toBeTruthy();
+    expect(screen.getByText("You have 2 SOL longs. This opens another.")).toBeTruthy();
   });
 
   it("lists only that position's events in its detail, and the seeded SOL reads 2d ago", () => {
@@ -398,10 +398,10 @@ describe("the second position notice on the ticket", () => {
         openSides={new Map([["SOL-USD:long", 1]])}
       />,
     );
-    const notice = screen.getByText("You already have a SOL long. This opens a second position.");
+    const notice = screen.getByText("This opens a second SOL long.");
     expect(notice.querySelector("img, svg, .demo-icon")).toBeNull();
     const order = [...document.querySelectorAll("dt, p[role='status']")].map((n) => n.textContent);
-    const at = order.indexOf("You already have a SOL long. This opens a second position.");
+    const at = order.indexOf("This opens a second SOL long.");
     expect(order[at - 1]).toBe("Size");
     expect(order[at + 1]).toBe("Auto close");
   });

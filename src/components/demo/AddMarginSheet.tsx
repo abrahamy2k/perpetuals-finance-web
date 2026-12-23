@@ -165,7 +165,7 @@ function AddMarginForm({
   if (state.type !== "empty") {
     const above = state.issues.find((issue) => issue.type === "aboveAvailable");
     const size = state.issues.find((issue) => issue.type === "aboveSize");
-    if (above) note = `You have ${dollars(available)} available. Add funds or lower the amount.`;
+    if (above) note = "More than you have available.";
     else if (size && size.type === "aboveSize")
       note = `You can add up to ${dollars(size.maximum)}. Margin cannot be more than the ${dollars(snapshot.position.size)} size.`;
   }

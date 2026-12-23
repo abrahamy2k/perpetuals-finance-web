@@ -159,13 +159,20 @@ export function liquidateAt(account: DemoAccount, positionId: string, price: Dec
 export interface MarkEvents {
   /** Orders that filled, with the position each became. */
   readonly filled: ReadonlyArray<{ readonly order: RestingOrder; readonly positionId: string }>;
+  /** Orders whose fee did not fit in available when the price reached them: cancelled, their margin returned. */
+  readonly cancelled: readonly RestingOrder[];
+  /** Both, in the order they were settled. `positionId` for one that filled. */
+  readonly limits: ReadonlyArray<{ readonly order: RestingOrder; readonly positionId?: string | undefined }>;
   readonly endings: readonly Ending[];
 }
 
 /**
- * Applies new marks. A limit fills when the mark reaches its price (long at or below, short at or
- * above), charges its fee and pays its market's reward then, in the order placed; then every position checks liquidation first, then its stop loss and
- * take profit (src/core/triggers.ts). A liquidation loses the margin and nothing else.
+ * Applies new marks. A limit is settled when the mark reaches its price (long at or below, short at or above), one by
+ * one in the order they were placed, each against what is available at that moment. It fills, charges its fee and pays
+ * its market's reward; or, when its fee does not fit, it is cancelled and its margin returns, which can pay the next
+ * one's. The fee is checked first: a reward never pays the fee of the order that earns it. Then every position checks
+ * liquidation first, then its stop loss and take profit (src/core/triggers.ts). A liquidation loses the margin and
+ * nothing else.
  */
 export function applyMarks(
   account: DemoAccount,
@@ -174,21 +181,29 @@ export function applyMarks(
   nextId: () => string,
 ): { readonly account: DemoAccount; readonly events: MarkEvents } {
   let next = account;
-  const filled: Array<{ order: RestingOrder; positionId: string }> = [];
+  const limits: Array<{ order: RestingOrder; positionId?: string }> = [];
   for (const order of account.orders) {
     const mark = marks.get(order.preview.marketSymbol);
     if (!mark) continue;
     const reached = order.preview.direction === "long" ? mark.lessThanOrEqualTo(order.preview.entryPrice) : mark.greaterThanOrEqualTo(order.preview.entryPrice);
     if (!reached) continue;
+    const fee = cents(order.preview.fee);
+    if (next.available.lessThan(fee)) {
+      next = cancelLimit(next, order.id);
+      // A cancel of the same order that is still being checked has nothing left to ask about.
+      if (next.pending) next = { ...next, pending: next.pending.filter((p) => p.kind !== "cancel" || p.orderId !== order.id) };
+      limits.push({ order });
+      continue;
+    }
     const positionId = nextId();
     const opened: DemoAccount = {
       ...next,
       orders: next.orders.filter((o) => o.id !== order.id),
-      available: next.available.minus(cents(order.preview.fee)),
+      available: next.available.minus(fee),
       positions: [...next.positions, positionFrom(order.preview, positionId)],
     };
     next = payReward(opened, order.preview.marketSymbol, positionId);
-    filled.push({ order, positionId });
+    limits.push({ order, positionId });
   }
   const endings: Ending[] = [];
   for (const position of next.positions) {
@@ -211,5 +226,7 @@ export function applyMarks(
       available: endings.reduce((sum, e) => sum.plus(e.returned), next.available),
     };
   }
-  return { account: next, events: { filled, endings } };
+  const filled = limits.flatMap(({ order, positionId }) => (positionId === undefined ? [] : [{ order, positionId }]));
+  const cancelled = limits.filter((limit) => limit.positionId === undefined).map((limit) => limit.order);
+  return { account: next, events: { filled, cancelled, limits, endings } };
 }

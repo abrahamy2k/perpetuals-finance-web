@@ -3,7 +3,7 @@
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AutoCloseSide } from "@/core/autoCloseDrag";
-import { RETURN_STEP, dragRange, dragTo, nextStep, priceAtStep, restStep, topStep } from "@/core/autoCloseDrag";
+import { NO_STOP_FITS, RETURN_STEP, dragRange, dragTo, nextStep, priceAtStep, restStep, topStep } from "@/core/autoCloseDrag";
 import type { AutoCloseBasis } from "@/core/autoCloseForm";
 import { resultAt, returnForPrice, returnText } from "@/core/autoCloseForm";
 import type { Decimal } from "@/core/decimal";
@@ -19,10 +19,6 @@ const LABEL_MARGIN = 0.22;
 /** The strip at the right the finger holds the lines by, and how far from a line it still takes it. */
 const GRIPS = 72;
 const REACH = 28;
-/** A finger that rests on a line and trembles has not moved it. */
-const SLOP = 4;
-/** A typed take profit past this return waits at the top edge, so it does not flatten the rest. */
-const TYPED_TOP = 3;
 const STEP = RETURN_STEP.toNumber();
 
 const SIDES: readonly AutoCloseSide[] = ["takeProfit", "stopLoss"];
@@ -39,14 +35,15 @@ interface Drag {
   readonly pointer: number;
   /** From the finger to the line when it was taken: the line never jumps to the finger. */
   readonly offset: number;
+  /** The step the line was nearest to when it was taken: until the finger reaches another one, nothing changes. */
   readonly from: number;
   readonly moving: boolean;
 }
 
 /**
  * Take profit and stop loss as two lines over the day's price, moved by hand. The scale is still: it runs from
- * liquidation to +100% on the margin. A line rests on round returns (5% steps); it stops at the current price
- * and at liquidation, and says why. Nothing is sent from here: Set does that.
+ * liquidation to +100% on the margin, and a take profit typed past its top waits at the edge. A line rests on round
+ * returns (5% steps); it stops at the current price and at liquidation, and says why. Nothing is sent from here: Set does that.
  */
 export function AutoCloseChart({
   basis,
@@ -84,9 +81,8 @@ export function AutoCloseChart({
   const askedRange = asked && ranges[asked.side];
   const stop = asked && askedRange && !refused[asked.side] ? dragTo(asked.side, asked.target, basis, askedRange) : undefined;
 
-  const typed = values.takeProfit ? Math.min(TYPED_TOP, returnForPrice(values.takeProfit, basis).toNumber()) : 0;
   const { best, worst } = held?.scale ?? {
-    best: Math.max(topStep(basis) * STEP, typed) + MARGIN,
+    best: topStep(basis) * STEP + MARGIN,
     worst: returnForPrice(basis.liquidationPrice, basis).toNumber() - LABEL_MARGIN,
   };
   const share = (ret: number) => (long ? (best - ret) / (best - worst) : (ret - worst) / (best - worst));
@@ -109,6 +105,8 @@ export function AutoCloseChart({
     return values[side] ?? (range && priceAtStep(restStep(side, range), basis));
   };
 
+  const isPastTop = (value: Decimal | undefined) => value !== undefined && returnForPrice(value, basis).toNumber() > topStep(basis) * STEP;
+
   const ask = (side: AutoCloseSide, target: number) => {
     const range = ranges[side];
     if (!range) return;
@@ -128,7 +126,7 @@ export function AutoCloseChart({
     }).toSorted((a, b) => Math.abs(a.at - y) - Math.abs(b.at - y))[0];
     if (!near || Math.abs(near.at - y) > REACH) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    drag.current = { side: near.side, pointer: event.pointerId, offset: near.at - y, from: y, moving: false };
+    drag.current = { side: near.side, pointer: event.pointerId, offset: near.at - y, from: Math.round(returnAt(near.at) / STEP), moving: false };
     setHeld({ side: near.side, scale: { best, worst } });
     setAsked(undefined);
   };
@@ -136,10 +134,12 @@ export function AutoCloseChart({
     const box = plot.current?.getBoundingClientRect();
     const current = drag.current;
     if (!current || !box || current.pointer !== event.pointerId) return;
-    const y = event.clientY - box.top;
-    if (!current.moving && Math.abs(y - current.from) < SLOP) return;
+    const target = returnAt(event.clientY - box.top + current.offset);
+    const step = Math.round(target / STEP);
+    // A typed price stays as it was typed until the finger reaches another step; one past the scale, until it is on it.
+    if (!current.moving && (step === current.from || (step > topStep(basis) && isPastTop(values[current.side])))) return;
     drag.current = { ...current, moving: true };
-    ask(current.side, returnAt(y + current.offset));
+    ask(current.side, target);
   };
   // Lifted or taken by the system: the line stays on the step it rests on.
   const release = (event: PointerEvent) => {
@@ -270,7 +270,7 @@ export function AutoCloseChart({
       </div>
       {/* A fixed height: the reason comes and goes, and nothing moves under the finger. */}
       <p aria-live="polite" data-auto-reason className="type-caption-default h-36 pr-48 text-text-secondary">
-        {stop?.reason ?? (ranges.stopLoss ? "" : "No 5% step fits a stop loss here. Type its price.")}
+        {stop?.reason ?? (ranges.stopLoss ? "" : NO_STOP_FITS)}
       </p>
     </div>
   );

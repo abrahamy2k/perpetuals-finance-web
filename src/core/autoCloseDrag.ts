@@ -2,6 +2,7 @@ import type { AutoCloseBasis } from "./autoCloseForm";
 import { autoCloseMessage, priceForReturn, returnForPrice } from "./autoCloseForm";
 import type { Decimal } from "./decimal";
 import { exact } from "./decimal";
+import { liquidationPrice, price as priceText } from "./format";
 import { checkAutoClose } from "./ticket";
 
 /**
@@ -34,15 +35,22 @@ export function topStep(basis: AutoCloseBasis): number {
   return Math.max(TOP_STEP, Math.ceil((stepsAt(basis.referencePrice, basis) + ROOM_STEPS) / TOP_JUMP) * TOP_JUMP);
 }
 
+/** A stop that reads the same as the liquidation price beside it would look like one that is set on it. */
+function readsAsLiquidation(price: Decimal, basis: AutoCloseBasis): boolean {
+  return priceText(price) === liquidationPrice(basis.liquidationPrice, basis.direction);
+}
+
 function allowed(side: AutoCloseSide, step: number, basis: AutoCloseBasis): boolean {
   const price = priceAtStep(step, basis);
   // A short at low leverage reaches zero before its return runs out: there is no price past it.
-  return price.greaterThan(0) && checkAutoClose({ ...basis, autoClose: { [side]: price } }).issues.length === 0;
+  if (price.lessThanOrEqualTo(0) || checkAutoClose({ ...basis, autoClose: { [side]: price } }).issues.length > 0) return false;
+  return side === "takeProfit" || !readsAsLiquidation(price, basis);
 }
 
 /**
  * Where the line may rest, by the rules of the core: a take profit on the far side of the current price, a stop loss
- * between the current price and liquidation. The entry is no limit: a stop past it keeps part of a gain.
+ * between the current price and liquidation, and apart from it as it is shown. The entry is no limit: a stop past it
+ * keeps part of a gain.
  * Nothing when no step fits, as for a stop on a position that has almost reached its liquidation price.
  */
 export function dragRange(side: AutoCloseSide, basis: AutoCloseBasis): DragRange | undefined {
@@ -50,6 +58,9 @@ export function dragRange(side: AutoCloseSide, basis: AutoCloseBasis): DragRange
   for (let step = BOTTOM_STEP; step <= topStep(basis); step += 1) if (allowed(side, step, basis)) range = { low: range?.low ?? step, high: step };
   return range;
 }
+
+/** The price is so near liquidation that no step fits a stop loss between them. */
+export const NO_STOP_FITS = "Too close to drag a stop loss. Type it.";
 
 export interface DragStop {
   readonly step: number;
@@ -68,7 +79,8 @@ export function dragTo(side: AutoCloseSide, target: number, basis: AutoCloseBasi
   const refused = priceAtStep(step + Math.sign(wanted - step), basis);
   const against = side === "stopLoss" && wanted < step ? "liquidation" : "current";
   const [issue] = checkAutoClose({ ...basis, autoClose: { [side]: refused } }).issues;
-  return { step, against, reason: issue && autoCloseMessage(issue, basis, refused) };
+  const why = issue ?? (against === "liquidation" ? { type: "stopLossBeyondLiquidation" as const, liquidationPrice: basis.liquidationPrice } : undefined);
+  return { step, against, reason: why && autoCloseMessage(why, basis) };
 }
 
 /**

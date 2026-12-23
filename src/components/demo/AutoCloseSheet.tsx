@@ -96,11 +96,11 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
   const errors: Record<Side, string | undefined> = {
     takeProfit: (() => {
       const issue = issueFor("takeProfit");
-      return issue && tp.price ? autoCloseMessage(issue, basis, tp.price, isLimit) : undefined;
+      return issue && tp.price ? autoCloseMessage(issue, basis, isLimit) : undefined;
     })(),
     stopLoss: (() => {
       const issue = issueFor("stopLoss");
-      return issue && sl.price ? autoCloseMessage(issue, basis, sl.price, isLimit) : undefined;
+      return issue && sl.price ? autoCloseMessage(issue, basis, isLimit) : undefined;
     })(),
   };
   const empty = tp.price === undefined && sl.price === undefined;

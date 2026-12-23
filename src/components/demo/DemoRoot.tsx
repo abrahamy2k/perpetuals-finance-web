@@ -13,7 +13,7 @@ import { sortedByRisk } from "@/core/risk";
 import type { HistoryEntry } from "@/core/history";
 import { activityFor, cashAmount, newestFirst, seededHistory, seededOpenedAt } from "@/core/history";
 import type { ConfirmationKind } from "@/core/copy";
-import { confirmationBanner } from "@/core/copy";
+import { confirmationBanner, limitFeeUnpaidText, limitFilledText } from "@/core/copy";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
@@ -45,7 +45,7 @@ import type { FeedMode, PendingResolve, ScriptedMove } from "./feedMode";
 import type { PendingOutcome, PendingRequest, PendingWrite, ResolutionReport } from "@/core/pending";
 import { heldWhileChecking, holdPending, markStillChecking, resolutionReport, resolvePending, subjectDetail } from "@/core/pending";
 import type { AwayEvent, HomeAction } from "@/core/home";
-import { awayBanner, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
+import { awayBanner, awayCardText, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
 import { cautionThreshold } from "@/core/copy";
 import { lastUpdatedText } from "./StaleNote";
 import { createPortal } from "react-dom";
@@ -79,6 +79,11 @@ type Origin =
   | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" };
 
 type Sheet = "none" | "send" | "picker" | "addFunds" | "close" | "addMargin" | "autoClose";
+
+/** Something that happened on its own. `ended`: the position whose end it tells. */
+interface News extends Confirmation {
+  readonly ended?: string | undefined;
+}
 
 let sequence = 0;
 /** A fresh id and the time it was made, for rows and positions created in this visit. */
@@ -169,7 +174,7 @@ function DemoScreens({
     return market.rules;
   };
   // The While you were away card: what ended while the app was closed.
-  const [awayCard, setAwayCard] = useState<{ readonly text: string; readonly events: readonly AwayEvent[] } | undefined>(undefined);
+  const [awayCard, setAwayCard] = useState<readonly AwayEvent[]>([]);
   const closedApp = useRef(whileAway);
   // The account (available, positions, resting limits) changes only through the core (src/core/account.ts).
   const [demo, setDemo] = useState<DemoAccount>(start);
@@ -211,11 +216,21 @@ function DemoScreens({
   const [confirmation, setConfirmation] = useState<Confirmation | undefined>(undefined);
   const confirm = (kind: ConfirmationKind) => setConfirmation((current) => ({ text: confirmationBanner(kind), key: (current?.key ?? 0) + 1 }));
   const announce = (text: string, tone: Confirmation["tone"]) => setConfirmation((current) => ({ text, tone, key: (current?.key ?? 0) + 1 }));
-  // An event while away holds the bottom slot until it is tapped or dismissed; a confirmation waits behind it.
-  const [eventBanner, setEventBanner] = useState<Confirmation | undefined>(undefined);
+  // What happened without the person asking just now: a limit settled, a position ended. Each holds the bottom slot
+  // until it is tapped or dismissed, the others wait behind it in order, and a confirmation behind them all.
+  const [news, setNews] = useState<readonly News[]>([]);
+  const newsKey = useRef(1000);
+  const tell = (item: Omit<News, "key">) => {
+    newsKey.current += 1;
+    const { current: key } = newsKey;
+    setNews((current) => [...current, { ...item, key }]);
+  };
   const [awayEvents, setAwayEvents] = useState<readonly AwayEvent[]>([]);
-  const clearConfirmation = useCallback(() => setConfirmation(undefined), []);
-  const clearEvent = useCallback(() => setEventBanner(undefined), []);
+  /** The banner with this key has left: the next one takes the slot. */
+  const clearBanner = useCallback((key: number) => {
+    setNews((current) => current.filter((item) => item.key !== key));
+    setConfirmation((current) => (current?.key === key ? undefined : current));
+  }, []);
 
   // Pending writes: what each became, and the one an open Review is showing.
   // The account as of the last change, before React has drawn it: two changes in one frame build on each other.
@@ -230,6 +245,7 @@ function DemoScreens({
   const reviewPending = useRef<string | undefined>(undefined);
   const settleRef = useRef<(id: string, outcome: PendingOutcome) => void>(() => undefined);
   const openEndedRef = useRef<(events: readonly AwayEvent[]) => void>(() => undefined);
+  const openFilledRef = useRef<(positionId: string) => void>(() => undefined);
 
   /** A write reached Unknown: it joins the account, holds what its fill would take, and clears later. */
   function hold(request: PendingRequest): string {
@@ -408,19 +424,16 @@ function DemoScreens({
       // Ended while the app was closed: the next open says so once, on the card, not as a banner or line.
       const seen = { ...event, seen: true };
       setAwayEvents((current) => [...current, seen]);
-      setAwayCard((current) => ({
-        text: `While the app was closed, ${awayBanner(event)}`,
-        events: [...(current?.events ?? []), seen],
-      }));
+      setAwayCard((current) => [...current, seen]);
     } else if (event && !watching) {
       setAwayEvents((current) => [...current, event]);
       if (screen.name !== "home") {
-        setEventBanner((current) => ({
+        tell({
+          ended: event.positionId,
           text: awayBanner(event),
           tone: event.kind === "liquidated" ? "liquidated" : "event",
-          key: (current?.key ?? 0) + 1000,
           onOpen: () => openEndedRef.current([event]),
-        }));
+        });
       }
     }
     const side = sideWord(position.direction);
@@ -481,10 +494,16 @@ function DemoScreens({
     if (session.feedError) return;
     const marks = new Map([...markets.values()].filter((m) => !session.isStale(m.symbol)).map((m) => [m.symbol, m.price] as const));
     const { account: next, events } = applyMarks(demoRef.current, marks, rulesFor, () => stamp("opened").id);
-    if (events.filled.length === 0 && events.endings.length === 0) return;
+    if (events.limits.length === 0 && events.endings.length === 0) return;
     // The fill or trigger is an outside event (the scripted price), so state follows it here.
     change(() => next);
-    for (const { order, positionId } of events.filled) {
+    for (const { order, positionId } of events.limits) {
+      if (positionId === undefined) {
+        recordCancelled(order.preview);
+        tell({ text: limitFeeUnpaidText(order.preview), tone: "cancelled" });
+        continue;
+      }
+      tell({ text: limitFilledText(order.preview), tone: "event", onOpen: () => openFilledRef.current(positionId) });
       recordOpened(next, order.preview, `Limit filled · ${sideWord(order.preview.direction)}`, positionId, true);
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
     }
@@ -508,10 +527,17 @@ function DemoScreens({
   function openEnded(seen: readonly AwayEvent[]) {
     const ids = new Set(seen.map((e) => e.positionId));
     setAwayEvents((current) => current.map((e) => (ids.has(e.positionId) ? { ...e, seen: true } : e)));
-    setEventBanner(undefined);
+    setNews((current) => current.filter((item) => item.ended === undefined || !ids.has(item.ended)));
     const only = seen.length === 1 ? seen[0] : undefined;
     if (only) go({ name: "position", id: only.positionId, from: screen.name === "home" ? { name: "home" } : { name: "positions" } });
     else go({ name: "positions" });
+  }
+
+  /** Tap on a limit that filled: the position it became, and Back returns to where the news was read. */
+  function openFilled(positionId: string) {
+    if (screen.name === "home") homeScroll.current = scrollPosition();
+    const from: Origin = screen.name === "home" || screen.name === "market" ? screen : screen.name === "position" ? screen.from : { name: "positions" };
+    go({ name: "position", id: positionId, from });
   }
 
   /** Back from a position: to the screen it was opened from; Home keeps its scroll. */
@@ -711,6 +737,7 @@ function DemoScreens({
   useEffect(() => {
     settleRef.current = settle;
     openEndedRef.current = openEnded;
+    openFilledRef.current = openFilled;
     session.connect(() => demoRef.current.positions, (id, outcome) => onGapLiquidation(id, outcome.price, outcome.at));
   });
 
@@ -862,14 +889,13 @@ function DemoScreens({
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "home" })}
         line={homeLine}
         awayCard={
-          awayCard
+          awayCard.length > 0
             ? {
-                text: awayCard.text,
-                count: awayCard.events.length,
+                text: awayCardText(awayCard),
+                count: awayCard.length,
                 onView: () => {
-                  const events = awayCard.events;
-                  setAwayCard(undefined);
-                  openEndedRef.current(events);
+                  setAwayCard([]);
+                  openEndedRef.current(awayCard);
                 },
               }
             : undefined
@@ -879,6 +905,9 @@ function DemoScreens({
       />
     );
   }
+
+  // Home has its own line for a position that ended.
+  const shownNews = news.find((item) => screen.name !== "home" || item.ended === undefined);
 
   // Bring the Orders section into view when a result asks for it; Home comes back at its scroll.
   useEffect(() => {
@@ -910,11 +939,7 @@ function DemoScreens({
     <>
       {content}
       {contextSlot ? createPortal(<ContextPanel screen={screenName} reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
-      {screen.name !== "home" && eventBanner ? (
-        <ConfirmationBanner confirmation={eventBanner} onDone={clearEvent} />
-      ) : (
-        <ConfirmationBanner confirmation={confirmation} onDone={clearConfirmation} />
-      )}
+      <ConfirmationBanner confirmation={shownNews ?? confirmation} onDone={clearBanner} />
       <SendSheet
         open={sheet === "send"}
         available={available}

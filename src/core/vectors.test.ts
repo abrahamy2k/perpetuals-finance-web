@@ -12,8 +12,11 @@ import type { Separators } from "./format";
 import * as TradingMath from "./math";
 import { accountSummary, addMargin, addMarginChipOrder, addMarginChips, canClose, closeEstimate, snapshot } from "./position";
 import { SEEDED_LEDGER_HOURS, SEEDED_OPEN_HOURS, activityFor, newestFirst, relativeTime, seededHistory, seededOpenedAt } from "./history";
-import { exactPriceForReturn, priceForReturn, returnForPrice } from "./autoCloseForm";
-import { SAFE_RULE, addMarginPreviewCopy, availableNote, confirmationBanner, distanceLine, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
+import type { AutoCloseSide } from "./autoCloseDrag";
+import { NO_STOP_FITS, RETURN_STEP, dragRange, dragTo, priceAtStep, restStep, topStep } from "./autoCloseDrag";
+import type { AutoCloseBasis } from "./autoCloseForm";
+import { exactPriceForReturn, priceForReturn, resultAt, returnForPrice } from "./autoCloseForm";
+import { SAFE_RULE, addMarginPreviewCopy, availableNote, closeButton, confirmationBanner, distanceLine, limitFeeUnpaidText, limitFilledText, limitPassedText, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
@@ -23,7 +26,7 @@ import type { RiskState } from "./risk";
 import { RISK_RULE, assessRisk, meterPosition, nextRiskState, riskTransition } from "./risk";
 import { SeededGenerator } from "./seededGenerator";
 import type { OrderTicket, TicketIssue } from "./ticket";
-import { checkPositionAutoClose, evaluateTicket, orderPreview, rememberedLeverage } from "./ticket";
+import { checkPositionAutoClose, evaluateTicket, limitStart, orderPreview, rememberedLeverage } from "./ticket";
 import type { AutoClose, Direction, MarginTier, Market, OrderKind, Position, TradingRules } from "./types";
 import { liquidationDuringGap } from "./staleGap";
 import { liquidation } from "./liquidationModel";
@@ -45,7 +48,7 @@ import { switchSide, openCount } from "./ticketSide";
 import { METER_STEP_MS, METER_STYLE, METER_SURFACES } from "./meterStyle";
 import { shortAddress } from "./send";
 import type { CashRow } from "./ledger";
-import { closeCash, closedRow, limitFilledRow, limitPlacedRow, openCash, openedRow, rewardRow } from "./ledger";
+import { closeCash, closedRow, limitCancelledRow, limitFilledRow, limitPlacedRow, openCash, openedRow, rewardRow } from "./ledger";
 import { REWARDS, rewardCards, rewardFor } from "./rewards";
 import { chartScale } from "./chartScale";
 import { contextReading } from "./contextPanel";
@@ -398,6 +401,8 @@ function issueValue(issue: TicketIssue): string | undefined {
       return String(issue.maximum);
     case "limitPriceMissing":
       return undefined;
+    case "limitWrongSide":
+      return at8(issue.limitPrice);
     case "takeProfitWrongSide":
     case "stopLossWrongSide":
       return at8(issue.referencePrice);
@@ -426,16 +431,31 @@ describe("ticket", () => {
       const issues = result.type === "invalid" ? result.issues : [];
       expect(issues.map((i) => ({ type: i.type, value: issueValue(i) }))).toEqual(expectedIssues(c.expected.issues));
       for (const [index, expected] of c.expected.issues.entries()) {
-        if (!("needed" in expected && "message" in expected)) continue;
+        if (!("message" in expected)) continue;
+        const { needed, message } = expected as { readonly needed?: string; readonly message: string };
         const issue = issues[index];
+        if (issue?.type === "limitWrongSide") {
+          const { said, fix } = limitPassedText(ticket.market.baseAsset, ticket.direction, issue.limitPrice);
+          expect(`${said} ${fix}`).toBe(message);
+          continue;
+        }
         if (issue?.type !== "aboveAvailableWithFee") throw new Error("Expected the fee issue");
-        expect(issue.needed.toFixed(2)).toBe(expected.needed);
-        expect(availableNote(issue)).toBe(expected.message);
+        expect(issue.needed.toFixed(2)).toBe(needed);
+        expect(availableNote(issue)).toBe(message);
       }
       const preview = result.type === "empty" ? undefined : result.preview;
       if ("margin" in c.expected && "size" in c.expected && preview) {
         expectScaled(preview.margin, String(c.expected.margin), 8, "margin");
         expectScaled(preview.size, String(c.expected.size), 8, "size");
+      }
+    });
+  }
+
+  for (const c of vectors.ticket.limitStart) {
+    it(c.id, () => {
+      for (const side of ["long", "short"] as const) {
+        const start = limitStart(side, d(c.currentPrice));
+        expect({ value: start.toFixed(Format.priceScale(start)), display: Format.price(start) }, side).toEqual(c.expected[side]);
       }
     });
   }
@@ -1152,7 +1172,7 @@ describe("pending writes", () => {
       // The marks move before the answer: the close keeps the price of its fill.
       const marks = c.marksAtAnswer as Record<string, string>;
       const moved = applyMarks(held, new Map(Object.entries(marks).map(([k, v]) => [k, d(v)] as const)), rules, () => "unexpected");
-      expect(moved.events).toEqual({ filled: [], endings: [] });
+      expect(moved.events).toEqual({ filled: [], cancelled: [], limits: [], endings: [] });
       const resolved = resolvePending(moved.account, "pending-1", c.outcome as "filled", rules);
       if (!resolved) throw new Error("not resolved");
       const report = resolutionReport(moved.account, resolved.pending, c.outcome as "filled", rules);
@@ -1512,7 +1532,8 @@ describe("rewards", () => {
     expect(rewardCards(paid).map((c) => c.amount)).toEqual(rewardCards({}).map((c) => c.amount));
   });
 
-  for (const c of vectors.rewards.cases) {
+  // The limits whose fee does not fit run on the same steps: a mark can fill some, cancel others, or both.
+  for (const c of [...vectors.rewards.cases, ...vectors.limitFee]) {
     it(c.id, () => {
       const start: DemoAccount = { available: d(c.start.available), positions: c.start.positionIds.map((id) => definedPosition(id)), orders: [] };
       expect(c.start.paid).toEqual([]);
@@ -1522,6 +1543,7 @@ describe("rewards", () => {
         const before = account;
         // The rows this step writes, in the order it writes them; a reward goes right after the open that earned it.
         const rows: CashRow[] = [];
+        let limits: { readonly filled: string[]; readonly cancelled: string[]; readonly banners: string[] } | undefined;
         const opened = (row: CashRow, id: string) => {
           rows.push(row);
           const payment = rewardFor(account, id);
@@ -1545,7 +1567,17 @@ describe("rewards", () => {
             const marks = new Map(Object.entries(step.marks ?? {}).map(([k, v]) => [k, d(v)] as const));
             const result = applyMarks(account, marks, rules, () => ids.shift() ?? "unexpected");
             account = result.account;
-            for (const { order, positionId } of result.events.filled) opened(limitFilledRow(order.preview), positionId);
+            for (const { order, positionId } of result.events.limits) {
+              if (positionId) opened(limitFilledRow(order.preview), positionId);
+              else rows.push(limitCancelledRow(order.preview));
+            }
+            if ("banners" in step.expected) {
+              limits = {
+                filled: result.events.filled.map(({ order }) => order.id),
+                cancelled: result.events.cancelled.map((order) => order.id),
+                banners: result.events.limits.map(({ order, positionId }) => (positionId ? limitFilledText(order.preview) : limitFeeUnpaidText(order.preview))),
+              };
+            }
             expect(ids, label).toEqual([]);
             break;
           }
@@ -1589,6 +1621,7 @@ describe("rewards", () => {
             rewards: (account.rewards ?? []).slice(before.rewards?.length ?? 0).map((r) => ({ marketSymbol: r.marketSymbol, amount: r.amount.toFixed(2) })),
             paid: (account.rewards ?? []).map((r) => r.marketSymbol),
             cashMoves: moves,
+            ...limits,
           },
           label,
         ).toEqual(step.expected);
@@ -1621,6 +1654,56 @@ describe("history results", () => {
   }
 });
 
+describe("auto close by hand", () => {
+  const { ranges, drags } = vectors.autoCloseDrag;
+  const basisFor = (c: { readonly positionId: string; readonly markPrice: string }): AutoCloseBasis => {
+    const position = definedPosition(c.positionId);
+    const now = snapshot(position, d(c.markPrice), rules);
+    return {
+      direction: position.direction,
+      referencePrice: now.markPrice,
+      leverage: position.leverage,
+      liquidationPrice: now.liquidationPrice,
+      size: position.size,
+      entryPrice: position.entryPrice,
+      margin: position.margin,
+    };
+  };
+  const sideOf = (side: string): AutoCloseSide => (side === "takeProfit" ? "takeProfit" : "stopLoss");
+  const atStep = (step: number, basis: AutoCloseBasis) => {
+    const at = priceAtStep(step, basis);
+    const result = TradingMath.unrealisedPnLForSize(basis.direction, basis.size ?? d("0"), basis.entryPrice ?? basis.referencePrice, at);
+    expect(resultAt(at, basis)).toBe(`${signedDollars(result)} before fees`);
+    return { return: RETURN_STEP.times(step).toFixed(2), price: { value: at8(at), display: Format.price(at) }, result: { value: at8(result), display: signedDollars(result) } };
+  };
+
+  for (const c of ranges) {
+    it(c.id, () => {
+      const basis = basisFor(c);
+      const side = sideOf(c.side);
+      const range = dragRange(side, basis);
+      expect(RETURN_STEP.times(topStep(basis)).toFixed(2)).toBe(c.expected.topOfScale);
+      expect({
+        lowest: range ? atStep(range.low, basis) : null,
+        highest: range ? atStep(range.high, basis) : null,
+        waitsAt: range ? atStep(restStep(side, range), basis) : null,
+        reason: range ? null : NO_STOP_FITS,
+      }).toEqual({ lowest: c.expected.lowest, highest: c.expected.highest, waitsAt: c.expected.waitsAt, reason: c.expected.reason });
+    });
+  }
+
+  for (const c of drags) {
+    it(c.id, () => {
+      const basis = basisFor(c);
+      const side = sideOf(c.side);
+      const range = dragRange(side, basis);
+      if (!range) throw new Error("no step fits");
+      const stop = dragTo(side, Number(c.askedReturn), basis, range);
+      expect({ ...atStep(stop.step, basis), against: stop.against ?? null, reason: stop.reason ?? null }).toEqual(c.expected);
+    });
+  }
+});
+
 describe("close result", () => {
   for (const c of vectors.closeResult) {
     it(c.id, () => {
@@ -1629,6 +1712,7 @@ describe("close result", () => {
       expect(estimate.resultAfterFees.toFixed(2)).toBe(c.expected.result);
       expect(signedDollars(estimate.resultAfterFees)).toBe(c.expected.display);
       expect(estimate.feesInResult.toFixed(2)).toBe(c.expected.fees);
+      expect(closeButton(estimate.share)).toBe(c.expected.button);
       expect(`Fees, open and close ${dollars(estimate.feesInResult)}`).toBe(c.expected.feesRow);
       const closed = closePosition({ available: d("1950.14"), positions: [sol], orders: [] }, sol.id, d(c.inputs.share), d(c.inputs.markPrice), rules);
       if (!closed) throw new Error("not closed");

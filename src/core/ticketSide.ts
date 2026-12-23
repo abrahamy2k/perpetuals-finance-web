@@ -11,7 +11,7 @@ export function switchSide(ticket: OrderTicket, side: Direction): { readonly tic
   const hadAutoClose = ticket.autoClose.takeProfit !== undefined || ticket.autoClose.stopLoss !== undefined;
   return {
     ticket: { ...ticket, direction: side, autoClose: {} },
-    notice: hadAutoClose ? `Auto close cleared. Set it again for this ${side}.` : undefined,
+    notice: hadAutoClose ? "Auto close cleared." : undefined,
   };
 }
 

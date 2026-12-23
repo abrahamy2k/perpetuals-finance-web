@@ -132,23 +132,23 @@ describe("the finger", () => {
 
   it("is stopped by the current price and by liquidation, says why, and says the same however far it goes", () => {
     const up = dragTo("stopLoss", 0.2, basis, stop);
-    expect(up).toEqual({ step: 2, against: "current", reason: "A stop loss on a long must be below the current price, $57.33. At $57.60 it would close at once." });
+    expect(up).toEqual({ step: 2, against: "current", reason: "Set it below the current price, $57.33." });
     expect(dragTo("stopLoss", 3, basis, stop)).toEqual(up);
     expect(dragTo("stopLoss", -2, basis, stop)).toEqual({
       step: -17,
       against: "liquidation",
-      reason: "This position is liquidated at $45.89, before this stop loss. Set it above $45.89.",
+      reason: "Set it above $45.89, where it is liquidated.",
     });
     const take = range("takeProfit", basis);
-    expect(dragTo("takeProfit", 0, basis, take)).toEqual({ step: 3, against: "current", reason: "A take profit on a long must be above the current price, $57.33." });
+    expect(dragTo("takeProfit", 0, basis, take)).toEqual({ step: 3, against: "current", reason: "Set it above the current price, $57.33." });
     // The top of the scale is no rule: a higher one is typed.
     expect(dragTo("takeProfit", 4, basis, take)).toEqual({ step: 20, against: undefined, reason: undefined });
   });
 
   it("says it for a short", () => {
     const short = basisOf(eth);
-    expect(dragTo("stopLoss", -2, short, range("stopLoss", short)).reason).toBe("This position is liquidated at $1,609.03, before this stop loss. Set it below $1,609.03.");
-    expect(dragTo("takeProfit", 0, short, range("takeProfit", short)).reason).toBe("A take profit on a short must be below the current price, $1,471.70.");
+    expect(dragTo("stopLoss", -2, short, range("stopLoss", short)).reason).toBe("Set it below $1,609.03, where it is liquidated.");
+    expect(dragTo("takeProfit", 0, short, range("takeProfit", short)).reason).toBe("Set it below the current price, $1,471.70.");
   });
 
   it("shows the figures of the rounded price, not of the step", () => {

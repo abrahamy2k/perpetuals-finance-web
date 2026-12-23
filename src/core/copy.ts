@@ -1,7 +1,9 @@
 import type { Decimal } from "./decimal";
+import { cents } from "./decimal";
 import { dollars, effectiveLeverage, liquidationPrice, price, riskPercent } from "./format";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
+import type { OrderPreview } from "./ticket";
 import type { Direction } from "./types";
 
 /**
@@ -34,7 +36,7 @@ export function confirmationBanner(kind: ConfirmationKind): string {
 /** The ticket's note when available does not cover the order, on its own or with its fee. */
 export function availableNote(issue: { readonly available: Decimal; readonly needed?: Decimal | undefined }): string {
   const needs = issue.needed ? ` This order needs ${dollars(issue.needed)} with its fee.` : "";
-  return `You have ${dollars(issue.available)} available.${needs} Add funds or lower the amount.`;
+  return `You have ${dollars(issue.available)} available.${needs}`;
 }
 
 /** The Caution threshold, after the word: which reading set the state. */
@@ -52,7 +54,7 @@ export function stateLabel(assessment: RiskAssessment): string | undefined {
   return `Caution · ${cautionThreshold(assessment)}`;
 }
 
-/** The short label rows carry (so a row keeps two lines): "Caution · under 5%", "Caution · over half lost". */
+/** The short label, wherever the figure is beside it: "Caution · under 5%", "Caution · over half lost". */
 export function rowStateLabel(assessment: RiskAssessment): string | undefined {
   if (assessment.state === "safe") return undefined;
   if (assessment.state === "danger") return "Danger";
@@ -74,7 +76,7 @@ export const SAFE_RULE = "Safe needs at least 5.5% to liquidation and under 45% 
 
 /** The Add margin preview: the card's two lines and the two key value rows. */
 export interface AddMarginPreviewCopy {
-  /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the full label, none in Safe. */
+  /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the short label, none in Safe. */
   readonly cardLines: readonly [string, string | undefined];
   readonly leverageRow: string;
   readonly stateRow: string;
@@ -82,7 +84,7 @@ export interface AddMarginPreviewCopy {
 
 export function addMarginPreviewCopy(before: PositionSnapshot, after: PositionSnapshot): AddMarginPreviewCopy {
   return {
-    cardLines: [`${riskPercent(after.risk.distanceToLiquidation)} to liquidation`, stateLabel(after.assessment)],
+    cardLines: [`${riskPercent(after.risk.distanceToLiquidation)} to liquidation`, rowStateLabel(after.assessment)],
     leverageRow: `${effectiveLeverage(before.effectiveLeverage)} → ${effectiveLeverage(after.effectiveLeverage)}`,
     stateRow: `${stateRowWord(before.assessment)} → ${stateRowWord(after.assessment)}`,
   };
@@ -92,7 +94,7 @@ export function addMarginPreviewCopy(before: PositionSnapshot, after: PositionSn
 export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { readonly headline: string; readonly note: string } {
   return {
     headline: `${dollars(amount)} added. Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.`,
-    note: `PnL in dollars stays the same. Return % now uses ${dollars(after.position.margin)} of margin.`,
+    note: "PnL in dollars stays the same.",
   };
 }
 
@@ -106,6 +108,23 @@ export function limitPassedText(asset: string, direction: Direction, limit: Deci
 /** The notice on a ticket for a market and side already open, counting the open ones. */
 export function secondPositionNotice(asset: string, direction: Direction, openCount: number): string {
   return openCount <= 1
-    ? `You already have a ${asset} ${direction}. This opens a second position.`
-    : `You already have ${openCount} ${asset} ${direction}s. This opens another position.`;
+    ? `This opens a second ${asset} ${direction}.`
+    : `You have ${openCount} ${asset} ${direction}s. This opens another.`;
+}
+
+const limitName = (order: Pick<OrderPreview, "marketSymbol" | "direction">) => `${order.marketSymbol.replace(/-USD$/, "")} limit ${order.direction}`;
+
+/** A resting limit has filled: said wherever the person is. */
+export function limitFilledText(order: OrderPreview): string {
+  return `${limitName(order)} filled at ${price(order.entryPrice)}.`;
+}
+
+/** The price reached a limit whose fee does not fit in available: it is cancelled and its margin comes back. */
+export function limitFeeUnpaidText(order: OrderPreview): string {
+  return `${limitName(order)} cancelled. Not enough available for its ${dollars(cents(order.fee))} fee. ${dollars(order.margin)} back to available.`;
+}
+
+/** The Close button: the share alone. What it gives is the line above it. */
+export function closeButton(share: Decimal): string {
+  return `Close ${share.times(100).toDecimalPlaces(0).toString()}%`;
 }

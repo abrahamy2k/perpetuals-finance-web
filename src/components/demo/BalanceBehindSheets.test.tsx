@@ -179,7 +179,7 @@ describe("other writes while the balance moves", () => {
     rerender(at(exact("26.82")));
     wait(1000);
     expect(added).toHaveLength(0);
-    expect(sheet().getByText("You have $26.82 available. Add funds or lower the amount.")).toBeTruthy();
+    expect(sheet().getByText("More than you have available.")).toBeTruthy();
     expect(sheet().getByRole("button", { name: "Add $27" }).hasAttribute("disabled")).toBe(true);
   });
 
@@ -199,6 +199,6 @@ describe("other writes while the balance moves", () => {
     // The limit fills between the tap and the answer, with a draw in between.
     for (let i = 0; i < 12; i += 1) wait(100);
     expect(sheet().getByText("Not placed. Nothing was charged.")).toBeTruthy();
-    expect(sheet().getByText("You have $1,879.96 available. This order needs $1,880.02 with its fee. Add funds or lower the amount.")).toBeTruthy();
+    expect(sheet().getByText("You have $1,879.96 available. This order needs $1,880.02 with its fee.")).toBeTruthy();
   });
 });

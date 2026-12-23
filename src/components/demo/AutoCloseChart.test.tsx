@@ -107,10 +107,10 @@ describe("the lines under a finger", () => {
     to(-400);
     expect(field("Stop loss").value).toBe("$57.04");
     expect(note("stopLoss")).toBe("+10.01% · +$7.01 before fees");
-    expect(reason()).toBe("A stop loss on a long must be below the current price, $57.33. At $57.60 it would close at once.");
+    expect(reason()).toBe("Set it below the current price, $57.33.");
     to(900);
     expect(field("Stop loss").value).toBe("$46.41");
-    expect(reason()).toBe("This position is liquidated at $45.89, before this stop loss. Set it above $45.89.");
+    expect(reason()).toBe("Set it above $45.89, where it is liquidated.");
     expect(setButton().disabled).toBe(false);
   });
 
@@ -121,7 +121,7 @@ describe("the lines under a finger", () => {
     take(y);
     to(-400);
     expect(field("Stop loss").value).toBe("$1,603.91");
-    expect(reason()).toBe("This position is liquidated at $1,609.03, before this stop loss. Set it below $1,609.03.");
+    expect(reason()).toBe("Set it below $1,609.03, where it is liquidated.");
     expect(field("Take profit").value).toBe("");
   });
 
@@ -129,13 +129,28 @@ describe("the lines under a finger", () => {
     open(doge, undefined, { stopLoss: exact("0.046123") });
     const y = heightOf("stopLoss");
     take(y);
-    to(y + 3);
-    lift(y + 3);
+    to(y - 1);
+    lift(y - 1);
     expect(field("Stop loss").value).toBe("$0.046123");
     take(y);
     to(900);
     expect(field("Stop loss").value).toBe("$0.045483");
     expect(note("stopLoss")).toMatch(/^−50% · −\$100\.00 before fees$|^−50\.\d\d% · −\$100\.0\d before fees$/);
+  });
+
+  it("a take profit typed past the scale waits at the top, and keeps its price until the finger is back on the scale", () => {
+    open(sol, undefined, { takeProfit: exact("90.00") });
+    const top = heightOf("takeProfit");
+    expect(top).toBe(0);
+    expect(reads("Take profit")).toMatch(/^\$90\.00/);
+    take(top);
+    to(4);
+    lift(4);
+    expect(field("Take profit").value).toBe("$90.00");
+    take(top);
+    to(60);
+    expect(field("Take profit").value).not.toBe("$90.00");
+    expect(heightOf("takeProfit")).toBeGreaterThan(40);
   });
 
   it("work on a position in Danger, with its liquidation line in colour", () => {
@@ -151,7 +166,7 @@ describe("the lines under a finger", () => {
   it("say so when no step fits a stop between the price and liquidation; it can still be typed", () => {
     open(doge, "0.04540", {});
     expect(screen.queryByRole("slider", { name: "Stop loss line" })).toBeNull();
-    expect(reason()).toBe("No 5% step fits a stop loss here. Type its price.");
+    expect(reason()).toBe("Too close to drag a stop loss. Type it.");
     fireEvent.click(field("Stop loss"));
     expect(screen.getByRole("button", { name: "7" })).toBeTruthy();
   });
@@ -175,7 +190,7 @@ describe("on live prices", () => {
     const [top, bottom] = [heightOf("takeProfit"), heightOf("stopLoss")];
     price("56.90");
     expect(field("Stop loss").value).toBe("$57.04");
-    expect(note("stopLoss")).toBe("A stop loss on a long must be below the current price, $56.90. At $57.04 it would close at once.");
+    expect(note("stopLoss")).toBe("Set it below the current price, $56.90.");
     expect(reason()).toBe("");
     expect(setButton().disabled).toBe(true);
     expect([heightOf("takeProfit"), heightOf("stopLoss")]).toEqual([top, bottom]);
@@ -188,7 +203,7 @@ describe("on live prices", () => {
   it("does the same for a line that was let go and not sent, on either side, until the price comes back", () => {
     const { price, onSet } = open(sol);
     price("61.60");
-    expect(note("takeProfit")).toBe("A take profit on a long must be above the current price, $61.60.");
+    expect(note("takeProfit")).toBe("Set it above the current price, $61.60.");
     expect(setButton().disabled).toBe(true);
     fireEvent.click(setButton());
     expect(onSet).not.toHaveBeenCalled();
@@ -245,7 +260,7 @@ describe("without a finger", () => {
     expect(field("Stop loss").value).toBe("$46.41");
     fireEvent.keyDown(line("Stop loss"), { key: "ArrowDown" });
     expect(field("Stop loss").value).toBe("$46.41");
-    expect(reason()).toMatch(/^This position is liquidated/);
+    expect(reason()).toBe("Set it above $45.89, where it is liquidated.");
   });
 
   it("takes an unset line where it waits, and goes up in return on a short too", () => {

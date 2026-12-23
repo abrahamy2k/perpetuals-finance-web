@@ -47,11 +47,10 @@ const asset = (symbol: string) => symbol.replace(/-USD$/, "");
 
 /** The bottom banner, anywhere but that position's own detail. */
 export function awayBanner(event: AwayEvent): string {
-  const back = `${dollars(event.returned)} back to available.`;
   if (event.kind === "liquidated") {
-    return `${asset(event.marketSymbol)} ${event.direction} was liquidated at ${liquidationPrice(event.price, event.direction)}. ${back}`;
+    return `${asset(event.marketSymbol)} ${event.direction} liquidated at ${liquidationPrice(event.price, event.direction)}. Its margin is lost.`;
   }
-  return `${asset(event.marketSymbol)} ${event.kind === "takeProfit" ? "take profit" : "stop loss"} filled at ${price(event.price)}. ${back}`;
+  return `${asset(event.marketSymbol)} ${event.kind === "takeProfit" ? "take profit" : "stop loss"} filled at ${price(event.price)}. ${dollars(event.returned)} back to available.`;
 }
 
 /** The Home line, without its "View" action (drawn as a link). */
@@ -59,8 +58,16 @@ export function awayHomeLine(events: readonly AwayEvent[]): string {
   if (events.length > 1) return `${events.length} positions closed`;
   const event = events[0];
   if (!event) return "";
-  const what = event.kind === "liquidated" ? "liquidated" : event.kind === "takeProfit" ? "take profit filled" : "stop loss filled";
+  if (event.kind === "liquidated") return `${asset(event.marketSymbol)} liquidated · margin lost`;
+  const what = event.kind === "takeProfit" ? "take profit filled" : "stop loss filled";
   return `${asset(event.marketSymbol)} ${what} · ${dollars(event.returned)} back`;
+}
+
+/** The While you were away card: what happened to the one, or how many ended. */
+export function awayCardText(events: readonly AwayEvent[]): string {
+  const [event] = events;
+  if (!event) return "";
+  return events.length > 1 ? `${events.length} positions closed while you were away.` : awayBanner(event);
 }
 
 export type HomeAction = "addFunds" | "send" | "trade";

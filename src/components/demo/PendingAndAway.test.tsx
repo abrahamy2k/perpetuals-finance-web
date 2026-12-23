@@ -163,7 +163,7 @@ describe("events while away", () => {
     renderRoot({}, { symbol: "DOGE-USD", price: "0.2100", afterMs: 0 });
     wait(4000);
     const row = document.querySelector("[data-kind='away']");
-    expect(row?.querySelector("span[aria-hidden='true']")?.textContent).toBe("DOGE liquidated · $0.00 back");
+    expect(row?.querySelector("span[aria-hidden='true']")?.textContent).toBe("DOGE liquidated · margin lost");
     expect(document.querySelector(".demo-banner")).toBeNull();
     tap("View");
     expect(screen.getByText(/was liquidated at \$0\.2118/)).toBeTruthy();
@@ -184,7 +184,7 @@ describe("events while away", () => {
   it("with the app closed, Home shows the While you were away card instead", () => {
     renderRoot({ whileAway: true }, { symbol: "DOGE-USD", price: "0.2100", afterMs: 0 });
     wait(4000);
-    expect(screen.getByText("While the app was closed, DOGE long was liquidated at $0.2118. $0.00 back to available.")).toBeTruthy();
+    expect(screen.getByText("DOGE long liquidated at $0.2118. Its margin is lost.")).toBeTruthy();
     expect(document.querySelector("[data-kind='away']")).toBeNull();
     // The link reads "View"; its name says what opens.
     expect(screen.getByRole("button", { name: "View position" }).textContent).toBe("View");
@@ -253,7 +253,7 @@ describe("the ticket leaves room for the fee", () => {
     renderRoot();
     openSolTicket();
     keys("1950");
-    expect(screen.getByText("You have $1,950.14 available. This order needs $1,954.88 with its fee. Add funds or lower the amount.")).toBeTruthy();
+    expect(screen.getByText("You have $1,950.14 available. This order needs $1,954.88 with its fee.")).toBeTruthy();
     expect(review()).toBeNull();
     tap("Add funds");
     expect(screen.getByRole("dialog", { name: "Add funds" })).toBeTruthy();
@@ -326,9 +326,9 @@ describe("Long and Short on the ticket", () => {
     fireEvent.click(screen.getByRole("radio", { name: "Short" }));
     wait(300);
     expect(document.querySelector("main")?.textContent).toContain("19.5% to liquidation at $223.47");
-    expect(screen.getByText("Auto close cleared. Set it again for this short.")).toBeTruthy();
+    expect(screen.getByText("Auto close cleared.")).toBeTruthy();
     expect(screen.getByRole("radio", { name: "Short" }).getAttribute("aria-checked")).toBe("true");
-    expect(screen.queryByText("You already have a SOL long. This opens a second position.")).toBeNull();
+    expect(screen.queryByText("This opens a second SOL long.")).toBeNull();
   });
 
   it("moves with the arrow keys, the selection following focus", () => {
@@ -357,7 +357,7 @@ describe("pending writes", () => {
     expect(screen.getByText("You can close this. It stays in Positions as Pending until it clears.")).toBeTruthy();
     fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
     wait(600);
-    expect(screen.getByText("A SOL long like this one is still being checked. Wait until it clears.")).toBeTruthy();
+    expect(screen.getByText("Your SOL long is still being checked. Wait for it.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Review" }) as HTMLButtonElement).disabled).toBe(true);
     tap("Back");
     tap("Positions");
@@ -379,7 +379,7 @@ describe("pending writes", () => {
     tap("Back");
     tap("Positions");
     wait(8000);
-    expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL long not placed. Nothing was charged. $70.18 back to available.");
+    expect(document.querySelector(".demo-banner")?.textContent).toContain("SOL long not placed. $70.18 back to available.");
     expect(screen.getByText("Long not placed")).toBeTruthy();
   });
 
@@ -449,6 +449,10 @@ describe("pending writes", () => {
     wait(6000);
     expect(screen.queryByText("Checking your cancel")).toBeNull();
     wait(3000);
+    // The fill is news of its own and holds the slot; what became of the cancel waits its turn.
+    expect(banner()).toBe("SOL limit long filled at $180.00.");
+    tap("Dismiss");
+    wait(200);
     expect(banner()).toContain("Not cancelled. Your SOL limit long filled first.");
     // The fill charged its fee, so this row makes no claim about charges.
     expect(screen.getByText("Cancel not done").closest("li")?.textContent).toBe("Cancel not doneSOL-USD 5X · Just now$0.00");
@@ -540,7 +544,7 @@ describe("pending writes", () => {
     tap("Back");
     tap("Positions");
     wait(20_000);
-    expect(screen.getByText("Still checking. Do not place it again until this clears.")).toBeTruthy();
+    expect(screen.getByText("Still checking. Do not place it again.")).toBeTruthy();
   });
 
   it("an unknown close pauses the position's writes and shows on its row", () => {
@@ -580,7 +584,7 @@ describe("pending writes", () => {
     keys("250");
     tap("Continue");
     fireEvent.change(screen.getByLabelText(/address$/), { target: { value: "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e" } });
-    expect(screen.getByText("A $250.00 send to 0x8f3C…A91e is still being checked. Wait until it clears.")).toBeTruthy();
+    expect(screen.getByText("Your $250.00 send to 0x8f3C…A91e is still being checked. Wait for it.")).toBeTruthy();
   });
 
   it("an unknown add funds credits nothing until it clears", () => {
@@ -636,7 +640,7 @@ describe("Review while the ticket behind it changes", () => {
     expect((screen.getByRole("button", { name: "Open long · $70" }) as HTMLButtonElement).disabled).toBe(false);
     wait(20_000);
     const dialog = document.querySelector("dialog[open]") as HTMLElement;
-    expect(within(dialog).getByText("A take profit on a long must be above the current price, $191.00. Edit Auto close.")).toBeTruthy();
+    expect(within(dialog).getByText("Set it above the current price, $191.00. Edit Auto close.")).toBeTruthy();
     expect((within(dialog).getByRole("button", { name: "Accept new price" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

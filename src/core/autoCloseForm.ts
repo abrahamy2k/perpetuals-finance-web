@@ -69,22 +69,20 @@ export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefi
 }
 
 /**
- * The message for an Auto close issue. `at` is the price that was typed. A limit ticket
- * is checked against its limit price, so the message names that price instead of the current one.
+ * The message for an Auto close issue: where the price has to be. A limit ticket is checked against its limit price,
+ * so the message names that price instead of the current one.
  */
-export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, at: Decimal, isLimit = false): string | undefined {
+export function autoCloseMessage(issue: TicketIssue, basis: AutoCloseBasis, isLimit = false): string | undefined {
   const long = basis.direction === "long";
-  const side = long ? "long" : "short";
   const reference = `${isLimit ? "the limit price" : "the current price"}, ${price(basis.referencePrice)}`;
   switch (issue.type) {
     case "stopLossBeyondLiquidation": {
-      const liq = liquidationPrice(issue.liquidationPrice, basis.direction);
-      return `This position is liquidated at ${liq}, before this stop loss. Set it ${long ? "above" : "below"} ${liq}.`;
+      return `Set it ${long ? "above" : "below"} ${liquidationPrice(issue.liquidationPrice, basis.direction)}, where it is liquidated.`;
     }
     case "stopLossWrongSide":
-      return `A stop loss on a ${side} must be ${long ? "below" : "above"} ${reference}. At ${price(at)} it would close at once.`;
+      return `Set it ${long ? "below" : "above"} ${reference}.`;
     case "takeProfitWrongSide":
-      return `A take profit on a ${side} must be ${long ? "above" : "below"} ${reference}.`;
+      return `Set it ${long ? "above" : "below"} ${reference}.`;
     default:
       return undefined;
   }

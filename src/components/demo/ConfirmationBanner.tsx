@@ -18,16 +18,17 @@ export interface Confirmation {
   readonly key: number;
   /**
    * Confirmation (circle check, 4 s), outcome of a pending write that did not go through (info circle, 6 s),
-   * or an event while away (circle check, or the Danger triangle for a liquidation; held until tapped).
+   * or an event nobody asked for just now, held until it is tapped: circle check, info circle for an order that was
+   * cancelled, the Danger triangle for a liquidation.
    */
-  readonly tone?: "confirmation" | "outcome" | "event" | "liquidated" | undefined;
+  readonly tone?: "confirmation" | "outcome" | "event" | "cancelled" | "liquidated" | undefined;
   /** An event banner opens what it reports (the position's summary). */
   readonly onOpen?: (() => void) | undefined;
 }
 
 /** How long each kind holds: events stay until tapped or dismissed. */
 export function holdFor(tone: Confirmation["tone"]): number | undefined {
-  if (tone === "event" || tone === "liquidated") return undefined;
+  if (tone === "event" || tone === "cancelled" || tone === "liquidated") return undefined;
   return tone === "outcome" ? 6000 : BANNER_HOLD_MS;
 }
 
@@ -35,6 +36,7 @@ const GLYPH: Record<NonNullable<Confirmation["tone"]>, string> = {
   confirmation: "/app/icons/ui/circle-check.svg",
   event: "/app/icons/ui/circle-check.svg",
   outcome: "/app/icons/ui/info-circle.svg",
+  cancelled: "/app/icons/ui/info-circle.svg",
   liquidated: "/app/icons/ui/alert-triangle.svg",
 };
 
@@ -63,7 +65,8 @@ export function ConfirmationBanner({
   onDone,
 }: {
   readonly confirmation: Confirmation | undefined;
-  readonly onDone: () => void;
+  /** The banner has left; `key` says which, since another may have taken its place. */
+  readonly onDone: (key: number) => void;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [shownKey, setShownKey] = useState(confirmation?.key);
@@ -138,10 +141,10 @@ export function ConfirmationBanner({
   }, [confirmation]);
 
   useEffect(() => {
-    if (!leaving) return;
-    const done = window.setTimeout(onDone, LEAVE_MS);
+    if (!leaving || shownKey === undefined) return;
+    const done = window.setTimeout(() => onDone(shownKey), LEAVE_MS);
     return () => window.clearTimeout(done);
-  }, [leaving, onDone]);
+  }, [leaving, onDone, shownKey]);
 
   return (
     <div

@@ -248,9 +248,9 @@ describe("Second position in one market", () => {
       />,
     );
     keys("70");
-    expect(screen.getAllByText("You already have a SOL long. This opens a second position.")).toHaveLength(1);
+    expect(screen.getAllByText("This opens a second SOL long.")).toHaveLength(1);
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(screen.getAllByText("You already have a SOL long. This opens a second position.")).toHaveLength(2);
+    expect(screen.getAllByText("This opens a second SOL long.")).toHaveLength(2);
   });
 });
 
@@ -322,7 +322,7 @@ describe("Effective leverage and the Add margin chips", () => {
     act(() => vi.advanceTimersByTime(1000));
     expect(onAdded).toHaveBeenCalledTimes(1);
     expect(screen.getByText("$50.00 added. Liquidation now $0.2060.")).toBeTruthy();
-    expect(screen.getByText("PnL in dollars stays the same. Return % now uses $250.00 of margin.")).toBeTruthy();
+    expect(screen.getByText("PnL in dollars stays the same.")).toBeTruthy();
     expect(screen.queryByText(/Return is now measured/)).toBeNull();
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
   });

@@ -168,7 +168,7 @@ describe("add margin sheet", () => {
   it("refuses more than available or more than the size", () => {
     setup();
     type("2500");
-    expect(note()).toBe("You have $1,950.14 available. Add funds or lower the amount.");
+    expect(note()).toBe("More than you have available.");
     type("<<<<1900");
     expect(note()).toBe("You can add up to $1,800.00. Margin cannot be more than the $2,000.00 size.");
   });

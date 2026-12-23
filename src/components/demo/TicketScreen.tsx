@@ -188,7 +188,6 @@ export function TicketScreen({
       ? autoCloseMessage(
           autoCloseIssue,
           { direction, referencePrice: reference, leverage: shownLeverage, liquidationPrice: basisPreview.liquidationPrice },
-          (autoCloseIssue.type === "takeProfitWrongSide" ? autoClose.takeProfit : autoClose.stopLoss) ?? ZERO,
           isLimit,
         )
       : undefined;

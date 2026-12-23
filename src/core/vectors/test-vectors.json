@@ -3,11 +3,11 @@
   "version": 2,
   "description": "Shared expectations for the Swift and TypeScript trading cores. Demo data, not real prices or results.",
   "source": {
-    "spec": "Product specification, version 2.10",
-    "specSha256": "28d7bc970c864fc568660fb604cc411101bf57ea3934c3c8aa38f73c094af96e",
+    "spec": "Product specification, version 2.11",
+    "specSha256": "44a513d6b5fefd459316325e82fa305d6af526296433dd717016bda8603852af",
     "verifier": "Specification checker",
-    "verifierSha256": "4f26f1119c5867fba80122cc10b367312e7dc463262563f9d7f81a8160356439",
-    "verifierResult": "478 of 478 checks passed.",
+    "verifierSha256": "cb48c4d347fa9b815a3ce3d01d84a3a13029bc9456d493074c14abd49df2a3c8",
+    "verifierResult": "535 of 535 checks passed.",
     "generator": "Vector generator"
   },
   "conventions": {
@@ -19,7 +19,7 @@
     "minusSign": "U+2212",
     "ids": "Every case has a stable `id` for reports."
   },
-  "count": 678,
+  "count": 708,
   "rules": {
     "maintenanceMarginRate": "0.005",
     "feeRate": "0.0005",
@@ -4155,35 +4155,35 @@
         "asset": "SOL",
         "direction": "long",
         "openCount": 1,
-        "expected": "You already have a SOL long. This opens a second position."
+        "expected": "This opens a second SOL long."
       },
       {
         "id": "copy.second-position.1-sol-short",
         "asset": "SOL",
         "direction": "short",
         "openCount": 1,
-        "expected": "You already have a SOL short. This opens a second position."
+        "expected": "This opens a second SOL short."
       },
       {
         "id": "copy.second-position.2-sol-long",
         "asset": "SOL",
         "direction": "long",
         "openCount": 2,
-        "expected": "You already have 2 SOL longs. This opens another position."
+        "expected": "You have 2 SOL longs. This opens another."
       },
       {
         "id": "copy.second-position.2-sol-short",
         "asset": "SOL",
         "direction": "short",
         "openCount": 2,
-        "expected": "You already have 2 SOL shorts. This opens another position."
+        "expected": "You have 2 SOL shorts. This opens another."
       },
       {
         "id": "copy.second-position.3-sol-long",
         "asset": "SOL",
         "direction": "long",
         "openCount": 3,
-        "expected": "You already have 3 SOL longs. This opens another position."
+        "expected": "You have 3 SOL longs. This opens another."
       }
     ],
     "marginAdded": [
@@ -4191,13 +4191,13 @@
         "id": "copy.margin-added.leave-danger-27-on-doge",
         "positionId": "demo-doge-long",
         "amount": "27",
-        "expected": "$27.00 added. Liquidation now $0.2087. PnL in dollars stays the same. Return % now uses $227.00 of margin."
+        "expected": "$27.00 added. Liquidation now $0.2087. PnL in dollars stays the same."
       },
       {
         "id": "copy.margin-added.doge-50",
         "positionId": "demo-doge-long",
         "amount": "50",
-        "expected": "$50.00 added. Liquidation now $0.2060. PnL in dollars stays the same. Return % now uses $250.00 of margin."
+        "expected": "$50.00 added. Liquidation now $0.2060. PnL in dollars stays the same."
       }
     ]
   },
@@ -4215,7 +4215,7 @@
         "stateAfter": "caution",
         "cardLines": [
           "2.9% to liquidation",
-          "Caution · under 5% to liquidation"
+          "Caution · under 5%"
         ],
         "leverageRow": "10X → 8.8X",
         "stateRow": "Danger → Caution · under 5%",
@@ -4853,7 +4853,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "SOL long not placed. Nothing was charged. $70.18 back to available."
+            "text": "SOL long not placed. $70.18 back to available."
           }
         }
       },
@@ -4890,7 +4890,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "SOL long not sent. Nothing was charged. $70.18 back to available."
+            "text": "SOL long not sent. $70.18 back to available."
           }
         }
       },
@@ -4998,7 +4998,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "SOL limit long not placed. Nothing was charged. $70.00 back to available."
+            "text": "SOL limit long not placed. $70.00 back to available."
           }
         }
       },
@@ -5035,7 +5035,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "SOL limit long not sent. Nothing was charged. $70.00 back to available."
+            "text": "SOL limit long not sent. $70.00 back to available."
           }
         }
       },
@@ -5274,7 +5274,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Margin not added. Nothing was charged. $27.00 back to available."
+            "text": "Margin not added. $27.00 back to available."
           }
         }
       },
@@ -5307,7 +5307,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Margin not sent. Nothing was charged. $27.00 back to available."
+            "text": "Margin not sent. $27.00 back to available."
           }
         }
       },
@@ -5534,7 +5534,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Send not accepted. Nothing was charged. $251.00 back to available."
+            "text": "USDC not sent. $251.00 back to available."
           }
         }
       },
@@ -5568,7 +5568,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Send not sent. Nothing was charged. $251.00 back to available."
+            "text": "USDC not sent. $251.00 back to available."
           }
         }
       },
@@ -5663,7 +5663,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Funds not added. Nothing was added."
+            "text": "Funds not added."
           }
         }
       },
@@ -5695,7 +5695,7 @@
           },
           "banner": {
             "kind": "outcome",
-            "text": "Add funds not sent. Nothing was added."
+            "text": "Funds not added."
           }
         }
       },
@@ -6040,7 +6040,7 @@
         },
         "expected": {
           "verdict": "blocked",
-          "notice": "A SOL long like this one is still being checked. Wait until it clears."
+          "notice": "Your SOL long is still being checked. Wait for it."
         }
       },
       {
@@ -6079,7 +6079,7 @@
         },
         "expected": {
           "verdict": "warned",
-          "notice": "A SOL long is still being checked. If it opened, this opens another position."
+          "notice": "Your SOL long is still being checked. If it opened, this opens another."
         }
       },
       {
@@ -6157,7 +6157,7 @@
         },
         "expected": {
           "verdict": "warned",
-          "notice": "A SOL long is still being checked. If it opened, this opens another position."
+          "notice": "Your SOL long is still being checked. If it opened, this opens another."
         }
       },
       {
@@ -6263,7 +6263,7 @@
         },
         "expected": {
           "verdict": "blocked",
-          "notice": "A $250.00 send to 0x8f3C…A91e is still being checked. Wait until it clears."
+          "notice": "Your $250.00 send to 0x8f3C…A91e is still being checked. Wait for it."
         }
       },
       {
@@ -6537,8 +6537,8 @@
         "returned": "0.00",
         "available": "1950.14",
         "equity": "2199.44",
-        "banner": "DOGE long was liquidated at $0.2118. $0.00 back to available.",
-        "homeLine": "DOGE liquidated · $0.00 back"
+        "banner": "DOGE long liquidated at $0.2118. Its margin is lost.",
+        "homeLine": "DOGE liquidated · margin lost"
       }
     },
     {
@@ -6874,7 +6874,7 @@
           "openCount": 0
         },
         "autoClose": {},
-        "notice": "Auto close cleared. Set it again for this short."
+        "notice": "Auto close cleared."
       }
     }
   ],
@@ -8055,6 +8055,503 @@
       }
     ]
   },
+  "limitFee": [
+    {
+      "id": "limitFee.long-not-enough-for-its-fee",
+      "start": {
+        "available": "70.17",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "0.17",
+            "availableDisplay": "$0.17",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "180.00"
+          },
+          "newPositionIds": [],
+          "expected": {
+            "available": "70.17",
+            "availableDisplay": "$70.17",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long cancelled",
+                "amount": "70.00",
+                "display": "+$70.00",
+                "note": "To available"
+              }
+            ],
+            "filled": [],
+            "cancelled": [
+              "order-1"
+            ],
+            "banners": [
+              "SOL limit long cancelled. Not enough available for its $0.18 fee. $70.00 back to available."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "limitFee.long-exactly-enough",
+      "start": {
+        "available": "70.18",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "0.18",
+            "availableDisplay": "$0.18",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "180.00"
+          },
+          "newPositionIds": [
+            "filled-1"
+          ],
+          "expected": {
+            "available": "0.00",
+            "availableDisplay": "$0.00",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 1,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long filled",
+                "amount": "-0.18",
+                "display": "−$0.18",
+                "note": "Fee at fill"
+              }
+            ],
+            "filled": [
+              "order-1"
+            ],
+            "cancelled": [],
+            "banners": [
+              "SOL limit long filled at $180.00."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "limitFee.short-not-enough-for-its-fee",
+      "start": {
+        "available": "70.10",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "short",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "194.00",
+          "expected": {
+            "available": "0.10",
+            "availableDisplay": "$0.10",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit short placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "194.00"
+          },
+          "newPositionIds": [],
+          "expected": {
+            "available": "70.10",
+            "availableDisplay": "$70.10",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit short cancelled",
+                "amount": "70.00",
+                "display": "+$70.00",
+                "note": "To available"
+              }
+            ],
+            "filled": [],
+            "cancelled": [
+              "order-1"
+            ],
+            "banners": [
+              "SOL limit short cancelled. Not enough available for its $0.18 fee. $70.00 back to available."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "limitFee.two-longs-at-one-price-money-for-one",
+      "note": "Settled in the order they were placed.",
+      "start": {
+        "available": "140.20",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "70.20",
+            "availableDisplay": "$70.20",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "placeLimit",
+          "orderId": "order-2",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "0.20",
+            "availableDisplay": "$0.20",
+            "reserved": "140.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 2,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "180.00"
+          },
+          "newPositionIds": [
+            "filled-1"
+          ],
+          "expected": {
+            "available": "70.02",
+            "availableDisplay": "$70.02",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 1,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long cancelled",
+                "amount": "70.00",
+                "display": "+$70.00",
+                "note": "To available"
+              },
+              {
+                "title": "Limit long filled",
+                "amount": "-0.18",
+                "display": "−$0.18",
+                "note": "Fee at fill"
+              }
+            ],
+            "filled": [
+              "order-1"
+            ],
+            "cancelled": [
+              "order-2"
+            ],
+            "banners": [
+              "SOL limit long filled at $180.00.",
+              "SOL limit long cancelled. Not enough available for its $0.18 fee. $70.00 back to available."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "limitFee.two-longs-at-one-price-the-margin-of-the-first-pays-the-second",
+      "note": "The first cannot pay and is cancelled. Its margin is back in available when the second is settled.",
+      "start": {
+        "available": "140.10",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "70.10",
+            "availableDisplay": "$70.10",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "placeLimit",
+          "orderId": "order-2",
+          "marketSymbol": "SOL-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "180.00",
+          "expected": {
+            "available": "0.10",
+            "availableDisplay": "$0.10",
+            "reserved": "140.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 2,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "SOL-USD": "180.00"
+          },
+          "newPositionIds": [
+            "filled-1"
+          ],
+          "expected": {
+            "available": "69.92",
+            "availableDisplay": "$69.92",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 1,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long filled",
+                "amount": "-0.18",
+                "display": "−$0.18",
+                "note": "Fee at fill"
+              },
+              {
+                "title": "Limit long cancelled",
+                "amount": "70.00",
+                "display": "+$70.00",
+                "note": "To available"
+              }
+            ],
+            "filled": [
+              "order-2"
+            ],
+            "cancelled": [
+              "order-1"
+            ],
+            "banners": [
+              "SOL limit long cancelled. Not enough available for its $0.18 fee. $70.00 back to available.",
+              "SOL limit long filled at $180.00."
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "limitFee.xrp-long-its-reward-does-not-pay-its-fee",
+      "note": "The fee is checked before the reward. The card stays unpaid.",
+      "start": {
+        "available": "70.10",
+        "positionIds": [],
+        "paid": []
+      },
+      "steps": [
+        {
+          "op": "placeLimit",
+          "orderId": "order-1",
+          "marketSymbol": "XRP-USD",
+          "direction": "long",
+          "margin": "70",
+          "leverage": 5,
+          "limitPrice": "3.50",
+          "expected": {
+            "available": "0.10",
+            "availableDisplay": "$0.10",
+            "reserved": "70.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 1,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long placed",
+                "amount": "-70.00",
+                "display": "−$70.00",
+                "note": "Reserved"
+              }
+            ]
+          }
+        },
+        {
+          "op": "marks",
+          "marks": {
+            "XRP-USD": "3.50"
+          },
+          "newPositionIds": [],
+          "expected": {
+            "available": "70.10",
+            "availableDisplay": "$70.10",
+            "reserved": "0.00",
+            "held": "0.00",
+            "positions": 0,
+            "orders": 0,
+            "rewards": [],
+            "paid": [],
+            "cashMoves": [
+              {
+                "title": "Limit long cancelled",
+                "amount": "70.00",
+                "display": "+$70.00",
+                "note": "To available"
+              }
+            ],
+            "filled": [],
+            "cancelled": [
+              "order-1"
+            ],
+            "banners": [
+              "XRP limit long cancelled. Not enough available for its $0.18 fee. $70.00 back to available."
+            ]
+          }
+        }
+      ]
+    }
+  ],
   "historyResult": [
     {
       "id": "historyResult.seeded-xrp-close",
@@ -8109,7 +8606,7 @@
         "feesRow": "Fees, open and close $0.18",
         "result": "4.24",
         "display": "+$4.24",
-        "button": "Close 50% · about +$4.24 after fees",
+        "button": "Close 50%",
         "returned": "39.33",
         "returnedDisplay": "$39.33"
       }
@@ -8129,7 +8626,7 @@
         "feesRow": "Fees, open and close $0.36",
         "result": "8.49",
         "display": "+$8.49",
-        "button": "Close 100% · about +$8.49 after fees",
+        "button": "Close 100%",
         "returned": "78.67",
         "returnedDisplay": "$78.67"
       }
@@ -8637,6 +9134,466 @@
       }
     }
   ],
+  "autoCloseDrag": {
+    "ranges": [
+      {
+        "id": "autoCloseDrag.range.sol-long-take-profit",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "takeProfit",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": {
+            "return": "0.15",
+            "price": {
+              "value": "187.87000000",
+              "display": "$187.87"
+            },
+            "result": {
+              "value": "10.49616228",
+              "display": "+$10.50"
+            }
+          },
+          "highest": {
+            "return": "1.00",
+            "price": {
+              "value": "218.88000000",
+              "display": "$218.88"
+            },
+            "result": {
+              "value": "70.00000000",
+              "display": "+$70.00"
+            }
+          },
+          "waitsAt": {
+            "return": "0.25",
+            "price": {
+              "value": "191.52000000",
+              "display": "$191.52"
+            },
+            "result": {
+              "value": "17.50000000",
+              "display": "+$17.50"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.sol-long-stop-loss",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "stopLoss",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": {
+            "return": "-0.95",
+            "price": {
+              "value": "147.74000000",
+              "display": "$147.74"
+            },
+            "result": {
+              "value": "-66.50767544",
+              "display": "−$66.51"
+            }
+          },
+          "highest": {
+            "return": "0.10",
+            "price": {
+              "value": "186.05000000",
+              "display": "$186.05"
+            },
+            "result": {
+              "value": "7.00383772",
+              "display": "+$7.00"
+            }
+          },
+          "waitsAt": {
+            "return": "-0.10",
+            "price": {
+              "value": "178.75000000",
+              "display": "$178.75"
+            },
+            "result": {
+              "value": "-7.00383772",
+              "display": "−$7.00"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.sol-long-at-230-00-take-profit",
+        "positionId": "demo-sol-long",
+        "markPrice": "230.00",
+        "side": "takeProfit",
+        "expected": {
+          "topOfScale": "2.00",
+          "lowest": {
+            "return": "1.35",
+            "price": {
+              "value": "231.65000000",
+              "display": "$231.65"
+            },
+            "result": {
+              "value": "94.50383772",
+              "display": "+$94.50"
+            }
+          },
+          "highest": {
+            "return": "2.00",
+            "price": {
+              "value": "255.36000000",
+              "display": "$255.36"
+            },
+            "result": {
+              "value": "140.00000000",
+              "display": "+$140.00"
+            }
+          },
+          "waitsAt": {
+            "return": "1.45",
+            "price": {
+              "value": "235.30000000",
+              "display": "$235.30"
+            },
+            "result": {
+              "value": "101.50767544",
+              "display": "+$101.51"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.sol-long-at-230-00-stop-loss",
+        "positionId": "demo-sol-long",
+        "markPrice": "230.00",
+        "side": "stopLoss",
+        "expected": {
+          "topOfScale": "2.00",
+          "lowest": {
+            "return": "-0.95",
+            "price": {
+              "value": "147.74000000",
+              "display": "$147.74"
+            },
+            "result": {
+              "value": "-66.50767544",
+              "display": "−$66.51"
+            }
+          },
+          "highest": {
+            "return": "1.30",
+            "price": {
+              "value": "229.82000000",
+              "display": "$229.82"
+            },
+            "result": {
+              "value": "90.99232456",
+              "display": "+$90.99"
+            }
+          },
+          "waitsAt": {
+            "return": "-0.10",
+            "price": {
+              "value": "178.75000000",
+              "display": "$178.75"
+            },
+            "result": {
+              "value": "-7.00383772",
+              "display": "−$7.00"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.eth-short-take-profit",
+        "positionId": "demo-eth-short",
+        "markPrice": "3790.12",
+        "side": "takeProfit",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": {
+            "return": "0.15",
+            "price": {
+              "value": "3784.86000000",
+              "display": "$3,784.86"
+            },
+            "result": {
+              "value": "22.50097593",
+              "display": "+$22.50"
+            }
+          },
+          "highest": {
+            "return": "1.00",
+            "price": {
+              "value": "3458.25000000",
+              "display": "$3,458.25"
+            },
+            "result": {
+              "value": "150.00000000",
+              "display": "+$150.00"
+            }
+          },
+          "waitsAt": {
+            "return": "0.25",
+            "price": {
+              "value": "3746.44000000",
+              "display": "$3,746.44"
+            },
+            "result": {
+              "value": "37.49902407",
+              "display": "+$37.50"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.eth-short-stop-loss",
+        "positionId": "demo-eth-short",
+        "markPrice": "3790.12",
+        "side": "stopLoss",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": {
+            "return": "-0.90",
+            "price": {
+              "value": "4188.33000000",
+              "display": "$4,188.33"
+            },
+            "result": {
+              "value": "-135.00195185",
+              "display": "−$135.00"
+            }
+          },
+          "highest": {
+            "return": "0.10",
+            "price": {
+              "value": "3804.08000000",
+              "display": "$3,804.08"
+            },
+            "result": {
+              "value": "14.99804815",
+              "display": "+$15.00"
+            }
+          },
+          "waitsAt": {
+            "return": "-0.10",
+            "price": {
+              "value": "3880.93000000",
+              "display": "$3,880.93"
+            },
+            "result": {
+              "value": "-15.00195185",
+              "display": "−$15.00"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.doge-long-stop-loss",
+        "positionId": "demo-doge-long",
+        "markPrice": "0.2214",
+        "side": "stopLoss",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": {
+            "return": "-0.90",
+            "price": {
+              "value": "0.21290000",
+              "display": "$0.2129"
+            },
+            "result": {
+              "value": "-180.34188034",
+              "display": "−$180.34"
+            }
+          },
+          "highest": {
+            "return": "-0.55",
+            "price": {
+              "value": "0.22110000",
+              "display": "$0.2211"
+            },
+            "result": {
+              "value": "-110.25641026",
+              "display": "−$110.26"
+            }
+          },
+          "waitsAt": {
+            "return": "-0.65",
+            "price": {
+              "value": "0.21880000",
+              "display": "$0.2188"
+            },
+            "result": {
+              "value": "-129.91452991",
+              "display": "−$129.91"
+            }
+          },
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.range.doge-long-at-0-2125-no-step-fits-a-stop-loss",
+        "positionId": "demo-doge-long",
+        "markPrice": "0.2125",
+        "side": "stopLoss",
+        "expected": {
+          "topOfScale": "1.00",
+          "lowest": null,
+          "highest": null,
+          "waitsAt": null,
+          "reason": "Too close to drag a stop loss. Type it."
+        }
+      }
+    ],
+    "drags": [
+      {
+        "id": "autoCloseDrag.drag.sol-take-profit-asked-under-the-price",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "takeProfit",
+        "askedReturn": "-1",
+        "expected": {
+          "return": "0.15",
+          "price": {
+            "value": "187.87000000",
+            "display": "$187.87"
+          },
+          "result": {
+            "value": "10.49616228",
+            "display": "+$10.50"
+          },
+          "against": "current",
+          "reason": "Set it above the current price, $187.01."
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.sol-take-profit-asked-between-two-steps",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "takeProfit",
+        "askedReturn": "0.62",
+        "expected": {
+          "return": "0.60",
+          "price": {
+            "value": "204.29000000",
+            "display": "$204.29"
+          },
+          "result": {
+            "value": "42.00383772",
+            "display": "+$42.00"
+          },
+          "against": null,
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.sol-take-profit-asked-above-the-scale",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "takeProfit",
+        "askedReturn": "3",
+        "expected": {
+          "return": "1.00",
+          "price": {
+            "value": "218.88000000",
+            "display": "$218.88"
+          },
+          "result": {
+            "value": "70.00000000",
+            "display": "+$70.00"
+          },
+          "against": null,
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.sol-stop-loss-asked-over-the-price",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "stopLoss",
+        "askedReturn": "3",
+        "expected": {
+          "return": "0.10",
+          "price": {
+            "value": "186.05000000",
+            "display": "$186.05"
+          },
+          "result": {
+            "value": "7.00383772",
+            "display": "+$7.00"
+          },
+          "against": "current",
+          "reason": "Set it below the current price, $187.01."
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.sol-stop-loss-asked-past-liquidation",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "stopLoss",
+        "askedReturn": "-2",
+        "expected": {
+          "return": "-0.95",
+          "price": {
+            "value": "147.74000000",
+            "display": "$147.74"
+          },
+          "result": {
+            "value": "-66.50767544",
+            "display": "−$66.51"
+          },
+          "against": "liquidation",
+          "reason": "Set it above $146.84, where it is liquidated."
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.sol-stop-loss-asked-between-two-steps",
+        "positionId": "demo-sol-long",
+        "markPrice": "187.01",
+        "side": "stopLoss",
+        "askedReturn": "-0.27",
+        "expected": {
+          "return": "-0.25",
+          "price": {
+            "value": "173.28000000",
+            "display": "$173.28"
+          },
+          "result": {
+            "value": "-17.50000000",
+            "display": "−$17.50"
+          },
+          "against": null,
+          "reason": null
+        }
+      },
+      {
+        "id": "autoCloseDrag.drag.doge-stop-loss-asked-at-a-price-that-reads-as-liquidation",
+        "positionId": "demo-doge-long",
+        "markPrice": "0.2214",
+        "side": "stopLoss",
+        "askedReturn": "-0.95",
+        "expected": {
+          "return": "-0.90",
+          "price": {
+            "value": "0.21290000",
+            "display": "$0.2129"
+          },
+          "result": {
+            "value": "-180.34188034",
+            "display": "−$180.34"
+          },
+          "against": "liquidation",
+          "reason": "Set it above $0.2118, where it is liquidated."
+        }
+      }
+    ]
+  },
   "ticket": {
     "validation": [
       {
@@ -9198,11 +10155,115 @@
               "type": "aboveAvailableWithFee",
               "value": "1950.14",
               "needed": "1954.88",
-              "message": "You have $1,950.14 available. This order needs $1,954.88 with its fee. Add funds or lower the amount."
+              "message": "You have $1,950.14 available. This order needs $1,954.88 with its fee."
             }
           ],
           "margin": "1950.00000000",
           "size": "9750.00000000"
+        }
+      },
+      {
+        "id": "ticket.limit-long-above-the-current-price",
+        "name": "Limit long above the current price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "limit",
+          "price": "190.00"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "limitWrongSide",
+              "value": "190.00000000",
+              "message": "SOL is already below $190.00. Set a lower price or use Market."
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.limit-long-at-the-current-price",
+        "name": "Limit long at the current price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "long",
+        "kind": {
+          "type": "limit",
+          "price": "187.01"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.limit-short-below-the-current-price",
+        "name": "Limit short below the current price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "short",
+        "kind": {
+          "type": "limit",
+          "price": "180.00"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "invalid",
+          "issues": [
+            {
+              "type": "limitWrongSide",
+              "value": "180.00000000",
+              "message": "SOL is already above $180.00. Set a higher price or use Market."
+            }
+          ],
+          "margin": "70.00000000",
+          "size": "350.00000000"
+        }
+      },
+      {
+        "id": "ticket.limit-short-at-the-current-price",
+        "name": "Limit short at the current price",
+        "market": "SOL-USD",
+        "marketPrice": "187.01",
+        "maxLeverage": 25,
+        "direction": "short",
+        "kind": {
+          "type": "limit",
+          "price": "187.01"
+        },
+        "available": "1950.14",
+        "amountMode": "margin",
+        "autoClose": {},
+        "amount": "70",
+        "leverage": 5,
+        "expected": {
+          "state": "valid",
+          "issues": [],
+          "margin": "70.00000000",
+          "size": "350.00000000"
         }
       }
     ],
@@ -9649,6 +10710,122 @@
             "display": "3.8%"
           },
           "highLeverageNotice": true
+        }
+      },
+      {
+        "id": "preview.arb-short-70-at-3x",
+        "name": "ARB short $70 at 3X",
+        "market": "ARB-USD",
+        "marketPrice": "0.4800",
+        "direction": "short",
+        "kind": {
+          "type": "market"
+        },
+        "amountMode": "margin",
+        "amount": "70",
+        "leverage": 3,
+        "autoClose": {},
+        "expected": {
+          "margin": {
+            "value": "70.00000000",
+            "display": "$70.00"
+          },
+          "size": {
+            "value": "210.00000000",
+            "display": "$210.00"
+          },
+          "quantity": {
+            "value": "437.50000000",
+            "display": "437.5 ARB"
+          },
+          "entryPrice": {
+            "value": "0.48000000",
+            "display": "$0.4800"
+          },
+          "liquidationPrice": {
+            "value": "0.63760000",
+            "display": "$0.6376"
+          },
+          "distanceToLiquidation": {
+            "value": "0.32833333",
+            "display": "32.8%"
+          },
+          "fee": {
+            "value": "0.10500000",
+            "display": "$0.11"
+          },
+          "state": "safe",
+          "reason": null,
+          "byBuffer": "safe",
+          "byDistance": "safe",
+          "meter": {
+            "marker": "1.00000000",
+            "pinned": true,
+            "display": "100.0%"
+          },
+          "highLeverageNotice": false
+        }
+      }
+    ],
+    "limitStart": [
+      {
+        "id": "ticket.limit-start.sol-at-57-41",
+        "market": "SOL-USD",
+        "currentPrice": "57.41",
+        "expected": {
+          "long": {
+            "value": "57.12",
+            "display": "$57.12"
+          },
+          "short": {
+            "value": "57.70",
+            "display": "$57.70"
+          }
+        }
+      },
+      {
+        "id": "ticket.limit-start.btc-at-45309-60",
+        "market": "BTC-USD",
+        "currentPrice": "45309.60",
+        "expected": {
+          "long": {
+            "value": "45083.05",
+            "display": "$45,083.05"
+          },
+          "short": {
+            "value": "45536.15",
+            "display": "$45,536.15"
+          }
+        }
+      },
+      {
+        "id": "ticket.limit-start.ldo-at-1-12",
+        "market": "LDO-USD",
+        "currentPrice": "1.12",
+        "expected": {
+          "long": {
+            "value": "1.11",
+            "display": "$1.11"
+          },
+          "short": {
+            "value": "1.13",
+            "display": "$1.13"
+          }
+        }
+      },
+      {
+        "id": "ticket.limit-start.doge-at-0-047546",
+        "market": "DOGE-USD",
+        "currentPrice": "0.047546",
+        "expected": {
+          "long": {
+            "value": "0.047308",
+            "display": "$0.047308"
+          },
+          "short": {
+            "value": "0.047784",
+            "display": "$0.047784"
+          }
         }
       }
     ],

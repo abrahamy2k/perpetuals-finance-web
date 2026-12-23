@@ -36,33 +36,33 @@ describe("auto close form", () => {
 
   it("explains each rule with the figures it needs", () => {
     const beyond = checkAutoClose({ ...sol, autoClose: { stopLoss: exact("145") } }).issues[0];
-    expect(beyond && autoCloseMessage(beyond, sol, exact("145"))).toBe(
-      "This position is liquidated at $150.55, before this stop loss. Set it above $150.55.",
+    expect(beyond && autoCloseMessage(beyond, sol)).toBe(
+      "Set it above $150.55, where it is liquidated.",
     );
     const wrong = checkAutoClose({ ...sol, autoClose: { stopLoss: exact("190") } }).issues[0];
-    expect(wrong && autoCloseMessage(wrong, sol, exact("190"))).toBe(
-      "A stop loss on a long must be below the current price, $187.01. At $190.00 it would close at once.",
+    expect(wrong && autoCloseMessage(wrong, sol)).toBe(
+      "Set it below the current price, $187.01.",
     );
     const tp = checkAutoClose({ ...sol, autoClose: { takeProfit: exact("180") } }).issues[0];
-    expect(tp && autoCloseMessage(tp, sol, exact("180"))).toBe(
-      "A take profit on a long must be above the current price, $187.01.",
+    expect(tp && autoCloseMessage(tp, sol)).toBe(
+      "Set it above the current price, $187.01.",
     );
     const short: AutoCloseBasis = { ...sol, direction: "short", liquidationPrice: exact("223.47695") };
     const shortBeyond = checkAutoClose({ ...short, autoClose: { stopLoss: exact("230") } }).issues[0];
-    expect(shortBeyond && autoCloseMessage(shortBeyond, short, exact("230"))).toBe(
-      "This position is liquidated at $223.47, before this stop loss. Set it below $223.47.",
+    expect(shortBeyond && autoCloseMessage(shortBeyond, short)).toBe(
+      "Set it below $223.47, where it is liquidated.",
     );
     const shortEth: AutoCloseBasis = { ...short, referencePrice: exact("3790.12"), liquidationPrice: exact("4500") };
     const shortWrong = checkAutoClose({ ...shortEth, autoClose: { stopLoss: exact("3750") } }).issues[0];
-    expect(shortWrong && autoCloseMessage(shortWrong, shortEth, exact("3750"))).toBe(
-      "A stop loss on a short must be above the current price, $3,790.12. At $3,750.00 it would close at once.",
+    expect(shortWrong && autoCloseMessage(shortWrong, shortEth)).toBe(
+      "Set it above the current price, $3,790.12.",
     );
     const shortTp = checkAutoClose({ ...short, autoClose: { takeProfit: exact("190") } }).issues[0];
-    expect(shortTp && autoCloseMessage(shortTp, short, exact("190"))).toBe(
-      "A take profit on a short must be below the current price, $187.01.",
+    expect(shortTp && autoCloseMessage(shortTp, short)).toBe(
+      "Set it below the current price, $187.01.",
     );
-    expect(tp && autoCloseMessage(tp, { ...sol, referencePrice: exact("180") }, exact("170"), true)).toBe(
-      "A take profit on a long must be above the limit price, $180.00.",
+    expect(tp && autoCloseMessage(tp, { ...sol, referencePrice: exact("180") }, true)).toBe(
+      "Set it above the limit price, $180.00.",
     );
   });
 });
