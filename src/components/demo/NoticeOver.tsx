@@ -8,8 +8,10 @@ import { NOTICE_GLYPH } from "./ConfirmationBanner";
 import { frameElement } from "./frame";
 import { Glyph } from "./Glyph";
 
-/** From the top of the screen, and from what the notice must not cover. */
+/** From the top of the screen, and past the row a liquidation may cover. */
 const GAP = 8;
+/** Over a title: its line box has the rest of the space in it. Two lines fit over the title of an ending. */
+const CLEAR = 4;
 const LEAVE_MS = 160;
 /** A finger that moves this far has swiped it away. */
 const SWIPE = 16;
@@ -49,7 +51,7 @@ export function NoticeOver({ notice, front, quiet, onDone, sayOnce }: {
       const row = titleRow(front)?.getBoundingClientRect();
       const height = box.current?.offsetHeight ?? 0;
       const edge = frameElement()?.getBoundingClientRect().top ?? 0;
-      if (!row || row.top - edge >= GAP + height + GAP) setTop(edge + GAP);
+      if (!row || row.top - edge >= GAP + height + CLEAR) setTop(edge + GAP);
       else setTop(urgent ? Math.max(edge + GAP, row.bottom + GAP - height) : undefined);
     };
     place();
