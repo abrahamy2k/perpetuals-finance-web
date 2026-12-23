@@ -528,6 +528,7 @@ export function TicketScreen({
         preview={preview}
         problem={limitProblem ?? (state.type === "invalid" ? note?.text : undefined)}
         refusal={limitPassed?.said}
+        unaffordable={aboveAvailable}
         answer={answer}
         onAnswered={onAnswered}
         onOpened={onOpened}

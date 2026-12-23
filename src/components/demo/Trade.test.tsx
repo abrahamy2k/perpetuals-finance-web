@@ -184,7 +184,7 @@ describe("review and result", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
     act(() => vi.advanceTimersByTime(1200));
-    expect(note()).toBe("Not placed. Nothing was charged. SOL moved more than 0.5% before it filled.");
+    expect(note()).toBe("Not placed. Nothing was charged. SOL moved more than 0.5%.");
     expect(onOpened).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     act(() => vi.advanceTimersByTime(1200));
@@ -198,9 +198,9 @@ describe("review and result", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
     act(() => vi.advanceTimersByTime(1200));
-    expect(note()).toBe("We could not confirm this order. It may have opened. Checking your positions.");
+    expect(note()).toBe("No answer yet. It may have opened. Follow it in Positions.");
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
-    expect(screen.getByText("You can close this. It stays in Positions as Pending until it clears.")).toBeTruthy();
+    expect(screen.queryByText(/You can close this/)).toBeNull();
     act(() => vi.advanceTimersByTime(3000));
     expect(screen.getByText("Long SOL opened after a delay")).toBeTruthy();
   });

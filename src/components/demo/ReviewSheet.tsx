@@ -12,6 +12,7 @@ import { reduceOrderFlow } from "@/core/orderFlow";
 import type { VenueAnswer } from "@/core/orderAnswer";
 import type { PendingOutcome } from "@/core/pending";
 import type { OrderPreview } from "@/core/ticket";
+import { fillAt } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { DistanceCard, DistanceReading } from "./DistanceMeter";
@@ -21,6 +22,7 @@ import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from
 
 const ANSWER_MS = 1200;
 const LOOKUP_MS = 3000;
+const NOT_SENT = "Not sent. Nothing was charged. Check your connection.";
 /** The result's ground is in (`demo-open-ground`, 120 ms, and a frame to spare): the sheet under it can go. */
 const COVERED_MS = 160;
 
@@ -37,12 +39,14 @@ export interface ReviewSheetProps {
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
-  /** "You already have a SOL long. This opens a second position.", repeated above the button. */
+  /** "This opens a second SOL long.", repeated above the button. */
   readonly secondPosition?: string | undefined;
   /** Why the ticket can no longer be sent, if the price made it invalid while it was under review. */
   readonly problem?: string | undefined;
   /** The part of it that says why the venue refuses the order: the market is already past its limit price. */
   readonly refusal?: string | undefined;
+  /** Available no longer covers the order: not even one with no answer can be on its way. */
+  readonly unaffordable?: boolean | undefined;
   /**
    * An order with no answer becomes a pending write in the account. Returns its
    * client order ID. Without it, the sheet finds the order by itself a moment later.
@@ -75,6 +79,7 @@ function ReviewFlow({
   secondPosition,
   problem,
   refusal,
+  unaffordable = false,
   onUnknown,
   resolutions,
 }: ReviewSheetProps & { readonly preview: OrderPreview }) {
@@ -91,10 +96,10 @@ function ReviewFlow({
   const resolution = pending.current ? resolutions?.get(pending.current) : undefined;
   const notSent = resolution === "notSent";
 
-  // The ticket behind this sheet, as it is when the answer comes: a balance that no longer covers the order refuses it.
-  const latest = useRef({ problem, refusal });
+  // The market and the ticket behind this sheet as they are when the answer comes.
+  const latest = useRef({ problem, unaffordable, market });
   useEffect(() => {
-    latest.current = { problem, refusal };
+    latest.current = { problem, unaffordable, market };
   });
   const [refused, setRefused] = useState(false);
 
@@ -110,13 +115,15 @@ function ReviewFlow({
       pending.current = undefined;
       const timer = window.setTimeout(() => {
         const venue = answered.current ? "filled" : answer;
-        // A limit that was right when it was sent and gets no answer is on its way as it was sent.
-        const stopped = latest.current.problem !== undefined && !(latest.current.refusal !== undefined && venue === "unknown");
-        const next: VenueAnswer = stopped ? "rejected" : venue;
+        const now = latest.current;
+        // With no answer the order is on its way at the price it was sent at, whatever the price has done since.
+        const stopped = venue === "unknown" ? now.unaffordable : now.problem !== undefined;
+        const fill = venue === "filled" && !stopped ? fillAt(state.preview, state.limitPrice, now.market.price, now.market.rules) : undefined;
+        const next: VenueAnswer = stopped || (venue === "filled" && !fill) ? "rejected" : venue;
         setRefused(stopped);
         answered.current = true;
         onAnswered(next);
-        dispatch({ type: next === "filled" ? "filled" : next === "unknown" ? "timedOut" : next });
+        dispatch(next === "filled" ? { type: "filled", preview: fill } : { type: next === "unknown" ? "timedOut" : next });
       }, ANSWER_MS);
       return () => window.clearTimeout(timer);
     }
@@ -172,20 +179,20 @@ function ReviewFlow({
 
   let note: string | undefined;
   if (move) {
-    note = `${market.baseAsset} moved to ${price(state.current.entryPrice)} while you were reviewing. Your liquidation price is now ${liquidationPrice(state.current.liquidationPrice, side)}.`;
+    note = `${market.baseAsset} moved to ${price(state.current.entryPrice)}. Liquidation now at ${liquidationPrice(state.current.liquidationPrice, side)}.`;
   // eslint-disable-next-line react-hooks/refs
   } else if (state.type === "rejected" && pending.current) {
-    note = notSent ? "Order not sent. Nothing was charged. Check your connection." : "Not placed. Nothing was charged.";
+    note = notSent ? NOT_SENT : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected" && refused) {
     note = refusal ? `Not placed. Nothing was charged. ${refusal}` : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected") {
-    note = `Not placed. Nothing was charged. ${market.baseAsset} moved more than 0.5% before it filled.`;
+    note = `Not placed. Nothing was charged. ${market.baseAsset} moved more than 0.5%.`;
   } else if (state.type === "notSent") {
-    note = "Order not sent. Nothing was charged. Check your connection.";
+    note = NOT_SENT;
   } else if (state.type === "unknown") {
-    note = "We could not confirm this order. It may have opened. Checking your positions.";
+    note = "No answer yet. It may have opened. Follow it in Positions.";
   } else if (state.type === "stillChecking") {
-    note = "Still checking. Do not place it again until this clears.";
+    note = "Still checking. Do not place it again.";
   }
 
   let button: { label: string; onClick: () => void; disabled: boolean };
@@ -273,9 +280,6 @@ function ReviewFlow({
                 {button.label}
               </PrimaryButton>
             )}
-            {state.type === "unknown" || state.type === "stillChecking" ? (
-              <p className="type-wide-caption -mt-8 text-center text-text-secondary">You can close this. It stays in Positions as Pending until it clears.</p>
-            ) : null}
           </section>
         </div>
       )}

@@ -354,7 +354,7 @@ describe("pending writes", () => {
 
   it("an unknown open holds $70.18, shows in Positions, blocks the same order, then resolves with a banner", () => {
     unknownOpen("filled");
-    expect(screen.getByText("You can close this. It stays in Positions as Pending until it clears.")).toBeTruthy();
+    expect(screen.getByText("No answer yet. It may have opened. Follow it in Positions.")).toBeTruthy();
     fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getAllByRole("button", { name: "Close" })[0]!);
     wait(600);
     expect(screen.getByText("Your SOL long is still being checked. Wait for it.")).toBeTruthy();
@@ -511,7 +511,7 @@ describe("pending writes", () => {
   it("Review still open shows the outcome itself, with no banner", () => {
     unknownOpen("notSent");
     wait(8000);
-    expect(screen.getByText("Order not sent. Nothing was charged. Check your connection.")).toBeTruthy();
+    expect(screen.getByText("Not sent. Nothing was charged. Check your connection.")).toBeTruthy();
     expect(document.querySelector(".demo-banner")).toBeNull();
   });
 
@@ -623,7 +623,7 @@ describe("Review while the ticket behind it changes", () => {
     tap("Review");
     tap("Open long · $1,700");
     wait(1200);
-    expect(screen.getByText("We could not confirm this order. It may have opened. Checking your positions.")).toBeTruthy();
+    expect(screen.getByText("No answer yet. It may have opened. Follow it in Positions.")).toBeTruthy();
     wait(8000);
     expect(screen.getByText("Long SOL opened after a delay")).toBeTruthy();
   });

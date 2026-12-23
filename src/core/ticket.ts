@@ -69,13 +69,6 @@ export interface OrderPreview {
 export function orderPreview(ticket: OrderTicket, amount: Decimal, rules: TradingRules): OrderPreview {
   const entry = referencePrice(ticket);
   const { margin, size } = marginAndSize(amount, ticket.amountMode, ticket.leverage);
-  const quantity = TradingMath.quantity(size, entry);
-  const liquidationPrice = liquidation(rules, ticket.direction, entry, margin, size).price;
-  const distanceToLiquidation = TradingMath.distanceToLiquidation(ticket.direction, entry, liquidationPrice);
-  const assessment = assessRisk({ distanceToLiquidation, bufferLeft: TradingMath.bufferLeft(ticket.direction, entry, entry, liquidationPrice) });
-  const resultAt = (price: Decimal | undefined): Decimal | undefined =>
-    price === undefined ? undefined : TradingMath.unrealisedPnLForSize(ticket.direction, size, entry, price);
-
   return {
     marketSymbol: ticket.market.symbol,
     direction: ticket.direction,
@@ -83,17 +76,43 @@ export function orderPreview(ticket: OrderTicket, amount: Decimal, rules: Tradin
     margin,
     leverage: ticket.leverage,
     size,
-    quantity,
+    fee: TradingMath.fee(size, rules.feeRate),
+    autoClose: ticket.autoClose,
+    ...figuresAt(ticket.direction, margin, size, entry, ticket.autoClose, rules),
+  };
+}
+
+/** The figures of an order that depend on the price it opens at. */
+function figuresAt(direction: Direction, margin: Decimal, size: Decimal, entry: Decimal, autoClose: AutoClose, rules: TradingRules) {
+  const liquidationPrice = liquidation(rules, direction, entry, margin, size).price;
+  const distanceToLiquidation = TradingMath.distanceToLiquidation(direction, entry, liquidationPrice);
+  const assessment = assessRisk({ distanceToLiquidation, bufferLeft: TradingMath.bufferLeft(direction, entry, entry, liquidationPrice) });
+  const resultAt = (price: Decimal | undefined): Decimal | undefined =>
+    price === undefined ? undefined : TradingMath.unrealisedPnLForSize(direction, size, entry, price);
+  return {
+    quantity: TradingMath.quantity(size, entry),
     entryPrice: entry,
     liquidationPrice,
     distanceToLiquidation,
     assessment,
     highLeverageNotice: assessment.state !== "safe",
-    fee: TradingMath.fee(size, rules.feeRate),
-    autoClose: ticket.autoClose,
-    takeProfitResult: resultAt(ticket.autoClose.takeProfit),
-    stopLossResult: resultAt(ticket.autoClose.stopLoss),
+    takeProfitResult: resultAt(autoClose.takeProfit),
+    stopLossResult: resultAt(autoClose.stopLoss),
   };
+}
+
+/**
+ * What the venue does with a market order at the price its answer finds: it opens at that price, better or worse, with
+ * the margin and the size that were sent; or it does not, when the price has gone past the limit the order carries or
+ * past one of its auto close prices. A limit order rests at its own price.
+ */
+export function fillAt(sent: OrderPreview, limitPrice: Decimal, marketPrice: Decimal, rules: TradingRules): OrderPreview | undefined {
+  if (sent.kind.type === "limit") return sent;
+  if (sent.direction === "long" ? marketPrice.greaterThan(limitPrice) : marketPrice.lessThan(limitPrice)) return undefined;
+  const { direction, margin, size, autoClose } = sent;
+  const opened = { ...sent, ...figuresAt(direction, margin, size, marketPrice, autoClose, rules) };
+  const { issues } = checkAutoClose({ direction, referencePrice: marketPrice, liquidationPrice: opened.liquidationPrice, autoClose });
+  return issues.length > 0 ? undefined : opened;
 }
 
 /** A reason a ticket or an auto close edit cannot go ahead. Each carries the figure its message needs. */

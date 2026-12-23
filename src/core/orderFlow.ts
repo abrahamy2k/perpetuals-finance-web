@@ -42,7 +42,8 @@ export type OrderFlowEvent =
   | { readonly type: "priceUpdated"; readonly preview: OrderPreview }
   | { readonly type: "acceptNewPrice" }
   | { readonly type: "confirm" }
-  | { readonly type: "filled" }
+  /** `preview`: the order at the price of the answer, when that is not the one it was sent at. */
+  | { readonly type: "filled"; readonly preview?: OrderPreview | undefined }
   | { readonly type: "rejected" }
   | { readonly type: "notSent" }
   | { readonly type: "timedOut" }
@@ -137,7 +138,7 @@ export function reduceOrderFlow(
             type: "completed",
             outcome:
               state.preview.kind.type === "market"
-                ? { type: "positionOpened", preview: state.preview }
+                ? { type: "positionOpened", preview: event.preview ?? state.preview }
                 : { type: "limitOrderPlaced", preview: state.preview },
           };
         case "rejected":
