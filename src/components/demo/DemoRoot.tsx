@@ -947,7 +947,6 @@ function DemoScreens({
         available={available}
         outcome={forced.send ? sendOutcome : "sent"}
         onNotSent={() => setForced((f) => ({ ...f, send: false }))}
-        stale={session.feedError || [...markets.keys()].some((symbol) => session.isStale(symbol))}
         onClose={closeSheet}
         pendingWrites={pending}
         onUnknown={(amount, fee, address) => {

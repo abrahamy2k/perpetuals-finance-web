@@ -11,7 +11,6 @@ import { AddMarginSheet } from "./AddMarginSheet";
 import { AutoCloseSheet } from "./AutoCloseSheet";
 import { CloseSheet } from "./CloseSheet";
 import { ReviewSheet } from "./ReviewSheet";
-import { SendSheet } from "./SendSheet";
 import { STALE_WRITES } from "./Sheet";
 
 beforeAll(() => {
@@ -79,16 +78,6 @@ describe("writes pause inside an open sheet while the market is Stale", () => {
     );
     expect(disabled("Set")).toBe(true);
     expect(disabled("Remove")).toBe(true);
-    expect(screen.getByText(STALE_WRITES)).toBeTruthy();
-  });
-
-  it("Send: the send is disabled at review", () => {
-    render(<SendSheet open available={DEMO_AVAILABLE} outcome="sent" onSent={noop} onClose={noop} stale />);
-    for (const key of "250") fireEvent.click(screen.getByRole("button", { name: key }));
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    fireEvent.change(screen.getByLabelText(/address$/), { target: { value: "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(disabled("Send $250")).toBe(true);
     expect(screen.getByText(STALE_WRITES)).toBeTruthy();
   });
 });

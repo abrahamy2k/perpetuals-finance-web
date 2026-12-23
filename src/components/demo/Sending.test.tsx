@@ -196,6 +196,16 @@ describe("an answer that comes late, with the sheet still open", () => {
   });
 });
 
+describe("prices delayed", () => {
+  it("do not stop a send: it needs none", () => {
+    visit({ feed: "error" });
+    writes[3].start();
+    expect(button("Sending…")).toBeTruthy();
+    wait(1300);
+    writes[3].done();
+  });
+});
+
 describe("if its sheet goes all the same", () => {
   it("a position that ends under added margin gives it back, and says so", () => {
     visit({ move: { symbol: "DOGE-USD", price: "0.2100", afterMs: 3000 } });
