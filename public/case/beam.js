@@ -1,13 +1,14 @@
 /*
  * The beam of the first screen: the app's own light, as wide as the room that is left, behind a pane of glass.
- * One quad. It draws when the ruler moves, and at 30 frames a second while it is in view. Without WebGL the strip stays.
+ * One quad. It draws when the ruler moves, drifts for a few seconds and comes to rest.
+ * Without WebGL, or without a graphics chip to run it, the still strip stays.
  */
 (() => {
   "use strict";
   const hero = document.querySelector("[data-hero]");
   const canvas = hero?.querySelector("[data-beam]");
   const ruler = hero?.querySelector("[data-ruler]");
-  const gl = canvas?.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power" });
+  const gl = canvas?.getContext("webgl", { alpha: false, antialias: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
   if (!gl || !ruler) return;
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -88,6 +89,13 @@ void main() {
   /** The light opens once, from a thread to where the ruler stands. */
   let opened = reduce.matches ? 1 : 0;
   let since = 0;
+  /** The drift runs on its own clock, which slows to a stop once nobody is pulling. */
+  const REST = 4000;
+  let restAt = 0;
+  let drift = 0;
+  /** Four late frames in a row while it opens: this device draws on request only. */
+  let late = 0;
+  let slow = false;
 
   function measure() {
     const box = hero.getBoundingClientRect();
@@ -108,15 +116,23 @@ void main() {
   function draw(time) {
     frame = 0;
     if (!ready) return;
-    if (!since) since = time;
+    if (!since) {
+      since = time;
+      restAt = time + REST;
+    }
+    late = opened < 1 && last && time - last > 30 ? late + 1 : 0;
+    if (late > 3) slow = true;
+    if (slow) opened = 1;
+    const energy = reduce.matches || slow ? 0 : Math.min(1, Math.max(0, (restAt - time) / 1500));
+    drift += (Math.min(64, time - last) / 1000) * energy;
     if (opened < 1) opened = Math.min(1, (time - since) / 1400);
     const ease = 1 - (1 - opened) ** 4;
     gl.uniform1f(at.wall, wall * scale * (0.06 + 0.94 * ease));
     gl.uniform1f(at.heat, Math.min(1, Math.max(0, (0.3 - share) / 0.22)));
-    gl.uniform1f(at.time, reduce.matches ? 0 : time / 1000);
+    gl.uniform1f(at.time, drift);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     last = time;
-    if (!reduce.matches && inView) frame = requestAnimationFrame(idle);
+    if ((opened < 1 || energy > 0) && inView) frame = requestAnimationFrame(idle);
   }
 
   function idle(time) {
@@ -129,6 +145,7 @@ void main() {
   ruler.addEventListener("pf:room", ({ detail }) => {
     wall = detail.wall;
     share = detail.share;
+    restAt = performance.now() + REST;
     if (!ready) return;
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(draw);

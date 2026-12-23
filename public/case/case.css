@@ -2212,3 +2212,23 @@ html:not(.js) .pf-toggle {
 }
 .pf-result .pf-slot { margin-right: 0.12em; }
 .pf :is(.pf-band, .pf-signoff)[data-state="danger"] .pf-light { background: linear-gradient(90deg, #020f1a, #8c3413 40%, #e0622c 78%, #4a1a0a); }
+
+.pf-hero .pf-eyebrow { color: #fff; }
+
+/* On the site a fixed nav covers the top of the page: 80px high, 101px from 992px up. */
+.wrapper { --nav: 80px; }
+.wrapper .pf-band { top: var(--nav); }
+.wrapper .pf-band::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--nav); background: var(--ink); }
+
+@media (min-width: 992px) {
+  .wrapper { --nav: 101px; }
+  .wrapper .pf[data-embed="01-hero"] .pf-hero { padding-top: 88px; }
+}
+
+/* The site limits lists to 750px and centres captions. Neither belongs here. */
+:where(.pf) :is(ul, ol) { max-width: none; margin-inline: 0; }
+:where(.pf) figcaption { text-align: start; }
+
+/* The site's nav is white, so it gets solid ink behind it while a light section passes under. */
+body::before { transition: background-color 240ms ease; }
+html.on-paper body::before { background-color: #020f1a; }

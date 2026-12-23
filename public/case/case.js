@@ -662,6 +662,14 @@
     });
   }
 
+  /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
+  const under = new Set();
+  const nav = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) under[isIntersecting ? "add" : "delete"](target);
+    document.documentElement.classList.toggle("on-paper", under.size > 0);
+  }, { rootMargin: "0px 0px -100% 0px" });
+  for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
+
   for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler]]) {
     document.querySelectorAll(selector).forEach(start);
   }
