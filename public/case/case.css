@@ -958,7 +958,7 @@ html:not(.js) .pf-ruler-focus {
 
 /* Add margin is filmed close: the sheet, and the reading in it. */
 .pf-act .pf-film .pf-screen {
-  aspect-ratio: 390 / 566;
+  aspect-ratio: 390 / 612;
 }
 
 .pf-film figcaption {
