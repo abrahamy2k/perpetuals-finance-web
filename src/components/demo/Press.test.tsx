@@ -83,6 +83,39 @@ describe("Accept new price", () => {
   });
 });
 
+describe("a second press right after one that slipped off", () => {
+  /** Lands, slides away and lifts there: no click comes. */
+  const slip = (target: HTMLElement) => {
+    down(target);
+    fireEvent.pointerUp(document.body, { pointerId: 1, button: 0 });
+    wait(300);
+  };
+
+  it("on Accept new price does not send the order either", () => {
+    const { price, onOpened } = review();
+    price("58.00");
+    slip(button("Accept new price"));
+    down(button("Accept new price"));
+    price("57.45");
+    wait(400);
+    lift(primary());
+    expect(onOpened).not.toHaveBeenCalled();
+  });
+
+  it("on Try again stands on its own figures, and sends nothing past 0.50%", () => {
+    const { price, rejected, onOpened } = review({ answer: "rejected" });
+    rejected();
+    slip(button("Try again"));
+    down(button("Try again"));
+    wait(400);
+    price("57.45");
+    expect(shows("$57.40")).toBe(true);
+    price("57.80");
+    lift(button("Try again"));
+    expect(onOpened).not.toHaveBeenCalled();
+  });
+});
+
 describe("Try again", () => {
   it("follows every price until it is pressed, stands still while it is, and sends what was on screen", () => {
     const { price, rejected, onOpened } = review({ answer: "rejected" });
@@ -155,6 +188,15 @@ describe("the question of an order that opens in Danger", () => {
     fireEvent.click(button("Confirm: open long · $70"));
     wait(1300);
     expect(onOpened).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves nothing behind when the price ends it: a click with no finger and no key is heard on what comes next", () => {
+    const { price } = review({ danger: true });
+    fireEvent.click(button(/^Hold to open long/));
+    expect(button("Confirm: open long · $70")).toBeTruthy();
+    price("45300");
+    fireEvent.click(button("Accept new price"));
+    expect(button(/^Hold to open long/)).toBeTruthy();
   });
 
   it("goes back at 0.50%, sends nothing, and the figures follow the price again", () => {

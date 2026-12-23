@@ -1,10 +1,17 @@
 "use client";
 
 import type { KeyboardEvent } from "react";
-import { useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 /** The click that ends a press comes right after it. Without one by then, the press is over. */
 const CLICK_AFTER_MS = 500;
+
+interface Landing {
+  readonly label: string | undefined;
+  /** The finger or the key is up, and its click has not come. */
+  readonly lifted: boolean;
+  readonly onPressing: ((pressing: boolean) => void) | undefined;
+}
 
 /**
  * A press on a button, from the finger or the key going down to the click that ends it. The click is heard only if
@@ -12,22 +19,20 @@ const CLICK_AFTER_MS = 500;
  * `onPressing` tells what is on screen to stand still meanwhile.
  */
 export function usePress(label: string | undefined, onClick: () => void, onPressing?: (pressing: boolean) => void) {
-  const landed = useRef<{ readonly label: string | undefined } | undefined>(undefined);
+  const landed = useRef<Landing | undefined>(undefined);
   const timer = useRef<number | undefined>(undefined);
-  const latest = useRef(onPressing);
-  useLayoutEffect(() => {
-    latest.current = onPressing;
-  });
   const over = useRef(() => {
     window.clearTimeout(timer.current);
-    if (!landed.current) return;
+    const press = landed.current;
     landed.current = undefined;
-    latest.current?.(false);
+    // Told to whoever it began for, even if the button is another by now.
+    press?.onPressing?.(false);
   });
   useEffect(() => {
     const end = over.current;
     const lifted = () => {
       if (!landed.current) return;
+      landed.current = { ...landed.current, lifted: true };
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(end, CLICK_AFTER_MS);
     };
@@ -45,10 +50,11 @@ export function usePress(label: string | undefined, onClick: () => void, onPress
   }, []);
 
   const begin = () => {
-    if (landed.current) return;
+    // A second finger, or a key that repeats, adds nothing. After a lift it is a press of its own.
+    if (landed.current && !landed.current.lifted) return;
     window.clearTimeout(timer.current);
-    landed.current = { label };
-    latest.current?.(true);
+    landed.current = { label, lifted: false, onPressing };
+    onPressing?.(true);
   };
   return {
     onPointerDown: begin,

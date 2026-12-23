@@ -65,6 +65,14 @@ export function HoldButton({
     if (disabled || another) step({ type: "changed" });
   });
 
+  // The price can take the button away with its question on it: that press is over too.
+  useEffect(
+    () => () => {
+      if (isPress(state.current)) latest.current.onPressing?.(false);
+    },
+    [],
+  );
+
   // Each phase that passes by itself.
   useEffect(() => {
     if (phase === "holding") {

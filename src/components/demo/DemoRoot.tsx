@@ -243,6 +243,8 @@ function DemoScreens({
   }
   const [resolutions, setResolutions] = useState<ReadonlyMap<string, PendingOutcome | "stillChecking">>(new Map());
   const reviewPending = useRef<string | undefined>(undefined);
+  /** The write whose sheet is still open with no answer, and how that sheet closes. */
+  const waiting = useRef<{ readonly id: string; readonly close: () => void } | undefined>(undefined);
   const settleRef = useRef<(id: string, outcome: PendingOutcome) => void>(() => undefined);
   const openEndedRef = useRef<(events: readonly AwayEvent[]) => void>(() => undefined);
   const openFilledRef = useRef<(positionId: string) => void>(() => undefined);
@@ -271,6 +273,8 @@ function DemoScreens({
     setResolutions((current) => new Map(current).set(id, outcome));
     const report = resolutionReport(before, result.pending, outcome, rulesFor);
     recordResolution(result.pending, report, before, result.account);
+    // The sheet that waited for it has nothing left to say: it closes, and the banner tells what became of the write.
+    if (waiting.current?.id === id) waiting.current.close();
     // Review still open on this order shows the outcome itself: no banner.
     if (reviewPending.current === id || !report.banner) return;
     announce(report.banner.text, report.banner.kind);
@@ -696,6 +700,13 @@ function DemoScreens({
   // Add funds over the Add margin sheet, which waits under it with its amount.
   const [fundsOver, setFundsOver] = useState(false);
   const closeFunds = () => (fundsOver ? setFundsOver(false) : closeSheet());
+  // A write belongs to the sheet that is open now: once that one changes, no sheet waits.
+  useEffect(() => {
+    waiting.current = undefined;
+  }, [sheet, fundsOver]);
+  const holdFor = (close: () => void, request: PendingRequest, position?: Position) => {
+    waiting.current = { id: hold(request, position), close };
+  };
 
   // Home's one line: Danger, then an unseen away event, then Caution; delayed
   // while a market the account uses is Stale or the feed failed.
@@ -940,7 +951,7 @@ function DemoScreens({
         onClose={closeSheet}
         pendingWrites={pending}
         onUnknown={(amount, fee, address) => {
-          hold({ kind: "send", amount, fee, address });
+          holdFor(closeSheet, { kind: "send", amount, fee, address });
         }}
         onViewWallet={() => {
           setSheet("none");
@@ -967,7 +978,7 @@ function DemoScreens({
         outcome={forced.add ? addFundsOutcome : "added"}
         onFailed={() => setForced((f) => ({ ...f, add: false }))}
         onUnknown={(amount) => {
-          hold({ kind: "addFunds", amount });
+          holdFor(closeFunds, { kind: "addFunds", amount });
         }}
         onViewWallet={() => {
           setSheet("none");
@@ -1000,7 +1011,7 @@ function DemoScreens({
             onClosed={(estimate) => onClosed(under.position.id, estimate)}
             onUnknown={(estimate) => {
               const { position } = under;
-              hold({
+              holdFor(closeSheet, {
                 kind: "close",
                 positionId: position.id,
                 share: estimate.share,
@@ -1020,7 +1031,7 @@ function DemoScreens({
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
             onAdded={(amount) => onMarginAdded(under.position.id, amount)}
             onUnknown={(amount) => {
-              hold({ kind: "addMargin", positionId: under.position.id, amount }, under.position);
+              holdFor(closeSheet, { kind: "addMargin", positionId: under.position.id, amount }, under.position);
             }}
             stale={session.isStale(under.position.marketSymbol)}
             onAddFunds={() => setFundsOver(true)}

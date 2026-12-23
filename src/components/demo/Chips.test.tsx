@@ -7,7 +7,7 @@ import { savedMarkets } from "@/core/live/savedSnapshot";
 import { snapshot } from "@/core/position";
 import { seededPositions } from "@/core/seed";
 import { AddMarginSheet } from "./AddMarginSheet";
-import { button, endVisit, keys, setUpVisit, sheet, tap, visit, wait } from "./testkit";
+import { button, endVisit, keys, openDialog, setUpVisit, sheet, tap, visit, wait } from "./testkit";
 
 /** A chip keeps its promise: chosen, its amount goes up with the price for as long as it has to. */
 
@@ -123,6 +123,19 @@ describe("a chosen chip", () => {
     wait(1200);
     expect(onAdded).not.toHaveBeenCalled();
     expect(button("Add $38")).toBeTruthy();
+  });
+
+  it("follows the price again after a press whose button became Add funds", () => {
+    const { price, balance } = open("30");
+    tap("Reach Safe $22");
+    fireEvent.pointerDown(button("Add $22"), { pointerId: 1, button: 0 });
+    balance("10");
+    fireEvent.pointerUp(button("Add funds"), { pointerId: 1, button: 0 });
+    wait(600);
+    const before = openDialog()?.querySelector("[data-meter-state]")?.textContent;
+    price("0.0460");
+    expect(openDialog()?.querySelector("[data-meter-state]")?.textContent).not.toBe(before);
+    expect(button(/^Reach Safe \$[3-9]\d/).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("above available, says so and offers Add funds", () => {

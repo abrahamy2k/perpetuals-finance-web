@@ -167,6 +167,35 @@ describe("the answer", () => {
   });
 });
 
+describe("an answer that comes late, with the sheet still open", () => {
+  it.each([
+    [1, "closeAnswer", /^Closed 50% after a delay\. \$39\.\d\d back to available\.$/],
+    [2, "marginAnswer", "$50.00 added after a delay."],
+    [3, "sendOutcome", "$250.00 sent after a delay."],
+    [4, "addFundsOutcome", "$500.00 added after a delay."],
+  ] as const)("closes the sheet that waited, and the banner tells it (%s, %s)", (index, answer, told) => {
+    visit({ [answer]: "unknown" });
+    writes[index].start();
+    wait(1300);
+    expect(openDialog()).not.toBeNull();
+    wait(9000);
+    expect(openDialog()).toBeNull();
+    expect(bannerText()).toMatch(told);
+  });
+
+  it("leaves another sheet alone", () => {
+    visit({ closeAnswer: "unknown" });
+    writes[1].start();
+    wait(1300);
+    tap("Cancel");
+    wait(400);
+    tap("Back");
+    tap("Trade");
+    wait(9000);
+    expect(sheet().getByRole("searchbox")).toBeTruthy();
+  });
+});
+
 describe("if its sheet goes all the same", () => {
   it("a position that ends under added margin gives it back, and says so", () => {
     visit({ move: { symbol: "DOGE-USD", price: "0.2100", afterMs: 3000 } });
