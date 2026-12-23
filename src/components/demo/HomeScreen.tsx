@@ -324,7 +324,7 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
               from $10 of margin.
             </p>
           </div>
-          <Image src="/app/banner-eth.png" alt="" width={95} height={105} className="absolute top-4 right-[19px] rounded-[12px]" />
+          <Image src="/app/banner-eth.png" alt="" width={95} height={105} className="absolute top-4 right-[19px] rounded-[12px] max-[375px]:right-4 max-[360px]:hidden" />
         </section>
 
         <section aria-labelledby="markets-title" {...turn("markets")} className="flex w-full flex-col gap-32">
@@ -358,9 +358,11 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
  * button and ends in a chevron, because Add margin would start a write while writes are paused.
  */
 function HomeLineRow({ line }: { readonly line: HomeLine }) {
-  // Where the action does not fit beside the words it goes under them, on their left.
-  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-x-20 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
-  const words = "type-wide-label flex min-w-0 items-center gap-8 py-12 whitespace-nowrap max-[300px]:whitespace-normal";
+  // One row from 360 px. With larger text the action goes under the words, on their left.
+  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-x-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
+  // A long name, or a narrow phone, takes the narrower cut of the same letters and not another row.
+  const long = line.kind === "away" ? line.text.length > 30 : line.ticker.length > 4;
+  const words = `type-wide-label flex min-w-0 items-center gap-8 py-12 whitespace-nowrap max-[380px]:demo-line-narrow max-[300px]:whitespace-normal ${long ? "demo-line-narrow" : ""}`;
   const action = "type-brand-link -ml-12 min-h-44 shrink-0 px-12 text-brand-accent-soft";
   const label = lineLabel(line);
   if (line.kind === "away") {

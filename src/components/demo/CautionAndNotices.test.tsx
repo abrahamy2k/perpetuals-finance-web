@@ -136,6 +136,16 @@ describe("Home", () => {
     expect(line?.querySelector("svg, .demo-icon")).not.toBeNull();
     expect(screen.getByRole("button", { name: "Add margin to DOGE" })).toBeTruthy();
   });
+
+  it("sets a long name in the narrower cut, so Add margin stays on its row", () => {
+    const words = (ticker: string) => {
+      cleanup();
+      const { container } = home({ ...riskLine("danger", "1.5%"), ticker } as HomeLine);
+      return container.querySelector("[data-state='danger'] .type-wide-label")?.classList.contains("demo-line-narrow");
+    };
+    expect(words("DOGE")).toBe(false);
+    expect(words("PENGU")).toBe(true);
+  });
 });
 
 describe("Caution label with its threshold", () => {
