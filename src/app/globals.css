@@ -686,6 +686,19 @@ html:has([data-title-band]),
   scroll-padding-top: 72px;
 }
 
+/*
+ * What takes the focus stops above the dock, the buttons or the keypad at the foot, and above a notice that shows over
+ * them, with room for its ring. Not what stands on the foot itself: it never moves, and the page would scroll for nothing.
+ */
+:where(.demo-screen, .demo-outcome) :where(button, a, input, textarea, [tabindex]) {
+  scroll-margin-bottom: calc(var(--demo-foot, 0px) + var(--demo-banner-space, 0px) + 8px);
+}
+
+:is([data-field-slice="dock"], [data-field-slice="foot"]) ~ *,
+:is([data-field-slice="dock"], [data-field-slice="foot"]) ~ * * {
+  scroll-margin-bottom: 0;
+}
+
 .demo-icon {
   display: block;
   background-color: currentColor;

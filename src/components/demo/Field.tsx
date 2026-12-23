@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { coversFoot } from "./frame";
 
 /** The light of the field: one image and one strength everywhere, because any text can stop on any part of it. */
 function FieldLight() {
@@ -24,7 +25,7 @@ export function Field() {
  */
 export function FieldSlice({ at, className = "inset-0 -z-10" }: { readonly at: "top" | "dock" | "foot" | "whole"; readonly className?: string }) {
   return (
-    <span aria-hidden="true" data-field-slice={at} className={`demo-field-slice absolute ${className}`}>
+    <span ref={at === "dock" || at === "foot" ? coversFoot : undefined} aria-hidden="true" data-field-slice={at} className={`demo-field-slice absolute ${className}`}>
       <FieldLight />
     </span>
   );

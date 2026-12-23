@@ -35,6 +35,26 @@ export function revealAbove(covered: number, element: Element | null): void {
   if (hidden > 0) scrollToPosition(scrollPosition() + hidden);
 }
 
+/** How much of the foot of a screen is covered: read by what takes the focus on it (globals.css). */
+export const FOOT_PROPERTY = "--demo-foot";
+
+/**
+ * On what covers the foot of a screen: the dock, its buttons or its keypad. Says how tall it is, as it is drawn, to
+ * the ending it stands on or else to the page. One that scrolls with the screen covers nothing.
+ */
+export function coversFoot(element: HTMLElement | null): (() => void) | undefined {
+  if (!element) return undefined;
+  const host = element.closest<HTMLElement>(".demo-outcome") ?? document.documentElement;
+  const measure = () => host.style.setProperty(FOOT_PROPERTY, `${element.offsetHeight}px`);
+  measure();
+  const observer = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);
+  observer?.observe(element);
+  return () => {
+    observer?.disconnect();
+    host.style.removeProperty(FOOT_PROPERTY);
+  };
+}
+
 /** The bottom edge, in viewport coordinates, of what fixed layers are placed against. */
 export function hostBottom(): number {
   const frame = frameElement();

@@ -27,7 +27,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1447 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1452 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -41,9 +41,10 @@ npm run build && npm start
 CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 npm run measure:lab
 CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 npm run audit:a11y
 CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 npm run audit:field
+CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 npm run audit:focus
 ```
 
-`measure:lab` writes screenshots and `measurements.json` to `docs/lab/`. `audit:field` scrolls Home, swipes the rewards and changes tab, and fails if the field behind the app moves.
+`measure:lab` writes screenshots and `measurements.json` to `docs/lab/`. `audit:field` scrolls Home, swipes the rewards and changes tab, and fails if the field behind the app moves. `audit:focus` walks every screen and sheet with Tab, and fails if the dock, or what stands at the foot, covers what has the focus.
 
 ## Where things are
 
