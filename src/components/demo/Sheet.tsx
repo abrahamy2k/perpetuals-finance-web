@@ -253,7 +253,7 @@ export function PrimaryButton({
       disabled={disabled}
       aria-busy={busy}
       {...press}
-      className={`type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted ${held ? "demo-held" : ""}`}
+      className={`type-brand-button h-[50px] w-full rounded-full bg-fill-primary text-text-primary transition-colors duration-150 ease-out hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-secondary ${held ? "demo-held" : ""}`}
     >
       {children}
     </button>

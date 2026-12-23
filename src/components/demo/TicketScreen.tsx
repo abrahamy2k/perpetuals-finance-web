@@ -332,7 +332,7 @@ export function TicketScreen({
                   }}
                   aria-invalid={limitPassed !== undefined}
                   aria-describedby="limit-caption"
-                  className={`demo-field-input type-wide-label h-[50px] w-full rounded-[14px] px-16 placeholder:text-text-muted ${limitSelected ? "text-transparent" : "text-text-primary"} ${
+                  className={`demo-field-input type-wide-label h-[50px] w-full rounded-[14px] px-16 placeholder:text-text-secondary ${limitSelected ? "text-transparent" : "text-text-primary"} ${
                     target === "limit" ? "outline-2 outline-brand-accent" : ""
                   }`}
                 />

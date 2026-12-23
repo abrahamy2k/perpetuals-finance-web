@@ -136,10 +136,10 @@ export function MarketDetail({
         <FieldSlice at="foot" />
         {stale ? <p className="type-wide-caption text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
         <div className="flex gap-12">
-        <button type="button" disabled={stale} onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">
+        <button type="button" disabled={stale} onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-secondary">
           Long
         </button>
-        <button type="button" disabled={stale} onClick={() => onTrade("short")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">
+        <button type="button" disabled={stale} onClick={() => onTrade("short")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-secondary">
           Short
         </button>
         </div>
