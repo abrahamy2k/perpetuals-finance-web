@@ -11,7 +11,6 @@ These are the icons of the original Home design in Figma. They come from **Table
 |---|---|---|---|---|
 | home.svg | home | Dock · Home | 448:1508 | Icon / tabler / home (1711:3017) |
 | markets.svg | chart-bar | Dock · Markets | 448:1511 | Icon / tabler / chart-bar (1711:3024) |
-| archive/positions.svg | history | Retired from the dock on 21 Dec 2026 (replaced by stack-2.svg) | 448:1513 | Icon / tabler / history (1711:3031) |
 | stack-2.svg | stack-2 | Dock · Positions (21 Dec 2026) | not in the design file: verbatim from `@tabler/icons` 3.60.0, `icons/outline/stack-2.svg`, tarball SHA-1 `08b184e39c188a2bea18a3417de5e862f279a8f7`, file SHA-256 `729d3e264f4e2e9670cd86f4531141baa78eb94e975198228a8167c8a1eb0572` | Icon / tabler / stack-2 (1743:10260) |
 | wallet.svg | wallet | Dock · Wallet | 448:1515 | Icon / tabler / wallet (1711:3038) |
 | plus.svg | plus | Dock + (New trade), Home and Wallet "Add funds" | 448:1523 | Icon / tabler / plus (1711:3045) |
@@ -25,7 +24,6 @@ Not in the design file's Tabler set; the Send frames use SF style glyphs, which 
 | File | Tabler name | Use | Figma glyph it stands for |
 |---|---|---|---|
 | x.svg | x | Close a sheet | xmark |
-| check.svg | check | Sent | checkmark |
 | wifi-off.svg | wifi-off | Not sent | wifi.slash |
 | info-circle.svg | info-circle | Rejected, inline notes, Banner Kind=Outcome (verbatim, file SHA-256 `bf4377dff0aaaddf1676a4bb7292f90f1102f19daaca7021331ba6a191317c1c`, copied from the shared set) | info.circle |
 | alert-triangle.svg | alert-triangle | Banner Kind=Event, liquidated, in risk/danger (verbatim, file SHA-256 `92a951d8e90c1b1d986449e74a8b2e1c52982dc3dbe09b141ac11990420408f4`, copied from the shared set) | exclamationmark.triangle.fill |

@@ -156,7 +156,7 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 ## Licences
 
 - Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept.
-- The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them.
+- The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them. The retired marks that the sources list in `archive/` are not copied here.
 - The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
-- The images `bg-home-top`, `bg-home-middle`, `bg-home-bottom`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
+- The images `bg-home-top`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
 - decimal.js, MIT. Development tools: axe-core (MPL 2.0) and playwright-core (Apache 2.0) for the audit scripts.
