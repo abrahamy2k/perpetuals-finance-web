@@ -73,7 +73,7 @@ function PickerBody({ markets, ranking, recent, onPick, onClose }: Omit<MarketPi
             placeholder="Search"
             autoComplete="off"
             spellCheck={false}
-            className="type-body-default h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
+            className="type-body-large h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
           />
         </label>
         <div className="-mx-16 min-h-0 overflow-y-auto px-16 pt-8 pb-24">

@@ -111,7 +111,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
               placeholder="Search"
               autoComplete="off"
               spellCheck={false}
-              className="type-body-default h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
+              className="type-body-large h-full min-w-0 flex-1 bg-transparent text-text-primary outline-none placeholder:text-text-secondary"
             />
           </label>
           {searching ? (
