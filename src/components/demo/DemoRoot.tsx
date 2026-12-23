@@ -983,7 +983,7 @@ function DemoScreens({
       {content}
       {contextSlot ? createPortal(<ContextPanel reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
       {/* Over a sheet only news shows. A confirmation waits for the screen it is about. */}
-      <ConfirmationBanner confirmation={front ? undefined : (nextNews ?? confirmation)} onDone={clearBanner} sayOnce={sayOnce} />
+      <ConfirmationBanner confirmation={front ? undefined : (nextNews ?? confirmation)} screen={screen} onDone={clearBanner} sayOnce={sayOnce} />
       {front && nextNews ? <NoticeOver key={nextNews.key} notice={nextNews} front={front} quiet={quiet} onDone={clearBanner} sayOnce={sayOnce} /> : null}
       <SendSheet
         open={sheet === "send"}

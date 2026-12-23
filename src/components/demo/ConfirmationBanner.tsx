@@ -64,10 +64,13 @@ function scrolledIntoSpace(space: number): boolean {
  */
 export function ConfirmationBanner({
   confirmation,
+  screen,
   onDone,
   sayOnce = always,
 }: {
   readonly confirmation: Confirmation | undefined;
+  /** The screen it shows on: one that waits goes on to the next, and each has its own foot. */
+  readonly screen?: unknown;
   /** The banner has left; `key` says which, since another may have taken its place. */
   readonly onDone: (key: number) => void;
   /** Whether this is the first time it is announced, here or over a sheet. */
@@ -93,7 +96,7 @@ export function ConfirmationBanner({
     place();
     window.addEventListener("resize", place);
     return () => window.removeEventListener("resize", place);
-  }, [confirmation]);
+  }, [confirmation, screen]);
 
   // The scroll space is a property on <html>: never leave it behind when the banner itself goes away.
   useEffect(
