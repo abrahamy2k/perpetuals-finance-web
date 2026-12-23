@@ -5,6 +5,7 @@ import { inflateSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Rgba } from "@/tokens/tokens";
 import { color } from "@/tokens/tokens";
+import { buildLens, lightMap, paintLens } from "@/glass/homeLens";
 import { DemoApp } from "./DemoApp";
 
 const css = readFileSync("src/app/globals.css", "utf8");
@@ -162,9 +163,39 @@ describe("text over the field, wherever the scroll leaves it", () => {
     expect(lowest(color[name])).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("white and secondary hold it on the rewards and the ETH banner, which let the most light through", () => {
-    expect(lowest(color["text-primary"], card(".demo-glass-bright", 0.02))).toBeGreaterThanOrEqual(4.5);
-    expect(lowest(color["text-secondary"], card(".demo-glass-bright", 0.02))).toBeGreaterThanOrEqual(4.5);
+  it.each([
+    // The box of the words on each card, and where its ink is from globals.css.
+    ["the ETH banner", "leading", { width: 370, height: 116, x: 16, y: 24, w: 214, h: 72 }],
+    ["the rewards", "trailing", { width: 179, height: 88, x: 80, y: 18, w: 84, h: 52 }],
+  ] as const)("secondary holds it on %s, wherever the card stops over the light", (_, words, box) => {
+    const ink = /--lens-ink: linear-gradient\(90deg, (.+)\);/.exec(rule(words === "leading" ? "\n.demo-lens-card" : '.demo-lens-card[data-words="trailing"]'))?.[1] ?? "";
+    const stops = [...ink.matchAll(/(transparent|rgba\([^)]*?([\d.]+)\)) (\d+)%/g)].map((stop) => ({ at: Number(stop[3]) / 100, opacity: Number(stop[2] ?? 0) }));
+    expect(stops).toHaveLength(4);
+    const inkAt = (at: number) => {
+      const next = stops.findIndex((stop) => stop.at >= at);
+      const [a, b] = [stops[next - 1], stops[next]];
+      if (!a || !b) return 0;
+      return a.opacity + ((b.opacity - a.opacity) * (at - a.at)) / (b.at - a.at);
+    };
+    const light = lightMap(402, 650, image, canvas);
+    const lens = buildLens(box.width, box.height, 0.5);
+    const out = new Uint8ClampedArray(lens.columns * lens.rows * 4);
+    let least = 21;
+    for (const x of words === "leading" ? [16] : [-60, 16, 110, 206, 300]) {
+      for (let y = 0; y <= 760; y += 20) {
+        paintLens(lens, light, { x: -x, y: -y, width: 844 * (402 / 650), height: 844 }, canvas, out);
+        for (let row = Math.floor(box.y / 2); row < (box.y + box.h) / 2; row += 1) {
+          for (let column = Math.floor(box.x / 2); column < (box.x + box.w) / 2; column += 1) {
+            const at = (row * lens.columns + column) * 4;
+            const seen: Colour = [(out[at] ?? 0) / 255, (out[at + 1] ?? 0) / 255, (out[at + 2] ?? 0) / 255];
+            const behind = over(canvas, inkAt((column + 0.5) / lens.columns), seen);
+            const token = color["text-secondary"];
+            least = Math.min(least, (luminance(over(parse(token), token.alpha, behind)) + 0.05) / (luminance(behind) + 0.05));
+          }
+        }
+      }
+    }
+    expect(least).toBeGreaterThanOrEqual(4.5);
   });
 
   it.each(["text-secondary", "text-gain", "text-loss", "risk-danger"] as const)("%s holds it on a card, and on Home's risk line", (name) => {

@@ -10,6 +10,7 @@ import type { LiveMarket } from "@/core/live";
 import { gainersAndLosers } from "@/core/live";
 import type { AccountSummary } from "@/core/position";
 import { CoinMark } from "./CoinMark";
+import { LensGlass } from "./LensGlass";
 import { asNow } from "./MarketPicker";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
@@ -298,8 +299,10 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
         <section
           aria-labelledby="banner-title"
           {...turn("banner")}
-          className="demo-glass-card demo-glass-bright h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
+          data-words="leading"
+          className="demo-lens-card h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
         >
+          <LensGlass />
           <button
             type="button"
             onClick={() => onOpenMarket("ETH-USD")}

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import type { RewardCard } from "@/core/rewards";
+import { LensGlass } from "./LensGlass";
 
 /** The renders, by market. A paid card keeps its own. */
 const ART: Readonly<Record<string, { readonly src: string; readonly width: number; readonly height: number; readonly flip?: boolean }>> = {
@@ -44,8 +45,10 @@ export function RewardsCarousel({
               <button
                 type="button"
                 onClick={() => onOpen(reward.marketSymbol)}
-                className="demo-glass-card demo-glass-bright flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                data-words="trailing"
+                className="demo-lens-card flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
               >
+                <LensGlass />
                 {art ? (
                   <Image
                     src={art.src}
