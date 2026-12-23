@@ -2,7 +2,7 @@
 
 import { hasLiquidationPrice } from "@/core/copy";
 import type { KeyboardEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { AutoCloseSide } from "@/core/autoCloseDrag";
 import { NO_STOP_FITS, RETURN_STEP, dragRange, dragTo, nextStep, priceAtStep, restStep, topStep } from "@/core/autoCloseDrag";
 import type { AutoCloseBasis } from "@/core/autoCloseForm";
@@ -20,6 +20,8 @@ const LABEL_MARGIN = 0.22;
 /** The strip at the right the finger holds the lines by, and how far from a line it still takes it. */
 const GRIPS = 72;
 const REACH = 28;
+/** A line of words, in px. */
+const WORDS = 16;
 /** Between the centres of the two grips at the least, so neither covers the other. */
 const APART = 28;
 /** Half a grip: none goes past the edge of the plot. */
@@ -195,6 +197,38 @@ export function AutoCloseChart({
   const liquidationY = yOf(basis.liquidationPrice);
   const markY = yOf(basis.referencePrice);
 
+  /** The words of a line are away from the entry; at the edges of the plot, on the side with room. */
+  const isAbove = (side: AutoCloseSide, y: number) => ((side === "takeProfit") === long ? y > 28 && (long || y > liquidationY + 24) : long ? y > liquidationY - 24 : y > PLOT - 28);
+  const entryTop = markY <= entryY ? entryY + 2 : entryY - 2 - WORDS;
+  const liquidationTop = long ? liquidationY + 2 : liquidationY - 2 - WORDS;
+
+  // Where the words of a reference would run into those of a line that is moved, they go and their line stays.
+  const [covered, setCovered] = useState({ entry: false, liquidation: false });
+  useLayoutEffect(() => {
+    const measure = () => {
+      const element = plot.current;
+      if (!element) return;
+      const lines = SIDES.flatMap((side) => {
+        const words = element.querySelector<HTMLElement>(`[data-words="${side}"]`);
+        const at = placeOf(side);
+        if (!words || !at) return [];
+        const y = yOf(at);
+        return [{ top: isAbove(side, y) ? y - 3 - WORDS : y + 3, left: element.clientWidth - GRIPS - words.offsetWidth }];
+      });
+      const meets = (name: "entry" | "liquidation", top: number) => {
+        const words = element.querySelector<HTMLElement>(`[data-words="${name}"]`);
+        return words !== null && lines.some((line) => Math.abs(line.top - top) <= WORDS && words.offsetLeft + words.offsetWidth >= line.left);
+      };
+      const next = { entry: meets("entry", entryTop), liquidation: meets("liquidation", liquidationTop) };
+      setCovered((now) => (now.entry === next.entry && now.liquidation === next.liquidation ? now : next));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined" || !plot.current) return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(plot.current);
+    return () => observer.disconnect();
+  });
+
   return (
     <div className="flex h-[264px] flex-col gap-8">
       <div ref={plot} data-auto-plot className="relative overflow-clip rounded-[16px] bg-bg-raised" style={{ height: PLOT }}>
@@ -222,9 +256,7 @@ export function AutoCloseChart({
           if (!at) return null;
           const set = values[side] !== undefined;
           const y = yOf(at);
-          const upper = (side === "takeProfit") === long;
-          // Away from the entry; at the edges of the plot, on the side with room.
-          const above = upper ? y > 28 && (long || y > liquidationY + 24) : long ? y > liquidationY - 24 : y > PLOT - 28;
+          const above = isAbove(side, y);
           const ret = rounded(returnForPrice(at, basis), 4);
           const now = Math.round(ret.toNumber() * 100);
           const result = refused[side] ? undefined : resultAt(at, basis);
@@ -234,6 +266,7 @@ export function AutoCloseChart({
                 {set ? <i className={`absolute right-0 left-0 -mt-[0.5px] h-px bg-text-primary ${refused[side] ? "opacity-60" : ""}`} /> : null}
                 <span
                   aria-hidden="true"
+                  data-words={side}
                   className={`type-wide-caption absolute right-[72px] flex gap-6 bg-bg-raised/90 pl-6 whitespace-nowrap tabular-nums ${above ? "bottom-3" : "top-3"} ${set && !refused[side] ? "text-text-primary" : "text-text-secondary"}`}
                 >
                   {NAME[side]}
@@ -264,13 +297,18 @@ export function AutoCloseChart({
         })}
         {/* Over the lines, on the ground's own colour: a line that passes a label goes behind it. */}
         <div aria-hidden="true" className="type-wide-caption tabular-nums">
-          <span className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary ${markY <= entryY ? "mt-2" : "-mt-2 -translate-y-full"}`} style={{ top: entryY }}>
+          <span
+            data-words="entry"
+            className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary transition-opacity duration-120 ${covered.entry ? "opacity-0" : ""}`}
+            style={{ top: entryTop }}
+          >
             Entry {price(entry)}
           </span>
           {hasLiquidationPrice(basis.liquidationPrice) ? (
             <span
-              className={`absolute left-12 bg-bg-raised pr-4 ${long ? "mt-2" : "-mt-2 -translate-y-full"} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
-              style={{ top: liquidationY }}
+              data-words="liquidation"
+              className={`absolute left-12 bg-bg-raised pr-4 transition-opacity duration-120 ${covered.liquidation ? "opacity-0" : ""} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
+              style={{ top: liquidationTop }}
             >
               Liquidation {liquidationPrice(basis.liquidationPrice, basis.direction)}
             </span>

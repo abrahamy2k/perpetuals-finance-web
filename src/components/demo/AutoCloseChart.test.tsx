@@ -113,6 +113,35 @@ describe("the grips", () => {
   });
 });
 
+describe("the words of the entry", () => {
+  const entry = () => screen.getByText(/^Entry /).className;
+  const widths = (plot: number) => {
+    vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(plot);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function width(this: HTMLElement) {
+      return this.dataset.words ? (this.textContent ?? "").length * 8 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, "offsetLeft", "get").mockReturnValue(12);
+  };
+
+  it("go while they would run into the words of a line, and come back when it is moved away", () => {
+    widths(300);
+    open(sol, undefined, { takeProfit: exact("61.51"), stopLoss: exact("57.04") });
+    expect(entry()).toContain("opacity-0");
+    const y = heightOf("stopLoss");
+    take(y);
+    to(y + 50);
+    expect(entry()).not.toContain("opacity-0");
+    // Its line has not moved or gone.
+    expect(document.querySelector("[data-auto-plot] .border-dashed")).toBeTruthy();
+  });
+
+  it("stay where there is room beside them", () => {
+    widths(700);
+    open(sol, undefined, { takeProfit: exact("61.51"), stopLoss: exact("57.04") });
+    expect(entry()).not.toContain("opacity-0");
+  });
+});
+
 describe("the lines under a finger", () => {
   it("move in steps, show the real price, and send nothing until Set", () => {
     const { onSet } = open(sol);

@@ -24,6 +24,9 @@ const MARK = 6;
 /** A reference above this share of the plot, in percent, has its label where the reading's two lines go. */
 const TOP_CLEAR = 30;
 
+/** The words on a reference: on the ground's own colour, so the price passes behind them, and just over their line. */
+const PLATE = "absolute -left-4 -translate-y-full bg-bg-canvas/90 px-4 whitespace-nowrap transition-opacity duration-120";
+
 type Domain = { readonly low: number; readonly high: number };
 
 /** Where a point falls in the box, with a little headroom when the domain is the series' own. */
@@ -200,13 +203,13 @@ export function PriceChart({
         {references && scale ? (
           <div aria-hidden="true" className="type-wide-caption pointer-events-none absolute inset-0 tabular-nums">
             {/* Each on its line. The label of the reading sits at the top of the plot: one that is up there gives it the room. */}
-            <span className={`absolute left-0 -translate-y-full whitespace-nowrap text-text-muted transition-opacity duration-120 ${covered(references.entry)}`} style={{ top: `${yOf(references.entry)}%` }}>
+            <span className={`${PLATE} text-text-muted ${covered(references.entry)}`} style={{ top: `calc(${yOf(references.entry)}% - 1px)` }}>
               Entry {price(references.entry)}
             </span>
             {scale.liquidationInside ? (
               <span
-                className={`absolute left-0 -translate-y-full whitespace-nowrap transition-opacity duration-120 ${covered(references.liquidation)}`}
-                style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}
+                className={`${PLATE} ${covered(references.liquidation)}`}
+                style={{ top: `calc(${yOf(references.liquidation)}% - 1px)`, color: liquidationColour }}
               >
                 Liquidation {liquidationPrice(references.liquidation, references.direction)}
               </span>
