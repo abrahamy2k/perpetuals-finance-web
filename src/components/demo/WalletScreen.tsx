@@ -12,6 +12,7 @@ import { EntryRow } from "./EntryRow";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
+import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Amount, HideBalance } from "./HiddenAmounts";
 import type { FeedStatus } from "./StaleNote";
@@ -49,8 +50,8 @@ export function WalletScreen({ account, history, status, now, onAddFunds, onSend
           <p id="available-label" className="type-wide-label text-text-secondary">
             Available (USDC)
           </p>
-          <div className="flex items-center justify-between">
-            <p className="type-wide-balance text-text-primary"><Amount dots={6}>{dollars(account.available)}</Amount></p>
+          <div className="@container flex flex-wrap items-center justify-between">
+            <p className="type-wide-balance whitespace-nowrap text-text-primary" style={{ fontSize: fittingSize(dollars(account.available), 48) }}><Amount dots={6}>{dollars(account.available)}</Amount></p>
             <HideBalance />
           </div>
         </section>

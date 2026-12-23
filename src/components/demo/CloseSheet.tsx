@@ -105,7 +105,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         ref={root}
-        className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
+        className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24"
       >
         <SheetHeader id="close-title" title="Close" onClose={leave} dismissLabel="Cancel" sending={write.phase === "submitting"} />
         <div className="@container flex flex-col items-center gap-4 pt-8">

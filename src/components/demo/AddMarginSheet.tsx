@@ -94,7 +94,7 @@ function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         ref={sheet}
-        className="demo-sheet demo-glass-card demo-sheet-resize relative mx-auto flex w-full max-w-[402px] flex-col justify-end overflow-clip rounded-t-[38px]"
+        className="demo-sheet demo-glass-card demo-sheet-resize relative mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col justify-end overflow-clip rounded-[38px]"
       >
         {formGone ? null : (
           <div ref={form} inert={added !== undefined} className={added ? "demo-form-out absolute inset-x-0 bottom-0" : undefined}>

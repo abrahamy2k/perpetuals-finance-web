@@ -165,7 +165,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24">
+      <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
         <div className="relative">
           <SheetHeader id="auto-close-title" title="Auto close" onClose={onClose} />
           {points ? (

@@ -132,7 +132,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
             </p>
           ) : null
         ) : (
-          <div role="group" aria-label="Filters" className="flex gap-8">
+          <div role="group" aria-label="Filters" className="flex flex-wrap gap-8">
             {chips.map((filter) => {
               const on = filters.has(filter.key);
               return (
@@ -176,7 +176,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
                 <button
                   type="button"
                   onClick={() => onOpenMarket(market.symbol)}
-                  className="flex min-h-[66px] w-full items-center justify-between rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                  className="flex min-h-[66px] w-full items-center justify-between max-[230px]:flex-wrap rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
                 >
                   <span className="flex items-center gap-12">
                     <CoinMark mark={market.mark} size={36} />

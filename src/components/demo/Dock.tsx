@@ -30,7 +30,7 @@ export function Dock({
     <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
       {/* The fade is there from the first frame, under rows that are already lit: only what stands on it comes in. */}
       <div className="demo-scroll-edge pointer-events-auto absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
-      <ul data-banner-anchor {...enter} className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4">
+      <ul data-banner-anchor {...enter} className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4 max-[230px]:px-0">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;
           return (
@@ -38,7 +38,7 @@ export function Dock({
               {isSelected ? (
                 <span
                   aria-hidden="true"
-                  className="pointer-events-none absolute top-[calc(50%-8px)] left-1/2 h-44 w-56 -translate-x-1/2 -translate-y-1/2 rounded-[22px] bg-brand-accent opacity-[0.28] blur-[7px]"
+                  className="pointer-events-none absolute top-[calc(50%-8px)] left-1/2 max-[300px]:top-1/2 h-44 w-56 -translate-x-1/2 -translate-y-1/2 rounded-[22px] bg-brand-accent opacity-[0.28] blur-[7px]"
                 />
               ) : null}
               <button
@@ -60,7 +60,7 @@ export function Dock({
         {...enter}
         onClick={onNewTrade}
         aria-label="Trade"
-        className="demo-glass pointer-events-auto relative flex size-64 shrink-0 items-center justify-center rounded-full text-text-primary"
+        className="demo-glass pointer-events-auto relative flex size-64 max-[230px]:size-48 shrink-0 items-center justify-center rounded-full text-text-primary"
       >
         <Glyph icon="/app/icons/ui/trade.svg" />
       </button>
@@ -72,7 +72,8 @@ function TabFace({ icon, label }: { readonly icon: string; readonly label: strin
   return (
     <>
       <Glyph icon={icon} />
-      <span className="type-brand-tab-label">{label}</span>
+      {/* Four names do not fit in a bar this narrow, at the largest text: they are still its names for a screen reader. */}
+      <span className="type-brand-tab-label max-[300px]:sr-only">{label}</span>
     </>
   );
 }

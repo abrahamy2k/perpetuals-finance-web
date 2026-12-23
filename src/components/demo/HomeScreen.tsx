@@ -15,6 +15,7 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { useEntrance } from "./entrance";
 import { DangerGlyph } from "./Sheet";
+import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Amount, HideBalance } from "./HiddenAmounts";
 import type { FeedStatus } from "./StaleNote";
@@ -205,8 +206,8 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
           <p id="equity-label" className="type-wide-label text-text-secondary">
             Total equity (USDC)
           </p>
-          <div className="flex items-center justify-between">
-            <p className="type-wide-balance text-text-primary" aria-live="off">
+          <div className="@container flex flex-wrap items-center justify-between">
+            <p className="type-wide-balance whitespace-nowrap text-text-primary" style={{ fontSize: fittingSize(dollars(account.equity), 48) }} aria-live="off">
               <Amount dots={6}>{dollars(account.equity)}</Amount>
             </p>
             <HideBalance />
@@ -357,17 +358,20 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
  * button and ends in a chevron, because Add margin would start a write while writes are paused.
  */
 function HomeLineRow({ line }: { readonly line: HomeLine }) {
-  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
+  // Where the action does not fit beside the words it goes under them, on their left.
+  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-x-20 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
+  const words = "type-wide-label flex min-w-0 items-center gap-8 py-12 whitespace-nowrap max-[300px]:whitespace-normal";
+  const action = "type-brand-link -ml-12 min-h-44 shrink-0 px-12 text-brand-accent-soft";
   const label = lineLabel(line);
   if (line.kind === "away") {
     return (
-      <div data-kind="away" className={box}>
-        <p className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${line.liquidated ? "text-text-primary" : "text-text-secondary"}`}>
+      <div data-kind="away" className={`${box} flex-wrap`}>
+        <p className={`${words} ${line.liquidated ? "text-text-primary" : "text-text-secondary"}`}>
           {line.liquidated ? <DangerGlyph className="shrink-0" /> : null}
           <span aria-hidden="true">{line.text}</span>
           <span className="sr-only">{label}</span>
         </p>
-        <button type="button" onClick={line.onView} className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft">
+        <button type="button" onClick={line.onView} className={action}>
           View
         </button>
       </div>
@@ -375,7 +379,7 @@ function HomeLineRow({ line }: { readonly line: HomeLine }) {
   }
   const danger = line.state === "danger";
   const text = (
-    <span className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${danger ? "text-text-primary" : "text-text-secondary"}`}>
+    <span className={`${words} ${danger ? "text-text-primary" : "text-text-secondary"}`}>
       {danger ? <DangerGlyph className="shrink-0" /> : null}
       <span aria-hidden="true">
         <span className="type-wide-card-title">{line.ticker}</span> {line.distance} to liquidation{line.delayed ? ", delayed" : ""}
@@ -386,7 +390,7 @@ function HomeLineRow({ line }: { readonly line: HomeLine }) {
     // The name keeps the visible words and adds the state before them and the age after them.
     return (
       <button type="button" data-state={line.state} data-delayed="true" onClick={line.onOpen} className={`${box} pr-16 text-left`}>
-        <span className={`type-wide-label flex min-w-0 items-center gap-8 whitespace-nowrap ${danger ? "text-text-primary" : "text-text-secondary"}`}>
+        <span className={`${words} ${danger ? "text-text-primary" : "text-text-secondary"}`}>
           {danger ? <DangerGlyph className="shrink-0" /> : null}
           <span className="sr-only">{danger ? "Danger. " : `Caution, ${line.threshold}. `}</span>
           <span>
@@ -399,7 +403,7 @@ function HomeLineRow({ line }: { readonly line: HomeLine }) {
     );
   }
   return (
-    <div data-state={line.state} className={box}>
+    <div data-state={line.state} className={`${box} flex-wrap`}>
       <p className="min-w-0">
         {text}
         <span className="sr-only">{label}</span>
@@ -408,7 +412,7 @@ function HomeLineRow({ line }: { readonly line: HomeLine }) {
         type="button"
         onClick={line.onAction}
         aria-label={danger ? `Add margin to ${line.ticker}` : `View ${line.ticker}`}
-        className="type-brand-link min-h-44 shrink-0 px-12 text-brand-accent-soft"
+        className={action}
       >
         {danger ? "Add margin" : "View"}
       </button>
