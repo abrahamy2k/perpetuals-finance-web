@@ -102,6 +102,18 @@ describe("a second press right after one that slipped off", () => {
     expect(onOpened).not.toHaveBeenCalled();
   });
 
+  it("is not ended by another finger that lifts elsewhere", () => {
+    const { price, onOpened } = review();
+    price("58.00");
+    down(button("Accept new price"));
+    fireEvent.pointerDown(document.body, { pointerId: 2, button: 0 });
+    fireEvent.pointerUp(document.body, { pointerId: 2, button: 0 });
+    wait(700);
+    price("57.45");
+    lift(primary());
+    expect(onOpened).not.toHaveBeenCalled();
+  });
+
   it("on Try again stands on its own figures, and sends nothing past 0.50%", () => {
     const { price, rejected, onOpened } = review({ answer: "rejected" });
     rejected();

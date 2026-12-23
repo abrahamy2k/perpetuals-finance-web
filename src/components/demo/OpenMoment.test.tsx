@@ -143,14 +143,17 @@ describe("leaving the result", () => {
     box.mockRestore();
   });
 
-  it("a placed limit keeps its own screen, and goes home", () => {
+  it("a placed limit keeps its own screen, and goes to its row in Positions", () => {
     const { seen } = withTransitions();
     order({}, true);
     expect(screen.getByText("Limit long placed")).toBeTruthy();
     expect(document.querySelector("[data-opened], .demo-meter-born")).toBeNull();
+    expect(screen.queryByRole("button", { name: "View order" })).toBeNull();
+    const shown = vi.fn();
+    Element.prototype.scrollIntoView = shown;
     tap("Done");
-    expect(heading("Positions")).toBeNull();
-    expect(screen.getByText(/available$/)).toBeTruthy();
+    expect(heading("Positions")).toBeTruthy();
+    expect(shown.mock.contexts).toEqual([document.getElementById("orders")]);
     expect(seen).toEqual([]);
   });
 

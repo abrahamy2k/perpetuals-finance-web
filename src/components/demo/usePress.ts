@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import type { KeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import { useEffect, useRef } from "react";
 
 /** The click that ends a press comes right after it. Without one by then, the press is over. */
@@ -8,6 +8,8 @@ const CLICK_AFTER_MS = 500;
 
 interface Landing {
   readonly label: string | undefined;
+  /** What went down on it: the finger, by its id, or the key. Only that one lifting ends the press. */
+  readonly by: number | string;
   /** The finger or the key is up, and its click has not come. */
   readonly lifted: boolean;
   readonly onPressing: ((pressing: boolean) => void) | undefined;
@@ -30,36 +32,39 @@ export function usePress(label: string | undefined, onClick: () => void, onPress
   });
   useEffect(() => {
     const end = over.current;
-    const lifted = () => {
-      if (!landed.current) return;
+    const lifted = (by: number | string) => {
+      if (landed.current?.by !== by) return;
       landed.current = { ...landed.current, lifted: true };
       window.clearTimeout(timer.current);
       timer.current = window.setTimeout(end, CLICK_AFTER_MS);
     };
-    window.addEventListener("pointerup", lifted);
-    window.addEventListener("pointercancel", end);
-    window.addEventListener("keyup", lifted);
+    const up = (event: PointerEvent) => lifted(event.pointerId);
+    const keyup = (event: globalThis.KeyboardEvent) => lifted(event.key);
+    const taken = (event: PointerEvent) => event.pointerId === landed.current?.by && end();
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", taken);
+    window.addEventListener("keyup", keyup);
     window.addEventListener("blur", end);
     return () => {
-      window.removeEventListener("pointerup", lifted);
-      window.removeEventListener("pointercancel", end);
-      window.removeEventListener("keyup", lifted);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", taken);
+      window.removeEventListener("keyup", keyup);
       window.removeEventListener("blur", end);
       end();
     };
   }, []);
 
-  const begin = () => {
+  const begin = (by: number | string) => {
     // A second finger, or a key that repeats, adds nothing. After a lift it is a press of its own.
     if (landed.current && !landed.current.lifted) return;
     window.clearTimeout(timer.current);
-    landed.current = { label, lifted: false, onPressing };
+    landed.current = { label, by, lifted: false, onPressing };
     onPressing?.(true);
   };
   return {
-    onPointerDown: begin,
+    onPointerDown: (event: ReactPointerEvent) => begin(event.pointerId),
     onKeyDown: (event: KeyboardEvent) => {
-      if (event.key === "Enter" || event.key === " ") begin();
+      if (event.key === "Enter" || event.key === " ") begin(event.key);
     },
     onBlur: () => over.current(),
     onClick: () => {

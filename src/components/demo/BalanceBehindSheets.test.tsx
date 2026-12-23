@@ -25,6 +25,7 @@ beforeAll(() => {
   window.matchMedia = (query: string) =>
     ({ matches: query.includes("reduced-motion"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
   window.scrollTo = (() => {}) as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = () => {};
 });
 
 afterEach(() => {
@@ -74,6 +75,7 @@ function placeLimit(asset: string, price: string) {
   press(/^Place limit long/);
   wait(1500);
   press("Done");
+  press("Home");
 }
 
 function toSendReview(amount: string | "Max") {

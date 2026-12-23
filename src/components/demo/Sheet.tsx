@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
-import { raised } from "./sheetStack";
+import { raised, sheetsChanged } from "./sheetStack";
 import { usePress } from "./usePress";
 
 /** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
@@ -104,6 +104,7 @@ export function SheetDialog({
       return () => cancelAnimationFrame(frame);
     }
     element.dataset.leaving = "true";
+    sheetsChanged();
     const timer = window.setTimeout(finish, EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [open]);

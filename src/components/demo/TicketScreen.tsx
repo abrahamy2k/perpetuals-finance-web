@@ -40,7 +40,7 @@ export interface TicketScreenProps {
   readonly onAnswered: (answer: VenueAnswer) => void;
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: (outcome: OrderOutcome) => void;
-  /** From the result: View position, or View order for a placed limit. */
+  /** From the result of a position: View position. */
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: writes pause until a fresh mark. */
   readonly stale: boolean;

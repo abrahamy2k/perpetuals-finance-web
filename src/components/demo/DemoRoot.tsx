@@ -60,23 +60,45 @@ import { rewardCards, rewardFor } from "@/core/rewards";
 import { accountSummary, closeEstimate, snapshot } from "@/core/position";
 import type { LiveFeed } from "./liveFeed";
 import type { PriceFeed, ScriptedSource } from "./useFeed";
+import { useBrowserBack } from "./useBrowserBack";
 import { useLiveFeed, useScriptedFeed } from "./useFeed";
+import { useScreenFocus } from "./useScreenFocus";
 import { WalletScreen } from "./WalletScreen";
 
 type Screen =
   | { readonly name: "home" }
   | { readonly name: "positions"; readonly focus?: "orders"; /** Has just opened: its row arrives last. */ readonly arriving?: string }
-  | { readonly name: "position"; readonly id: string; readonly from: Origin }
-  | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short" }
+  | { readonly name: "position"; readonly id: string; readonly from: Screen }
+  | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short"; readonly from: Screen }
   | { readonly name: "markets" }
   | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" }
   | { readonly name: "wallet" };
 
-/** Where the position detail was opened from: Back returns there. */
-type Origin =
-  | { readonly name: "home" }
-  | { readonly name: "positions" }
-  | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" };
+const HOME: Screen = { name: "home" };
+
+/** The screen Back goes to: the one a screen was opened from, and Home from another tab. Nothing before Home. */
+function before(screen: Screen): Screen | undefined {
+  switch (screen.name) {
+    case "home":
+      return undefined;
+    case "position":
+    case "ticket":
+      return screen.from;
+    case "market":
+      return { name: screen.back };
+    default:
+      return HOME;
+  }
+}
+
+/** How many times Back can be pressed before it leaves the demo. */
+function depthOf(screen: Screen): number {
+  const previous = before(screen);
+  return previous ? 1 + depthOf(previous) : 0;
+}
+
+/** A screen as Back finds it: Positions without the row it was opened to show. */
+const plain = (screen: Screen): Screen => (screen.name === "positions" ? { name: "positions" } : screen);
 
 type Sheet = "none" | "send" | "picker" | "addFunds" | "close" | "addMargin" | "autoClose";
 
@@ -523,6 +545,7 @@ function DemoScreens({
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");
     setFundsOver(false);
+    if (screen.name === "home") homeScroll.current = scrollPosition();
     setScreen(next);
     setConfirmation(undefined);
     scrollToPosition(0);
@@ -534,25 +557,22 @@ function DemoScreens({
     setAwayEvents((current) => current.map((e) => (ids.has(e.positionId) ? { ...e, seen: true } : e)));
     setNews((current) => current.filter((item) => item.ended === undefined || !ids.has(item.ended)));
     const only = seen.length === 1 ? seen[0] : undefined;
-    if (only) go({ name: "position", id: only.positionId, from: screen.name === "home" ? { name: "home" } : { name: "positions" } });
+    if (only) go({ name: "position", id: only.positionId, from: screen.name === "home" ? HOME : { name: "positions" } });
     else go({ name: "positions" });
   }
 
   /** Tap on a limit that filled: the position it became, and Back returns to where the news was read. */
   function openFilled(positionId: string) {
-    if (screen.name === "home") homeScroll.current = scrollPosition();
-    const from: Origin = screen.name === "home" || screen.name === "market" ? screen : screen.name === "position" ? screen.from : { name: "positions" };
+    const from = screen.name === "ticket" || screen.name === "position" ? screen.from : plain(screen);
     go({ name: "position", id: positionId, from });
   }
 
-  /** Back from a position: to the screen it was opened from; Home keeps its scroll. */
-  function back(from: Origin) {
-    if (from.name === "home") {
-      restoreScroll.current = homeScroll.current;
-      go({ name: "home" });
-      return;
-    }
-    go(from);
+  /** Back, ours and the browser's: to the screen this one was opened from. Home comes back at its scroll. */
+  function back() {
+    const previous = before(screen);
+    if (!previous) return;
+    if (previous.name === "home") restoreScroll.current = homeScroll.current;
+    go(previous);
   }
 
   function onTab(tab: Tab) {
@@ -569,12 +589,12 @@ function DemoScreens({
   function pick(symbol: string) {
     setSheet("none");
     setRecent((current) => [symbol, ...current.filter((s) => s !== symbol)].slice(0, 2));
-    go({ name: "ticket", symbol, direction: "long" });
+    go({ name: "ticket", symbol, direction: "long", from: plain(screen) });
   }
 
   function trade(symbol: string, direction: "long" | "short") {
     setRecent((current) => [symbol, ...current.filter((s) => s !== symbol)].slice(0, 2));
-    go({ name: "ticket", symbol, direction });
+    go({ name: "ticket", symbol, direction, from: plain(screen) });
   }
 
   /** A filled market order becomes a position; a placed limit reserves its margin until it fills or is cancelled. A reserve never leaves the account, so Wallet shows it as "Reserved for orders", not as a transfer. */
@@ -728,8 +748,7 @@ function DemoScreens({
   } else if ((slot.kind === "danger" || slot.kind === "caution") && riskiest) {
     const state = slot.kind;
     const open = () => {
-      homeScroll.current = scrollPosition();
-      go({ name: "position", id: riskiest.position.id, from: { name: "home" } });
+      go({ name: "position", id: riskiest.position.id, from: HOME });
     };
     homeLine = {
       kind: "risk",
@@ -771,15 +790,14 @@ function DemoScreens({
         available={available}
         initialDirection={screen.name === "ticket" ? screen.direction : "long"}
         initialLeverage={rememberedLeverageUnder(lastLeverage.get(ticketMarket.symbol), ticketMarket.maxLeverage, ticketMarket.rules)}
-        onBack={() => go({ name: "home" })}
+        onBack={back}
         onAddFunds={() => setSheet("addFunds")}
         onLeverageChosen={(chosen) => setLastLeverage((current) => new Map(current).set(ticketMarket.symbol, chosen))}
         answer={forced.order ? orderAnswer : "filled"}
         onAnswered={() => setForced((f) => ({ ...f, order: false }))}
         onOpened={onOrderOpened}
         onDone={(outcome) =>
-          // A placed limit has opened nothing: it goes home, as before.
-          outcome.type === "limitOrderPlaced" ? go({ name: "home" }) : travel("done", () => go({ name: "positions", ...(lastOpened ? { arriving: lastOpened } : {}) }))
+          outcome.type === "limitOrderPlaced" ? go({ name: "positions", focus: "orders" }) : travel("done", () => go({ name: "positions", ...(lastOpened ? { arriving: lastOpened } : {}) }))
         }
         stale={session.isStale(ticketMarket.symbol)}
         openSides={openSides}
@@ -796,11 +814,7 @@ function DemoScreens({
         onReviewClosed={() => {
           reviewPending.current = undefined;
         }}
-        onView={(outcome) =>
-          outcome.type === "limitOrderPlaced" || !lastOpened
-            ? go({ name: "positions", focus: "orders" })
-            : travel("view", () => go({ name: "position", id: lastOpened, from: { name: "positions" } }))
-        }
+        onView={() => lastOpened && travel("view", () => go({ name: "position", id: lastOpened, from: { name: "positions" } }))}
       />
     );
   } else if (screen.name === "positions") {
@@ -836,7 +850,7 @@ function DemoScreens({
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={activityFor(history, screen.id).slice(0, 4)}
         now={session.now}
-        onBack={() => back(screen.from)}
+        onBack={back}
         onAddMargin={() => setSheet("addMargin")}
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}
@@ -874,8 +888,8 @@ function DemoScreens({
         available={available}
         activity={activity.filter((h) => h.asset === market.baseAsset).slice(0, 3)}
         now={session.now}
-        onBack={() => go({ name: screen.back })}
-        onOpenPosition={(id) => go({ name: "position", id, from: { name: "market", symbol: market.symbol, back: screen.back } })}
+        onBack={back}
+        onOpenPosition={(id) => go({ name: "position", id, from: screen })}
         onTrade={(direction) => trade(market.symbol, direction)}
         chart={session.chart(market.symbol)}
         onRetryChart={() => session.openChart(market.symbol)}
@@ -927,6 +941,9 @@ function DemoScreens({
 
   // Home has its own line for a position that ended.
   const shownNews = news.find((item) => screen.name !== "home" || item.ended === undefined);
+
+  useBrowserBack(depthOf(screen), back);
+  useScreenFocus(screen);
 
   // Bring the Orders section into view when a result asks for it; Home comes back at its scroll.
   useEffect(() => {

@@ -1,13 +1,41 @@
-/** The sheets that are open, in the order they opened: the document lists them in another. */
+/**
+ * The sheets that are open, in the order they opened: the document lists them in another. Whoever needs to know what
+ * is in front reads it here: the keyboard, the browser's Back, the focus and the news that shows over a sheet.
+ */
 let stack: readonly HTMLDialogElement[] = [];
+const listeners = new Set<() => void>();
+
+const isUp = (element: HTMLDialogElement) => element.isConnected && element.open && element.dataset.leaving === undefined;
+
+/** A sheet has opened, begun to leave, or closed. */
+export function sheetsChanged(): void {
+  for (const listener of listeners) listener();
+}
+
+export function subscribeSheets(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
 
 export function raised(element: HTMLDialogElement): void {
-  stack = [...stack.filter((other) => other !== element && other.isConnected && other.open), element];
+  if (!stack.includes(element)) element.addEventListener("close", sheetsChanged);
+  stack = [...stack.filter((other) => other !== element && other.isConnected), element];
+  sheetsChanged();
 }
 
 /** The sheet in front, if one is open and not on its way out. */
 export function frontSheet(): HTMLDialogElement | undefined {
-  return stack.findLast((element) => element.isConnected && element.open && element.dataset.leaving === undefined);
+  return stack.findLast(isUp);
+}
+
+export function sheetCount(): number {
+  return stack.filter(isUp).length;
+}
+
+/** Leaves the sheet in front as Escape does: one that waits for an answer stays. */
+export function leaveFrontSheet(): void {
+  const front = frontSheet();
+  if (front?.dispatchEvent(new Event("cancel", { cancelable: true }))) front.close();
 }
 
 /** Whether nothing covers it: it is in the front sheet, or on the screen with no sheet over it. */

@@ -62,9 +62,15 @@ export interface ReviewSheetProps {
 
 /** Review: the order's figures before it is sent, then its result. */
 export function ReviewSheet(props: ReviewSheetProps) {
+  const outcome = useRef<OrderOutcome | undefined>(undefined);
+  // On the result Escape and Back are Done: they never return to a ticket ready to send the same order.
+  const leave = () => (outcome.current ? props.onDone(outcome.current) : props.onClose());
+  const onResult = (result: OrderOutcome) => {
+    outcome.current = result;
+  };
   return (
-    <SheetDialog open={props.open} labelledBy="review-title" onClose={props.onClose}>
-      {props.preview ? <ReviewFlow {...props} preview={props.preview} /> : null}
+    <SheetDialog open={props.open} labelledBy="review-title" onClose={leave}>
+      {props.preview ? <ReviewFlow {...props} onResult={onResult} preview={props.preview} /> : null}
     </SheetDialog>
   );
 }
@@ -86,7 +92,8 @@ function ReviewFlow({
   onUnknown,
   onLeft,
   resolutions,
-}: ReviewSheetProps & { readonly preview: OrderPreview }) {
+  onResult,
+}: ReviewSheetProps & { readonly preview: OrderPreview; readonly onResult: (outcome: OrderOutcome) => void }) {
   const [state, dispatch] = useReducer(
     (current: OrderFlowState, event: OrderFlowEvent) => reduceOrderFlow(current, event),
     preview,
@@ -175,6 +182,7 @@ function ReviewFlow({
     return () => window.clearTimeout(timer);
   }, [completed, reduce]);
   useEffect(() => {
+    if (completed) onResult(completed);
     // A pending order that filled is already in the account: the result only shows it.
     if (completed && !(pending.current && completed.type !== "positionOpened")) onOpened(completed);
     // Reported once, when the order completes.
@@ -328,7 +336,7 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
   const base = preview.marketSymbol.replace(/-USD$/, "");
   const reduce = useReduceMotion();
   const screen = useRef<HTMLElement>(null);
-  if (outcome.type === "limitOrderPlaced") return <Placed outcome={outcome} onDone={onDone} onView={onView} />;
+  if (outcome.type === "limitOrderPlaced") return <Placed outcome={outcome} onDone={onDone} />;
 
   const state = preview.assessment.state;
   const born = reduce ? undefined : openTimeline(preview.distanceToLiquidation);
@@ -398,8 +406,8 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
   );
 }
 
-/** A limit order placed: nothing has opened yet. The calm receipt, and when it opens. */
-function Placed({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; readonly onDone: () => void; readonly onView: () => void }) {
+/** A limit order placed: nothing has opened yet. The calm receipt, and when it opens. Done goes to its row. */
+function Placed({ outcome, onDone }: { readonly outcome: OrderOutcome; readonly onDone: () => void }) {
   const { preview } = outcome;
   const side = preview.direction === "long" ? "Long" : "Short";
   const base = preview.marketSymbol.replace(/-USD$/, "");
@@ -437,9 +445,6 @@ function Placed({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
       <div className="flex gap-12">
         <button type="button" onClick={onDone} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
           Done
-        </button>
-        <button type="button" onClick={onView} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed">
-          View order
         </button>
       </div>
     </section>

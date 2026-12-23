@@ -20,6 +20,7 @@ beforeEach(() => {
   window.matchMedia = (query: string) =>
     ({ matches: query.includes("reduced-motion"), media: query, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList;
   window.scrollTo = (() => {}) as typeof window.scrollTo;
+  Element.prototype.scrollIntoView = () => {};
 });
 afterEach(() => {
   cleanup();
