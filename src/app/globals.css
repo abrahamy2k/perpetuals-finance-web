@@ -298,6 +298,15 @@
   letter-spacing: 0;
 }
 
+/* Home's risk line where the wide cut would push its action to another row. */
+@utility demo-line-narrow {
+  font-variation-settings: "wdth" 100, "wght" 450;
+
+  & .type-wide-card-title {
+    font-variation-settings: "wdth" 100, "wght" 550;
+  }
+}
+
 @utility type-brand-link {
   font-size: 15px;
   line-height: 20px;

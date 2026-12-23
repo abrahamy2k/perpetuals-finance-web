@@ -225,6 +225,8 @@ describe("the lines under a finger", () => {
     open(sol, undefined, { takeProfit: exact("90.00") });
     const top = heightOf("takeProfit");
     expect(top).toBe(0);
+    // Its grip is whole: 24 high, so its centre is 12 inside.
+    expect(gripOf("Take profit", "takeProfit")).toBe(12);
     expect(reads("Take profit")).toMatch(/^\$90\.00/);
     take(top);
     to(4);
