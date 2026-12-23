@@ -35,6 +35,15 @@ const COMPACT_UNITS: ReadonlyArray<readonly [DecimalValue, string]> = [
   [new Decimal("1e12"), "T"],
 ];
 
+/**
+ * A share that is closed, in whole percent. A part is never called the whole, and something is never called nothing:
+ * just under all of it reads 99%, and the smallest part 1%.
+ */
+export function shareText(share: DecimalValue): string {
+  if (share.greaterThanOrEqualTo(1)) return "100%";
+  return `${Math.min(99, Math.max(1, rounded(share.times(100), 0).toNumber()))}%`;
+}
+
 type Rounding = typeof Decimal.ROUND_HALF_UP | typeof Decimal.ROUND_CEIL | typeof Decimal.ROUND_FLOOR;
 
 /** A dollar amount with two decimals: `$1,950.14`, `−$107.69`. */

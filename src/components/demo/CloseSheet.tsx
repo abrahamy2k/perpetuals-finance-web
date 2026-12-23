@@ -4,7 +4,9 @@ import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
-import { Decimal, ONE, ZERO, cents } from "@/core/decimal";
+import { closeButton } from "@/core/copy";
+import type { Decimal } from "@/core/decimal";
+import { ONE, ZERO, cents, exact } from "@/core/decimal";
 import { dollars, fixed, liquidationPrice, signedDollars } from "@/core/format";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
@@ -13,6 +15,9 @@ import type { TradingRules } from "@/core/types";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
 import { useWrite } from "./useWrite";
+
+/** What the sheet opens on. */
+const HALF = exact("0.5");
 
 export interface CloseSheetProps {
   readonly open: boolean;
@@ -27,16 +32,6 @@ export interface CloseSheetProps {
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
-}
-
-/**
- * The share on the button, in whole percent. A part is never called the whole, and something is never called
- * nothing: just under all of it reads 99%, and the smallest part 1%.
- */
-export function closeShareText(share: Decimal): string {
-  if (share.greaterThanOrEqualTo(ONE)) return "100%";
-  const percent = share.times(100).toDecimalPlaces(0, Decimal.ROUND_HALF_UP).toNumber();
-  return `${Math.min(99, Math.max(1, percent))}%`;
 }
 
 /** Close: a share by chip or a size on the keypad, the result after fees, then close. */
@@ -57,10 +52,13 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   const snapshot = useStill(latest, pressing);
   const size = snapshot.position.size;
   const margin = snapshot.position.margin;
-  const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times("0.5")), 2, false) }));
+  const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times(HALF)), 2, false) }));
+  // A chip closes its share exactly; typing a size clears it. A size is shown, and typed, in cents: all of them is all of it.
+  const [chip, setChip] = useState<Decimal | undefined>(HALF);
   const typed = AmountInput.value(amount) ?? ZERO;
-  const share = size.isZero() ? ZERO : typed.dividedBy(size);
-  const overSize = typed.greaterThan(size);
+  const whole = cents(size);
+  const share = chip ?? (typed.greaterThanOrEqualTo(whole) ? ONE : typed.dividedBy(size));
+  const overSize = chip === undefined && typed.greaterThan(whole);
   const tooSmallLeft = !overSize && typed.greaterThan(0) && !canClose(margin, share, rules);
   const valid = typed.greaterThan(0) && !overSize && !tooSmallLeft;
   const estimate = closeEstimate(snapshot, overSize ? ONE : share, rules);
@@ -78,6 +76,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   const leave = useSending(write.phase === "submitting", onClose);
 
   function press(key: AmountKey) {
+    setChip(undefined);
     setAmount((current) => AmountInput.press(current, key).state);
     if (write.phase === "rejected") write.reset();
   }
@@ -119,7 +118,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
           </output>
           {/* One line, always here: what comes back, or the size that bounds the amount when it is not valid. */}
           <p className={valid ? "type-body-strong text-text-primary" : "type-wide-caption flex min-h-[22px] items-center text-text-secondary"}>
-            {valid ? `Back to available ${dollars(estimate.returnedToAvailable)}` : `Of the ${dollars(size)} size`}
+            {valid ? `Back to available ${dollars(estimate.returned)}` : `Of the ${dollars(size)} size`}
           </p>
         </div>
         <div role="group" aria-label="Share to close" className="flex justify-between gap-8">
@@ -132,7 +131,10 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
                 type="button"
                 aria-pressed={selected}
                 disabled={!allowed || busy}
-                onClick={() => setAmount((current) => ({ ...current, text: fixed(cents(size.times(option)), 2, false) }))}
+                onClick={() => {
+                  setChip(option);
+                  setAmount((current) => ({ ...current, text: fixed(cents(size.times(option)), 2, false) }));
+                }}
                 className={`type-label-chip h-36 flex-1 rounded-full disabled:opacity-40 ${selected ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
               >
                 {fixed(option.times(100), 0, false)}%
@@ -162,7 +164,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
               : write.phase === "rejected"
                 ? "Try again"
                 : valid
-                  ? `Close ${closeShareText(share)}`
+                  ? closeButton(share)
                   : "Close"}
         </PrimaryButton>
         <Keypad onPress={(key) => !busy && press(key)} />

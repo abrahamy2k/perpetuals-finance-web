@@ -520,7 +520,7 @@ describe("close", () => {
         [estimate.grossPnL, e.grossPnL, Format.signedDollars(estimate.grossPnL)],
         [estimate.fee, e.fee, Format.dollars(estimate.fee)],
         [estimate.netPnL, e.netPnL, Format.signedDollars(estimate.netPnL)],
-        [estimate.returnedToAvailable, e.returnedToAvailable, Format.dollars(estimate.returnedToAvailable)],
+        [s.position.margin.times(estimate.share).plus(estimate.netPnL), e.returnedToAvailable, Format.dollars(estimate.returned)],
         [estimate.liquidationPrice, e.liquidationPrice, Format.liquidationPrice(estimate.liquidationPrice, s.position.direction)],
       ];
       for (const [actual, expected, shown] of pairs) {

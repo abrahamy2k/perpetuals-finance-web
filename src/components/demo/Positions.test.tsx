@@ -8,7 +8,8 @@ import { seededHistory } from "@/core/history";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { accountSummary, snapshot } from "@/core/position";
 import { AddMarginSheet } from "./AddMarginSheet";
-import { CloseSheet, closeShareText } from "./CloseSheet";
+import { shareText } from "@/core/format";
+import { CloseSheet } from "./CloseSheet";
 import { PositionsScreen } from "./PositionsScreen";
 
 beforeAll(() => {
@@ -69,12 +70,12 @@ describe("positions list", () => {
 
 describe("close sheet", () => {
   it("names the share on the button, and never calls a part the whole or something nothing", () => {
-    expect(["0.25", "0.5", "0.75", "1"].map((share) => closeShareText(exact(share)))).toEqual(["25%", "50%", "75%", "100%"]);
-    expect(closeShareText(exact("0.996"))).toBe("99%");
-    expect(closeShareText(exact("0.99999"))).toBe("99%");
-    expect(closeShareText(exact("0.0001"))).toBe("1%");
-    expect(closeShareText(exact("0.004"))).toBe("1%");
-    expect(closeShareText(exact("0.333"))).toBe("33%");
+    expect(["0.25", "0.5", "0.75", "1"].map((share) => shareText(exact(share)))).toEqual(["25%", "50%", "75%", "100%"]);
+    expect(shareText(exact("0.996"))).toBe("99%");
+    expect(shareText(exact("0.99999"))).toBe("99%");
+    expect(shareText(exact("0.0001"))).toBe("1%");
+    expect(shareText(exact("0.004"))).toBe("1%");
+    expect(shareText(exact("0.333"))).toBe("33%");
   });
 
   it("says one line under the amount, and plain Close while there is nothing valid to close", () => {
@@ -106,7 +107,7 @@ describe("close sheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Close 50%" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(closed).toHaveLength(1);
-    expect(dollars(closed[0]?.returnedToAvailable ?? exact("0"))).toBe("$39.33");
+    expect(dollars(closed[0]?.returned ?? exact("0"))).toBe("$39.33");
   });
 
   it("keeps the figures it was sent with while it leaves, on a position that is already half", () => {

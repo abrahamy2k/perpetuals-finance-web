@@ -1,6 +1,6 @@
 import type { Decimal } from "./decimal";
 import { cents } from "./decimal";
-import { dollars, effectiveLeverage, liquidationPrice, price, riskPercent } from "./format";
+import { dollars, effectiveLeverage, liquidationPrice, price, riskPercent, shareText } from "./format";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
 import type { OrderPreview } from "./ticket";
@@ -21,7 +21,7 @@ export type ConfirmationKind =
 export function confirmationBanner(kind: ConfirmationKind): string {
   switch (kind.type) {
     case "closedPart":
-      return `Closed ${kind.share.times(100).toDecimalPlaces(0).toString()}%. ${dollars(kind.returned)} back to available.`;
+      return `Closed ${shareText(kind.share)}. ${dollars(kind.returned)} back to available.`;
     case "fundsAdded":
       return `${dollars(kind.amount)} added.`;
     case "orderCancelled":
@@ -126,5 +126,5 @@ export function limitFeeUnpaidText(order: OrderPreview): string {
 
 /** The Close button: the share alone. What it gives is the line above it. */
 export function closeButton(share: Decimal): string {
-  return `Close ${share.times(100).toDecimalPlaces(0).toString()}%`;
+  return `Close ${shareText(share)}`;
 }

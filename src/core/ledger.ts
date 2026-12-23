@@ -1,6 +1,6 @@
 import type { Decimal } from "./decimal";
 import { ONE, cents } from "./decimal";
-import { dollars } from "./format";
+import { dollars, shareText } from "./format";
 import type { CloseEstimate } from "./position";
 import type { OrderPreview } from "./ticket";
 import type { Position, TradingRules } from "./types";
@@ -42,10 +42,9 @@ export interface CloseCash {
 export function closeCash(position: Position, estimate: CloseEstimate, rules: TradingRules): CloseCash {
   const gross = cents(estimate.grossPnL);
   const fee = cents(estimate.fee);
-  const returned = cents(position.margin.times(estimate.share)).plus(gross).minus(fee);
   const openFee = cents(position.size.times(estimate.share).times(rules.feeRate));
   // The result is the estimate's own result after fees: one definition for every place that shows it.
-  return { gross, fee, returned, openFee, result: estimate.resultAfterFees, note: `After ${dollars(fee)} fee` };
+  return { gross, fee, returned: estimate.returned, openFee, result: estimate.resultAfterFees, note: `After ${dollars(fee)} fee` };
 }
 
 /** A row of Wallet's USDC activity: a cash move with the title it reads under. */
@@ -92,7 +91,7 @@ export function addFundsRow(amount: Decimal): CashRow {
 
 /** "Closed 50%", or "Margin and result back" when nothing stays open. */
 export function closedRow(share: Decimal, cash: Pick<CloseCash, "returned" | "note">): CashRow {
-  const title = share.greaterThanOrEqualTo(ONE) ? "Margin and result back" : `Closed ${share.times(100).toDecimalPlaces(0).toString()}%`;
+  const title = share.greaterThanOrEqualTo(ONE) ? "Margin and result back" : `Closed ${shareText(share)}`;
   return { title, amount: cash.returned, note: cash.note };
 }
 

@@ -13,10 +13,10 @@ export function size(margin: Decimal, leverage: number): Decimal {
   return margin.times(whole(leverage));
 }
 
-/** Margin when the size was typed last: `M = S ÷ L`. */
+/** Margin when the size was typed last: `M = S ÷ L`, rounded up to the cent, since margin is money that moves. */
 export function marginForSize(positionSize: Decimal, leverage: number): Decimal {
   if (leverage <= 0) return ZERO;
-  return positionSize.dividedBy(whole(leverage));
+  return settled(positionSize.dividedBy(whole(leverage))).toDecimalPlaces(2, Decimal.ROUND_CEIL);
 }
 
 /** Quantity of the underlying asset: `Q = S ÷ P`. */

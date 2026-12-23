@@ -2,7 +2,7 @@ import type { DemoAccount } from "./account";
 import { addMarginTo, cancelLimit, closePosition, credit, debit, openPosition, placeLimit } from "./account";
 import type { Decimal } from "./decimal";
 import { ONE, ZERO, cents, exact } from "./decimal";
-import { dollars, effectiveLeverage } from "./format";
+import { dollars, effectiveLeverage, shareText } from "./format";
 import type { CashRow } from "./ledger";
 import { addFundsRow, closeCash, closedRow, limitCancelledRow, limitPlacedRow, marginAddedRow, openedRow, sentRow } from "./ledger";
 import { closeEstimate, snapshot } from "./position";
@@ -350,8 +350,6 @@ export interface PendingBanner {
   readonly text: string;
 }
 
-const percent = (share: Decimal) => `${share.times(100).toDecimalPlaces(0).toString()}%`;
-
 /** The bottom banner when a pending write resolves; `kind` picks the glyph (confirmation or outcome). */
 export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): PendingBanner {
   const back = `${dollars(pending.held)} back to available.`;
@@ -365,7 +363,7 @@ export function pendingBanner(pending: PendingWrite, outcome: PendingOutcome): P
         text = `${base(pending.preview.marketSymbol)} limit ${pending.preview.direction} placed after a delay.`;
         break;
       case "close":
-        text = `Closed${pending.share.greaterThanOrEqualTo(ONE) ? "" : ` ${percent(pending.share)}`} after a delay. ${dollars(pending.returned)} back to available.`;
+        text = `Closed${pending.share.greaterThanOrEqualTo(ONE) ? "" : ` ${shareText(pending.share)}`} after a delay. ${dollars(pending.returned)} back to available.`;
         break;
       case "addMargin":
         text = `${dollars(pending.amount)} added after a delay.`;
@@ -425,7 +423,7 @@ export function pendingLines(pending: PendingWrite, leverageText?: string): { re
       };
     }
     case "close":
-      return { title: "", detail: `Checking your ${pending.share.greaterThanOrEqualTo(ONE) ? "" : `${percent(pending.share)} `}close`, trailing: "Pending" };
+      return { title: "", detail: `Checking your ${pending.share.greaterThanOrEqualTo(ONE) ? "" : `${shareText(pending.share)} `}close`, trailing: "Pending" };
     case "addMargin":
       return { title: "", detail: `Checking ${dollars(pending.amount)} of margin`, trailing: "Pending" };
     case "cancel":

@@ -93,11 +93,20 @@ export function accountSummary(
   };
 }
 
+const ONE_CENT = exact("0.01");
+
 /** Shares the close sheet offers. */
 export const CLOSE_SHARES: readonly Decimal[] = [exact("0.25"), exact("0.5"), exact("0.75"), ONE];
 
-/** Estimate of closing a share of a position at the current mark. Values are exact. */
+/** The margin that a share takes out: whole cents, half up, and one at least. */
+function marginClosed(margin: Decimal, share: Decimal): Decimal {
+  if (share.greaterThanOrEqualTo(ONE)) return margin;
+  return share.lessThanOrEqualTo(0) ? ZERO : Decimal.max(ONE_CENT, cents(margin.times(share)));
+}
+
+/** Estimate of closing a share of a position at the current mark. */
 export interface CloseEstimate {
+  /** The share that the closed margin really is, in cents: size, result and fee are of this one. */
   readonly share: Decimal;
   /** `c × PnL`, before the closing fee. */
   readonly grossPnL: Decimal;
@@ -112,16 +121,17 @@ export interface CloseEstimate {
   readonly resultAfterFees: Decimal;
   /** The fees inside that result: this close's fee plus the closed share of the open fee, in cents. */
   readonly feesInResult: Decimal;
-  /** The closed share of the margin plus the net result. */
-  readonly returnedToAvailable: Decimal;
+  /** What goes back to available: the closed margin plus the gross result minus this close's fee, each in cents. */
+  readonly returned: Decimal;
   /** Margin, size and quantity scale by `1 − c`; liquidation, distance and state do not change. */
   readonly remaining: { readonly margin: Decimal; readonly size: Decimal; readonly quantity: Decimal };
   readonly liquidationPrice: Decimal;
 }
 
 export function closeEstimate(snapshot: PositionSnapshot, share: Decimal, rules: TradingRules): CloseEstimate {
-  const c = Decimal.min(ONE, Decimal.max(ZERO, share));
   const { margin, size } = snapshot.position;
+  const closed = marginClosed(margin, share);
+  const c = margin.isZero() ? ONE : closed.dividedBy(margin);
   const grossPnL = snapshot.unrealisedPnL.times(c);
   const fee = TradingMath.fee(snapshot.quantity.times(c).times(snapshot.markPrice), rules.feeRate);
   const netPnL = grossPnL.minus(fee);
@@ -136,15 +146,15 @@ export function closeEstimate(snapshot: PositionSnapshot, share: Decimal, rules:
     netPnL,
     resultAfterFees,
     feesInResult,
-    returnedToAvailable: margin.times(c).plus(netPnL),
-    remaining: { margin: margin.times(keep), size: size.times(keep), quantity: snapshot.quantity.times(keep) },
+    returned: closed.plus(cents(grossPnL)).minus(cents(fee)),
+    remaining: { margin: margin.minus(closed), size: size.times(keep), quantity: snapshot.quantity.times(keep) },
     liquidationPrice: snapshot.liquidationPrice,
   };
 }
 
 /** A partial close must leave at least the minimum margin; closing everything is always allowed. */
 export function canClose(margin: Decimal, share: Decimal, rules: TradingRules): boolean {
-  return share.greaterThanOrEqualTo(1) || margin.times(ONE.minus(share)).greaterThanOrEqualTo(rules.minimumMargin);
+  return share.greaterThanOrEqualTo(1) || margin.minus(marginClosed(margin, share)).greaterThanOrEqualTo(rules.minimumMargin);
 }
 
 export type AddMarginIssue =
