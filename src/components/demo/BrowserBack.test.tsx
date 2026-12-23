@@ -99,7 +99,7 @@ describe("the browser's Back", () => {
     expect(openDialog()).toBeNull();
   });
 
-  it("has two entries in hand while something is being sent from Home, and puts none back until the answer", async () => {
+  it("has entries in hand while something is being sent from Home, and puts none back until the answer", async () => {
     visit();
     tap("Send");
     keys("40");
@@ -111,8 +111,8 @@ describe("the browser's Back", () => {
     const push = vi.spyOn(window.history, "pushState");
     fireEvent.click(button(/^Send \$40/));
     wait(60);
-    expect([depth(), push.mock.calls.length]).toEqual([3, 2]);
-    for (const left of [2, 1]) {
+    expect([depth(), push.mock.calls.length]).toEqual([7, 6]);
+    for (const left of [6, 5, 4, 3]) {
       await act(async () => {
         window.history.back();
         await vi.advanceTimersByTimeAsync(200);
@@ -120,7 +120,7 @@ describe("the browser's Back", () => {
       expect(depth()).toBe(left);
       expect(sheet().getByText(/Sending/)).toBeTruthy();
     }
-    expect(push).toHaveBeenCalledTimes(2);
+    expect(push).toHaveBeenCalledTimes(6);
     for (let i = 0; i < 30; i += 1) await act(() => vi.advanceTimersByTimeAsync(100));
     expect(sheet().getByRole("button", { name: "Done" })).toBeTruthy();
     expect(depth()).toBe(1);
@@ -134,7 +134,7 @@ describe("the browser's Back", () => {
     tap("Review");
     fireEvent.click(button(/^Open long · \$70/));
     wait(100);
-    expect(depth()).toBe(4);
+    expect(depth()).toBe(8);
     for (let i = 0; i < 20; i += 1) await act(() => vi.advanceTimersByTimeAsync(100));
     expect(sheet().getByText("Long SOL opened")).toBeTruthy();
     expect(depth()).toBe(2);

@@ -126,8 +126,8 @@ describe("in the demo", () => {
   });
 
   it.each([
-    ["notSent", "Not sent", "Nothing was charged. Check your connection.", ["Done", "Try again"], true],
-    ["rejected", "Not sent", "The network did not accept it. Nothing was charged.", ["Done", "Try again"], true],
+    ["notSent", "Not sent", "Nothing was charged.\nCheck your connection.", ["Done", "Try again"], true],
+    ["rejected", "Not sent", "The network did not accept it.\nNothing was charged.", ["Done", "Try again"], true],
     ["unknown", "No answer yet", "It may have been sent. Follow it in Wallet.", ["View wallet"], false],
     ["sent", "USDC sent", undefined, ["Done"], false],
   ] as const)("ends a send that was %s on the same screen", (outcome, title, note, buttons, quiet) => {
@@ -141,7 +141,7 @@ describe("in the demo", () => {
     wait(12_000);
     expect(document.activeElement?.textContent).toBe(title);
     expect(said()).toBe("$40.00, to 0xa1a1…a1a1");
-    if (note) expect(sheet().getByText(note)).toBeTruthy();
+    if (note) expect(openDialog()?.querySelector("p.whitespace-pre-line")?.textContent).toBe(note);
     expect(sheet().getAllByRole("button").map((item) => item.textContent)).toEqual(buttons);
     expect(sheet().getByText("$40.00").className.includes("text-text-secondary")).toBe(quiet);
   });

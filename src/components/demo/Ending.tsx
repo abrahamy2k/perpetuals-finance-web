@@ -79,7 +79,7 @@ export function EndingContent({
         {rows.length > 0 ? (
           <dl className="flex flex-col gap-16">
             {rows.map(([term, detail]) => (
-              <div key={term} className="flex items-center justify-between gap-16">
+              <div key={term} className="flex flex-wrap items-center justify-between gap-x-16">
                 <dt className="type-wide-label text-text-secondary">{term}</dt>
                 <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
               </div>
@@ -87,7 +87,7 @@ export function EndingContent({
           </dl>
         ) : null}
         {notes.map((note) => (
-          <p key={note} className={rows.length > 0 ? "type-wide-caption text-text-secondary" : "type-wide-label text-text-primary"}>
+          <p key={note} className={rows.length > 0 ? "type-wide-caption text-text-secondary" : "type-wide-label whitespace-pre-line text-text-primary"}>
             {note}
           </p>
         ))}

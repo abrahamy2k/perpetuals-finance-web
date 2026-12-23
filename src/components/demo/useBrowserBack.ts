@@ -13,7 +13,7 @@ const REFUSED_MS = 350;
  * tap that sends: a browser's own Back skips the entries that a page adds with no tap before them, so one that is put
  * back after a Back would not stop the next.
  */
-const SPARE = 2;
+const SPARE = 6;
 /** Longer than a browser takes to go back. */
 const RETURN_MS = 1000;
 

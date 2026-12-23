@@ -22,6 +22,7 @@ import {
   shortAddress,
 } from "@/core/send";
 import { EndingActions, EndingContent, EndingScreen } from "./Ending";
+import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, useSending } from "./Sheet";
@@ -72,8 +73,8 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
 }
 
 const ENDING_NOTE = {
-  notSent: "Nothing was charged. Check your connection.",
-  rejected: "The network did not accept it. Nothing was charged.",
+  notSent: "Nothing was charged.\nCheck your connection.",
+  rejected: "The network did not accept it.\nNothing was charged.",
   unknown: "It may have been sent. Follow it in Wallet.",
 } as const;
 
@@ -194,8 +195,8 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
           </div>
         ) : step === "amount" ? (
           <div className="flex flex-col gap-24">
-            <div className="flex flex-col items-center gap-4">
-              <output aria-live="polite" aria-label={`Amount ${AmountInput.display(amount)}`} className="type-wide-balance text-text-primary">
+            <div className="@container flex flex-col items-center gap-4">
+              <output aria-live="polite" aria-label={`Amount ${AmountInput.display(amount)}`} className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(AmountInput.display(amount), 0) }}>
                 {AmountInput.display(amount)}
               </output>
               <p className="type-wide-caption text-text-secondary">{dollars(available)} available</p>
@@ -275,8 +276,8 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
 
         {(step === "review" || step === "sending") && review ? (
           <div className="flex flex-col gap-24">
-            <div className="flex flex-col items-center gap-4">
-              <p className="type-wide-balance text-text-primary">{AmountInput.display(amount)}</p>
+            <div className="@container flex flex-col items-center gap-4">
+              <p className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(AmountInput.display(amount), 0) }}>{AmountInput.display(amount)}</p>
               <p className="type-wide-caption text-text-secondary">{SEND_NETWORK}</p>
             </div>
             <dl className="demo-note flex flex-col gap-12 rounded-[16px] px-16 py-16">

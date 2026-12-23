@@ -78,7 +78,12 @@ function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
     void element.offsetHeight;
     element.style.height = `${result.current.offsetHeight}px`;
     const faded = window.setTimeout(() => setFormGone(true), RESULT_MS.formOut);
-    const landed = window.setTimeout(() => element.style.removeProperty("height"), RESULT_MS.sheet);
+    const landed = window.setTimeout(() => {
+      element.style.removeProperty("height");
+      // A result taller than the screen, at the largest text, starts on its title and not where the form was left.
+      const dialog = element.closest("dialog");
+      if (dialog) dialog.scrollTop = 0;
+    }, RESULT_MS.sheet);
     return () => {
       window.clearTimeout(faded);
       window.clearTimeout(landed);
@@ -236,7 +241,7 @@ function AddMarginForm({
           {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{SAFE_RULE}</p> : null}
           {/* One row under the card: it says the rest, and the amount is the margin. */}
           {after ? (
-            <dl className="demo-row-in flex flex-col gap-12 pt-16">
+            <dl className="demo-row-in @container flex flex-col gap-12 pt-16">
               <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
             </dl>
           ) : null}
@@ -272,12 +277,15 @@ function AddMarginForm({
 
 function Change({ term, from, to }: { readonly term: string; readonly from: string; readonly to: string }) {
   return (
-    <div className="flex items-center justify-between gap-16">
+    // At the largest text the values go under their name, and may break after the arrow.
+    <div className="flex items-center justify-between gap-16 @max-[280px]:flex-col @max-[280px]:items-start @max-[280px]:gap-4">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className="type-wide-label text-right text-text-primary">
-        <span className="text-text-secondary">{from}</span>
-        <span className="text-text-secondary" aria-hidden="true"> → </span>
-        <span className="sr-only"> to </span>
+      <dd className="type-wide-label text-right text-text-primary @max-[280px]:text-left">
+        <span className="whitespace-nowrap text-text-secondary">
+          {from}
+          <span aria-hidden="true"> →</span>
+        </span>
+        <span className="sr-only"> to</span>{" "}
         <span>{to}</span>
       </dd>
     </div>
@@ -304,7 +312,7 @@ function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone
         </span>
         <RoomBack before={before} after={after} />
       </div>
-      <dl className="flex flex-col gap-12">
+      <dl className="@container flex flex-col gap-12">
         <Change term="Margin" from={dollars(before.position.margin)} to={dollars(after.position.margin)} />
         <Change term="Leverage" from={effectiveLeverage(before.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
         <Change term="Liquidation price" from={liquidationText(before.liquidationPrice, direction)} to={liquidationText(after.liquidationPrice, direction)} />
@@ -327,14 +335,17 @@ function RoomBack({ before, after }: { readonly before: PositionSnapshot; readon
   const reserve = { "--reserve-axes": meterAxes(after.assessment.state) } as CSSProperties;
   return (
     <p className="flex flex-col items-center gap-2" data-room-back>
-      <span className="flex items-baseline justify-center gap-8 whitespace-nowrap">
-        <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
-          {distanceText(before.risk.distanceToLiquidation, before.liquidationPrice)}
+      {/* The after figure takes a line of its own where the two do not fit. */}
+      <span className="flex flex-wrap items-baseline justify-center gap-x-8 whitespace-nowrap">
+        <span className="flex items-baseline gap-8">
+          <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
+            {distanceText(before.risk.distanceToLiquidation, before.liquidationPrice)}
+          </span>
+          <span aria-hidden="true" className="text-text-secondary">
+            →
+          </span>
+          <span className="sr-only">to</span>
         </span>
-        <span aria-hidden="true" className="text-text-secondary">
-          →
-        </span>
-        <span className="sr-only">to</span>
         <span className="demo-reserve tabular-nums text-[44px] leading-[52px]" data-reserve={figure} style={reserve}>
           <span
             className="demo-distance-figure demo-figure-step justify-self-start text-text-primary"

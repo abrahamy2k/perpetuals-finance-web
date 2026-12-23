@@ -1515,6 +1515,19 @@ html[data-framed] .demo-notice-over {
   background-image: linear-gradient(180deg, transparent 0, var(--color-bg-canvas) 24px);
 }
 
+@media (max-height: 479px) {
+  .demo-ending-foot {
+    padding-block: 16px;
+  }
+}
+
+/* Over the framed column an ending has the column's own edge. */
+html[data-framed] .demo-outcome {
+  outline: 1px solid var(--color-border-glass);
+  outline-offset: -1px;
+  border-radius: 44px;
+}
+
 /* The result of an opening turns into the ending of its position (duration/step). */
 .demo-ending-turn {
   animation: demo-fade-in 240ms ease-out both;
