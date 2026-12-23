@@ -317,8 +317,11 @@ function DemoScreens({
       case "open":
         recordOpened(after, p.preview, `Opened ${sideWord(p.preview.direction)}`, p.id);
         setOpenedAt((current) => new Map(current).set(p.id, Date.now()));
-        setLastOpened(p.id);
-        if (reviewPending.current === p.id) resultOf.current = p.id;
+        // Only for the Review that shows it: another order's result may be on screen by now.
+        if (reviewPending.current === p.id) {
+          setLastOpened(p.id);
+          resultOf.current = p.id;
+        }
         break;
       case "limit":
         recordLimitPlaced(p.preview);
@@ -540,7 +543,9 @@ function DemoScreens({
   function go(next: Screen) {
     // The end of a close is seen on its detail and then on Positions, once.
     if (next.name !== "positions" || screen.name !== "position" || screen.id !== ending?.position.id) setEnding(undefined);
-    if (next.name !== "ticket") reviewPending.current = undefined;
+    // A new ticket starts with nothing opened from it.
+    if (next.name === "ticket") setLastOpened(undefined);
+    else reviewPending.current = undefined;
     resultOf.current = undefined;
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");

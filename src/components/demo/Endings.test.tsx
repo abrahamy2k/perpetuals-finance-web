@@ -101,6 +101,58 @@ describe("in the demo", () => {
     expect(screen.queryByText(new RegExp(`^${title}`))).toBeNull();
   });
 
+  it("speaks only of the position it opened, and never of one that was opened and closed before it", () => {
+    visit();
+    openTicket("SOL");
+    keys("70");
+    tap("Review");
+    tap(/^Open long/);
+    wait(1300);
+    tap("View position");
+    wait(600);
+    tap("Close");
+    tap("100%");
+    tap("Close 100%");
+    wait(2500);
+    tap("Done");
+    wait(1000);
+    openTicket("ETH");
+    keys("70");
+    tap("Review");
+    // The final words do not show it: what takes the focus on the way does, and a screen reader says it.
+    const heard: (string | null)[] = [];
+    const listen = ({ target }: FocusEvent) => target instanceof HTMLHeadingElement && heard.push(target.textContent);
+    document.addEventListener("focusin", listen);
+    tap(/^Open long/);
+    wait(1300);
+    document.removeEventListener("focusin", listen);
+    expect(sheet().getByRole("heading", { name: "Long ETH opened" })).toBeTruthy();
+    expect(heard).toEqual(["Long ETH opened"]);
+  });
+
+  it("goes to its own position when another order is found while it is on screen", () => {
+    visit({ orderAnswer: "unknown", resolveAfterMs: 9000 });
+    openTicket("SOL");
+    keys("70");
+    tap("Review");
+    tap(/^Open long/);
+    wait(1300);
+    tap("Close");
+    wait(400);
+    tap("Back");
+    openTicket("ETH");
+    keys("70");
+    tap("Review");
+    tap(/^Open long/);
+    wait(1300);
+    expect(sheet().getByRole("heading", { name: "Long ETH opened" })).toBeTruthy();
+    wait(9000);
+    expect(sheet().getByRole("heading", { name: "Long ETH opened" })).toBeTruthy();
+    tap("View position");
+    wait(600);
+    expect(document.querySelector("header")?.textContent).toBe("ETHLong 10X");
+  });
+
   it("keeps a placed limit as it is when it fills: what it says is still true", () => {
     visit({ move: { symbol: "SOL-USD", price: "179.90", afterMs: 9000 } });
     openTicket("SOL");
