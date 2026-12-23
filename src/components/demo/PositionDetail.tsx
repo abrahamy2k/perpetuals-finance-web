@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { RestingOrder } from "@/core/account";
 import type { PendingWrite } from "@/core/pending";
+import type { OrderPreview } from "@/core/ticket";
 import { coinMark } from "@/core/coinIcons";
 import type { Decimal } from "@/core/decimal";
 import { dollars, effectiveLeverage, fundingPercent, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
@@ -11,7 +13,7 @@ import type { PositionSnapshot } from "@/core/position";
 import { CoinTitle } from "./CoinMark";
 import { DistanceReading } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
-import { HistoryList } from "./PositionsScreen";
+import { CancelOrderDialog, HistoryList } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
 import { ChartOf } from "./PriceChart";
 import { DangerGlyph } from "./Sheet";
@@ -65,6 +67,11 @@ export interface PositionDetailProps {
   readonly pendingNote?: string | undefined;
   /** An unknown open with no position yet: a pending order (order rows, no meter, no actions). */
   readonly pendingOrder?: PendingWrite | undefined;
+  /** A limit that rests: the same rows, and Cancel order. */
+  readonly restingOrder?: RestingOrder | undefined;
+  /** Its cancel is being checked. */
+  readonly cancelPending?: boolean | undefined;
+  readonly onCancelOrder?: ((id: string) => void) | undefined;
 }
 
 /** Position detail. */
@@ -84,9 +91,14 @@ export function PositionDetail({
   status,
   pendingNote,
   pendingOrder,
+  restingOrder,
+  cancelPending = false,
+  onCancelOrder,
 }: PositionDetailProps) {
+  const [asking, setAsking] = useState(false);
   const stale = status !== undefined;
-  const order = pendingOrder && (pendingOrder.kind === "open" || pendingOrder.kind === "limit") ? pendingOrder : undefined;
+  const pendingOpen = pendingOrder && (pendingOrder.kind === "open" || pendingOrder.kind === "limit") ? pendingOrder : undefined;
+  const order = pendingOpen ?? restingOrder;
   // Closed while this screen was open: its reading fades first. The footer is already Done.
   const [faded, setFaded] = useState(() => snapshot === undefined || reducedMotion());
   const fading = snapshot === undefined && closed !== undefined && last !== undefined && !faded;
@@ -126,14 +138,26 @@ export function PositionDetail({
       ) : closed ? (
         <Ended closed={closed} activity={activity} now={now} after={last !== undefined} />
       ) : order ? (
-        <PendingOrder pending={order} />
+        <OrderDetail preview={order.preview} note={pendingOpen ? checkingText(pendingOpen) : cancelPending ? "Checking your cancel" : undefined} pending={pendingOpen !== undefined} />
       ) : null}
 
       {/*
         The action bar: a 24 px fade, then an opaque band with the paused line, then the
         actions. Paused actions are hollow and identical, stay focusable and say why through the band.
       */}
-      {order && !snapshot && !closed ? null : (
+      {pendingOpen && !snapshot && !closed ? null : restingOrder && !snapshot && !closed ? (
+        <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
+          <button
+            type="button"
+            onClick={() => setAsking(true)}
+            disabled={cancelPending}
+            className="demo-glass type-brand-button h-[50px] rounded-full text-text-primary disabled:text-text-muted"
+          >
+            Cancel order
+          </button>
+          <CancelOrderDialog order={asking ? restingOrder : undefined} onCancelOrder={(id) => onCancelOrder?.(id)} onClose={() => setAsking(false)} />
+        </footer>
+      ) : (
       <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
         {snapshot && stale ? (
           <p id="p2-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
@@ -364,25 +388,25 @@ function Row({ term, detail, fresh = false }: { readonly term: string; readonly 
   );
 }
 
+const checkingText = (pending: PendingWrite): string =>
+  pending.status === "stillChecking" ? "Still checking. Do not place it again." : `Checking this order. It may have opened. ${dollars(pending.held)} is held until it clears.`;
+
 /**
- * A pending order: an open whose answer did not come. No position is confirmed, so no
- * meter and no actions: the banner says what is held, the rows say what it would be.
+ * An order that has opened nothing: one whose answer did not come, or a limit that rests. No position is confirmed, so
+ * no meter: the rows say what it would be, and where that would be liquidated.
  */
-function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { kind: "open" | "limit" }> }) {
-  const p = pending.preview;
+function OrderDetail({ preview: p, note, pending }: { readonly preview: OrderPreview; readonly note: string | undefined; readonly pending: boolean }) {
   const below = p.direction === "long" ? "below" : "above";
   return (
     <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
-      <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
-        <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
-        <span>
-          {pending.status === "stillChecking"
-            ? "Still checking. Do not place it again."
-            : `Checking this order. It may have opened. ${dollars(pending.held)} is held until it clears.`}
-        </span>
-      </p>
+      {note ? (
+        <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
+          <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
+          <span>{note}</span>
+        </p>
+      ) : null}
       <p className="type-wide-caption -mb-12 text-center text-text-secondary">
-        {p.direction === "long" ? "Long" : "Short"} · {p.leverage}X · Pending
+        {p.direction === "long" ? "Long" : "Short"} · {p.leverage}X · {pending ? "Pending" : `At ${price(p.entryPrice)}`}
       </p>
       <dl className="flex flex-col gap-12">
         <Row term="Margin" detail={dollars(p.margin)} />

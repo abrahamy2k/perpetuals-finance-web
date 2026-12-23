@@ -32,6 +32,8 @@ export interface PositionsScreenProps {
   readonly now: number;
   readonly onOpenPosition: (id: string) => void;
   readonly onCancelOrder: (id: string) => void;
+  /** Opens a resting order: what it would open, and where that would be liquidated. */
+  readonly onOpenOrder?: ((id: string) => void) | undefined;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
   /** Any open position's market is Stale: its row keeps the last reading under the banner. */
@@ -61,6 +63,7 @@ export function PositionsScreen({
   now,
   onOpenPosition,
   onCancelOrder,
+  onOpenOrder,
   onTab,
   onNewTrade,
   status,
@@ -160,7 +163,11 @@ export function PositionsScreen({
                 const cancelPending = pending.some((w) => w.kind === "cancel" && w.orderId === order.id);
                 return (
                   <li key={order.id} className="flex items-center justify-between gap-12">
-                    <span className="flex items-center gap-12">
+                    <button
+                      type="button"
+                      onClick={() => onOpenOrder?.(order.id)}
+                      className="flex min-h-44 min-w-0 flex-1 items-center gap-12 rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                    >
                       <CoinMark mark={coinMark(base(p.marketSymbol))} size={36} />
                       <span className="flex flex-col">
                         <span className="type-wide-label text-text-primary">
@@ -170,7 +177,7 @@ export function PositionsScreen({
                           {cancelPending ? "Checking your cancel" : `At ${price(p.entryPrice)} · Margin ${dollars(p.margin)}`}
                         </span>
                       </span>
-                    </span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => setCancelling(order)}
@@ -195,19 +202,26 @@ export function PositionsScreen({
         </section>
       </main>
       <Dock selected="positions" onTab={onTab} onNewTrade={onNewTrade} />
-      <ConfirmDialog
-        open={cancelling !== undefined}
-        title="Cancel this order?"
-        message={`${dollars(cancelling?.preview.margin ?? ZERO)} margin returns to available.`}
-        confirmLabel="Cancel order"
-        cancelLabel="Keep"
-        onConfirm={() => {
-          if (cancelling) onCancelOrder(cancelling.id);
-          setCancelling(undefined);
-        }}
-        onCancel={() => setCancelling(undefined)}
-      />
+      <CancelOrderDialog order={cancelling} onCancelOrder={onCancelOrder} onClose={() => setCancelling(undefined)} />
     </div>
+  );
+}
+
+/** The question before a resting order is cancelled, from its row or from its own screen. */
+export function CancelOrderDialog({ order, onCancelOrder, onClose }: { readonly order: RestingOrder | undefined; readonly onCancelOrder: (id: string) => void; readonly onClose: () => void }) {
+  return (
+    <ConfirmDialog
+      open={order !== undefined}
+      title="Cancel this order?"
+      message={`${dollars(order?.preview.margin ?? ZERO)} margin returns to available.`}
+      confirmLabel="Cancel order"
+      cancelLabel="Keep"
+      onConfirm={() => {
+        if (order) onCancelOrder(order.id);
+        onClose();
+      }}
+      onCancel={onClose}
+    />
   );
 }
 

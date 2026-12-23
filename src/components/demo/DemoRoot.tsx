@@ -278,6 +278,7 @@ function DemoScreens({
   const waiting = useRef<{ readonly id: string; readonly close: () => void } | undefined>(undefined);
   const settleRef = useRef<(id: string, outcome: PendingOutcome) => void>(() => undefined);
   const openEndedRef = useRef<(events: readonly AwayEvent[]) => void>(() => undefined);
+  const orderSettledRef = useRef<(orderId: string, positionId: string | undefined) => void>(() => undefined);
   const openFilledRef = useRef<(positionId: string) => void>(() => undefined);
 
   /** A write reached Unknown: it joins the account, holds what its fill would take, and clears later. */
@@ -543,6 +544,7 @@ function DemoScreens({
       setOpenedAt((current) => new Map(current).set(positionId, Date.now()));
     }
     for (const ending of events.endings) recordEnding(ending, session.now);
+    for (const { order, positionId } of events.limits) orderSettledRef.current(order.id, positionId);
     closedApp.current = false;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markets]);
@@ -581,6 +583,11 @@ function DemoScreens({
   function openFilled(positionId: string) {
     const from = screen.name === "ticket" || screen.name === "position" ? screen.from : plain(screen);
     go({ name: "position", id: positionId, from });
+  }
+
+  /** The order whose screen is open has settled: it goes on as the position it became, or back when it was cancelled. */
+  function orderSettled(orderId: string, positionId: string | undefined) {
+    if (screen.name === "position" && screen.id === orderId) go(positionId === undefined ? screen.from : { ...screen, id: positionId });
   }
 
   /** Back, ours and the browser's: to the screen this one was opened from. Home comes back at its scroll. */
@@ -639,6 +646,7 @@ function DemoScreens({
       return;
     }
     change((current) => cancelLimit(current, id));
+    if (screen.name === "position" && screen.id === id) go(screen.from);
     confirm({ type: "orderCancelled", amount: order.preview.margin });
     recordCancelled(order.preview);
   }
@@ -788,6 +796,7 @@ function DemoScreens({
     settleRef.current = settle;
     openEndedRef.current = openEnded;
     openFilledRef.current = openFilled;
+    orderSettledRef.current = orderSettled;
     session.connect(() => demoRef.current.positions, (id, outcome) => onGapLiquidation(id, outcome.price, outcome.at));
   });
 
@@ -842,6 +851,7 @@ function DemoScreens({
         now={session.now}
         onOpenPosition={(id) => go({ name: "position", id, from: { name: "positions" } })}
         onCancelOrder={cancelOrder}
+        onOpenOrder={(id) => go({ name: "position", id, from: { name: "positions" } })}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}
         status={statusOf(heldMarkets)}
@@ -855,7 +865,8 @@ function DemoScreens({
   } else if (screen.name === "position") {
     const summary = closed.get(screen.id);
     const pendingOrder = pending.find((p) => p.id === screen.id);
-    const symbol = detail?.position.marketSymbol ?? summary?.marketSymbol ?? (pendingOrder && "preview" in pendingOrder ? pendingOrder.preview.marketSymbol : undefined);
+    const restingOrder = orders.find((o) => o.id === screen.id);
+    const symbol = detail?.position.marketSymbol ?? summary?.marketSymbol ?? (pendingOrder && "preview" in pendingOrder ? pendingOrder.preview.marketSymbol : restingOrder?.preview.marketSymbol);
     content = (
       <PositionDetail
         key={screen.id}
@@ -873,7 +884,10 @@ function DemoScreens({
         onRetryChart={() => session.openChart(symbol)}
         status={symbol ? statusOf(session.isStale(symbol), session.lastUpdate.get(symbol)) : undefined}
         pendingNote={detailPendingNote}
-        pendingOrder={pending.find((p) => p.id === screen.id)}
+        pendingOrder={pendingOrder}
+        restingOrder={restingOrder}
+        cancelPending={pending.some((p) => p.kind === "cancel" && p.orderId === screen.id)}
+        onCancelOrder={cancelOrder}
       />
     );
   } else if (screen.name === "markets") {
