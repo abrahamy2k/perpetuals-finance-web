@@ -1,8 +1,13 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { exact } from "@/core/decimal";
-import { distanceLine, liquidationText } from "@/core/copy";
+import { contextReading } from "@/core/contextPanel";
+import { distanceLine, liquidationText, marginAddedResult } from "@/core/copy";
+import { savedMarkets } from "@/core/live";
+import { snapshot } from "@/core/position";
+import type { Position } from "@/core/types";
+import { CloseSheet } from "./CloseSheet";
 import type { RiskAssessment } from "@/core/risk";
 import { DistanceCard } from "./DistanceMeter";
 import { button, endVisit, keys, openTicket, setUpVisit, tap, visit, wait } from "./testkit";
@@ -17,6 +22,13 @@ function card(props: Partial<Parameters<typeof DistanceCard>[0]>) {
   const reading = document.querySelector<HTMLElement>("[data-distance-reading]");
   return { said: reading?.querySelector(".sr-only")?.textContent, shown: reading?.querySelector("[aria-hidden]")?.textContent };
 }
+
+const dialogs = HTMLDialogElement.prototype;
+beforeAll(() => {
+  dialogs.showModal = function showModal(this: HTMLDialogElement) {
+    this.setAttribute("open", "");
+  };
+});
 
 describe("a reading of the distance", () => {
   afterEach(cleanup);
@@ -46,6 +58,22 @@ describe("a reading of the distance", () => {
     expect(liquidationText(exact("0"), "long")).toBe("None");
     // Near it, one decimal as everywhere.
     expect(distanceLine(exact("0.995"), exact("18.96"), "long")).toBe("99.5% to liquidation at $18.96");
+  });
+});
+
+describe("a long with no liquidation price, elsewhere", () => {
+  afterEach(cleanup);
+  const position: Position = { id: "a", marketSymbol: "SOL-USD", direction: "long", leverage: 1, margin: exact("70"), size: exact("70"), entryPrice: exact("57.33"), autoClose: {} };
+  const rules = savedMarkets().find((market) => market.symbol === "SOL-USD")!.rules;
+  const reading = snapshot(position, exact("57.40"), rules);
+
+  it("says 100% in its row and in the side panel, and None where a price would go", () => {
+    expect(reading.liquidationPrice.toString()).toBe("0");
+    expect(contextReading([reading])).toMatchObject({ figure: "100%" });
+    expect(marginAddedResult(exact("50"), reading).headline).toBe("$50.00 added. No liquidation price now.");
+    render(<CloseSheet open snapshot={reading} base="SOL" rules={rules} answer="done" onAnswered={() => {}} onClosed={() => {}} onClose={() => {}} />);
+    expect(screen.getByText("Liquidation price").nextElementSibling?.textContent).toBe("None");
+    expect(document.body.textContent).not.toMatch(/\$0\.00\b|100\.0%/);
   });
 });
 

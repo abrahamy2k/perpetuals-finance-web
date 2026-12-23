@@ -19,7 +19,6 @@ import {
   LiveMarketData,
   PING_EVERY_MS,
   PING_MESSAGE,
-  PRICES_DELAYED,
   STALE_AFTER_MS,
   VenueFormatError,
   checkGap,
@@ -243,7 +242,6 @@ describe("live market data", () => {
     scheduler.advance(1_000);
     expect(data.state("SOL-USD")).toBe("stale");
     expect(data.canWrite("SOL-USD")).toBe(false);
-    expect(PRICES_DELAYED).toBe("Prices delayed. Trading resumes when prices update.");
     expect(events).toContainEqual({ type: "stale", symbol: "SOL-USD", since: lastMark });
     scheduler.advance(25_000);
     transport.socket.handlers.onMessage(frames[1] ?? "");

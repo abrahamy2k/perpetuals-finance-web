@@ -2,8 +2,8 @@
 
 import type { CSSProperties } from "react";
 import { coinMark } from "@/core/coinIcons";
-import { rowStateLabel } from "@/core/copy";
-import { effectiveLeverage, liquidationPrice, riskPercent, signedDollars, signedPercent } from "@/core/format";
+import { distanceText, rowStateLabel } from "@/core/copy";
+import { effectiveLeverage, liquidationPrice, signedDollars, signedPercent } from "@/core/format";
 import type { PositionSnapshot } from "@/core/position";
 import type { HeldRow } from "@/core/positionRows";
 import { CoinMark } from "./CoinMark";
@@ -69,7 +69,7 @@ function CardContent({ snapshot, note }: { readonly snapshot: PositionSnapshot; 
       </span>
       <span data-new-form className="mt-6 flex flex-col">
         <span className="flex min-w-0 flex-wrap items-center gap-x-[10px] whitespace-nowrap">
-          <span className="type-wide-figure text-text-primary">{riskPercent(snapshot.risk.distanceToLiquidation)}</span>{" "}
+          <span className="type-wide-figure text-text-primary">{distanceText(snapshot.risk.distanceToLiquidation, snapshot.liquidationPrice)}</span>{" "}
           <span className="type-wide-caption flex flex-col text-text-secondary">
             <span>to liquidation</span>{" "}
             <span>at {liquidationPrice(snapshot.liquidationPrice, position.direction)}</span>
@@ -112,7 +112,7 @@ function QuietContent({ snapshot, note }: { readonly snapshot: PositionSnapshot;
             <Side snapshot={snapshot} />
           </span>{" "}
           <span data-new-form className="type-wide-caption text-text-secondary">
-            <span className="text-text-primary tabular-nums">{riskPercent(snapshot.risk.distanceToLiquidation)}</span> to liquidation
+            <span className="text-text-primary tabular-nums">{distanceText(snapshot.risk.distanceToLiquidation, snapshot.liquidationPrice)}</span> to liquidation
           </span>
           {note ? (
             <span className="mt-4 flex">

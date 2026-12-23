@@ -3,13 +3,6 @@ import { snapshot, accountSummary } from "./position";
 import type { PositionSnapshot, AccountSummary } from "./position";
 import type { Market, MarketStats, Position, TradingRules } from "./types";
 
-/**
- * Demo data. None of these prices, balances or results are real.
- * Every figure agrees with the formulas under `DEMO_RULES`; the shared test
- * vectors check each one. The interface labels this data as demo data.
- */
-export const DEMO_LABEL = "Demo data";
-
 /** Demo assumptions: 0.5 percent maintenance margin, 0.05 percent fee at each fill, $10 minimum margin. */
 export const DEMO_RULES: TradingRules = {
   maintenanceMarginRate: exact("0.005"),
@@ -71,9 +64,6 @@ export const DEMO_SOL_STATS: MarketStats = {
   fundingRatePerHour: exact("0.000041"),
 };
 
-/** ETH-USD funding per hour: negative, so shorts pay. */
-export const DEMO_ETH_FUNDING_RATE_PER_HOUR = exact("-0.000041");
-
 export const DEMO_POSITIONS: readonly Position[] = [
   {
     id: "demo-sol-long",
@@ -107,32 +97,6 @@ export const DEMO_POSITIONS: readonly Position[] = [
   },
 ];
 
-/**
- * A pair for the brand book: risk and outcome side by side, a losing
- * position that is Safe and a winning one in Danger. Not part of the demo account.
- */
-export const DEMO_FRAME_PAIR: readonly Position[] = [
-  {
-    id: "frame-ada-long",
-    marketSymbol: "ADA-USD",
-    direction: "long",
-    leverage: 3,
-    margin: whole(100),
-    size: whole(300),
-    entryPrice: exact("0.8400"),
-    autoClose: {},
-  },
-  {
-    id: "frame-btc-long",
-    marketSymbol: "BTC-USD",
-    direction: "long",
-    leverage: 80,
-    margin: whole(50),
-    size: whole(4000),
-    entryPrice: exact("117000"),
-    autoClose: {},
-  },
-];
 
 /** Open positions valued at the demo market prices. */
 export function demoSnapshots(): PositionSnapshot[] {

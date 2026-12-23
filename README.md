@@ -15,7 +15,8 @@ It is a web recreation, not the app. On iPhone the material is the system's own 
 | Trading core to the product spec (version 2), tested against the vectors shared with the Swift core | In place |
 | Liquid Glass material study at `/lab/glass` | In place |
 | Embedding in Webflow: `frame-ancestors`, height messages, embed mode | In place |
-| Product screens at `/demo`: Home, Markets, market detail, trade ticket with leverage, review and Auto close, Positions with orders and history, position detail with Close and Add margin, Wallet with Add funds and Send, and every state of each | In place |
+| Product screens at `/demo`: Home, Markets, market detail, trade ticket with leverage, review and Auto close, Positions with orders and history, position detail with Close and Add margin, Wallet with Add funds and Send, with the loading, empty, delayed, failed and unanswered cases of each | In place |
+| Risk alerts outside the app (push notifications) | Not built |
 
 ## Run, test, deploy
 
@@ -26,7 +27,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1417 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1422 tests on the shared vectors, core, screens, glass, tokens and embed policy
 npm run build        # production build
 npm run check        # all of the above in order
 ```

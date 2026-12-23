@@ -240,7 +240,6 @@ function DemoScreens({
     setConfirmation((current) => (current?.key === key ? undefined : current));
   }, []);
 
-  // Pending writes: what each became, and the one an open Review is showing.
   // The account as of the last change, before React has drawn it: two changes in one frame build on each other.
   const demoRef = useRef(demo);
   /** The one way the account changes: always from the latest one, never from the one a screen was drawn with. */
@@ -249,6 +248,7 @@ function DemoScreens({
     setDemo(demoRef.current);
     return demoRef.current;
   }
+  // Pending writes: what each became, and the one an open Review is showing.
   const [resolutions, setResolutions] = useState<ReadonlyMap<string, PendingOutcome | "stillChecking">>(new Map());
   const reviewPending = useRef<string | undefined>(undefined);
   /** The position whose opening is on screen as a result. */
@@ -533,6 +533,7 @@ function DemoScreens({
     for (const ending of events.endings) recordEnding(ending, session.now);
     for (const { order, positionId } of events.limits) orderSettledRef.current(order.id, positionId);
     closedApp.current = false;
+    // Only new marks fill and trigger; the rest is read as it is then.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [markets]);
 

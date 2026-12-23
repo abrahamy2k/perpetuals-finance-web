@@ -1,5 +1,6 @@
 "use client";
 
+import { hasLiquidationPrice } from "@/core/copy";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { AutoCloseSide } from "@/core/autoCloseDrag";
@@ -248,12 +249,14 @@ export function AutoCloseChart({
           <span className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary ${markY <= entryY ? "mt-2" : "-mt-2 -translate-y-full"}`} style={{ top: entryY }}>
             Entry {price(entry)}
           </span>
-          <span
-            className={`absolute left-12 bg-bg-raised pr-4 ${long ? "mt-2" : "-mt-2 -translate-y-full"} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
-            style={{ top: liquidationY }}
-          >
-            Liquidation {liquidationPrice(basis.liquidationPrice, basis.direction)}
-          </span>
+          {hasLiquidationPrice(basis.liquidationPrice) ? (
+            <span
+              className={`absolute left-12 bg-bg-raised pr-4 ${long ? "mt-2" : "-mt-2 -translate-y-full"} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
+              style={{ top: liquidationY }}
+            >
+              Liquidation {liquidationPrice(basis.liquidationPrice, basis.direction)}
+            </span>
+          ) : null}
         </div>
         {/* The finger takes a line anywhere on this strip, near the line: a wider target than the grip that is drawn. */}
         <div

@@ -217,6 +217,22 @@ describe("a price that crosses the limit under Review", () => {
   });
 });
 
+describe("an order that never left", () => {
+  it("says that, whatever the ticket would say of it by then", () => {
+    vi.useFakeTimers();
+    const { price } = ticket("notSent");
+    keys("50");
+    amount();
+    tap("Review");
+    wait(400);
+    tap(/^Place limit long/);
+    price("49.00");
+    wait(1300);
+    expect(dialog().getByText("Not sent. Nothing was charged. Check your connection.")).toBeTruthy();
+    expect(dialog().queryByText(/^Not placed/)).toBeNull();
+  });
+});
+
 describe("in the whole app", () => {
   const start = (props: Partial<ComponentProps<typeof DemoRoot>> = {}) => {
     render(<DemoRoot sendOutcome="sent" addFundsOutcome="added" orderAnswer="filled" closeAnswer="done" marginAnswer="done" feed="frozen" {...props} />);

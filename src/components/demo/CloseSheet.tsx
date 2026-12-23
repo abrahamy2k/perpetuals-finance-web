@@ -3,7 +3,7 @@
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
-import { closeButton } from "@/core/copy";
+import { closeButton, hasLiquidationPrice } from "@/core/copy";
 import type { Decimal } from "@/core/decimal";
 import { ONE, ZERO, cents, exact } from "@/core/decimal";
 import { dollars, fixed, liquidationPrice, signedDollars } from "@/core/format";
@@ -143,7 +143,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
           <Row term="Fees, open and close" detail={dollars(estimate.feesInResult)} />
           {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
           {estimate.share.lessThan(1) ? (
-            <Row term="Liquidation price" detail={`Still ${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}`} />
+            <Row term="Liquidation price" detail={hasLiquidationPrice(snapshot.liquidationPrice) ? `Still ${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}` : "None"} />
           ) : null}
         </dl>
         {note ? <InlineNote>{note}</InlineNote> : null}

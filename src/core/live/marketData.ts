@@ -60,9 +60,6 @@ export interface MarketData {
   canFill(symbol: string): boolean;
 }
 
-/** Copy shown while writes are disabled in live mode. */
-export const PRICES_DELAYED = "Prices delayed. Trading resumes when prices update.";
-
 /** Clock and timers, injected so the feed runs the same in tests and in the browser. */
 export interface Scheduler {
   now(): number;

@@ -1,5 +1,6 @@
 "use client";
 
+import { hasLiquidationPrice } from "@/core/copy";
 import { useId, useState, useSyncExternalStore } from "react";
 import type { ChartScale } from "@/core/chartScale";
 import { chartScale } from "@/core/chartScale";
@@ -76,7 +77,7 @@ export function ChartOf({ chart, onRetry, ...props }: Omit<PriceChartProps, "poi
     <div role="status" className="flex h-[220px] flex-col items-center justify-center gap-4">
       {chart?.status === "error" ? (
         <>
-          <p className="type-wide-caption text-text-secondary">The chart did not load.</p>
+          <p className="type-wide-caption text-text-secondary">The chart could not load. Prices are still live.</p>
           <button type="button" onClick={onRetry} className="type-brand-link min-h-44 px-8 text-brand-accent-soft">
             Try again
           </button>
@@ -130,9 +131,13 @@ export function PriceChart({
   const end = shown.at(-1)?.p;
   const yOf = (value: Decimal) => (domain ? (1 - (value.toNumber() - domain.low) / (domain.high - domain.low || 1)) * 100 : 50);
   const referenceText = references
-    ? ` Entry ${price(references.entry)}. Liquidation ${liquidationPrice(references.liquidation, references.direction)}, ${riskPercent(
-        distanceToLiquidation(references.direction, references.mark, references.liquidation),
-      )} ${references.direction === "long" ? "below" : "above"} the mark.`
+    ? ` Entry ${price(references.entry)}. ${
+        hasLiquidationPrice(references.liquidation)
+          ? `Liquidation ${liquidationPrice(references.liquidation, references.direction)}, ${riskPercent(
+              distanceToLiquidation(references.direction, references.mark, references.liquidation),
+            )} ${references.direction === "long" ? "below" : "above"} the mark.`
+          : "No liquidation price."
+      }`
     : "";
   const summary =
     (first !== undefined && end !== undefined ? `${label}, ${range}: from ${price(exact(first.toFixed(8)))} to ${price(exact(end.toFixed(8)))}.` : label) +
@@ -224,7 +229,7 @@ export function PriceChart({
             <span className="absolute left-0 -translate-y-full bg-bg-canvas/80 pr-4" style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}>
               Liquidation {liquidationPrice(references.liquidation, references.direction)}
             </span>
-          ) : (
+          ) : !hasLiquidationPrice(references.liquidation) ? null : (
             <span className={`absolute left-0 whitespace-nowrap text-text-muted ${references.direction === "long" ? "top-full mt-2" : "bottom-full mb-2"}`}>
               {/* The distance is the live one, also while the series is held. */}
               {liveScale?.edgeLabel ?? scale.edgeLabel}

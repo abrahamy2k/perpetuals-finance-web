@@ -126,7 +126,9 @@ export function addMarginPreviewCopy(before: PositionSnapshot, after: PositionSn
 /** The Add margin result: the headline, then what changed and what did not. */
 export function marginAddedResult(amount: Decimal, after: PositionSnapshot): { readonly headline: string; readonly note: string } {
   return {
-    headline: `${dollars(amount)} added. Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.`,
+    headline: `${dollars(amount)} added. ${
+      hasLiquidationPrice(after.liquidationPrice) ? `Liquidation now ${liquidationPrice(after.liquidationPrice, after.position.direction)}.` : "No liquidation price now."
+    }`,
     note: "PnL in dollars stays the same.",
   };
 }

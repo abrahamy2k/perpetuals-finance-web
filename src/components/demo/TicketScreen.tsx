@@ -143,7 +143,7 @@ export function TicketScreen({
   const [settingAutoClose, setSettingAutoClose] = useState(false);
   const [autoClose, setAutoClose] = useState<AutoClose>({});
   const [isLimit, setIsLimit] = useState(false);
-  const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, 6));
+  const [limitPrice, setLimitPrice] = useState(() => AmountInput.amountInput(7, priceScale(market.price)));
   const [target, setTarget] = useState<"amount" | "limit">("amount");
   // The prefilled limit price is selected on focus: the first key replaces it.
   const [limitSelected, setLimitSelected] = useState(false);

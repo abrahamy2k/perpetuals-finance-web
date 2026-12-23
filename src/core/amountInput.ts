@@ -126,7 +126,8 @@ function appendDigit(state: AmountInputState, digit: number): AmountInputResult 
   const separator = text.indexOf(".");
   if (separator >= 0) {
     const fractionCount = text.length - separator - 1;
-    if (state.comma && fractionCount === 2 && groups(text.slice(0, separator)) && separator + 3 <= state.maxIntegerDigits) {
+    // A price with more decimals than cents goes on: there "3,415" is 3.415.
+    if (state.comma && fractionCount === 2 && state.maxFractionDigits <= 2 && groups(text.slice(0, separator)) && separator + 3 <= state.maxIntegerDigits) {
       return accept(state, text.replace(".", "") + digit);
     }
     return fractionCount < state.maxFractionDigits ? accept(state, text + digit, state.comma) : refuse(state);

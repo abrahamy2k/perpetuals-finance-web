@@ -5,7 +5,7 @@ import type { RestingOrder } from "@/core/account";
 import type { PendingWrite } from "@/core/pending";
 import type { OrderPreview } from "@/core/ticket";
 import { coinMark } from "@/core/coinIcons";
-import { liquidationText } from "@/core/copy";
+import { hasLiquidationPrice, liquidationText } from "@/core/copy";
 import type { Decimal } from "@/core/decimal";
 import { dollars, effectiveLeverage, fundingPercent, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
@@ -143,17 +143,17 @@ export function PositionDetail({
       ) : (
       <footer data-banner-anchor className={`${ended ? "demo-ending-foot" : "demo-input-panel"} sticky bottom-0 flex flex-col px-16 pt-24 pb-32`}>
         {snapshot && stale ? (
-          <p id="p2-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
+          <p id="trading-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
             {TRADING_PAUSED}
           </p>
         ) : null}
         <div className="flex gap-12">
           {snapshot ? (
             <>
-              <ActionButton paused={paused} reason={stale ? "p2-paused" : pendingNote ? "p2-pending" : undefined} primary onClick={onAddMargin}>
+              <ActionButton paused={paused} reason={stale ? "trading-paused" : pendingNote ? "write-pending" : undefined} primary onClick={onAddMargin}>
                 Add margin
               </ActionButton>
-              <ActionButton paused={paused} reason={stale ? "p2-paused" : pendingNote ? "p2-pending" : undefined} onClick={onClose}>
+              <ActionButton paused={paused} reason={stale ? "trading-paused" : pendingNote ? "write-pending" : undefined} onClick={onClose}>
                 Close
               </ActionButton>
             </>
@@ -214,7 +214,7 @@ function Open({
     <main id="main" inert={ending} data-ending={ending ? "" : undefined} className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
       <FeedNote status={status} now={now} />
       {pendingNote ? (
-        <p id="p2-pending" role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
+        <p id="write-pending" role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
           <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
           <span>{pendingNote}</span>
         </p>
@@ -340,7 +340,7 @@ function OrderDetail({ preview: p, note, pending }: { readonly preview: OrderPre
       <dl className="flex flex-col gap-12">
         <Row term="Margin" detail={dollars(p.margin)} />
         <Row term="Size" detail={dollars(p.size)} />
-        <Row term="Liquidation if it opens" detail={`${liquidationPrice(p.liquidationPrice, p.direction)} · ${riskPercent(p.distanceToLiquidation)} ${below}`} />
+        <Row term="Liquidation if it opens" detail={hasLiquidationPrice(p.liquidationPrice) ? `${liquidationPrice(p.liquidationPrice, p.direction)} · ${riskPercent(p.distanceToLiquidation)} ${below}` : "None"} />
         <Row term="Fee" detail={dollars(p.fee)} />
       </dl>
     </main>

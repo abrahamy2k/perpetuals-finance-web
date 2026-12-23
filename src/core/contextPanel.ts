@@ -1,5 +1,4 @@
-import { rowStateLabel, stateLabel } from "./copy";
-import { riskPercent } from "./format";
+import { distanceText, rowStateLabel, stateLabel } from "./copy";
 import { METER_STYLE } from "./meterStyle";
 import type { PositionSnapshot } from "./position";
 import type { RiskState } from "./risk";
@@ -30,7 +29,7 @@ export function contextReading(snapshots: readonly PositionSnapshot[]): ContextR
   return {
     positionId: riskiest.position.id,
     title: `${riskiest.position.marketSymbol.replace(/-USD$/, "")} ${riskiest.position.direction}`,
-    figure: riskPercent(riskiest.risk.distanceToLiquidation),
+    figure: distanceText(riskiest.risk.distanceToLiquidation, riskiest.liquidationPrice),
     state,
     label: stateLabel(riskiest.assessment),
     short: rowStateLabel(riskiest.assessment),

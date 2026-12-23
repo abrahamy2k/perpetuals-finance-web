@@ -211,6 +211,8 @@ describe("the splash when prices do not answer", () => {
     await wait(SEEN);
     await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Open with example prices" })));
     expect(splash()?.dataset.splash).toBe("leaving");
+    // It does not go back to saying that it asks for live ones.
+    expect(splash()?.textContent).not.toContain("Getting live prices");
     expect(home()).not.toBeNull();
     await wait(SPLASH_MS.handOver);
     expect(splash()).toBeNull();

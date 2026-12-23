@@ -26,8 +26,17 @@ export function openSheet(element: HTMLDialogElement): void {
   element.showModal();
   raised(element);
   element.scrollTop = 0;
+  // The second tap of a quick double one lands on the backdrop of what the first one opened: it closes nothing.
+  const early = (event: MouseEvent) => {
+    if (event.target instanceof Element && event.target.parentElement === element) event.stopPropagation();
+  };
+  element.addEventListener("click", early, true);
+  window.setTimeout(() => element.removeEventListener("click", early, true), EARLY_MS);
   if (!byKeyboard && document.activeElement instanceof HTMLElement && element.contains(document.activeElement)) document.activeElement.blur();
 }
+
+/** For how long a sheet that has just opened is not closed by a tap on its backdrop. */
+const EARLY_MS = 300;
 
 /** Exit timing, matched to `demo-sheet-out` in globals.css. */
 const EXIT_MS = 220;

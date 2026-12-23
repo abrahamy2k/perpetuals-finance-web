@@ -176,7 +176,7 @@ describe("when live prices stop", () => {
     await openDoge();
     // The chart's two requests have no answer here.
     await wait(500);
-    expect(page()).toContain("The chart did not load.");
+    expect(page()).toContain("The chart could not load. Prices are still live.");
     for (let s = 0; s < 90; s += 5) {
       price("SOL", "57.4", "57.6");
       await wait(5_000);

@@ -32,9 +32,3 @@ export function sheetHeight(state: RiskState, dropped = 0): number {
   const l = LEVERAGE_LAYOUT;
   return l.toolbar + l.panelTop + cardHeight(state, dropped) + l.valueGap + l.value + l.rulerGap + l.ruler + l.chipsGap + l.chips + l.doneGap + l.done + l.bottom;
 }
-
-/** Distance from the screen's bottom edge to the ruler's top. Constant across states by construction. */
-export function rulerTopFromBottom(state: RiskState): number {
-  const l = LEVERAGE_LAYOUT;
-  return l.inset + sheetHeight(state) - (l.toolbar + l.panelTop + cardHeight(state) + l.valueGap + l.value + l.rulerGap);
-}

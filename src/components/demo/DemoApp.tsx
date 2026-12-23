@@ -100,7 +100,7 @@ const SECONDARY =
   "type-brand-button min-h-48 rounded-full px-24 text-brand-accent-soft focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-accent";
 
 /**
- * The splash: the approved image, its field first and then the mark over it. It is the first thing on screen and
+ * The splash: one image, its field first and then the mark over it. It is the first thing on screen and
  * the ground for what can happen before Home: a slow network, which gets one line under the mark, and prices
  * that do not answer, which get the choice. The words sit on the app's ink so they read on any part of the field.
  */
@@ -108,12 +108,15 @@ function Splash({
   leaving,
   slow,
   failed,
+  asking,
   onRetry,
   onExample,
 }: {
   readonly leaving: boolean;
   readonly slow: boolean;
   readonly failed: boolean;
+  /** Live prices are what it waits for: not once it goes on with the example ones. */
+  readonly asking: boolean;
   readonly onRetry: () => void;
   readonly onExample: () => void;
 }) {
@@ -121,7 +124,7 @@ function Splash({
     <div data-splash={leaving ? "leaving" : "on"} aria-hidden={leaving || undefined} className="demo-splash fixed inset-0 z-50 flex justify-center bg-bg-canvas">
       <div className="demo-splash-ground relative h-full w-full max-w-[402px] overflow-hidden">
         {/*
-          The approved image in two layers of the same size, in the same box: the field, and the mark on its own
+          The image in two layers of the same size, in the same box: the field, and the mark on its own
           so it can come in after it. One hand tuned file per screen density, as it is: the image optimiser
           would compress them a second time.
         */}
@@ -169,7 +172,7 @@ function Splash({
                 </button>
               </div>
             </div>
-          ) : (
+          ) : !asking ? null : (
             // Heard at once; seen only if it takes long, so a quick start shows the mark alone.
             <p role="status" data-slow={slow ? "" : undefined} className="demo-splash-line type-wide-label shrink-0 self-center rounded-full bg-bg-canvas/85 px-16 py-8 text-text-primary">
               Getting live prices
@@ -354,6 +357,7 @@ export function DemoApp({
               leaving={cover === "leaving"}
               slow={slow}
               failed={stage.name === "failed"}
+              asking={stage.name !== "open" || stage.root.kind === "live"}
               onRetry={() => {
                 setSlow(false);
                 setStage({ name: "splash", attempt: attempt + 1 });

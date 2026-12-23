@@ -136,6 +136,41 @@ describe("an amount that the sheet wrote", () => {
   });
 });
 
+describe("a limit price", () => {
+  const priced = () => screen.getByLabelText<HTMLInputElement>("Limit price");
+  it("takes the decimals its market is shown with, and no more", () => {
+    visit();
+    openTicket("SOL");
+    tap("Limit");
+    type("180.123");
+    expect(priced().value).toBe("$180.12");
+  });
+
+  it("reads a comma as the decimal mark where a price has more than cents", () => {
+    visit();
+    openTicket("DOGE");
+    tap("Limit");
+    type("0,2154");
+    expect(priced().value).toBe("$0.2154");
+  });
+});
+
+describe("the backdrop", () => {
+  it("does not close a sheet that has just opened", () => {
+    visit();
+    fireEvent.click(button("Send"));
+    const backdrop = () => document.querySelector("dialog[open]")?.firstElementChild as HTMLElement;
+    fireEvent.click(backdrop());
+    wait(290);
+    fireEvent.click(backdrop());
+    expect(document.querySelector("dialog[open]:not([data-leaving])")).toBeTruthy();
+    wait(20);
+    fireEvent.click(backdrop());
+    wait(300);
+    expect(document.querySelector("dialog[open]")).toBeNull();
+  });
+});
+
 describe("the comma", () => {
   it("is a decimal point until a third digit follows it, and then it was a thousands mark", () => {
     visit();

@@ -22,7 +22,7 @@ import { FeedNote } from "./StaleNote";
 import type { RewardCard } from "@/core/rewards";
 import { RewardsCarousel } from "./RewardsCarousel";
 
-/** Markets shown on Home, in the order of the approved frame (Home / Overview / Default). */
+/** Markets shown on Home, in the order of the Figma frame (Home / Overview / Default). */
 const HOME_MARKETS = [
   { symbol: "BTC-USD", subtitle: "Bitcoin" },
   { symbol: "ETH-USD", subtitle: "Ethereum" },

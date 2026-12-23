@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { distanceText, liquidationText, meterStateLabel } from "@/core/copy";
+import { distanceText, hasLiquidationPrice, liquidationText, meterStateLabel } from "@/core/copy";
 import { dollars, liquidationPrice, price } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { openTimeline } from "@/core/openMoment";
@@ -140,7 +140,8 @@ function ReviewFlow({
         const venue = answered.current ? "filled" : answer;
         const now = latest.current;
         // With no answer the order is on its way at the price it was sent at, whatever the price has done since.
-        const stopped = venue === "unknown" ? now.unaffordable : now.problem !== undefined;
+        // One that never left was not refused, whatever the ticket says by then.
+        const stopped = venue === "notSent" ? false : venue === "unknown" ? now.unaffordable : now.problem !== undefined;
         const fill = venue === "filled" && !stopped ? fillAt(state.preview, state.limitPrice, now.market.price, now.market.rules) : undefined;
         const next: VenueAnswer = stopped || (venue === "filled" && !fill) ? "rejected" : venue;
         setRefused(stopped);
@@ -218,8 +219,9 @@ function ReviewFlow({
 
   let note: string | undefined;
   if (move) {
-    note = `${market.baseAsset} moved to ${price(state.current.entryPrice)}. Liquidation now at ${liquidationPrice(state.current.liquidationPrice, side)}.`;
-  // eslint-disable-next-line react-hooks/refs
+    note = `${market.baseAsset} moved to ${price(state.current.entryPrice)}.${hasLiquidationPrice(state.current.liquidationPrice) ? ` Liquidation now at ${liquidationPrice(state.current.liquidationPrice, side)}.` : ""}`;
+    // Only an answer sets it, and an answer draws the sheet again.
+    // eslint-disable-next-line react-hooks/refs
   } else if (state.type === "rejected" && pending.current) {
     note = notSent ? NOT_SENT : "Not placed. Nothing was charged.";
   } else if (state.type === "rejected" && refused) {

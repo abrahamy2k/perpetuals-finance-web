@@ -85,13 +85,13 @@ describe("ruler physics", () => {
 
 describe("sheet geometry", () => {
   it("is 548 at Safe and 576 with a warning, and the ruler never moves", async () => {
-    const { sheetHeight, rulerTopFromBottom, cardHeight } = await import("./leverageLayout");
+    const { sheetHeight, cardHeight } = await import("./leverageLayout");
     expect(sheetHeight("safe")).toBe(548);
     expect(sheetHeight("caution")).toBe(576);
     expect(sheetHeight("danger")).toBe(576);
     expect(cardHeight("safe")).toBe(104);
-    // On an 874 px screen the ruler top sits at 578 in every state.
-    for (const state of ["safe", "caution", "danger"] as const) expect(874 - rulerTopFromBottom(state)).toBe(578);
+    // The sheet stands on its foot: it grows by what its card grows, so nothing under the card moves.
+    for (const state of ["safe", "caution", "danger"] as const) for (const dropped of [0, 32]) expect(sheetHeight(state, dropped) - cardHeight(state, dropped)).toBe(444);
   });
 });
 

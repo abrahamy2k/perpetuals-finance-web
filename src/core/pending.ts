@@ -18,7 +18,6 @@ import type { Direction, Position } from "./types";
  * or not sent. Pure functions, mirrored by the Swift core and held to the `pendingWrite` vectors.
  */
 
-export type PendingKind = "open" | "limit" | "close" | "addMargin" | "cancel" | "send" | "addFunds";
 export type PendingOutcome = "filled" | "rejected" | "notSent";
 export type PendingStatus = "checking" | "stillChecking";
 
