@@ -88,8 +88,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
   }
 
   return (
-    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
-      <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
+    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col">
       <TitleBand title="Markets" quiet={searching} />
       <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle quiet={searching}>Markets</ScreenTitle>

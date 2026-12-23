@@ -1,23 +1,12 @@
 "use client";
 
-import Image from "next/image";
 import type { ReactNode } from "react";
 import { useId, useLayoutEffect, useRef } from "react";
 import type { EndingWords } from "./endings";
+import { FieldSlice } from "./Field";
 import { fittingSize } from "./fittingSize";
 import { wholeFigure } from "./Sheet";
 import { isInFront } from "./sheetStack";
-
-/** The grain field of a full screen (bg1), as Home has it. */
-export function EndingField({ className = "" }: { readonly className?: string }) {
-  return (
-    <div aria-hidden="true" className={`pointer-events-none absolute inset-0 -z-10 bg-bg-canvas ${className}`}>
-      <div className="demo-field absolute inset-x-0 top-0 h-[650px]">
-        <Image src="/app/bg-home-top.png" alt="" width={402} height={650} className="absolute top-0 left-0 w-full" />
-      </div>
-    </div>
-  );
-}
 
 const TONES = { gain: "text-text-gain", loss: "text-text-loss", plain: "text-text-primary", quiet: "text-text-secondary" } as const;
 
@@ -106,6 +95,7 @@ export interface EndingAction {
 export function EndingActions({ done, primary, className = "" }: { readonly done: EndingAction; readonly primary?: EndingAction | undefined; readonly className?: string }) {
   return (
     <div className={`demo-ending-foot sticky bottom-0 flex shrink-0 gap-12 px-16 pt-24 pb-32 ${className}`}>
+      <FieldSlice at="foot" />
       <button key="done" type="button" onClick={done.onClick} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
         {done.label}
       </button>
@@ -124,10 +114,11 @@ export function EndingActions({ done, primary, className = "" }: { readonly done
 }
 
 /** An ending in the place of the sheet that asked for it. On a short screen it scrolls. */
-export function EndingScreen({ children, ground, ...section }: { readonly children: ReactNode; readonly ground?: string } & Omit<React.ComponentPropsWithRef<"section">, "className">) {
+export function EndingScreen({ children, ground = "", ...section }: { readonly children: ReactNode; readonly ground?: string } & Omit<React.ComponentPropsWithRef<"section">, "className">) {
   return (
     <section {...section} className="demo-outcome relative isolate mx-auto flex h-full w-full max-w-[402px] flex-col overflow-hidden">
-      <EndingField {...(ground ? { className: ground } : {})} />
+      {/* The whole field, over the sheet it takes the place of. */}
+      <FieldSlice at="whole" className={`inset-0 -z-10 ${ground}`} />
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">{children}</div>
     </section>
   );

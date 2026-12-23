@@ -17,6 +17,7 @@
     "test:watch": "vitest",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
     "audit:a11y": "node scripts/audit-a11y.mjs",
+    "audit:field": "node scripts/audit-field.mjs",
     "vectors:sync": "node scripts/sync-vectors.mjs",
     "icons:sync": "node scripts/sync-icons.mjs",
     "probe:hyperliquid": "node scripts/probe-hyperliquid.mjs",

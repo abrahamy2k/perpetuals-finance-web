@@ -1,4 +1,5 @@
 import type { EnterProps } from "./entrance";
+import { FieldSlice } from "./Field";
 import { Glyph } from "./Glyph";
 
 const TABS = [
@@ -29,7 +30,7 @@ export function Dock({
   return (
     <nav aria-label="Main" className="demo-dock pointer-events-none sticky bottom-0 z-20 -mt-[112px] flex h-[112px] items-center gap-12 px-16 pt-16 pb-32">
       {/* The fade is there from the first frame, under rows that are already lit: only what stands on it comes in. */}
-      <div className="demo-scroll-edge pointer-events-auto absolute inset-x-0 -top-32 bottom-0" aria-hidden="true" />
+      <FieldSlice at="dock" className="pointer-events-auto inset-x-0 -top-32 bottom-0" />
       <ul data-banner-anchor {...enter} className="demo-glass pointer-events-auto relative flex h-64 min-w-0 flex-1 items-center rounded-full px-4 max-[230px]:px-0">
         {TABS.map((tab) => {
           const isSelected = tab.key === selected;

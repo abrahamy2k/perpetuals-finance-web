@@ -80,7 +80,7 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onView
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
-      <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-24 rounded-[38px] px-16 pt-16 pb-24">
+      <section className="demo-sheet mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-24 rounded-[38px] px-16 pt-16 pb-24">
         <SheetHeader id="add-funds-title" title="Add funds" onClose={leave} sending={phase === "adding"} />
         <div className="flex flex-col items-center gap-4">
           <p className="type-wide-balance text-text-primary" aria-live="polite">

@@ -20,6 +20,7 @@ import { evaluateTicket, isLimitPassed, limitStart, marginAndSize, orderPreview 
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
 import type { ClosedSummary } from "./endings";
+import { FieldSlice } from "./Field";
 import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKey } from "./Keypad";
@@ -276,8 +277,7 @@ export function TicketScreen({
   }
 
   return (
-    <div ref={root} className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
-      <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
+    <div ref={root} className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col">
       <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
         <button
           type="button"
@@ -494,7 +494,8 @@ export function TicketScreen({
           </div>
         </div>
 
-        <div data-banner-anchor className="demo-input-panel demo-keypad-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
+        <div data-banner-anchor className="demo-keypad-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
+          <FieldSlice at="foot" />
           {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
           {aboveAvailable && !limitPassed ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>

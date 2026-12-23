@@ -61,7 +61,7 @@ function PickerBody({ markets, ranking, recent, onPick, onClose }: Omit<MarketPi
 
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
-      <section className="demo-sheet demo-glass-card mx-auto flex max-h-[min(calc(100dvh-56px),818px)] w-full max-w-[402px] flex-col gap-16 overflow-hidden rounded-t-[38px] px-16 pt-16">
+      <section className="demo-sheet mx-auto flex max-h-[min(calc(100dvh-56px),818px)] w-full max-w-[402px] flex-col gap-16 overflow-hidden rounded-t-[38px] px-16 pt-16">
         <SheetHeader id="picker-title" title="New trade" onClose={onClose} />
         <label className="demo-field-input flex h-44 shrink-0 items-center gap-8 rounded-full px-16 focus-within:outline-2 focus-within:outline-brand-accent">
           <Glyph icon="/app/icons/ui/search.svg" size={18} className="text-text-secondary" />

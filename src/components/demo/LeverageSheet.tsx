@@ -180,7 +180,7 @@ function LeveragePanel({
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section
-        className="demo-leverage demo-sheet demo-glass-card demo-leverage-grow mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col overflow-hidden rounded-[38px] px-16 pb-24"
+        className="demo-leverage demo-sheet demo-leverage-grow mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col overflow-hidden rounded-[38px] px-16 pb-24"
         ref={sheet}
         style={{ height: sheetHeight(reading.state, added.line) + added.bar }}
       >

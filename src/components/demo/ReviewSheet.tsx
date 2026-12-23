@@ -265,7 +265,7 @@ function ReviewFlow({
     >
       {covered ? null : (
         <div key="sheet" inert={held} aria-hidden={held || undefined} className={held ? "absolute inset-x-0 bottom-0" : undefined}>
-          <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
+          <section className="demo-sheet mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
             <SheetHeader id={held ? "review-title-before" : "review-title"} title="Review" onClose={leaveSheet} sending={state.type === "submitting"} />
             <div className="@container flex flex-wrap items-center justify-between gap-x-12 gap-y-8 pt-8">
               <span className="flex shrink-0 items-center gap-12 whitespace-nowrap">

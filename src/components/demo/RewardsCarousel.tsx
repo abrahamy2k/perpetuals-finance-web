@@ -44,7 +44,7 @@ export function RewardsCarousel({
               <button
                 type="button"
                 onClick={() => onOpen(reward.marketSymbol)}
-                className="demo-glass-card relative flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                className="demo-glass-card demo-glass-bright flex items-center gap-4 rounded-[24px] py-8 pr-16 pl-4 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
               >
                 {art ? (
                   <Image

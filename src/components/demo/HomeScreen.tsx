@@ -188,15 +188,7 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
   });
 
   return (
-    <div className="demo-screen relative isolate mx-auto min-h-dvh w-full max-w-[402px] overflow-x-clip bg-bg-canvas">
-      <div aria-hidden="true" className="demo-field demo-field-edges pointer-events-none absolute inset-x-0 top-0 -z-10 h-[1570px]">
-        <Image src="/app/bg-home-top.png" alt="" width={402} height={650} priority className="absolute top-0 left-0 w-full" />
-        <Image src="/app/bg-home-middle.png" alt="" width={402} height={305} className="absolute top-[699px] left-0 w-full" />
-        <Image src="/app/bg-home-bottom.png" alt="" width={402} height={558} className="absolute top-[988px] left-0 w-full" />
-        <span className="demo-scrim-header absolute top-[133px] left-0 h-[413px] w-full" />
-        <span className="demo-scrim-markets absolute top-[1172px] left-0 h-[307px] w-full" />
-      </div>
-
+    <div className="demo-screen relative isolate mx-auto min-h-dvh w-full max-w-[402px] overflow-x-clip">
       <main id="main" className="flex flex-col items-center gap-24 pt-[71px] pb-[136px]">
         <h1 className="sr-only">Home</h1>
         <span role="status" aria-live="polite" className="sr-only">
@@ -252,7 +244,7 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
           <section
             aria-labelledby="away-title"
             {...turn("away")}
-            className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12"
+            className="flex w-[370px] max-w-[calc(100%-32px)] flex-col gap-8 demo-glass-card demo-glass-navy rounded-[16px] px-16 py-12"
           >
             <h2 id="away-title" className="type-wide-card-title text-text-primary">
               While you were away
@@ -306,7 +298,7 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
         <section
           aria-labelledby="banner-title"
           {...turn("banner")}
-          className="demo-glass-card relative h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
+          className="demo-glass-card demo-glass-bright h-[116px] w-[370px] max-w-[calc(100%-32px)] rounded-[24px]"
         >
           <button
             type="button"
@@ -359,7 +351,7 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
  */
 function HomeLineRow({ line }: { readonly line: HomeLine }) {
   // One row from 360 px. With larger text the action goes under the words, on their left.
-  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-x-8 rounded-[16px] bg-bg-raised py-4 pr-4 pl-16";
+  const box = "flex min-h-44 w-[370px] max-w-[calc(100%-32px)] items-center justify-between gap-x-8 demo-glass-card demo-glass-navy rounded-[16px] py-4 pr-4 pl-16";
   // A long name, or a narrow phone, takes the narrower cut of the same letters and not another row.
   const long = line.kind === "away" ? line.text.length > 30 : line.ticker.length > 4;
   const words = `type-wide-label flex min-w-0 items-center gap-8 py-12 whitespace-nowrap max-[380px]:demo-line-narrow max-[300px]:whitespace-normal ${long ? "demo-line-narrow" : ""}`;

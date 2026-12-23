@@ -13,6 +13,7 @@ import type { FeedMode, PendingResolve, Prices, ScriptedMove } from "./feedMode"
 import { scrollPosition, scrollToPosition, useFramed } from "./frame";
 import { LiveFeed } from "./liveFeed";
 import { EntranceContext } from "./entrance";
+import { Field } from "./Field";
 import { PressFeedback } from "./PressFeedback";
 import { HOME_ENTRANCE_MS, SPLASH_MS, reducedMotion, splashSeenMs } from "./motion";
 import type { ScriptedSource } from "./useFeed";
@@ -73,9 +74,12 @@ function Shell({
   // Which of the two it is, is decided by width in the CSS, so the first frame is already in its place.
   return (
     <div className="demo-shell">
-      <div ref={setFrame} data-frame={framed ? "" : undefined} className="demo-frame">
-        {children(framed ? slot : null)}
-        {overlay}
+      <div className="demo-column">
+        <Field />
+        <div ref={setFrame} data-frame={framed ? "" : undefined} className="demo-frame">
+          {children(framed ? slot : null)}
+          {overlay}
+        </div>
       </div>
       {/* Its room is kept by width from the first frame; it is announced once it has something to say. */}
       <aside ref={setSlot} aria-hidden={!framed || undefined} aria-label="Your riskiest position" className="demo-panel" />

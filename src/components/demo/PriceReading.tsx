@@ -27,7 +27,7 @@ export function PriceReading({ touch, price: live, change: liveChange }: { reado
           {figure}
           {past ? <span className="sr-only">{spokenReading("", past.time)}</span> : null}
         </p>
-        {percent ? <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 tabular-nums ${tone}`}>{percent}</span> : null}
+        {percent ? <span className={`type-wide-caption rounded-full bg-bg-canvas/45 px-8 py-2 tabular-nums ${tone}`}>{percent}</span> : null}
       </div>
     </section>
   );

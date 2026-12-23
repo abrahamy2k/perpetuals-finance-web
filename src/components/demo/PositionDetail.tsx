@@ -20,7 +20,8 @@ import { wholeFigure } from "./Sheet";
 import { ChartOf } from "./PriceChart";
 import type { FeedStatus } from "./StaleNote";
 import { FeedNote, TRADING_PAUSED } from "./StaleNote";
-import { EndingContent, EndingField } from "./Ending";
+import { EndingContent } from "./Ending";
+import { FieldSlice } from "./Field";
 import type { ClosedSummary } from "./endings";
 import { closedWords } from "./endings";
 import { CLOSED_MS, reducedMotion } from "./motion";
@@ -92,8 +93,7 @@ export function PositionDetail({
   const asset = symbol.replace(/-USD$/, "");
 
   return (
-    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
-      {ended ? <EndingField className={last ? "demo-row-in" : ""} /> : <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />}
+    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col">
       {/* An ending has its own title, and Done goes where Back would. */}
       {ended ? null : (
       <header data-ending={fading ? "" : undefined} className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
@@ -134,7 +134,8 @@ export function PositionDetail({
         actions. Paused actions are hollow and identical, stay focusable and say why through the band.
       */}
       {pendingOpen && !snapshot && !closed ? null : restingOrder && !snapshot && !closed ? (
-        <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
+        <footer data-banner-anchor className="sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
+          <FieldSlice at="foot" />
           <button
             type="button"
             onClick={() => setAsking(true)}
@@ -146,7 +147,8 @@ export function PositionDetail({
           <CancelOrderDialog order={asking ? restingOrder : undefined} onCancelOrder={(id) => onCancelOrder?.(id)} onClose={() => setAsking(false)} />
         </footer>
       ) : (
-      <footer data-banner-anchor className={`${ended ? "demo-ending-foot" : "demo-input-panel"} sticky bottom-0 flex flex-col px-16 pt-24 pb-32`}>
+      <footer data-banner-anchor className={`${ended ? "demo-ending-foot" : ""} sticky bottom-0 flex flex-col px-16 pt-24 pb-32`}>
+        <FieldSlice at="foot" />
         {snapshot && stale ? (
           <p id="trading-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
             {TRADING_PAUSED}

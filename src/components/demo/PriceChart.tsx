@@ -24,8 +24,8 @@ const MARK = 6;
 /** A reference above this share of the plot, in percent, has its label where the reading's two lines go. */
 const TOP_CLEAR = 30;
 
-/** The words on a reference: on the ground's own colour, so the price passes behind them, and just over their line. */
-const PLATE = "absolute -left-4 -translate-y-full bg-bg-canvas/90 px-4 whitespace-nowrap transition-opacity duration-120";
+/** The words on a reference, just over their line: the field stays behind them, and the price that passes is softened out. */
+const PLATE = "demo-plate absolute -left-4 -translate-y-full rounded-[4px] px-4 whitespace-nowrap transition-opacity duration-120";
 
 type Domain = { readonly low: number; readonly high: number };
 

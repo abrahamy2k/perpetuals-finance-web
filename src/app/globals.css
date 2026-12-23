@@ -497,9 +497,7 @@
  * Glass with the Figma Glass effect values: Light -90 deg at 80%, Refraction 95, Depth 100,
  * Dispersion 100, Frost 0, Splay 0. Frost 0 means no blur: the surface stays crisp and the light
  * draws the rim, brightest on the top edge (light from -90 deg) and catching again on the lower edge.
- *
- * On the dock and the buttons the light stays on the rim, 1 px in a masked layer of its own: under a translucent body
- * it would show through and read as chrome. A card lets it through, and is the brightest glass on its screen.
+ * The rim is 1 px in a masked layer of its own: under a translucent body it would show through and read as chrome.
  */
 .demo-glass,
 .demo-glass-card {
@@ -511,7 +509,8 @@
 
 /* The rim is placed against its glass; the utility that places the glass itself comes after and wins. */
 @layer base {
-  .demo-glass {
+  .demo-glass,
+  .demo-glass-card {
     position: relative;
   }
 }
@@ -523,65 +522,168 @@
   background-clip: border-box;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   --demo-backdrop: saturate(1.4);
-}
-
-.demo-glass::after {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  padding: 1px;
-  border-radius: inherit;
-  background-image: linear-gradient(
+  --demo-rim: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.44) 0%,
     rgba(255, 255, 255, 0.16) 38%,
     rgba(255, 255, 255, 0.12) 62%,
     rgba(255, 255, 255, 0.28) 100%
   );
+}
+
+.demo-glass::after,
+.demo-glass-card::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background-image: var(--demo-rim);
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
   pointer-events: none;
 }
 
+/*
+ * A card over the field. It lifts and warms the light behind it and does not blur it: the field is soft already, and a
+ * blur on every card costs frames on a phone. The light stands still while the card travels, and that reads as glass.
+ * No opacity on a card or around it while it rests: it would no longer see what is behind it.
+ */
 .demo-glass-card {
-  --glass-light: rgba(255, 255, 255, 0.8);
-  background-image:
-    linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 55%),
-    linear-gradient(rgba(4, 18, 30, 0.62), rgba(4, 18, 30, 0.62)),
-    linear-gradient(
-      155deg,
-      var(--glass-light) 0%,
-      rgba(255, 255, 255, 0.2) 22%,
-      rgba(255, 255, 255, 0.05) 55%,
-      rgba(255, 255, 255, 0.42) 100%
-    );
-  background-clip: padding-box, padding-box, border-box;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
-  --demo-backdrop: saturate(1.4);
+  --card-lift: 1.25;
+  --card-body: rgba(4, 18, 30, 0.42);
+  /* border/strong on the sheet's colour: nothing behind shows through it. */
+  --demo-rim-solid: color-mix(in srgb, #ffffff 24%, var(--color-bg-sheet));
+  --card-wash: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(255, 255, 255, 0.07) 14%,
+    rgba(255, 255, 255, 0.02) 34%,
+    rgba(255, 255, 255, 0) 60%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  background-image: var(--card-wash), linear-gradient(var(--card-body), var(--card-body));
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+  --demo-backdrop: brightness(var(--card-lift)) saturate(1.5);
+  --demo-rim: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.26) 22%,
+    rgba(255, 255, 255, 0.1) 55%,
+    rgba(255, 255, 255, 0.46) 100%
+  );
 }
 
-.demo-scroll-edge {
-  background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, #020f1a 28%, #020f1a 100%);
+/* More light, for the rewards and the ETH banner. White and secondary text only: it has nothing to spare for red or muted. */
+.demo-glass-bright {
+  --card-lift: 2.15;
+  /* An even dark, so gold behind it stays gold. */
+  --card-body: rgba(14, 14, 24, 0.36);
+  box-shadow: none;
 }
 
-/* The top of a scrolled screen: content fades out under the small title. */
-.demo-top-edge {
-  background-image: linear-gradient(180deg, #020f1a 0%, #020f1a 60%, rgba(2, 15, 26, 0) 100%);
+/* What the app says about the person's positions, on Home: navy, and quieter than a card. */
+.demo-glass-navy {
+  --card-body: rgba(7, 24, 36, 0.62);
+  --card-wash: linear-gradient(transparent, transparent);
+  border: 0;
+  box-shadow: none;
+}
+
+.demo-glass-navy::after {
+  inset: 0;
+  opacity: 0.4;
+}
+
+/* Increase Contrast, from the system or from the embedding page: the rim is the same all around. */
+@media (prefers-contrast: more) {
+  .demo-glass-card {
+    --demo-rim: linear-gradient(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.44));
+  }
+
+  .demo-glass-navy::after {
+    opacity: 1;
+  }
+}
+
+[data-contrast="more"] .demo-glass-card {
+  --demo-rim: linear-gradient(rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.44));
+}
+
+[data-contrast="more"] .demo-glass-navy::after {
+  opacity: 1;
+}
+
+/*
+ * The field (Field.tsx). Its image is as tall as the viewport with the bars of a phone's browser hidden, or as wide as
+ * it, so a bar that shows or hides never resizes it. `--field-view` is what is seen now: a slice at the foot hangs from
+ * there, and is put back over the field by the difference.
+ */
+:root {
+  --field-view: 100dvh;
+  --field-height: max(100lvh, 100vw * 650 / 402);
+}
+
+.demo-field {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.demo-field-light {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: auto;
+  max-width: none;
+  height: var(--field-height);
+  transform: translateX(-50%);
+  opacity: 0.6;
+  filter: saturate(1.3);
+}
+
+.demo-field-slice {
+  overflow: hidden;
+  background: var(--color-bg-canvas);
+}
+
+/* An ending takes the whole viewport, and not only the width of a phone. */
+.demo-field-slice[data-field-slice="whole"] {
+  position: fixed;
+}
+
+.demo-field-slice[data-field-slice="top"] {
+  mask-image: linear-gradient(180deg, #000 60%, transparent 100%);
+}
+
+.demo-field-slice[data-field-slice="dock"] {
+  mask-image: linear-gradient(180deg, transparent 0%, #000 36%);
+}
+
+.demo-field-slice[data-field-slice="foot"] {
+  mask-image: linear-gradient(180deg, transparent 0, #000 24px);
+}
+
+.demo-field-slice:is([data-field-slice="dock"], [data-field-slice="foot"]) > .demo-field-light {
+  top: auto;
+  bottom: calc(var(--field-view) - var(--field-height));
+}
+
+/* Words on a chart, over the field. */
+.demo-plate {
+  --demo-backdrop: blur(6px);
+  background-color: rgba(2, 15, 26, 0.3);
+  -webkit-backdrop-filter: var(--demo-backdrop);
+  backdrop-filter: var(--demo-backdrop);
 }
 
 /* What scrolls into view, by focus or by a link, stops under that band and never behind it. */
 html:has([data-title-band]),
 .demo-frame:has([data-title-band]) {
   scroll-padding-top: 72px;
-}
-
-.demo-scrim-header {
-  background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, rgba(2, 15, 26, 0.35) 11.622%, rgba(2, 15, 26, 0.35) 88.378%, rgba(2, 15, 26, 0) 100%);
-}
-
-.demo-scrim-markets {
-  background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0%, rgba(2, 15, 26, 0.3) 15.635%, rgba(2, 15, 26, 0.3) 84.365%, rgba(2, 15, 26, 0) 100%);
 }
 
 .demo-icon {
@@ -591,16 +693,6 @@ html:has([data-title-band]),
   -webkit-mask-size: 100% 100%;
   mask-repeat: no-repeat;
   -webkit-mask-repeat: no-repeat;
-}
-
-.demo-field-edges {
-  mask-image: linear-gradient(180deg, #000 80%, transparent 100%);
-}
-
-@media (min-width: 403px) {
-  .demo-field-edges {
-    mask-image: linear-gradient(90deg, transparent 0, #000 14%, #000 86%, transparent 100%);
-  }
 }
 
 .demo-rail {
@@ -614,7 +706,7 @@ html:has([data-title-band]),
 
 /*
  * Rewards carousel. Slides snap to the centre; with scroll driven animations the neighbours recede
- * slightly (scale and dim), tracking the finger exactly. Cards keep the Figma size. Without support,
+ * slightly, tracking the finger exactly. Cards keep the Figma size. Without support,
  * or with Reduce Motion, every slide stays at full size.
  */
 .demo-carousel {
@@ -648,11 +740,9 @@ html:has([data-title-band]),
   0%,
   100% {
     transform: scale(0.96);
-    opacity: 0.8;
   }
   50% {
     transform: scale(1);
-    opacity: 1;
   }
 }
 
@@ -664,12 +754,40 @@ html:has([data-title-band]),
     --demo-backdrop: none;
     backdrop-filter: none;
   }
+
+  .demo-glass-card {
+    --demo-rim: linear-gradient(var(--demo-rim-solid), var(--demo-rim-solid));
+  }
+
+  .demo-glass-navy::after {
+    opacity: 1;
+  }
+
+  .demo-plate {
+    background-color: var(--color-bg-canvas);
+    --demo-backdrop: none;
+    backdrop-filter: none;
+  }
 }
 
 [data-glass="solid"] .demo-glass,
 [data-glass="solid"] .demo-glass-card {
   background-image: none;
   background-color: var(--color-bg-sheet);
+  --demo-backdrop: none;
+  backdrop-filter: none;
+}
+
+[data-glass="solid"] .demo-glass-card {
+  --demo-rim: linear-gradient(var(--demo-rim-solid), var(--demo-rim-solid));
+}
+
+[data-glass="solid"] .demo-glass-navy::after {
+  opacity: 1;
+}
+
+[data-glass="solid"] .demo-plate {
+  background-color: var(--color-bg-canvas);
   --demo-backdrop: none;
   backdrop-filter: none;
 }
@@ -772,8 +890,7 @@ html:has([data-title-band]),
  * Sheets are Liquid Glass (Figma Sheet / Glass): the white wash over a light tint, a strong blur and
  * the rim. The opaque navy is the Reduce Transparency variant only.
  */
-.demo-sheet.demo-glass-card {
-  border: 0;
+.demo-sheet {
   background-image: linear-gradient(rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.03));
   background-color: rgba(8, 9, 12, 0.24);
   box-shadow:
@@ -787,7 +904,7 @@ html:has([data-title-band]),
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .demo-sheet.demo-glass-card {
+  .demo-sheet {
     background-image: none;
     background-color: var(--color-bg-sheet);
     --demo-backdrop: none;
@@ -878,6 +995,22 @@ html:has([data-title-band]),
   }
 }
 
+/* Glass inside a block that fades would not see the field until the end, and then light up at once: here each piece fades. */
+[data-enter]:not(.demo-glass-card):has(.demo-glass-card) {
+  animation-name: demo-enter-rise;
+}
+
+[data-enter]:not(.demo-glass-card):has(.demo-glass-card) :is(h2, .demo-glass-card) {
+  animation: demo-fade-in 360ms var(--ease-out-quart) both;
+  animation-delay: calc(var(--enter, 0) * 50ms);
+}
+
+@keyframes demo-enter-rise {
+  from {
+    translate: 0 8px;
+  }
+}
+
 /*
  * Reading a chart: the finger moves sideways, the page still scrolls and zooms. The line, the mark
  * and the dimming appear in 120 ms, follow with no easing, and leave in 180 ms.
@@ -957,7 +1090,7 @@ html:has([data-title-band]),
   }
 }
 
-[data-glass="solid"] .demo-sheet.demo-glass-card {
+[data-glass="solid"] .demo-sheet {
   background-image: none;
   background-color: var(--color-bg-sheet);
   --demo-backdrop: none;
@@ -1196,22 +1329,14 @@ html:has([data-title-band]),
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.38);
 }
 
-/* Order ticket: the Home field, faded, behind the toolbar and the amount; the input panel pinned below. */
-.demo-ticket-field {
-  background: url(/app/bg-home-top.png) top / 100% auto no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-  mask-image: linear-gradient(180deg, #000 30%, transparent 100%);
-  opacity: 0.8;
-}
-
-.demo-input-panel {
-  background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0, var(--color-bg-canvas) 24px, var(--color-bg-raised) 100%);
-}
-
 /* On a screen as low as a phone on its side the keypad would cover the whole order: it scrolls with it instead. */
 @media (max-height: 440px) {
   .demo-keypad-panel {
     position: static;
+  }
+
+  .demo-keypad-panel > .demo-field-slice {
+    display: none;
   }
 }
 
@@ -1289,6 +1414,7 @@ html:has([data-title-band]),
  * starts. Where the column is comes from the page once it runs; until then the same sums are made here.
  */
 .demo-shell,
+.demo-column,
 .demo-frame {
   display: contents;
 }
@@ -1308,12 +1434,32 @@ html:has([data-title-band]),
     background-color: var(--color-bg-canvas);
   }
 
-  .demo-frame {
+  .demo-column {
+    --field-view: calc(var(--shell-frame-height) - 2px);
+    --field-height: max(var(--field-view), 390px * 650 / 402);
     display: block;
     position: relative;
     width: 390px;
     flex-shrink: 0;
     height: var(--shell-frame-height);
+  }
+
+  /* Under the frame and not in it: the frame is what scrolls. Inside its border. */
+  .demo-field {
+    position: absolute;
+    inset: 1px;
+    height: auto;
+    border-radius: 43px;
+  }
+
+  .demo-field-slice[data-field-slice="whole"] {
+    position: absolute;
+  }
+
+  .demo-frame {
+    display: block;
+    position: relative;
+    height: 100%;
     overflow: hidden auto;
     border: 1px solid var(--color-border-glass);
     border-radius: 44px;
@@ -1333,11 +1479,6 @@ html:has([data-title-band]),
 
   .demo-frame .min-h-dvh {
     min-height: 100%;
-  }
-
-  /* On a wide page the light fades before its sides; the column has an edge of its own, and the light reaches it. */
-  .demo-frame .demo-field-edges {
-    mask-image: linear-gradient(180deg, #000 80%, transparent 100%);
   }
 }
 
@@ -1519,11 +1660,6 @@ html[data-framed] .demo-notice-over {
   animation: none;
 }
 
-/* The buttons of an ending: what scrolls under them fades into the ground. */
-.demo-ending-foot {
-  background-image: linear-gradient(180deg, transparent 0, var(--color-bg-canvas) 24px);
-}
-
 @media (max-height: 479px) {
   .demo-ending-foot {
     padding-block: 16px;
@@ -1640,6 +1776,14 @@ html[data-framed] .demo-outcome {
   pointer-events: none;
 }
 
+/* Between the two screens there is the field, at its own strength, and not the dark. In the column it is there already. */
+:root[data-travel]:not([data-framed])::view-transition {
+  background:
+    linear-gradient(rgba(2, 15, 26, 0.4), rgba(2, 15, 26, 0.4)),
+    var(--field-image, none) 50% 0 / auto var(--field-height) no-repeat,
+    var(--color-bg-canvas);
+}
+
 ::view-transition-group(reading-line),
 ::view-transition-group(reading-meter),
 ::view-transition-group(reading-state) {
@@ -1701,6 +1845,8 @@ html[data-framed] .demo-outcome {
   animation: demo-fade-in 240ms ease-out both;
 }
 
-.demo-row-arrive {
+/* On the glass itself and not around it: it must see the field as it comes in. */
+.demo-row-arrive:not(:has(.demo-glass-card)),
+.demo-row-arrive .demo-glass-card {
   animation: demo-fade-in 200ms ease-out 260ms both;
 }

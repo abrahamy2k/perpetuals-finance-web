@@ -83,6 +83,9 @@ export function travel(to: "view" | "done" | "closed", change: () => void): void
   }
   const root = document.documentElement;
   root.dataset.travel = to;
+  // The field stays lit behind the two screens as one leaves and the other comes: the same file, already loaded.
+  const field = document.querySelector<HTMLImageElement>("[data-field] img")?.currentSrc;
+  if (field) root.style.setProperty("--field-image", `url("${field}")`);
   const transition = document.startViewTransition(() => flushSync(change));
   // One that the browser skips, in a hidden tab or for a newer one, has still made its change.
   transition.ready.catch(() => undefined);

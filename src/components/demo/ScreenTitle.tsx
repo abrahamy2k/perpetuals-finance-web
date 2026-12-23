@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FieldSlice } from "./Field";
 import { frameElement, useFramed } from "./frame";
 
 const TITLE_ID = "screen-title";
@@ -39,8 +40,9 @@ export function TitleBand({ title, quiet = false }: { readonly title: string; re
   return (
     <div aria-hidden="true" data-title-band={shown ? "shown" : "hidden"} className="pointer-events-none sticky top-0 z-10 h-0">
       <p
-        className={`demo-top-edge type-title-sheet h-72 pt-16 text-center text-text-primary transition-opacity duration-180 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
+        className={`type-title-sheet relative h-72 pt-16 text-center text-text-primary transition-opacity duration-180 ease-out ${shown ? "opacity-100" : "opacity-0"}`}
       >
+        <FieldSlice at="top" />
         {title}
       </p>
     </div>
