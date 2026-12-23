@@ -309,7 +309,7 @@ export function DemoApp({
       seen = whenSeen(() => {
         handed = true;
         // The positions are placed around the price of the moment Home appears, so its first figures are its own.
-        const start = seededAccount((symbol) => feed.data.market(symbol)) ?? result.account;
+        const start = seededAccount((symbol) => feed.data.market(symbol), "calm") ?? result.account;
         feed.show();
         handOverRef.current({ kind: "live", feed, start });
       });

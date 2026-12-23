@@ -71,7 +71,8 @@ describe("a visit on live prices", () => {
 
   it("opens Home with the account placed around the prices, and its parts add up", async () => {
     await openLive();
-    expect(page()).toContain("4.3% to liquidation");
+    // Nothing is at risk when a visit starts, so Home has no warning.
+    expect(page()).not.toContain("to liquidation");
     expect(page()).toContain("$1,950.14 available");
     expect(page()).not.toContain("Example prices");
     const equity = page().match(/Total equity \(USDC\)(\$[\d,.]+)/)?.[1];
@@ -182,11 +183,11 @@ describe("when live prices stop", () => {
       await wait(5_000);
     }
     const crossed = Math.floor(now / 60_000) * 60_000 + 60_000;
-    transport.answers.push([{ t: crossed, T: crossed + 59_999, s: "DOGE", i: "1m", o: "0.0470", c: "0.0471", h: "0.0471", l: "0.0440", v: "1", n: 1 }]);
+    transport.answers.push([{ t: crossed, T: crossed + 59_999, s: "DOGE", i: "1m", o: "0.0470", c: "0.0471", h: "0.0471", l: "0.0400", v: "1", n: 1 }]);
     price("DOGE", "0.0471", "0.0478");
     await wait(1_000);
     expect(page()).toContain("DOGE long liquidated");
-    expect(page()).toContain("Liquidation price$0.045358It happened while prices were delayed.Your other funds were not affected.");
+    expect(page()).toContain("Liquidation price$0.040782It happened while prices were delayed.Your other funds were not affected.");
     expect(page()).toContain("−$200.00");
     await tap("Done");
     expect(page()).toContain("1 min ago");

@@ -31,7 +31,7 @@ export function startLive(data: LiveMarketData, onResult: (result: LiveStart) =>
     if (event.type !== "connection") return;
     if (event.state === "closed") finish({ type: "failed" });
     if (event.state === "delivering") {
-      const account = seededAccount((symbol) => data.market(symbol));
+      const account = seededAccount((symbol) => data.market(symbol), "calm");
       finish(account ? { type: "ready", account } : { type: "failed" });
     }
   });

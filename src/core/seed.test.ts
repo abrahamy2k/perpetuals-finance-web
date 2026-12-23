@@ -73,6 +73,20 @@ describe("the example positions, placed around the price of the moment", () => {
     expect(DOGE_OPENING_DISTANCE.toString()).toBe("0.0435");
   });
 
+  it("opens a visit with nothing at risk: DOGE far from liquidation, at a small loss, at any price", () => {
+    for (const factor of ["0.0137", "0.21", "0.5", "0.98", "1", "1.3", "2.08", "4.61", "9.7", "18"]) {
+      const market = (symbol: string) => {
+        const m = markets.get(symbol);
+        return m && { ...m, price: m.price.times(exact(factor)) };
+      };
+      const rows = seededAccount(market, "calm")!.positions.map((position) => snapshot(position, market(position.marketSymbol)!.price, market(position.marketSymbol)!.rules));
+      expect(rows.map((s) => s.assessment.state), factor).toEqual(["safe", "safe", "safe"]);
+      const doge = rows[2]!;
+      expect(doge.risk.distanceToLiquidation.greaterThan(exact("0.13"))).toBe(true);
+      expect(doge.unrealisedPnL.lessThan(0) && doge.unrealisedPnL.greaterThan(exact("-35"))).toBe(true);
+    }
+  });
+
   it("adds up: equity is available, margins and results, to the cent", () => {
     const rows = valued(checked);
     const total = rows.reduce((sum, s) => sum.plus(s.position.margin).plus(cents(s.unrealisedPnL)), exact("1950.14"));

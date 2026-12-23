@@ -115,12 +115,15 @@ export interface DemoRootProps extends VisitProps {
   readonly source?: ScriptedSource | undefined;
 }
 
-/** What each source starts from. The table's account is the one its tests know, figure by figure. */
-function startingAccount(source: ScriptedSource): DemoAccount {
+/**
+ * What each source starts from. The table's account is the one its tests know, figure by figure. A scripted move is
+ * there to show a position at risk, so it starts from the one in Caution.
+ */
+function startingAccount(source: ScriptedSource, moves: boolean): DemoAccount {
   const table: DemoAccount = { available: DEMO_AVAILABLE, positions: DEMO_POSITIONS, orders: [] };
   if (source === "table") return table;
   const markets = new Map(savedMarkets().map((market) => [market.symbol, market] as const));
-  const account = seededAccount((symbol) => markets.get(symbol));
+  const account = seededAccount((symbol) => markets.get(symbol), moves ? "caution" : "calm");
   if (!account) throw new Error("The saved prices hold the three example markets");
   return account;
 }
@@ -128,7 +131,7 @@ function startingAccount(source: ScriptedSource): DemoAccount {
 /** The demo on scripted prices: the saved ones of the venue, or the fixed table of the tests. */
 export function DemoRoot({ feed, move, source = "table", ...visit }: DemoRootProps) {
   const session = useScriptedFeed(source, feed, move);
-  const [start] = useState(() => startingAccount(source));
+  const [start] = useState(() => startingAccount(source, move !== undefined));
   return <DemoScreens session={session} start={start} source={source} {...visit} />;
 }
 

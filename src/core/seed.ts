@@ -9,7 +9,7 @@ import type { Position } from "./types";
 
 /**
  * The three example positions, placed once around the price of the moment the visit starts. SOL and ETH
- * open with a gain; DOGE is solved backwards from its liquidation price, so it always opens in Caution.
+ * open with a gain; DOGE is solved backwards from its liquidation price, so its state is chosen.
  * Only margins, leverages and these ratios are chosen; every other figure comes from the core.
  */
 
@@ -24,6 +24,16 @@ const STOP_LOSS = exact("0.95");
  * mark of about $0.99: from there the entry reaches a dollar and is rounded to two decimals, not four.
  */
 export const DOGE_OPENING_DISTANCE = exact("0.0435");
+
+/**
+ * How the DOGE long opens. `calm` is a visit: far from liquidation and at a small loss, so nothing is at risk
+ * and Home starts with no warning. `caution` is there to show the warning.
+ */
+export type DogeStart = "calm" | "caution";
+const DOGE_STARTS = {
+  calm: { leverage: 5, distance: exact("0.14") },
+  caution: { leverage: 10, distance: DOGE_OPENING_DISTANCE },
+} as const;
 
 /** The markets the example positions are in. Without them a visit cannot start. */
 export const SEEDED_MARKETS = ["SOL-USD", "ETH-USD", "DOGE-USD"] as const;
@@ -40,9 +50,10 @@ export function entryForDistance(mark: Decimal, distance: Decimal, leverage: num
 }
 
 /** The example positions on these markets, or nothing when one of the three is missing or no longer allows its leverage. */
-export function seededPositions(market: (symbol: string) => LiveMarket | undefined): readonly Position[] | undefined {
+export function seededPositions(market: (symbol: string) => LiveMarket | undefined, dogeStart: DogeStart = "caution"): readonly Position[] | undefined {
   const [sol, eth, doge] = SEEDED_MARKETS.map(market);
   if (!sol || !eth || !doge || sol.maxLeverage < 5 || eth.maxLeverage < 10 || doge.maxLeverage < 10) return undefined;
+  const start = DOGE_STARTS[dogeStart];
   const solEntry = asShown(sol.price.times(SOL_ENTRY));
   return [
     {
@@ -69,17 +80,17 @@ export function seededPositions(market: (symbol: string) => LiveMarket | undefin
       id: "demo-doge-long",
       marketSymbol: doge.symbol,
       direction: "long",
-      leverage: 10,
+      leverage: start.leverage,
       margin: whole(200),
-      size: whole(2000),
-      entryPrice: asShown(entryForDistance(doge.price, DOGE_OPENING_DISTANCE, 10, doge.maxLeverage)),
+      size: whole(200 * start.leverage),
+      entryPrice: asShown(entryForDistance(doge.price, start.distance, start.leverage, doge.maxLeverage)),
       autoClose: {},
     },
   ];
 }
 
 /** The account a visit starts with on these markets. */
-export function seededAccount(market: (symbol: string) => LiveMarket | undefined): DemoAccount | undefined {
-  const positions = seededPositions(market);
+export function seededAccount(market: (symbol: string) => LiveMarket | undefined, dogeStart: DogeStart = "caution"): DemoAccount | undefined {
+  const positions = seededPositions(market, dogeStart);
   return positions && { available: DEMO_AVAILABLE, positions, orders: [] };
 }

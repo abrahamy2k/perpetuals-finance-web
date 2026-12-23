@@ -47,10 +47,10 @@ describe("starting on live prices", () => {
     expect(results).toHaveLength(1);
     const [result] = results;
     if (result?.type !== "ready") throw new Error("not ready");
-    expect(result.account.positions.map((p) => price(p.entryPrice))).toEqual(["$56.00", "$1,492.01", "$0.047877"]);
+    expect(result.account.positions.map((p) => price(p.entryPrice))).toEqual(["$56.00", "$1,492.01", "$0.048428"]);
     const doge = result.account.positions[2]!;
     const market = data.market("DOGE-USD")!;
-    expect(riskPercent(snapshot(doge, market.price, market.rules).risk.distanceToLiquidation)).toBe("4.3%");
+    expect(riskPercent(snapshot(doge, market.price, market.rules).risk.distanceToLiquidation)).toBe("13.9%");
     scheduler.advance(START_TIMEOUT_MS);
     expect(results).toHaveLength(1);
     expect(transport.socket.closed).toBe(false);

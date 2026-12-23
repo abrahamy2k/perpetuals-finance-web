@@ -117,7 +117,7 @@ describe("the splash", () => {
     const cover = splash()!;
     expect(cover.getAttribute("aria-hidden")).toBe("true");
     expect(page()).toContain("Total equity");
-    expect(page()).toContain("4.3% to liquidation");
+    expect(page()).toContain("Your rewards");
     await wait(SPLASH_MS.handOver - 1);
     expect(splash()).not.toBeNull();
     await wait(1);
@@ -142,7 +142,8 @@ describe("the splash", () => {
     // The price moves while the splash is still being seen.
     price("DOGE", "0.052");
     await wait(SEEN);
-    expect(page()).toContain("DOGE 4.3% to liquidation");
+    // Whatever the price of that moment, nothing is at risk.
+    expect(page()).not.toContain("to liquidation");
     const equity = () => page().match(/Total equity \(USDC\)(\$[\d,.]+)/)?.[1];
     const first = equity();
     await wait(SPLASH_MS.handOver + 400);
@@ -259,16 +260,15 @@ describe("Home's entrance from the splash", () => {
     expect(turns()).toEqual([
       ["equity-label", "0"],
       ["Actions", "1"],
-      ["risk line", "2"],
-      ["rewards-title", "3"],
-      ["gainers-title", "4"],
-      ["banner-title", "5"],
-      ["markets-title", "6"],
+      ["rewards-title", "2"],
+      ["gainers-title", "3"],
+      ["banner-title", "4"],
+      ["markets-title", "5"],
       // The bar and the round button of the dock, on a fade that is there from the first frame.
-      ["", "7"],
-      ["Trade", "7"],
+      ["", "6"],
+      ["Trade", "6"],
     ]);
-    // The last one starts 350 ms in and takes 360: all landed inside the 800.
+    // With a line of risk there is one more: the last starts 350 ms in and takes 360, inside the 800.
     expect(7 * HOME_ENTRANCE_MS.apart + HOME_ENTRANCE_MS.rise).toBeLessThanOrEqual(HOME_ENTRANCE_MS.all);
   });
 
@@ -287,7 +287,7 @@ describe("Home's entrance from the splash", () => {
     await wait();
     const equity = entering()[0]!;
     await wait(HOME_ENTRANCE_MS.all - 1);
-    expect(entering()).toHaveLength(9);
+    expect(entering()).toHaveLength(8);
     await wait(1);
     expect(entering()).toHaveLength(0);
     // The same block, not a new one: nothing was drawn again.
