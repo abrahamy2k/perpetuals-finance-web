@@ -76,14 +76,14 @@ describe("a reward pays when its trade opens", () => {
     tap("Wallet");
     expect(screen.getAllByText("$1,884.96").length).toBeGreaterThan(0);
     expect(rows("USDC activity").slice(0, 2)).toEqual([
-      "RewardXRP-USD · Just now+$5.00To available",
-      "Opened XRP longXRP-USD 5X · Just now−$70.18Incl. $0.18 fee",
+      "Reward+$5.00XRP-USD · Just nowTo available",
+      "Opened XRP long−$70.18XRP-USD 5X · Just nowIncl. $0.18 fee",
     ]);
     const amount = screen.getByText("+$5.00");
     expect(amount.className).toContain("text-text-primary");
 
     tap("Positions");
-    expect(rows("History").slice(0, 2)).toEqual(["RewardXRP-USD · Just now+$5.00To available", "Opened longXRP-USD 5X · Just now$350.00Margin $70.00"]);
+    expect(rows("History").slice(0, 2)).toEqual(["Reward+$5.00XRP-USD · Just nowTo available", "Opened long$350.00XRP-USD 5X · Just nowMargin $70.00"]);
     expect(screen.getByText("+$5.00").className).toContain("text-text-primary");
   });
 
@@ -95,7 +95,7 @@ describe("a reward pays when its trade opens", () => {
     tap("Back");
     tap("Home");
     tap("+5 USDC Paid for trading XRP");
-    expect(rows("Recent activity")[0]).toBe("RewardXRP-USD · Just now+$5.00To available");
+    expect(rows("Recent activity")[0]).toBe("Reward+$5.00XRP-USD · Just nowTo available");
   });
 
   it("pays an unknown order only once it clears as filled", () => {

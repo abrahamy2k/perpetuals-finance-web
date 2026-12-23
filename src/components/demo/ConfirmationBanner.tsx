@@ -105,15 +105,15 @@ export function ConfirmationBanner({
 
   // A new confirmation with the same words as the one before is still announced: the region is emptied
   // for one frame, then filled, so its text changes.
-  const [announced, setAnnounced] = useState("");
+  const [said, setSaid] = useState({ text: "", aloud: false });
   const [announcedKey, setAnnouncedKey] = useState<number | undefined>(undefined);
   if (confirmation?.key !== announcedKey) {
     setAnnouncedKey(confirmation?.key);
-    setAnnounced("");
+    setSaid({ text: "", aloud: false });
   }
   useEffect(() => {
     if (!confirmation) return;
-    const fill = window.requestAnimationFrame(() => sayOnce(confirmation.key) && setAnnounced(confirmation.text));
+    const fill = window.requestAnimationFrame(() => setSaid({ text: confirmation.text, aloud: sayOnce(confirmation.key) }));
     return () => window.cancelAnimationFrame(fill);
   }, [confirmation, sayOnce]);
 
@@ -161,8 +161,8 @@ export function ConfirmationBanner({
       style={{ bottom: bottom ?? 104, visibility: confirmation && bottom === undefined ? "hidden" : undefined }}
     >
       {/* The only live region for the line: announced once, at default priority. */}
-      <span role="status" aria-live={confirmation?.tone === "liquidated" ? "assertive" : "polite"} className="sr-only">
-        {announced}
+      <span role="status" aria-live={said.text !== "" && !said.aloud ? "off" : confirmation?.tone === "liquidated" ? "assertive" : "polite"} className="sr-only">
+        {said.text}
       </span>
       {confirmation ? (
         <div
@@ -176,7 +176,7 @@ export function ConfirmationBanner({
             size={16}
             className={`shrink-0 ${confirmation.tone === "liquidated" ? "text-risk-danger" : ""}`}
           />
-          <span aria-hidden={announced !== "" || undefined} className="type-body-default">
+          <span aria-hidden="true" className="type-body-default">
             {confirmation.text}
           </span>
           {confirmation.onOpen ? (

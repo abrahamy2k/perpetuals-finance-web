@@ -8,7 +8,7 @@ import { dollars, signedDollars } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
 import { relativeTime } from "@/core/history";
 import type { AccountSummary } from "@/core/position";
-import { CoinMark } from "./CoinMark";
+import { EntryRow } from "./EntryRow";
 import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
@@ -94,41 +94,28 @@ export function WalletScreen({ account, history, status, now, onAddFunds, onSend
                 const lines = pendingLines(item);
                 const detail = item.kind === "send" ? `To ${shortAddress(item.address)} · Checking` : lines.detail;
                 return (
-                  <li key={item.id} className="flex items-center justify-between gap-12">
-                    <span className="flex min-w-0 flex-1 items-center gap-12">
-                      <CoinMark mark={coinMark("USDC")} size={32} />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="type-wide-label text-text-primary">{lines.title}</span>
-                        <span className="type-wide-caption truncate text-text-secondary">
-                          {item.status === "stillChecking" ? "Still checking" : detail}
-                        </span>
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
-                      <span className="type-wide-label text-text-secondary">{lines.trailing}</span>
-                      <span className="type-wide-caption text-text-secondary">{item.kind === "send" ? "Held" : "Pending"}</span>
-                    </span>
-                  </li>
+                  <EntryRow
+                    key={item.id}
+                    mark={coinMark("USDC")}
+                    title={lines.title}
+                    value={lines.trailing}
+                    tone="text-text-secondary"
+                    detail={item.status === "stillChecking" ? "Still checking" : detail}
+                    note={item.kind === "send" ? "Held" : "Pending"}
+                  />
                 );
               })}
               {activity.map((entry) =>
                 entry.cash ? (
-                  <li key={entry.id} className="flex items-center justify-between gap-12">
-                    <span className="flex min-w-0 flex-1 items-center gap-12">
-                      <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={32} />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="type-wide-label break-words text-text-primary">{entry.cash.title}</span>
-                        <span className="type-wide-caption flex min-w-0 text-text-secondary">
-                          <span className="truncate">{entry.cash.detail}</span>
-                          {now === undefined ? null : <span className="shrink-0 whitespace-pre">{` · ${relativeTime(entry.at, now)}`}</span>}
-                        </span>
-                      </span>
-                    </span>
-                    <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
-                      <span className="type-wide-label text-text-primary">{entry.cash.value}</span>
-                      <span className="type-wide-caption text-text-secondary">{entry.cash.note}</span>
-                    </span>
-                  </li>
+                  <EntryRow
+                    key={entry.id}
+                    mark={coinMark(entry.asset ?? "USDC")}
+                    title={entry.cash.title}
+                    value={entry.cash.value}
+                    detail={entry.cash.detail}
+                    time={now === undefined ? undefined : relativeTime(entry.at, now)}
+                    note={entry.cash.note}
+                  />
                 ) : null,
               )}
             </ul>

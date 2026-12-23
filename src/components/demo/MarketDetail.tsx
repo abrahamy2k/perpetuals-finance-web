@@ -132,7 +132,7 @@ export function MarketDetail({
           )}
         </section>
       </main>
-      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
+      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-40 pb-32">
         {stale ? <p className="type-wide-caption text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
         <div className="flex gap-12">
         <button type="button" disabled={stale} onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">

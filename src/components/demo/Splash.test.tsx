@@ -248,7 +248,7 @@ describe("the splash on scripted prices", () => {
 
 describe("Home's entrance from the splash", () => {
   const entering = () => [...document.querySelectorAll<HTMLElement>("[data-enter]")];
-  const turns = () => entering().map((block) => [block.getAttribute("aria-labelledby") ?? block.getAttribute("aria-label") ?? block.firstElementChild?.getAttribute("aria-labelledby") ?? "risk line", block.style.getPropertyValue("--enter")]);
+  const turns = () => entering().map((block) => [block.getAttribute("aria-labelledby") ?? block.getAttribute("aria-label") ?? block.firstElementChild?.getAttribute("aria-labelledby") ?? (block.closest("nav") ? "" : "risk line"), block.style.getPropertyValue("--enter")]);
   const tab = (name: string) => act(async () => void fireEvent.click(within(screen.getByRole("navigation")).getByRole("button", { name })));
 
   it("brings the blocks in reading order, one turn each, the dock last", async () => {
@@ -262,7 +262,9 @@ describe("Home's entrance from the splash", () => {
       ["gainers-title", "4"],
       ["banner-title", "5"],
       ["markets-title", "6"],
-      ["Main", "7"],
+      // The bar and the round button of the dock, on a fade that is there from the first frame.
+      ["", "7"],
+      ["Trade", "7"],
     ]);
     // The last one starts 350 ms in and takes 360: all landed inside the 800.
     expect(7 * HOME_ENTRANCE_MS.apart + HOME_ENTRANCE_MS.rise).toBeLessThanOrEqual(HOME_ENTRANCE_MS.all);
@@ -283,7 +285,7 @@ describe("Home's entrance from the splash", () => {
     await wait();
     const equity = entering()[0]!;
     await wait(HOME_ENTRANCE_MS.all - 1);
-    expect(entering()).toHaveLength(8);
+    expect(entering()).toHaveLength(9);
     await wait(1);
     expect(entering()).toHaveLength(0);
     // The same block, not a new one: nothing was drawn again.

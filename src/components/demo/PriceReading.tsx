@@ -21,7 +21,7 @@ export function PriceReading({ touch, price: live, change: liveChange }: { reado
   return (
     <section aria-label="Price" className="@container">
       {/* The key starts the fade again each time the price comes back to now. */}
-      <div key={past ? "past" : "now"} className={`flex items-center justify-center gap-12 ${!past && reading ? "demo-price-back" : ""}`}>
+      <div key={past ? "past" : "now"} className={`flex flex-wrap items-center justify-center gap-x-12 gap-y-4 ${!past && reading ? "demo-price-back" : ""}`}>
         {/* Beside it, the gap and the chip: its own 16, and about 9.5 px a character. */}
         <p className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(figure, percent ? 28 + percent.length * 9.5 : 0) }}>
           {figure}

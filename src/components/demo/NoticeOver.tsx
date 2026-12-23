@@ -69,11 +69,11 @@ export function NoticeOver({ notice, front, quiet, onDone, sayOnce }: {
   }, [front, urgent]);
 
   // Announced once it shows: the region is there first, and then it is filled.
-  const [announced, setAnnounced] = useState("");
+  const [said, setSaid] = useState({ text: "", aloud: false });
   const { key, text } = notice;
   useEffect(() => {
     if (!visible) return undefined;
-    const frame = window.requestAnimationFrame(() => sayOnce(key) && setAnnounced(text));
+    const frame = window.requestAnimationFrame(() => setSaid({ text, aloud: sayOnce(key) }));
     return () => window.cancelAnimationFrame(frame);
   }, [visible, key, text, sayOnce]);
 
@@ -94,8 +94,8 @@ export function NoticeOver({ notice, front, quiet, onDone, sayOnce }: {
 
   return createPortal(
     <div data-notice-over={visible ? "" : undefined} className="demo-notice-over pointer-events-none fixed z-50 flex justify-center px-16" style={{ top: top ?? 0, visibility: visible ? undefined : "hidden" }}>
-      <span role="status" aria-live={urgent ? "assertive" : "polite"} className="sr-only">
-        {announced}
+      <span role="status" aria-live={said.text !== "" && !said.aloud ? "off" : urgent ? "assertive" : "polite"} className="sr-only">
+        {said.text}
       </span>
       <div
         ref={box}
@@ -103,7 +103,7 @@ export function NoticeOver({ notice, front, quiet, onDone, sayOnce }: {
         className={`${visible ? "demo-banner" : ""} demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-[22px] px-16 py-10 text-left text-text-primary`}
       >
         <Glyph icon={NOTICE_GLYPH[notice.tone ?? "confirmation"]} size={16} className={`shrink-0 ${urgent ? "text-risk-danger" : ""}`} />
-        <span aria-hidden={announced !== "" || undefined} className="type-body-default">
+        <span aria-hidden="true" className="type-wide-caption">
           {notice.text}
         </span>
         <button

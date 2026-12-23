@@ -118,7 +118,7 @@ export function ReadingLayout({
 }) {
   return (
     <div aria-hidden="true" className="flex flex-col gap-12">
-      <p className="flex flex-wrap items-center gap-x-12">
+      <p data-reading-line className="flex flex-wrap items-center gap-x-12">
         <span
           data-meter-state={state}
           className={`demo-distance-figure whitespace-nowrap text-text-primary ${size === "sheet" ? "text-[36px] leading-[40px]" : "text-[44px] leading-[52px]"} ${figureClass}`}

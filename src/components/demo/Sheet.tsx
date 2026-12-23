@@ -181,8 +181,8 @@ export function InlineNote({ children, tone = "neutral" }: { readonly children: 
   return (
     <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-left text-text-secondary">
       {tone === "danger" ? <DangerGlyph /> : <Glyph icon="/app/icons/ui/info-circle.svg" size={16} className="mt-2 shrink-0" />}
-      {/* The warnings of two lines never leave a word alone on the second. */}
-      <span className={tone === "danger" ? "text-balance" : undefined}>{children}</span>
+      {/* A warning of two sentences gives each its line. */}
+      <span className={tone === "danger" ? "text-balance whitespace-pre-line" : undefined}>{children}</span>
     </p>
   );
 }

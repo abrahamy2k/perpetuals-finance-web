@@ -18,6 +18,7 @@ import type { TradingRules } from "@/core/types";
 import { DistanceCard } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
 import { Keypad } from "./Keypad";
+import { fittingSize } from "./fittingSize";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending, useStill } from "./Sheet";
 import { Unfold } from "./Unfold";
 import { RESULT_MS, reducedMotion } from "./motion";
@@ -193,9 +194,9 @@ function AddMarginForm({
   return (
     <div ref={root} className="flex flex-col gap-16 px-16 pt-16 pb-24">
       <SheetHeader id={titleId} title="Add margin" onClose={leave} sending={write.phase === "submitting"} />
-      <div className="flex flex-col items-center gap-4 pt-8">
+      <div className="@container flex flex-col items-center gap-4 pt-8">
         {/* An amount that follows the price is not read out at each one. */}
-        <output aria-live={chosen ? "off" : "polite"} className="type-wide-balance text-text-primary">
+        <output aria-live={chosen ? "off" : "polite"} className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(label, 0) }}>
           {label}
         </output>
         <p className="type-wide-caption text-text-secondary">{dollars(available)} available</p>

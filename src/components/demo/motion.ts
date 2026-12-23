@@ -59,10 +59,10 @@ export const HOME_ENTRANCE_MS = { rise: 360, apart: 50, all: 800 } as const;
  * The end of a position the person closed in full, in ms. On its detail, from the moment the close is confirmed: the
  * line of its distance fades (`line`, after `sheet`), then the rest (`out`), and the summary takes its place at
  * `summary`. On Positions, from the summary's Done: its row is still there while the screen comes into view
- * (`seen`), fades (`row`), and the list settles over the step while its result arrives as the first row of History.
+ * (`seen`, which holds the fade of `travel`), fades (`row`), and the list settles over the step while its result arrives as the first row of History.
  * The CSS that draws each part (`data-ending`, `data-leaving`, `demo-resized`) uses the same values.
  */
-export const CLOSED_MS = { sheet: 140, line: 200, out: 120, summary: 460, seen: 300, row: 140 } as const;
+export const CLOSED_MS = { sheet: 140, line: 200, out: 120, summary: 460, seen: 380, row: 140 } as const;
 
 /**
  * Add margin, from the form to its result, in ms from the frame the result begins. The sheet resizes over
@@ -73,10 +73,10 @@ export const RESULT_MS = { formOut: 160, resultIn: 200, sheet: 420, hold: 200, s
 
 /**
  * Leaves an order's result for the next screen in one movement (the browser's view transition): `view` carries the
- * reading to Position detail, `done` lets it go. With Reduce Motion, or where the browser has none, the change is
+ * reading to Position detail, `done` lets it go, and `closed` is the same from the end of a position. With Reduce Motion, or where the browser has none, the change is
  * immediate.
  */
-export function travel(to: "view" | "done", change: () => void): void {
+export function travel(to: "view" | "done" | "closed", change: () => void): void {
   if (reducedMotion() || typeof document.startViewTransition !== "function") {
     change();
     return;

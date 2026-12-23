@@ -76,7 +76,7 @@ describe("two limits at one price, with money for one fee", () => {
     expect(screen.getByText("$69.92 available")).toBeTruthy();
     tap("Wallet");
     const rows = screen.getAllByRole("listitem").map((row) => row.textContent ?? "");
-    expect(rows.filter((row) => /^Limit long (cancelled|filled)/.test(row)).map((row) => row.slice(0, 20))).toEqual(["Limit long filledSOL", "Limit long cancelled"]);
+    expect(rows.filter((row) => /^Limit long (cancelled|filled)/.test(row)).map((row) => /^Limit long [a-z]+/.exec(row)?.[0])).toEqual(["Limit long filled", "Limit long cancelled"]);
     tap("Positions");
     expect(screen.queryByText(/^Orders/)).toBeNull();
     expect(screen.getByText(/^4 open/)).toBeTruthy();

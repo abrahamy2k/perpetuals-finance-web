@@ -12,6 +12,7 @@ import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { Keypad } from "./Keypad";
+import { fittingSize } from "./fittingSize";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
 import { useTyping } from "./useTyping";
 import { useWrite } from "./useWrite";
@@ -107,9 +108,9 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
       >
         <SheetHeader id="close-title" title="Close" onClose={leave} dismissLabel="Cancel" sending={write.phase === "submitting"} />
-        <div className="flex flex-col items-center gap-4 pt-8">
-          <output aria-live="polite" className="type-wide-balance text-text-primary">
-            {AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount)}
+        <div className="@container flex flex-col items-center gap-4 pt-8">
+          <output aria-live="polite" className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(AmountInput.display(amount), 0) }}>
+            {AmountInput.display(amount)}
           </output>
           {/* One line, always here: what comes back, or the size that bounds the amount when it is not valid. */}
           <p className={valid ? "type-body-strong text-text-primary" : "type-wide-caption flex min-h-[22px] items-center text-text-secondary"}>

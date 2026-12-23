@@ -19,6 +19,7 @@ import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/
 import { evaluateTicket, isLimitPassed, limitStart, marginAndSize, orderPreview } from "@/core/ticket";
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
+import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKey } from "./Keypad";
 import { AutoCloseSheet } from "./AutoCloseSheet";
@@ -94,7 +95,7 @@ function noteFor(
   if (autoCloseNote) return { tone: "neutral" as const, text: `${autoCloseNote} Edit Auto close.` };
   if (!preview || preview.assessment.state === "safe") return undefined;
   return preview.assessment.state === "danger"
-    ? { tone: "danger" as const, text: `Opens in Danger. A ${riskPercent(preview.distanceToLiquidation)} ${direction === "long" ? "drop" : "rise"} liquidates it.` }
+    ? { tone: "danger" as const, text: `Opens in Danger.\nA ${riskPercent(preview.distanceToLiquidation)} ${direction === "long" ? "drop" : "rise"} liquidates it.` }
     : { tone: "neutral" as const, text: rowStateLabel(preview.assessment) ?? "" };
 }
 
@@ -347,7 +348,7 @@ export function TicketScreen({
               </p>
             </div>
           ) : null}
-          <section aria-label="Amount" className="flex flex-col items-center gap-4 text-center">
+          <section aria-label="Amount" className="@container flex flex-col items-center gap-4 text-center">
             <p className="type-wide-label text-text-secondary">{mode === "margin" ? "Margin" : "Size"}</p>
             <button
               type="button"
@@ -355,7 +356,7 @@ export function TicketScreen({
               aria-label={`${mode === "margin" ? "Margin" : "Size"} ${typed(amount)}${isLimit ? ", type with the keypad" : ""}`}
               className={`rounded-[16px] px-12 ${isLimit && target === "amount" ? "outline-2 outline-offset-2 outline-brand-accent" : ""}`}
             >
-              <output aria-live="polite" className={`type-wide-balance ${aboveAvailable ? "text-text-secondary" : "text-text-primary"}`}>
+              <output aria-live="polite" style={{ fontSize: fittingSize(typed(amount), 24) }} className={`type-wide-balance ${aboveAvailable ? "text-text-secondary" : "text-text-primary"}`}>
                 {typed(amount)}
               </output>
             </button>

@@ -1224,32 +1224,11 @@ html:has([data-title-band]),
 
 /* Banner / Confirmation: fades in, holds 4 s, fades out (Reduce Motion drops both fades). */
 /*
- * Confirmation banner material: surface/tint-strong over a
- * 40 px background blur, on a dark base so no text under it stays legible (material condition 1).
- * Reduce Transparency and the solid glass choice use the opaque tint.
+ * Confirmation banner material: opaque, so no heading behind it shows through.
  */
 .demo-banner-surface {
   border: 1px solid rgba(255, 255, 255, 0.1);
-  background-color: rgba(4, 18, 30, 0.82);
-  background-image: linear-gradient(var(--color-surface-glass-strong), var(--color-surface-glass-strong));
-  -webkit-backdrop-filter: blur(40px) saturate(1.2);
-  backdrop-filter: blur(40px) saturate(1.2);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .demo-banner-surface {
-    background-image: none;
-    background-color: var(--color-surface-tint-strong-opaque);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
-}
-
-[data-glass="solid"] .demo-banner-surface {
-  background-image: none;
-  background-color: var(--color-surface-tint-strong-opaque);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background-color: var(--color-bg-sheet);
 }
 
 /* Confirmation banner: rises 8 px and fades in (duration/fade), fades out (duration/exit). */
@@ -1640,6 +1619,12 @@ html[data-framed] .demo-notice-over {
 ::view-transition-new(root),
 ::view-transition-new(demo-column) {
   animation: demo-fade-in 240ms ease-out 140ms both;
+}
+
+/* From the end of a position there is no result of its own to let go: the column does. */
+:root[data-travel="closed"]::view-transition-old(demo-column) {
+  display: block;
+  animation: demo-fade-out 120ms ease-out both;
 }
 
 :root[data-framed]::view-transition-old(root) {

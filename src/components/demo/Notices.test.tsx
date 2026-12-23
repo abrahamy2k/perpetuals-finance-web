@@ -67,7 +67,7 @@ describe("news over a sheet", () => {
   });
 
   it("is announced once, however many sheets come and go", () => {
-    const regions = () => [...document.querySelectorAll("[role='status'][aria-live]")].filter((region) => region.textContent === DOGE_LOST);
+    const regions = () => [...document.querySelectorAll("[role='status']:is([aria-live='assertive'], [aria-live='polite'])")].filter((region) => region.textContent === DOGE_LOST);
     visit(moveOf("DOGE-USD", "0.2100", 6000));
     review();
     wait(6000);
@@ -76,8 +76,8 @@ describe("news over a sheet", () => {
     wait(400);
     expect(bannerText()).toBe(DOGE_LOST);
     expect(regions()).toHaveLength(0);
-    // Said already, so it is read where it is drawn.
-    expect(screen.getByText(DOGE_LOST).getAttribute("aria-hidden")).toBeNull();
+    // It is still there to be read, without being said.
+    expect(screen.getAllByText(DOGE_LOST).some((node) => node.getAttribute("role") === "status")).toBe(true);
     tap("Review");
     wait(400);
     expect(overText()).toBe(DOGE_LOST);

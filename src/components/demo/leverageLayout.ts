@@ -2,8 +2,9 @@ import type { RiskState } from "@/core/risk";
 
 /**
  * Leverage sheet geometry. The reading card hugs
- * its content: 104 px at Safe, 132 px with the state line. The sheet is bottom anchored and grows upward
- * by the same 28 px, so the ruler, the chips and Done never move.
+ * its content: 104 px at Safe, 132 px with the state line, and what the two lines beside the figure take when the
+ * text is large and they fall under it. The sheet is bottom anchored and grows upward
+ * by the same, so the ruler, the chips and Done never move.
  */
 export const LEVERAGE_LAYOUT = {
   toolbar: 64,
@@ -23,13 +24,13 @@ export const LEVERAGE_LAYOUT = {
   inset: 8,
 } as const;
 
-export function cardHeight(state: RiskState): number {
-  return state === "safe" ? 104 : 132;
+export function cardHeight(state: RiskState, dropped = 0): number {
+  return (state === "safe" ? 104 : 132) + dropped;
 }
 
-export function sheetHeight(state: RiskState): number {
+export function sheetHeight(state: RiskState, dropped = 0): number {
   const l = LEVERAGE_LAYOUT;
-  return l.toolbar + l.panelTop + cardHeight(state) + l.valueGap + l.value + l.rulerGap + l.ruler + l.chipsGap + l.chips + l.doneGap + l.done + l.bottom;
+  return l.toolbar + l.panelTop + cardHeight(state, dropped) + l.valueGap + l.value + l.rulerGap + l.ruler + l.chipsGap + l.chips + l.doneGap + l.done + l.bottom;
 }
 
 /** Distance from the screen's bottom edge to the ruler's top. Constant across states by construction. */

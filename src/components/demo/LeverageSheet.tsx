@@ -3,8 +3,8 @@
 import { MeterTrack, ReadingLayout, StateLine } from "./DistanceMeter";
 import { openSheet } from "./Sheet";
 import { sheetsChanged } from "./sheetStack";
-import type { KeyboardEvent, PointerEvent } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import type { KeyboardEvent, PointerEvent, RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { DEMO_RULES } from "@/core/demoData";
 import type { LeverageHaptic, LeverageReading } from "@/core/leverage";
@@ -75,6 +75,25 @@ export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLa
   );
 }
 
+/** The line box of the figure on a sheet. */
+const FIGURE_HEIGHT = 40;
+
+/** How much taller than the figure its line is: 0 while its two lines stand beside it. */
+function useDropped(sheet: RefObject<HTMLElement | null>): number {
+  const [dropped, setDropped] = useState(0);
+  useLayoutEffect(() => {
+    const line = sheet.current?.querySelector<HTMLElement>("[data-reading-line]");
+    if (!line) return undefined;
+    const measure = () => setDropped(Math.max(0, line.offsetHeight - FIGURE_HEIGHT));
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(line);
+    return () => observer.disconnect();
+  }, [sheet]);
+  return dropped;
+}
+
 function LeveragePanel({
   ticket,
   margin,
@@ -96,6 +115,8 @@ function LeveragePanel({
   const previous = useRef({ leverage: initial, time: -Infinity });
   const userActed = useRef(false);
   const reading = readings[leverage - 1] ?? readings[0];
+  const sheet = useRef<HTMLElement>(null);
+  const dropped = useDropped(sheet);
 
   useEffect(() => {
     const root = ruler.current;
@@ -157,7 +178,8 @@ function LeveragePanel({
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
       <section
         className="demo-leverage demo-sheet demo-glass-card demo-leverage-grow mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col overflow-hidden rounded-[38px] px-16 pb-24"
-        style={{ height: sheetHeight(reading.state) }}
+        ref={sheet}
+        style={{ height: sheetHeight(reading.state, dropped) }}
       >
         <header className="relative flex h-64 shrink-0 items-center justify-center">
           <button
@@ -174,7 +196,7 @@ function LeveragePanel({
         </header>
 
         <div className="flex shrink-0 flex-col pt-8">
-          <ReadingCard reading={reading} reduceMotion={reduceMotion} />
+          <ReadingCard dropped={dropped} reading={reading} reduceMotion={reduceMotion} />
 
           <div className="mt-16 flex h-64 flex-col items-center">
             <span className="demo-value-box block h-44 overflow-hidden">
@@ -257,7 +279,7 @@ function LeveragePanel({
  * The reading card. At Safe it is the figure and the meter; with a warning the state line comes under them and the card
  * grows by it. The words swap at the midpoint of the 240 ms step and share one cross fade.
  */
-function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageReading; readonly reduceMotion: boolean }) {
+function ReadingCard({ reading, dropped, reduceMotion }: { readonly reading: LeverageReading; readonly dropped: number; readonly reduceMotion: boolean }) {
   const [shown, setShown] = useState({ state: reading.state, label: reading.stateLabel });
   const [last, setLast] = useState<RiskState>(reading.state);
   const [swap, setSwap] = useState(0);
@@ -275,7 +297,7 @@ function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageRead
 
   const line = reduceMotion ? { state, label } : shown;
   return (
-    <div className="demo-leverage-grow shrink-0 overflow-hidden rounded-[16px] bg-bg-raised p-16" style={{ height: cardHeight(state) }}>
+    <div className="demo-leverage-grow shrink-0 overflow-hidden rounded-[16px] bg-bg-raised p-16" style={{ height: cardHeight(state, dropped) }}>
       <ReadingLayout
         size="sheet"
         state={state}

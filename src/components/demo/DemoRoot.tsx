@@ -859,7 +859,7 @@ function DemoScreens({
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={activityFor(history, screen.id).slice(0, 4)}
         now={session.now}
-        onBack={() => back()}
+        onBack={() => (ending ? travel("closed", () => back()) : back())}
         onAddMargin={() => setSheet("addMargin")}
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}

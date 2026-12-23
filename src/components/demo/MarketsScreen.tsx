@@ -176,10 +176,10 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
                 <button
                   type="button"
                   onClick={() => onOpenMarket(market.symbol)}
-                  className="flex min-h-[66px] w-full items-center justify-between rounded-[12px] px-12 text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+                  className="flex min-h-[66px] w-full items-center justify-between rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
                 >
                   <span className="flex items-center gap-12">
-                    <CoinMark mark={market.mark} size={32} />
+                    <CoinMark mark={market.mark} size={36} />
                     <span className="flex flex-col">
                       <span className="flex items-end gap-4">
                         <span className="type-wide-ticker text-text-primary">

@@ -400,7 +400,7 @@ describe("pending writes", () => {
     expect(rows()[0]).toContain("Funding");
     wait(8000);
     expect(screen.getAllByText("$1,880.14").length).toBeGreaterThan(0);
-    expect(rows()[0]).toBe("Limit long placedSOL-USD 5X · Just now−$70.00Reserved");
+    expect(rows()[0]).toBe("Limit long placed−$70.00SOL-USD 5X · Just nowReserved");
 
     tap("Positions");
     tap(/^Cancel limit long/);
@@ -410,7 +410,7 @@ describe("pending writes", () => {
     expect(rows()[0]).toContain("Limit long placed");
     wait(8000);
     expect(screen.getAllByText("$1,950.14").length).toBeGreaterThan(0);
-    expect(rows()[0]).toBe("Limit long cancelledSOL-USD 5X · Just now+$70.00To available");
+    expect(rows()[0]).toBe("Limit long cancelled+$70.00SOL-USD 5X · Just nowTo available");
     tap("Positions");
     expect(screen.getByText("Limit long cancelled")).toBeTruthy();
   });
@@ -454,7 +454,7 @@ describe("pending writes", () => {
     wait(200);
     expect(banner()).toContain("Not cancelled. Your SOL limit long filled first.");
     // The fill charged its fee, so this row makes no claim about charges.
-    expect(screen.getByText("Cancel not done").closest("li")?.textContent).toBe("Cancel not doneSOL-USD 5X · Just now$0.00");
+    expect(screen.getByText("Cancel not done").closest("li")?.textContent).toBe("Cancel not done$0.00SOL-USD 5X · Just now");
     expect(screen.queryByText("Limit long cancelled")).toBeNull();
     tap("Wallet");
     expect(screen.getAllByText("$1,879.96").length).toBeGreaterThan(0);

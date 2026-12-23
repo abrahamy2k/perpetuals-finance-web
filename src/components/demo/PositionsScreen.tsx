@@ -12,6 +12,7 @@ import type { AccountSummary, PositionSnapshot } from "@/core/position";
 import { heldRows, sameRows } from "@/core/positionRows";
 import type { RestingOrder } from "@/core/account";
 import { CoinMark } from "./CoinMark";
+import { EntryRow } from "./EntryRow";
 import type { Tab } from "./Dock";
 import { revealAbove } from "./frame";
 import { Dock } from "./Dock";
@@ -285,32 +286,18 @@ export function HistoryList({
   return (
     <ul className="flex flex-col gap-16">
       {entries.map((entry) => (
-        <li
+        <EntryRow
           key={entry.id}
           data-settle={settles ? `history ${entry.id}` : undefined}
           data-arriving={entry.id === arriving ? "" : undefined}
-          className="flex items-center justify-between gap-12"
-        >
-          <span className="flex min-w-0 flex-1 items-center gap-12">
-            <CoinMark mark={coinMark(entry.asset ?? "USDC")} size={36} />
-            <span className="flex min-w-0 flex-col">
-              <span className="type-wide-label break-words text-text-primary">{entry.title}</span>
-              {/* One detail line: the market part truncates first, the time hugs and is never cut. */}
-              <span className="type-wide-caption flex min-w-0 text-text-secondary">
-                <span className="truncate">{entry.detail}</span>
-                <span className="shrink-0 whitespace-pre">{` · ${relativeTime(entry.at, now)}`}</span>
-              </span>
-            </span>
-          </span>
-          <span className="flex shrink-0 flex-col items-end whitespace-nowrap">
-            <span
-              className={`type-wide-label ${entry.tone === "gain" ? "text-text-gain" : entry.tone === "loss" ? "text-text-loss" : "text-text-primary"}`}
-            >
-              {entry.value}
-            </span>
-            {entry.note ? <span className="type-wide-caption text-text-secondary">{entry.note}</span> : null}
-          </span>
-        </li>
+          mark={coinMark(entry.asset ?? "USDC")}
+          title={entry.title}
+          value={entry.value}
+          tone={entry.tone === "gain" ? "text-text-gain" : entry.tone === "loss" ? "text-text-loss" : undefined}
+          detail={entry.detail}
+          time={relativeTime(entry.at, now)}
+          note={entry.note}
+        />
       ))}
     </ul>
   );
