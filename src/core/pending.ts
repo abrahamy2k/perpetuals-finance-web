@@ -9,7 +9,7 @@ import { closeEstimate, snapshot } from "./position";
 import type { OrderPreview } from "./ticket";
 import type { RulesSource } from "./rulesByMarket";
 import { rulesOf } from "./rulesByMarket";
-import type { Direction } from "./types";
+import type { Direction, Position } from "./types";
 
 /**
  * Writes whose outcome is unknown. A write that gets no answer belongs to
@@ -79,10 +79,14 @@ export function heldFor(request: PendingRequest): Decimal {
   }
 }
 
+function subjectOfPosition({ marketSymbol, direction, size, margin }: Position): PendingSubject {
+  return { marketSymbol, direction, leverage: size.dividedBy(margin) };
+}
+
 function subjectOf(account: DemoAccount, request: PendingRequest): PendingSubject | undefined {
   if (request.kind === "close" || request.kind === "addMargin") {
     const position = account.positions.find((p) => p.id === request.positionId);
-    return position && { marketSymbol: position.marketSymbol, direction: position.direction, leverage: position.size.dividedBy(position.margin) };
+    return position && subjectOfPosition(position);
   }
   if (request.kind === "cancel") {
     const order = account.orders.find((o) => o.id === request.orderId)?.preview;
@@ -96,10 +100,14 @@ export function heldWhileChecking(account: Pick<DemoAccount, "pending">): Decima
   return (account.pending ?? []).reduce((sum, p) => sum.plus(p.held), ZERO);
 }
 
-/** The write reached Unknown: it joins the account and holds what its fill would take. */
-export function holdPending(account: DemoAccount, request: PendingRequest, id: string, startedAt: number): DemoAccount {
+/**
+ * The write reached Unknown: it joins the account and holds what its fill would take. `position` names what it is
+ * about when that has already ended.
+ */
+export function holdPending(account: DemoAccount, request: PendingRequest, id: string, startedAt: number, position?: Position): DemoAccount {
   const held = heldFor(request);
-  const pending = { ...request, id, startedAt, held, status: "checking", subject: subjectOf(account, request) } as PendingWrite;
+  const subject = subjectOf(account, request) ?? (position && subjectOfPosition(position));
+  const pending = { ...request, id, startedAt, held, status: "checking", subject } as PendingWrite;
   return { ...account, available: account.available.minus(held), pending: [...(account.pending ?? []), pending] };
 }
 

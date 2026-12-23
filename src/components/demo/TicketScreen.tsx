@@ -49,6 +49,8 @@ export interface TicketScreenProps {
   readonly pendingWrites?: readonly PendingWrite[] | undefined;
   /** An unknown order becomes a Pending item in the account; Review keeps showing it until it clears. */
   readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
+  /** The order was on its way when this screen went: the account finishes it. */
+  readonly onLeft?: ((preview: OrderPreview) => void) | undefined;
   /** The outcome of the pending order this ticket sent, when it clears while Review is open. */
   readonly resolutions?: ReadonlyMap<string, PendingOutcome | "stillChecking"> | undefined;
   /** Review closed: a pending order it showed now reports by banner. */
@@ -118,6 +120,7 @@ export function TicketScreen({
   openSides,
   pendingWrites = [],
   onUnknown,
+  onLeft,
   resolutions,
   onReviewClosed,
 }: TicketScreenProps) {
@@ -537,6 +540,7 @@ export function TicketScreen({
         stale={stale}
         secondPosition={secondPosition}
         onUnknown={onUnknown}
+        onLeft={onLeft}
         resolutions={resolutions}
         onClose={() => {
           setReviewing(false);

@@ -18,7 +18,7 @@ import type { TradingRules } from "@/core/types";
 import { MeterFigure, MeterTrack, StateWord } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending } from "./Sheet";
 import { Unfold } from "./Unfold";
 import { RESULT_MS, reducedMotion } from "./motion";
 import { useWrite } from "./useWrite";
@@ -63,6 +63,7 @@ interface Added {
 function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
   const [added, setAdded] = useState<Added | undefined>(undefined);
   const [formGone, setFormGone] = useState(false);
+  const leave = useLeave(props.onClose);
   const sheet = useRef<HTMLElement>(null);
   const form = useRef<HTMLDivElement>(null);
   const result = useRef<HTMLDivElement>(null);
@@ -83,7 +84,7 @@ function AddMarginBody({ onAdded, ...props }: AddMarginSheetProps) {
   }, [added]);
 
   return (
-    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && props.onClose()}>
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         ref={sheet}
         className="demo-sheet demo-glass-card demo-sheet-resize relative mx-auto flex w-full max-w-[402px] flex-col justify-end overflow-clip rounded-t-[38px]"
@@ -145,6 +146,7 @@ function AddMarginForm({
     onUnknown && typed && state.type === "valid" ? () => onUnknown(typed) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
+  const leave = useSending(write.phase === "submitting", onClose);
   const direction = snapshot.position.direction;
   const label = AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount);
 
@@ -182,7 +184,7 @@ function AddMarginForm({
 
   return (
     <div onKeyDown={onKeyDown} className="flex flex-col gap-16 px-16 pt-16 pb-24">
-      <SheetHeader id={titleId} title="Add margin" onClose={onClose} />
+      <SheetHeader id={titleId} title="Add margin" onClose={leave} sending={write.phase === "submitting"} />
       <div className="flex flex-col items-center gap-4 pt-8">
         <output aria-live="polite" className="type-wide-balance text-text-primary">
           {label}

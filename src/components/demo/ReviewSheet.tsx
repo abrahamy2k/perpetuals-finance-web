@@ -18,7 +18,8 @@ import { Glyph } from "./Glyph";
 import { DistanceCard, DistanceReading } from "./DistanceMeter";
 import { HoldButton } from "./HoldButton";
 import { useReduceMotion } from "./motion";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending } from "./Sheet";
+import { useAnswer } from "./useAnswer";
 
 const ANSWER_MS = 1200;
 const LOOKUP_MS = 3000;
@@ -52,6 +53,8 @@ export interface ReviewSheetProps {
    * client order ID. Without it, the sheet finds the order by itself a moment later.
    */
   readonly onUnknown?: ((preview: OrderPreview) => string) | undefined;
+  /** The sheet went away while the order was on its way: the account finishes it. */
+  readonly onLeft?: ((preview: OrderPreview) => void) | undefined;
   /** How each pending write stands, by client order ID: Review shows the outcome of its own if it is still open. */
   readonly resolutions?: ReadonlyMap<string, PendingOutcome | "stillChecking"> | undefined;
   readonly onClose: () => void;
@@ -81,6 +84,7 @@ function ReviewFlow({
   refusal,
   unaffordable = false,
   onUnknown,
+  onLeft,
   resolutions,
 }: ReviewSheetProps & { readonly preview: OrderPreview }) {
   const [state, dispatch] = useReducer(
@@ -109,11 +113,11 @@ function ReviewFlow({
     dispatch({ type: "priceUpdated", preview });
   }, [preview, state.type]);
 
-  useEffect(() => {
-    if (state.type === "submitting") {
-      // A new try is a new order: the one that did not go through no longer speaks for it.
-      pending.current = undefined;
-      const timer = window.setTimeout(() => {
+  useAnswer(
+    state.type === "submitting",
+    ANSWER_MS,
+    () => {
+      if (state.type !== "submitting") return;
         const venue = answered.current ? "filled" : answer;
         const now = latest.current;
         // With no answer the order is on its way at the price it was sent at, whatever the price has done since.
@@ -124,8 +128,16 @@ function ReviewFlow({
         answered.current = true;
         onAnswered(next);
         dispatch(next === "filled" ? { type: "filled", preview: fill } : { type: next === "unknown" ? "timedOut" : next });
-      }, ANSWER_MS);
-      return () => window.clearTimeout(timer);
+    },
+    () => state.type === "submitting" && onLeft?.(state.preview),
+  );
+  const leaveSheet = useSending(state.type === "submitting", onClose);
+
+  useEffect(() => {
+    if (state.type === "submitting") {
+      // A new try is a new order: the one that did not go through no longer speaks for it.
+      pending.current = undefined;
+      return undefined;
     }
     if (state.type === "unknown" && onUnknown) {
       if (!pending.current) pending.current = onUnknown(state.preview);
@@ -220,12 +232,12 @@ function ReviewFlow({
   return (
     <div
       className={held ? "relative h-full overflow-hidden" : "flex min-h-full flex-col justify-end"}
-      onClick={(event) => !held && event.target === event.currentTarget && onClose()}
+      onClick={(event) => !held && event.target === event.currentTarget && leaveSheet()}
     >
       {covered ? null : (
         <div key="sheet" inert={held} aria-hidden={held || undefined} className={held ? "absolute inset-x-0 bottom-0" : undefined}>
           <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
-            <SheetHeader id={held ? "review-title-before" : "review-title"} title="Review order" onClose={onClose} />
+            <SheetHeader id={held ? "review-title-before" : "review-title"} title="Review order" onClose={leaveSheet} sending={state.type === "submitting"} />
             <div className="flex items-center justify-between pt-8">
               <span className="flex items-center gap-12">
                 <CoinMark mark={market.mark} size={32} />

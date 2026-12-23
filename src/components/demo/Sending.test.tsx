@@ -1,0 +1,146 @@
+// @vitest-environment jsdom
+import { fireEvent, screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { bannerText, button, endVisit, keys, openDialog, openTicket, setUpVisit, sheet, tap, visit, wait } from "./testkit";
+
+/** From the tap a write belongs to the account: its sheet waits for the answer, and nothing that is sent is lost. */
+
+beforeEach(setUpVisit);
+afterEach(endVisit);
+
+const ADDRESS = "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e";
+const available = () => {
+  tap("Home");
+  return screen.getByText(/ available$/).textContent;
+};
+
+/** The X, Escape once and twice (the browser closes the dialog by itself the second time), and the backdrop. */
+function tryToLeave() {
+  const dialog = openDialog();
+  if (!dialog) throw new Error("No sheet is open");
+  const close = sheet().queryByRole("button", { name: /^(Close|Cancel)$/ });
+  if (close) fireEvent.click(close);
+  fireEvent(dialog, new Event("cancel", { cancelable: true }));
+  (dialog as HTMLDialogElement).close();
+  fireEvent.click(dialog.firstElementChild as HTMLElement);
+  wait(100);
+}
+
+const writes = [
+  {
+    name: "an opening",
+    start: () => {
+      openTicket("SOL");
+      keys("70");
+      tap("Review");
+      tap(/^Open long · \$70/);
+    },
+    sending: "Opening long…",
+    done: () => {
+      expect(sheet().getByText("Long SOL opened")).toBeTruthy();
+      tap("Done");
+      wait(600);
+      expect(screen.getByText(/^4 open/)).toBeTruthy();
+    },
+  },
+  {
+    name: "a close",
+    start: () => {
+      tap("Positions");
+      tap(/SOL-USD/);
+      tap("Close");
+      tap("Close 50%");
+    },
+    sending: "Closing…",
+    done: () => expect(bannerText()).toMatch(/^Closed 50%\. \$39\.\d\d back to available\.$/),
+  },
+  {
+    name: "added margin",
+    start: () => {
+      tap("Positions");
+      tap(/DOGE-USD/);
+      tap("Add margin");
+      keys("50");
+      tap("Add $50");
+    },
+    sending: "Adding $50…",
+    done: () => {
+      expect(sheet().getByText(/^\$50\.00 added/)).toBeTruthy();
+      tap("Done");
+      wait(400);
+      tap("Back");
+      expect(available()).toBe("$1,900.14 available");
+    },
+  },
+  {
+    name: "a send",
+    start: () => {
+      tap("Send");
+      keys("250");
+      tap("Continue");
+      fireEvent.change(sheet().getByRole("textbox"), { target: { value: ADDRESS } });
+      tap("Continue");
+      tap("Send $250");
+    },
+    sending: "Sending…",
+    done: () => {
+      tap("Done");
+      wait(400);
+      expect(available()).toBe("$1,699.14 available");
+    },
+  },
+  {
+    name: "added funds",
+    start: () => {
+      tap("Add funds");
+      tap("$500");
+      tap("Add $500");
+    },
+    sending: "Adding $500…",
+    done: () => expect(available()).toBe("$2,450.14 available"),
+  },
+] as const;
+
+describe("while it is being sent", () => {
+  it.each(writes)("$name keeps its sheet until the answer, and is done once", ({ start, sending, done }) => {
+    visit();
+    start();
+    expect(button(sending)).toBeTruthy();
+    tryToLeave();
+    expect(button(sending)).toBeTruthy();
+    wait(1300);
+    done();
+  });
+
+  it("the sheet can be left again when no answer came: the order is Pending, and its outcome is told", () => {
+    visit({ orderAnswer: "unknown" });
+    openTicket("SOL");
+    keys("70");
+    tap("Review");
+    tap(/^Open long · \$70/);
+    wait(1300);
+    tap("Close");
+    wait(400);
+    expect(openDialog()).toBeNull();
+    tap("Back");
+    wait(8000);
+    expect(bannerText()).toBe("SOL long opened after a delay.");
+  });
+});
+
+describe("if its sheet goes all the same", () => {
+  it("a position that ends under added margin gives it back, and says so", () => {
+    visit({ move: { symbol: "DOGE-USD", price: "0.2100", afterMs: 3000 } });
+    tap("Positions");
+    tap(/DOGE-USD/);
+    tap("Add margin");
+    keys("50");
+    wait(3000 - 50 - 6 * 100);
+    tap("Add $50");
+    wait(1300);
+    expect(openDialog()).toBeNull();
+    tap("Back");
+    wait(9000);
+    expect(bannerText()).toBe("Margin not added. Your DOGE long ended first. $50.00 back to available.");
+  });
+});

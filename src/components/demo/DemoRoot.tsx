@@ -248,9 +248,9 @@ function DemoScreens({
   const openFilledRef = useRef<(positionId: string) => void>(() => undefined);
 
   /** A write reached Unknown: it joins the account, holds what its fill would take, and clears later. */
-  function hold(request: PendingRequest): string {
+  function hold(request: PendingRequest, position?: Position): string {
     const { id, at } = stamp("pending");
-    change((current) => holdPending(current, request, id, at));
+    change((current) => holdPending(current, request, id, at, position));
     if (resolve === "stuck") {
       window.setTimeout(() => {
         change((current) => markStillChecking(current, id));
@@ -608,18 +608,19 @@ function DemoScreens({
   const under = detail ?? (ending?.position.id === detailId ? ending : undefined);
   const detailMarket = detail ? markets.get(detail.position.marketSymbol) : undefined;
 
-  function onClosed(sheetEstimate: CloseEstimate) {
-    if (!detail) return;
-    const { position } = detail;
+  function onClosed(positionId: string, sheetEstimate: CloseEstimate) {
+    const position = demoRef.current.positions.find((p) => p.id === positionId);
+    const market = position && markets.get(position.marketSymbol);
+    if (!position || !market) return;
     setSheet("none");
-    const done = closePosition(demoRef.current, position.id, sheetEstimate.share, detail.markPrice, rulesFor(position.marketSymbol));
+    const done = closePosition(demoRef.current, position.id, sheetEstimate.share, market.price, market.rules);
     if (!done) return;
     // What returned to available, in cents, as the core credited it: the banner and the ledger read the same figure.
     const { estimate, ending: closing, returned } = done;
     change(() => done.account);
     const all = closing !== undefined;
     if (closing) {
-      setEnding(detail);
+      setEnding(snapshot(position, market.price, market.rules));
       setClosed((current) =>
         new Map(current).set(position.id, {
           marketSymbol: position.marketSymbol,
@@ -646,9 +647,9 @@ function DemoScreens({
     });
   }
 
-  function onMarginAdded(amount: Decimal) {
-    if (!detail) return;
-    const { position } = detail;
+  function onMarginAdded(positionId: string, amount: Decimal) {
+    const position = demoRef.current.positions.find((p) => p.id === positionId);
+    if (!position) return;
     // The sheet stays open on its result; Done closes it.
     change((current) => addMarginTo(current, position.id, amount));
     const after = { ...position, margin: position.margin.plus(amount) };
@@ -773,6 +774,9 @@ function DemoScreens({
           const id = hold({ kind: preview.kind.type === "limit" ? "limit" : "open", preview });
           reviewPending.current = id;
           return id;
+        }}
+        onLeft={(preview) => {
+          hold({ kind: preview.kind.type === "limit" ? "limit" : "open", preview });
         }}
         onReviewClosed={() => {
           reviewPending.current = undefined;
@@ -1006,7 +1010,7 @@ function DemoScreens({
             rules={rulesFor(under.position.marketSymbol)}
             answer={forced.close ? closeAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, close: false }))}
-            onClosed={onClosed}
+            onClosed={(estimate) => onClosed(under.position.id, estimate)}
             onUnknown={(estimate) => {
               const { position } = under;
               hold({
@@ -1015,7 +1019,7 @@ function DemoScreens({
                 share: estimate.share,
                 markPrice: under.markPrice,
                 returned: closeCash(position, estimate, rulesFor(position.marketSymbol)).returned,
-              });
+              }, position);
             }}
             stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}
@@ -1027,9 +1031,9 @@ function DemoScreens({
             rules={rulesFor(under.position.marketSymbol)}
             answer={forced.margin ? marginAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
-            onAdded={onMarginAdded}
+            onAdded={(amount) => onMarginAdded(under.position.id, amount)}
             onUnknown={(amount) => {
-              hold({ kind: "addMargin", positionId: under.position.id, amount });
+              hold({ kind: "addMargin", positionId: under.position.id, amount }, under.position);
             }}
             stale={session.isStale(under.position.marketSymbol)}
             onClose={closeSheet}

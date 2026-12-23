@@ -11,7 +11,7 @@ import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending } from "./Sheet";
 import { useWrite } from "./useWrite";
 
 export interface CloseSheetProps {
@@ -72,6 +72,7 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
     onUnknown ? () => onUnknown(closeEstimate(snapshot, share, rules)) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
+  const leave = useSending(write.phase === "submitting", onClose);
 
   function press(key: AmountKey) {
     setAmount((current) => AmountInput.press(current, key).state);
@@ -103,12 +104,12 @@ function CloseBody({ snapshot, base, rules, answer, onAnswered, onClosed, onUnkn
   const resultText = signedDollars(result);
 
   return (
-    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         onKeyDown={onKeyDown}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
       >
-        <SheetHeader id="close-title" title="Close" onClose={onClose} dismissLabel="Cancel" />
+        <SheetHeader id="close-title" title="Close" onClose={leave} dismissLabel="Cancel" sending={write.phase === "submitting"} />
         <div className="flex flex-col items-center gap-4 pt-8">
           <output aria-live="polite" className="type-wide-balance text-text-primary">
             {AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount)}

@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import { ADD_FUNDS_PRESETS, AVAILABLE_CAP, checkAddFunds } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
 import { dollars } from "@/core/format";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, useSending } from "./Sheet";
+import { useAnswer } from "./useAnswer";
 
 /** How long the simulated credit takes. Nothing real moves. */
 const ADDING_MS = 900;
@@ -55,9 +56,10 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onView
   const [attempt, setAttempt] = useState(0);
   const check = amount === undefined ? undefined : checkAddFunds(amount, available);
 
-  useEffect(() => {
-    if (phase !== "adding") return;
-    const timer = window.setTimeout(() => {
+  useAnswer(
+    phase === "adding",
+    ADDING_MS,
+    () => {
       if (attempt === 0 && outcome === "unknown" && amount !== undefined) {
         setPhase("unknown");
         onFailed?.();
@@ -71,16 +73,15 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onView
       }
       if (amount !== undefined) onAdded(amount);
       onClose();
-    }, ADDING_MS);
-    return () => window.clearTimeout(timer);
-    // The amount is fixed while adding; only the phase and the attempt start a credit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, attempt]);
+    },
+    () => amount !== undefined && onUnknown?.(amount),
+  );
+  const leave = useSending(phase === "adding", onClose);
 
   return (
-    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-24 rounded-[38px] px-16 pt-16 pb-24">
-        <SheetHeader id="add-funds-title" title="Add funds" onClose={onClose} />
+        <SheetHeader id="add-funds-title" title="Add funds" onClose={leave} sending={phase === "adding"} />
         <div className="flex flex-col items-center gap-4">
           <p className="type-wide-balance text-text-primary" aria-live="polite">
             {amount === undefined ? "$0" : wholeDollars(amount)}

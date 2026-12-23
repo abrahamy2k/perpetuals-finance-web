@@ -24,7 +24,8 @@ import {
 } from "@/core/send";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKeyFromEvent } from "./Keypad";
-import { InlineNote, PrimaryButton, StaleWrites, openSheet } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, StaleWrites, useSending } from "./Sheet";
+import { useAnswer } from "./useAnswer";
 
 type Step = "amount" | "address" | "review" | "sending" | SendOutcome;
 
@@ -52,39 +53,20 @@ export interface SendSheetProps {
 
 /** Send USDC: amount, address, review, then one of four outcomes. */
 export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites, onViewWallet, stale }: SendSheetProps) {
-  const dialog = useRef<HTMLDialogElement>(null);
-
-  useEffect(() => {
-    const element = dialog.current;
-    if (!element) return;
-    if (open) openSheet(element);
-    if (!open && element.open) element.close();
-  }, [open]);
-
   return (
-    <dialog
-      ref={dialog}
-      aria-labelledby="send-title"
-      onClose={onClose}
-      className="demo-dialog m-0 h-dvh max-h-none w-full max-w-none bg-transparent p-0 text-text-primary"
-    >
-      {open ? (
-        <SendFlow
-          available={available}
-          outcome={outcome}
-          onClose={() => dialog.current?.close()}
-          onSent={onSent}
-          onNotSent={onNotSent}
-          onUnknown={onUnknown}
-          pendingWrites={pendingWrites}
-          onViewWallet={onViewWallet ? () => {
-            dialog.current?.close();
-            onViewWallet();
-          } : undefined}
-          stale={stale}
-        />
-      ) : null}
-    </dialog>
+    <SheetDialog open={open} labelledBy="send-title" onClose={onClose}>
+      <SendFlow
+        available={available}
+        outcome={outcome}
+        onClose={onClose}
+        onSent={onSent}
+        onNotSent={onNotSent}
+        onUnknown={onUnknown}
+        pendingWrites={pendingWrites}
+        onViewWallet={onViewWallet}
+        stale={stale}
+      />
+    </SheetDialog>
   );
 }
 
@@ -108,9 +90,10 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
   // If the balance no longer covers the amount before it is sent, the amount step comes back and says so.
   if ((step === "address" || step === "review") && amountCheck !== "valid") setStep("amount");
 
-  useEffect(() => {
-    if (step !== "sending") return;
-    const timer = window.setTimeout(() => {
+  useAnswer(
+    step === "sending",
+    SENDING_MS,
+    () => {
       if (checkSendAmount(value, latest.current) !== "valid") {
         setStep("amount");
         return;
@@ -120,11 +103,10 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
       else onNotSent?.();
       if (result === "unknown" && review) onUnknown?.(review.amount, review.fee, normaliseAddress(address));
       setStep(result);
-    }, SENDING_MS);
-    return () => window.clearTimeout(timer);
-    // The review is fixed while sending; only the step and the attempt start a send.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, attempt]);
+    },
+    () => review && onUnknown?.(review.amount, review.fee, normaliseAddress(address)),
+  );
+  const leave = useSending(step === "sending", onClose);
 
   function press(key: AmountKey) {
     setAmount((current) => AmountInput.press(current, key).state);
@@ -194,16 +176,17 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
     addressCheck === "valid" && value !== undefined && duplicateCheck(pendingWrites, { kind: "send", amount: value, address: normaliseAddress(address) }) === "blocked";
 
   return (
-    <div className="flex h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && onClose()}>
+    <div className="flex h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         onKeyDown={step === "amount" ? onAmountKey : undefined}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-24 rounded-t-[38px] px-16 pt-16 pb-24">
         <header className="relative flex h-44 items-center justify-center">
           <button
             type="button"
-            onClick={onClose}
+            onClick={leave}
             aria-label="Close"
-            className="demo-glass absolute top-0 left-0 flex size-44 items-center justify-center rounded-full text-icon-primary"
+            aria-disabled={step === "sending" || undefined}
+            className="demo-glass absolute top-0 left-0 flex size-44 items-center justify-center rounded-full text-icon-primary aria-disabled:text-text-muted"
           >
             <Glyph icon="/app/icons/ui/x.svg" size={20} />
           </button>
