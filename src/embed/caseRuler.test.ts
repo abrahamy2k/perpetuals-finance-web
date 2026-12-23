@@ -1,8 +1,15 @@
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
-import { ZERO, whole } from "../core/decimal";
+import type { AutoCloseSide, DragRange } from "../core/autoCloseDrag";
+import { RETURN_STEP, dragRange, dragTo, priceAtStep } from "../core/autoCloseDrag";
+import type { AutoCloseBasis } from "../core/autoCloseForm";
+import { resultAt, returnForPrice, returnText } from "../core/autoCloseForm";
+import { ZERO, rounded, whole } from "../core/decimal";
+import { price } from "../core/format";
 import { leverageReadings } from "../core/leverage";
 import { savedMarkets } from "../core/live/savedSnapshot";
+import { snapshot } from "../core/position";
+import { seededPositions } from "../core/seed";
 import type { OrderTicket } from "../core/ticket";
 
 /** The case page has its own small copy of the leverage rule, so it loads no part of the demo. Here it is held to the core. */
@@ -17,6 +24,9 @@ interface CaseReading {
 interface CasePage {
   readonly MARKETS: Readonly<Record<string, { readonly mills: number; readonly max: number }>>;
   readonly reading: (market: string, leverage: number) => CaseReading;
+  readonly EXITS: Readonly<Record<AutoCloseSide, DragRange>>;
+  readonly exit: (step: number) => { readonly price: string; readonly ret: string; readonly result: string };
+  readonly rest: (side: AutoCloseSide, wanted: number) => { readonly step: number; readonly why: string };
 }
 
 const page = createRequire(import.meta.url)("../../public/case/case.js") as CasePage;
@@ -69,5 +79,39 @@ describe("the leverage ruler of the case page", () => {
     ["BTC", 40, "1.2%", "danger"],
   ])("reads %s at %iX as %s, %s, as the page says", (market, leverage, distance, state) => {
     expect(page.reading(market, leverage)).toMatchObject({ distance, state });
+  });
+});
+
+describe("the exits on the chart of the case page", () => {
+  const sol = savedMarket("SOL");
+  const position = seededPositions((symbol) => savedMarkets().find((market) => market.symbol === symbol))?.find((each) => each.marketSymbol === sol.symbol);
+  if (!position) throw new Error("the example SOL position");
+  const now = snapshot(position, sol.price, sol.rules);
+  const basis: AutoCloseBasis = {
+    direction: position.direction,
+    referencePrice: now.markPrice,
+    leverage: position.leverage,
+    liquidationPrice: now.liquidationPrice,
+    size: position.size,
+    entryPrice: position.entryPrice,
+    margin: position.margin,
+  };
+
+  it.each(["takeProfit", "stopLoss"] as const)("lets the %s line go as far as the demo does", (side) => {
+    const range = dragRange(side, basis);
+    if (!range) throw new Error("no range");
+    expect(page.EXITS[side]).toMatchObject(range);
+    for (let wanted = -24; wanted <= 24; wanted += 1) {
+      const demo = dragTo(side, RETURN_STEP.times(wanted).toNumber(), basis, range);
+      expect(page.rest(side, wanted)).toEqual({ step: demo.step, why: demo.reason ?? "" });
+    }
+  });
+
+  it("reads what the demo reads on every step", () => {
+    for (let step = -17; step <= 20; step += 1) {
+      const at = priceAtStep(step, basis);
+      const own = page.exit(step);
+      expect([own.price, own.ret, `${own.result} before fees`]).toEqual([price(at), returnText(rounded(returnForPrice(at, basis), 4)), resultAt(at, basis)]);
+    }
   });
 });

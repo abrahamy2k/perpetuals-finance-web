@@ -2325,3 +2325,44 @@ html:not(.js) :is(.pf-dial-focus, .pf-dial-chips) { display: none; }
   .pf-cover-art img { animation: pf-settle 1600ms cubic-bezier(0.16, 1, 0.3, 1) both; }
 }
 @keyframes pf-settle { from { transform: scale(1.04); } }
+
+/* Auto close on the chart, live: two lines over the day's price. The light between them is the room the trade is given. */
+.pf-exit-rows { margin: 0; padding-block: 4px; }
+.pf-exit-rows > div { display: grid; grid-template-columns: 1fr auto; column-gap: 12px; padding-block: 12px; }
+.pf-exit-rows > div + div { border-top: 1px solid rgba(255, 255, 255, 0.12); }
+.pf .pf-exit-rows :is(dt, dd) { margin: 0; color: #fff; font: 500 15px/22px var(--wide); font-variation-settings: "wdth" 125, "wght" 450; font-variant-numeric: tabular-nums; }
+.pf .pf-exit-rows .pf-exit-note { grid-column: 1 / -1; color: var(--soft); font: 400 13px/18px var(--plain); font-variation-settings: "wdth" 100, "wght" 400; text-align: right; }
+.pf-plot { position: relative; height: 220px; margin-top: 12px; border-radius: 16px; overflow: hidden; background: var(--raised); font: 500 12px/16px var(--wide); font-variation-settings: "wdth" 125, "wght" 450; font-variant-numeric: tabular-nums; text-align: left; user-select: none; -webkit-user-select: none; }
+.pf-plot > svg { position: absolute; inset: 0 auto 0 0; width: calc(100% - 72px); height: 100%; }
+.pf-exit-room { position: absolute; inset-inline: 0; background: url("media/grain.webp") 0 0 / 128px, #020f1a url("media/strip.webp") 0 0 / 100% 100% no-repeat; background-blend-mode: soft-light, normal; opacity: 0.42; transition: top 80ms ease-out, height 80ms ease-out; }
+.pf-now { position: absolute; left: calc(100% - 72px); width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: #fff; }
+.pf-ref { position: absolute; inset-inline: 0; height: 1px; background: #fff; opacity: 0.6; transition: opacity 120ms ease-out; }
+.pf-ref[data-lit] { opacity: 1; box-shadow: 0 0 0 1px #ff6a2b; }
+.pf-ref-entry { height: 0; border-top: 1px dashed #fff; background: none; }
+.pf-ref-word { position: absolute; left: 12px; color: rgba(255, 255, 255, 0.8); transition: opacity 120ms ease-out; }
+.pf-exit { position: absolute; inset: 0 0 auto; height: 0; transition: transform 80ms ease-out; }
+.pf-exit::before { content: ""; position: absolute; inset-inline: 0; top: -0.5px; height: 1px; background: #fff; }
+.pf-exit-word { position: absolute; right: 72px; display: flex; gap: 6px; color: #fff; white-space: nowrap; }
+.pf-exit-word { bottom: 3px; padding-inline: 6px 0; background: rgba(7, 24, 36, 0.88); border-radius: 6px; }
+.pf-exit-word[data-under], html:not(.js) [data-exit="stopLoss"] > .pf-exit-word { top: 3px; bottom: auto; }
+.pf-grip { position: absolute; right: 12px; width: 40px; height: 24px; margin-top: -12px; border-radius: 999px; background: linear-gradient(#020f1a, #020f1a) 50% calc(50% - 3px) / 12px 1px no-repeat, linear-gradient(#020f1a, #020f1a) 50% 50% / 12px 1px no-repeat, linear-gradient(#020f1a, #020f1a) 50% calc(50% + 3px) / 12px 1px no-repeat, #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); touch-action: none; transition: scale 100ms ease-out; }
+.pf-grip::after { content: ""; position: absolute; inset: -14px -12px -14px -20px; }
+.js .pf-grip { cursor: ns-resize; }
+.pf-grip[data-held] { scale: 1.12; }
+.pf .pf-grip:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+.pf-chart .pf-finger { top: 0; bottom: auto; left: auto; right: 10px; margin: -22px 0 0; }
+.pf-chart[data-pulling] .pf-finger { opacity: 1; }
+.pf .pf-exit-why { min-height: 36px; margin-top: 10px; color: rgba(255, 255, 255, 0.86); font-size: 14px; line-height: 18px; text-align: left; }
+html:not(.js) .pf-grip { display: none; }
+
+@media (min-width: 720px) {
+  .pf-exits .pf-text { grid-column: 1 / span 6; align-self: center; }
+  .pf-exits .pf-chart { grid-column: 7 / -1; }
+}
+@media (min-width: 1024px) {
+  .pf-exits .pf-text { grid-column: 1 / span 5; }
+  .pf-exits .pf-chart { grid-column: 7 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-exit, .pf-exit-room, .pf-grip { transition: none; }
+}

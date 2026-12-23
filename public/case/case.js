@@ -47,7 +47,40 @@
     };
   }
 
-  if (typeof module !== "undefined") module.exports = { reading, MARKETS };
+  /**
+   * The open SOL long of the demo: $70 at 5X, entry $55.92. Prices in cents. A line rests on round returns, 5% of the
+   * margin apart, which at 5X is 1% of the entry. A stop past the entry keeps part of the gain.
+   */
+  const TRADE = { entry: 5592, mark: 57.332, floor: 45.88307692, margin: 70, size: 350 };
+  const EXITS = {
+    takeProfit: { name: "Take profit", low: 3, high: 20 },
+    stopLoss: { name: "Stop loss", low: -17, high: 2 },
+  };
+  const signed = (value, before, after) => `${Number(value) > 0 ? "+" : Number(value) < 0 ? "−" : ""}${before}${value.replace("-", "")}${after}`;
+
+  /** What a line says on one of its steps: the price it rounds to, and the return and the result at that price. */
+  function exit(step) {
+    const cents = Math.round((TRADE.entry * (100 + step)) / 100);
+    const move = (cents - TRADE.entry) / TRADE.entry;
+    const share = (move * TRADE.size) / TRADE.margin;
+    return {
+      share,
+      price: `$${(cents / 100).toFixed(2)}`,
+      ret: signed((share * 100).toFixed(2), "", "%"),
+      result: signed((move * TRADE.size).toFixed(2), "$", ""),
+    };
+  }
+
+  /** The nearest step a line may rest on, and why it goes no further. A take profit past the scale is typed. */
+  function rest(side, wanted) {
+    const { low, high } = EXITS[side];
+    const step = Math.min(high, Math.max(low, wanted));
+    if (wanted === step || (side === "takeProfit" && wanted > step)) return { step, why: "" };
+    if (side === "takeProfit") return { step, why: "Set it above the current price, $57.33." };
+    return { step, why: wanted < step ? "Set it above $45.89, where it is liquidated." : "Set it below the current price, $57.33." };
+  }
+
+  if (typeof module !== "undefined") module.exports = { reading, MARKETS, exit, rest, EXITS };
   if (typeof document === "undefined") return;
 
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -937,6 +970,188 @@
     });
   }
 
+  /**
+   * Auto close on the chart, live: take profit and stop loss as two lines over the day's price, as in the app. The
+   * lines show the way until somebody takes one. The light between them is the room the trade is given.
+   */
+  function exits(root) {
+    const PLOT = 220;
+    const BEST = 1.15;
+    const WORST = -1.1174359;
+    /** Half a grip, the least between two of them, and how far from one a finger still takes it. */
+    const HALF = 12;
+    const APART = 28;
+    const REACH = 30;
+    const TOUR = [["stopLoss", -18, 2400], ["stopLoss", 2, 2600], ["takeProfit", 20, 1700], ["stopLoss", -5, 700], ["takeProfit", 10, 2200]];
+    const yOf = (share) => (PLOT * (BEST - share)) / (BEST - WORST);
+    const stepAt = (y) => Math.round((BEST - (y / PLOT) * (BEST - WORST)) / 0.05);
+    const plot = root.querySelector("[data-plot]");
+    const kept = root.querySelector("[data-kept]");
+    const floor = root.querySelector("[data-floor]");
+    const entry = root.querySelector("[data-word-entry]");
+    const finger = root.querySelector("[data-finger]");
+    const why = root.querySelector("[data-why]");
+    const toggle = root.querySelector("[data-auto]");
+    const lines = Object.keys(EXITS).map((side) => {
+      const line = root.querySelector(`[data-exit="${side}"]`);
+      return {
+        side,
+        line,
+        step: side === "takeProfit" ? 10 : -5,
+        y: 0,
+        grip: line.querySelector("[data-grip]"),
+        word: line.querySelector(".pf-exit-word"),
+        amount: line.querySelector("[data-amount]"),
+        price: root.querySelector(`[data-price="${side}"]`),
+        result: root.querySelector(`[data-outcome="${side}"]`),
+      };
+    });
+    const [profit, loss] = lines;
+    let auto = !reduce.matches;
+    let inView = false;
+    let timer = 0;
+    let frame = 0;
+    let stop = 0;
+    let drag = null;
+
+    function paint() {
+      for (const each of lines) {
+        const now = exit(each.step);
+        each.y = yOf(now.share);
+        each.line.style.transform = `translateY(${each.y.toFixed(1)}px)`;
+        each.price.textContent = now.price;
+        each.result.textContent = `${now.ret} · ${now.result} before fees`;
+        each.amount.textContent = now.result;
+        each.grip.setAttribute("aria-valuenow", String(Math.round(now.share * 100)));
+        each.grip.setAttribute("aria-valuetext", `${now.price}, ${now.ret}, ${now.result} before fees`);
+      }
+      // Two lines that are close keep their price, and their grips move apart.
+      const middle = (profit.y + loss.y) / 2;
+      const close = loss.y - profit.y < APART;
+      const high = Math.max(HALF, close ? middle - APART / 2 : profit.y);
+      profit.at = high;
+      loss.at = close ? high + APART : loss.y;
+      for (const each of lines) each.grip.style.top = `${(each.at - each.y).toFixed(1)}px`;
+      kept.style.top = `${profit.y.toFixed(1)}px`;
+      kept.style.height = `${(loss.y - profit.y).toFixed(1)}px`;
+      root.style.setProperty("--m", ((loss.y - profit.y) / (yOf(-0.85) - yOf(1))).toFixed(3));
+      // Words stand away from the entry, and on the other side where the edge or liquidation leaves them no room.
+      profit.word.toggleAttribute("data-under", profit.y < 24);
+      loss.word.toggleAttribute("data-under", loss.y <= yOf(-0.8974359) - 24);
+      // The entry's words give way to those of the stop, never the other way round.
+      const top = entry.offsetTop;
+      const under = loss.y + 3 < top + 18 && loss.y + 21 > top;
+      entry.style.opacity = under && entry.offsetLeft + entry.offsetWidth + 6 > loss.word.offsetLeft ? "0" : "";
+    }
+
+    function ask(each, wanted) {
+      const { step, why: reason } = rest(each.side, wanted);
+      if (why.textContent !== reason) why.textContent = reason;
+      floor.toggleAttribute("data-lit", each === loss && wanted < step);
+      if (step === each.step) return;
+      each.step = step;
+      paint();
+    }
+
+    function tour() {
+      clearTimeout(timer);
+      if (!auto || !inView) return;
+      const [side, to, wait] = TOUR[stop];
+      stop = (stop + 1) % TOUR.length;
+      const each = lines.find((line) => line.side === side);
+      const from = each.step;
+      const began = performance.now() + 260;
+      const length = 420 + Math.abs(to - from) * 55;
+      root.dataset.pulling = "";
+      finger.style.top = `${each.at.toFixed(1)}px`;
+      const pull = (time) => {
+        const t = clamp((time - began) / length, 0, 1);
+        ask(each, Math.round(from + (to - from) * (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2)));
+        finger.style.top = `${each.at.toFixed(1)}px`;
+        if (t < 1) frame = requestAnimationFrame(pull);
+        else {
+          delete root.dataset.pulling;
+          timer = setTimeout(tour, wait);
+        }
+      };
+      frame = requestAnimationFrame(pull);
+    }
+
+    /** Hands the lines to the reader, or back to themselves. */
+    function hand(over) {
+      if (auto === !over) return;
+      auto = !over;
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      delete root.dataset.pulling;
+      toggle.firstElementChild.textContent = auto ? "Pause" : "Play";
+      // Spoken only once the reader is the one who moves them.
+      why.setAttribute("aria-live", over ? "polite" : "off");
+      if (auto) {
+        stop = 0;
+        tour();
+      }
+    }
+
+    function release(event) {
+      if (drag?.pointer !== event.pointerId) return;
+      delete drag.each.grip.dataset.held;
+      drag = null;
+    }
+
+    for (const each of lines) {
+      const { grip, side } = each;
+      const { name, low, high } = EXITS[side];
+      grip.setAttribute("role", "slider");
+      grip.setAttribute("aria-label", `${name} line, live example`);
+      grip.setAttribute("aria-orientation", "vertical");
+      grip.setAttribute("aria-valuemin", String(low * 5));
+      grip.setAttribute("aria-valuemax", String(high * 5));
+      grip.tabIndex = 0;
+      grip.addEventListener("keydown", (event) => {
+        const by = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 5, PageDown: -5 }[event.key];
+        const to = by ? each.step + by : { Home: low, End: high }[event.key];
+        if (to === undefined) return;
+        hand(true);
+        ask(each, to);
+        event.preventDefault();
+      });
+      grip.addEventListener("focus", () => {
+        if (grip.matches(":focus-visible")) hand(true);
+      });
+    }
+    plot.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || drag || !event.target.closest("[data-grip]")) return;
+      hand(true);
+      const y = event.clientY - plot.getBoundingClientRect().top;
+      // The nearest one, so two that are close never fight over the finger.
+      const each = Math.abs(profit.at - y) <= Math.abs(loss.at - y) ? profit : loss;
+      if (Math.abs(each.at - y) > REACH) return;
+      plot.setPointerCapture(event.pointerId);
+      drag = { each, pointer: event.pointerId, offset: each.y - y };
+      each.grip.dataset.held = "";
+      ask(each, each.step);
+    });
+    plot.addEventListener("pointermove", (event) => {
+      if (drag?.pointer !== event.pointerId) return;
+      ask(drag.each, stepAt(event.clientY - plot.getBoundingClientRect().top + drag.offset));
+    });
+    plot.addEventListener("pointerup", release);
+    plot.addEventListener("pointercancel", release);
+    toggle.addEventListener("click", () => hand(auto));
+    toggle.hidden = reduce.matches;
+
+    paint();
+    new ResizeObserver(paint).observe(plot);
+    new IntersectionObserver(([seen]) => {
+      inView = seen.isIntersecting;
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+      delete root.dataset.pulling;
+      if (inView) timer = setTimeout(tour, 900);
+    }, { threshold: 0.6 }).observe(root.querySelector("[data-sheet]"));
+  }
+
   /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
   const under = new Set();
   const nav = new IntersectionObserver((entries) => {
@@ -945,7 +1160,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();
