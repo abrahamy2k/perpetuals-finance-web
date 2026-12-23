@@ -47,8 +47,7 @@ describe("Leverage sheet", () => {
     const { slider } = setup();
     for (let i = 0; i < 14; i += 1) fireEvent.keyDown(slider, { key: "ArrowRight" });
     expect(slider.getAttribute("aria-valuenow")).toBe("19");
-    expect(screen.getByText("Caution")).toBeTruthy();
-    expect(screen.getByText("Under 5% from liquidation.")).toBeTruthy();
+    expect(screen.getByText("Caution · under 5%")).toBeTruthy();
     fireEvent.keyDown(slider, { key: "Home" });
     expect(slider.getAttribute("aria-valuenow")).toBe("1");
   });

@@ -79,29 +79,25 @@ describe("Add margin chips", () => {
 describe("the preview and Safe's rule", () => {
   const rule = "Safe needs at least 5.5% to liquidation and under 45% lost";
 
-  it("Leave Danger $27: two lines on the card, the State row keeps Caution's threshold, no Safe rule", () => {
+  it("Leave Danger $27: the card reads the position after it, with Caution's threshold and no Safe rule", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
-    const phrase = screen.getByText("to liquidation").parentElement;
-    expect(phrase?.textContent).toBe("2.9%to liquidation");
-    expect(phrase?.className).toContain("whitespace-nowrap");
-    expect(screen.getByText("· under 5% to liquidation").parentElement?.textContent).toBe("Caution· under 5% to liquidation");
-    const state = screen.getByText("State").nextElementSibling;
-    expect(state?.textContent).toBe("Danger→ to Caution · under 5%");
+    expect(screen.getByText("to liquidation").parentElement?.parentElement?.textContent).toBe("2.9%to liquidationat $0.2087");
+    // Said once aloud, with where the position is now.
+    expect(screen.getByText("2.9% to liquidation. Liquidation price $0.2087. Caution, under 5% to liquidation. Before, 1.5%.")).toBeTruthy();
     expect(screen.queryByText(rule)).toBeNull();
     // Caution never stands alone on this sheet.
-    for (const node of screen.queryAllByText(/Caution/)) expect(node.textContent).toMatch(/Caution ?· under 5%/);
-    expect(screen.getByText("Liquidation at $0.2087")).toBeTruthy();
+    for (const node of screen.queryAllByText(/Caution/)) expect(node.textContent).toMatch(/Caution( ·|,) under 5%/);
     expect(screen.getByText("8.8X")).toBeTruthy();
-    // Two key value rows only, Leverage and State: the card already says where liquidation is.
-    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Leverage", "State"]);
+    // One row under the card: the card says the state and where liquidation is.
+    expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Leverage"]);
   });
 
   it("Reach Safe $171: Safe's rule under the card, gone once the amount is typed", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Reach Safe $171" }));
     expect(screen.getByText(rule)).toBeTruthy();
-    expect(screen.getByText("State").nextElementSibling?.textContent).toBe("Danger→ to Safe");
+    expect(screen.getByText("Safe")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.queryByText(rule)).toBeNull();
   });
@@ -370,10 +366,10 @@ describe("the before marker on the Add margin track", () => {
     fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
     expect(marker(document.body)?.className).toContain("border-risk-danger");
   });
-  it("sets the whole Caution label in one style on the card", () => {
+  it("sets the whole Caution label in one line on the card", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
-    expect(screen.getByText("· under 5% to liquidation").className).toBe("");
+    expect(screen.getByText("Caution · under 5%").className).toContain("text-text-secondary");
   });
 });
 

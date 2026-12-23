@@ -61,8 +61,41 @@ export function rowStateLabel(assessment: RiskAssessment): string | undefined {
   return assessment.reason === "bufferUnder50" ? "Caution · over half lost" : "Caution · under 5%";
 }
 
+/** The state under the meter. Its cause is there only when the figure beside it does not say it. */
+export function meterStateLabel(assessment: RiskAssessment): string {
+  if (assessment.state === "danger") return assessment.reason === "bufferUnder20" ? "Danger · over 80% lost" : "Danger";
+  return rowStateLabel(assessment) ?? "Safe";
+}
+
+/**
+ * A long at 1X, or one whose margin has grown to its size, can only be liquidated at zero: it has no liquidation price
+ * and all of the price between the two.
+ */
+export function hasLiquidationPrice(liquidation: Decimal): boolean {
+  return liquidation.greaterThan(0);
+}
+
+/** The distance, as every reading of a position shows it. */
+export function distanceText(distance: Decimal, liquidation: Decimal): string {
+  return hasLiquidationPrice(liquidation) ? riskPercent(distance) : "100%";
+}
+
+/** A liquidation price in a row of its own. */
+export function liquidationText(liquidation: Decimal, direction: Direction): string {
+  return hasLiquidationPrice(liquidation) ? liquidationPrice(liquidation, direction) : "None";
+}
+
+/** The reading as one sentence, for a screen reader: what the figure, its two lines and the state say together. */
+export function readingSentence(distance: Decimal, liquidation: Decimal, direction: Direction, assessment: RiskAssessment): string {
+  const where = hasLiquidationPrice(liquidation) ? `Liquidation price ${liquidationPrice(liquidation, direction)}` : "No liquidation price";
+  const cause = assessment.state === "caution" ? `, ${cautionThreshold(assessment)}` : assessment.reason === "bufferUnder20" ? ", over 80% lost" : "";
+  const word = assessment.state === "safe" ? "Safe" : assessment.state === "caution" ? "Caution" : "Danger";
+  return `${distanceText(distance, liquidation)} to liquidation. ${where}. ${word}${cause}.`;
+}
+
 /** One phrase where the distance and the price share a line (ticket, rows): "19.5% to liquidation at $150.55". */
 export function distanceLine(distance: Decimal, liquidation: Decimal, direction: Direction): string {
+  if (!hasLiquidationPrice(liquidation)) return `${distanceText(distance, liquidation)} to liquidation`;
   return `${riskPercent(distance)} to liquidation at ${liquidationPrice(liquidation, direction)}`;
 }
 

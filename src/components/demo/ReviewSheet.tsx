@@ -4,7 +4,6 @@ import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { dollars, liquidationPrice, price, riskPercent } from "@/core/format";
-import { riskWord } from "@/core/leverage";
 import type { LiveMarket } from "@/core/live";
 import { openTimeline } from "@/core/openMoment";
 import type { OrderFlowEvent, OrderFlowState, OrderOutcome } from "@/core/orderFlow";
@@ -17,8 +16,9 @@ import { CoinMark } from "./CoinMark";
 import { Glyph } from "./Glyph";
 import { DistanceCard, DistanceReading } from "./DistanceMeter";
 import { HoldButton } from "./HoldButton";
+import { fittingSize } from "./fittingSize";
 import { useReduceMotion } from "./motion";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
 import { hush } from "./sheetStack";
 import { useAnswer } from "./useAnswer";
 
@@ -175,6 +175,8 @@ function ReviewFlow({
   }, [resolution]);
 
   const completed = state.type === "completed" ? state.outcome : undefined;
+  // Once the order is sent the sheet keeps its words until it is gone: this very order may count as another by then.
+  const notice = useStill(secondPosition, state.type === "submitting" || completed !== undefined);
   const reduce = useReduceMotion();
   const [covered, setCovered] = useState(false);
   useEffect(() => {
@@ -257,29 +259,27 @@ function ReviewFlow({
       {covered ? null : (
         <div key="sheet" inert={held} aria-hidden={held || undefined} className={held ? "absolute inset-x-0 bottom-0" : undefined}>
           <section className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-16 rounded-[38px] px-16 pt-16 pb-24">
-            <SheetHeader id={held ? "review-title-before" : "review-title"} title="Review order" onClose={leaveSheet} sending={state.type === "submitting"} />
-            <div className="flex items-center justify-between pt-8">
-              <span className="flex items-center gap-12">
+            <SheetHeader id={held ? "review-title-before" : "review-title"} title="Review" onClose={leaveSheet} sending={state.type === "submitting"} />
+            <div className="@container flex items-center justify-between gap-12 pt-8">
+              <span className="flex shrink-0 items-center gap-12 whitespace-nowrap">
                 <CoinMark mark={market.mark} size={32} />
                 <span className="flex flex-col">
                   <span className="type-wide-caption text-text-secondary">{market.symbol}</span>
                   <span className="type-wide-ticker text-text-primary">{side === "long" ? "Long" : "Short"}</span>
                 </span>
               </span>
-              <span className="type-wide-balance text-text-primary">{margin}</span>
+              {/* Beside the mark, the two gaps and the market's name, about 11 px a letter. */}
+              <span className="type-wide-balance text-text-primary" style={{ fontSize: fittingSize(margin, 56 + market.symbol.length * 11) }}>
+                {margin}
+              </span>
             </div>
             <dl className="flex flex-col gap-12 border-b border-border-subtle pb-16">
               <Row term="Leverage" detail={`${shown.leverage}X`} />
               <Row term="Size" detail={dollars(shown.size)} />
+              <Row term={limit ? "Limit price" : "Price"} detail={price(shown.entryPrice)} />
               <Row term="Fee" detail={dollars(shown.fee)} />
             </dl>
-            <DistanceCard
-              distance={shown.distanceToLiquidation}
-              state={shown.assessment.state}
-              liquidation={shown.liquidationPrice}
-              direction={shown.direction}
-              header={{ label: shown.kind.type === "limit" ? "Limit price" : `${market.symbol} price`, value: price(shown.entryPrice) }}
-            />
+            <DistanceCard distance={shown.distanceToLiquidation} assessment={shown.assessment} liquidation={shown.liquidationPrice} direction={shown.direction} />
             {shown.autoClose.takeProfit || shown.autoClose.stopLoss ? (
               <dl className="flex flex-col gap-12">
                 {shown.autoClose.takeProfit ? <Row term="Take profit" detail={price(shown.autoClose.takeProfit)} /> : null}
@@ -288,9 +288,9 @@ function ReviewFlow({
             ) : null}
             {note ? <InlineNote>{note}</InlineNote> : null}
             {blocked && !(refused && refusal && state.type === "rejected") ? <InlineNote>{blocked}</InlineNote> : null}
-            {secondPosition && !note && !blocked ? <InlineNote>{secondPosition}</InlineNote> : null}
+            {notice && !note && !blocked ? <InlineNote>{notice}</InlineNote> : null}
             <p className="type-wide-caption text-text-primary">
-              You can lose your full {dollars(shown.margin)} margin on this position, quickly. Prices and funding change all the time.
+              You can lose the full {margin}, quickly.
             </p>
             {stale && !busy ? <StaleWrites /> : null}
             {danger && !move && !busy ? (
@@ -384,20 +384,14 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
         </h2>
         {/* The reading stands where Position detail's card holds it, so View position moves it and changes nothing in it. */}
         <div className="px-[17px]">
-          <p className="sr-only">
-            {riskPercent(preview.distanceToLiquidation)} to liquidation, {riskWord(state)}
-          </p>
-          <div aria-hidden="true">
-            <DistanceReading
-              distance={preview.distanceToLiquidation}
-              assessment={preview.assessment}
-              liquidation={preview.liquidationPrice}
-              direction={preview.direction}
-              entryGap={preview.distanceToLiquidation}
-              reason={preview.assessment.reason === "distanceUnder2" ? "Under 2% from liquidation." : undefined}
-              born={born}
-            />
-          </div>
+          <DistanceReading
+            distance={preview.distanceToLiquidation}
+            assessment={preview.assessment}
+            liquidation={preview.liquidationPrice}
+            direction={preview.direction}
+            entryGap={preview.distanceToLiquidation}
+            born={born}
+          />
         </div>
         <dl className={`flex flex-col gap-16 border-t border-border-subtle px-[17px] pt-24 ${born ? "demo-open-follow" : ""}`}>
           <Row term="Size" detail={dollars(preview.size)} />

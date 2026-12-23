@@ -1,14 +1,14 @@
 "use client";
 
+import { MeterTrack, ReadingLayout, StateLine } from "./DistanceMeter";
 import { openSheet } from "./Sheet";
 import { sheetsChanged } from "./sheetStack";
-import { meterAxes } from "@/core/meterStyle";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Decimal } from "@/core/decimal";
 import { DEMO_RULES } from "@/core/demoData";
 import type { LeverageHaptic, LeverageReading } from "@/core/leverage";
-import { leverageChips, leverageHaptic, leverageReadings, riskWord } from "@/core/leverage";
+import { leverageChips, leverageHaptic, leverageReadings } from "@/core/leverage";
 import type { RiskState } from "@/core/risk";
 import type { OrderTicket } from "@/core/ticket";
 import type { TradingRules } from "@/core/types";
@@ -254,77 +254,40 @@ function LeveragePanel({
 }
 
 /**
- * The reading card: state word, distance, meter, liquidation price and the reason line. The word,
- * the Danger triangle and the reason are one unit: they swap together at the midpoint of the 240 ms
- * step and share one cross fade, so the card never pairs one state's word with another's reason.
+ * The reading card. At Safe it is the figure and the meter; with a warning the state line comes under them and the card
+ * grows by it. The words swap at the midpoint of the 240 ms step and share one cross fade.
  */
 function ReadingCard({ reading, reduceMotion }: { readonly reading: LeverageReading; readonly reduceMotion: boolean }) {
-  const [shown, setShown] = useState<RiskState>(reading.state);
+  const [shown, setShown] = useState({ state: reading.state, label: reading.stateLabel });
   const [last, setLast] = useState<RiskState>(reading.state);
   const [swap, setSwap] = useState(0);
   if (reading.state !== last) {
-    // A crossing starts the cross fade now; the new word and reason arrive at its midpoint.
+    // A crossing starts the cross fade now; the new words arrive at its midpoint.
     setLast(reading.state);
     setSwap(swap + 1);
   }
 
+  const { state, stateLabel: label } = reading;
   useEffect(() => {
-    if (reading.state === shown) return;
-    const timer = window.setTimeout(() => setShown(reading.state), reduceMotion ? 0 : 120);
+    const timer = window.setTimeout(() => setShown({ state, label }), reduceMotion ? 0 : 120);
     return () => window.clearTimeout(timer);
-  }, [reading.state, shown, reduceMotion]);
+  }, [state, label, reduceMotion]);
 
-  const state = reduceMotion ? reading.state : shown;
-  const danger = state === "danger";
-  const reason = state === "safe" ? "" : state === "caution" ? "Under 5% from liquidation." : "Under 2% from liquidation.";
-
+  const line = reduceMotion ? { state, label } : shown;
   return (
-    <div className="demo-leverage-grow shrink-0 overflow-hidden rounded-[16px] bg-bg-raised px-16 py-12" style={{ height: cardHeight(reading.state) }}>
-      <div className="flex h-24 items-center justify-between">
-        <span key={`word-${swap}`} className={`${swap > 0 && !reduceMotion ? "demo-state-swap " : ""}flex items-center gap-6 type-body-strong ${danger ? "text-[var(--color-risk-danger)]" : "text-text-secondary"}`}>
-          {danger ? <DangerTriangle /> : null}
-          {riskWord(state)}
-        </span>
-        <span className="flex items-baseline gap-8">
-          <span className="inline-block w-[69px] overflow-hidden text-right">
-            <span
-              className="demo-distance-figure text-[20px] leading-[24px] whitespace-nowrap"
-              style={{ fontVariationSettings: meterAxes(reading.state) }}
-            >
-              {reading.distance}
-            </span>
-          </span>
-          <span className="type-body-default text-text-secondary">to liquidation</span>
-        </span>
-      </div>
-      <div className="relative mt-8 mb-4 h-20" aria-hidden="true">
-        <i className="absolute inset-x-0 top-[9.5px] h-px bg-risk-track" />
-        <i className="absolute top-[7px] left-[10%] h-6 w-px bg-risk-tick" />
-        <i className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
-        <i
-          className="demo-meter-fill absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
-          style={{ transform: `scaleX(${reading.meter})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
-        />
-        <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
-        <i
-          className="demo-meter-dot absolute top-[7px] -ml-[3px] size-6 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-raised)]"
-          style={{ left: `calc(2px + (100% - 2px) * ${reading.meter})` }}
-        />
-      </div>
-      <p className="type-body-default mt-4 text-text-secondary">Liquidation at {reading.liquidation}</p>
-      <p key={`reason-${swap}`} className={`${swap > 0 && !reduceMotion ? "demo-state-swap " : ""}type-body-default mt-8 min-h-20 text-text-secondary`}>
-        {reason}
-      </p>
+    <div className="demo-leverage-grow shrink-0 overflow-hidden rounded-[16px] bg-bg-raised p-16" style={{ height: cardHeight(state) }}>
+      <ReadingLayout
+        size="sheet"
+        state={state}
+        figure={reading.distance}
+        liquidation={reading.liquidation}
+        meter={<MeterTrack to={reading.meter} state={state} moves />}
+        line={
+          <div key={swap} className={`h-16 ${swap > 0 && !reduceMotion ? "demo-state-swap" : ""}`}>
+            {line.state === "safe" ? null : <StateLine state={line.state}>{line.label}</StateLine>}
+          </div>
+        }
+      />
     </div>
-  );
-}
-
-function DangerTriangle() {
-  return (
-    <svg viewBox="0 0 16 16" width={16} height={16} aria-hidden="true">
-      <path d="M8 1.6l7 12.4H1z" fill="var(--color-risk-danger)" />
-      <path d="M8 6v4" stroke="var(--color-bg-canvas)" strokeWidth={1.6} strokeLinecap="round" />
-      <circle cx={8} cy={12} r={0.9} fill="var(--color-bg-canvas)" />
-    </svg>
   );
 }

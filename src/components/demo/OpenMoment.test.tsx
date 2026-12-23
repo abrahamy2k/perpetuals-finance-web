@@ -78,9 +78,9 @@ describe("the result of a position that opened", () => {
     const result = document.querySelector<HTMLElement>("[data-opened]");
     expect(result?.dataset.opened).toBe("safe");
     const words = within(result as HTMLElement);
-    expect(words.getByText("19.5% to liquidation, Safe")).toBeTruthy();
+    expect(words.getByText("19.5% to liquidation. Liquidation price $150.55. Safe.")).toBeTruthy();
     expect(words.getByText("19.5%").closest(".demo-open-land")).toBeTruthy();
-    expect(words.getByText("Liquidation at $150.55")).toBeTruthy();
+    expect(words.getByText("at $150.55")).toBeTruthy();
     expect(words.queryByText("Liquidation price")).toBeNull();
     expect(result?.querySelector(".demo-icon")).toBeNull();
     expect(result?.querySelector(".demo-meter-born")).toBeTruthy();
@@ -90,7 +90,7 @@ describe("the result of a position that opened", () => {
   it("keeps the sheet under it, out of reach, only until it is covered, and never starts the draw again", () => {
     order();
     const drawn = document.querySelector(".demo-meter-born");
-    expect(document.querySelector("dialog[open] [inert]")?.textContent).toContain("Review order");
+    expect(document.querySelector("dialog[open] [inert]")?.textContent).toContain("Review");
     expect(screen.queryByRole("button", { name: /^Opening long/ })).toBeNull();
     wait(160);
     expect(document.querySelector("dialog[open] [inert]")).toBeNull();

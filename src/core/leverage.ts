@@ -1,5 +1,6 @@
 import type { Decimal } from "./decimal";
-import { dollars, liquidationPrice, riskPercent } from "./format";
+import { distanceText, hasLiquidationPrice, meterStateLabel } from "./copy";
+import { dollars, liquidationPrice } from "./format";
 import type { RiskState } from "./risk";
 import { meterPosition } from "./risk";
 import type { OrderTicket } from "./ticket";
@@ -14,23 +15,19 @@ import type { TradingRules } from "./types";
 export interface LeverageReading {
   readonly leverage: number;
   readonly size: string;
-  readonly liquidation: string;
+  /** The liquidation price; none for a long at 1X. */
+  readonly liquidation: string | undefined;
   readonly distance: string;
   readonly state: RiskState;
+  /** The line under the meter. The card has none at Safe. */
+  readonly stateLabel: string;
   /** Meter marker position, 0 to 1 over 0 to 20% (pinned at the far end beyond). */
   readonly meter: number;
-  /** Reason line, reserved slot: empty at Safe. */
-  readonly reason: string;
   /** What the slider reads aloud. */
   readonly valueText: string;
 }
 
 const WORD: Record<RiskState, string> = { safe: "Safe", caution: "Caution", danger: "Danger" };
-const REASON: Record<RiskState, string> = {
-  safe: "",
-  caution: "Under 5% from liquidation.",
-  danger: "Under 2% from liquidation.",
-};
 
 export function riskWord(state: RiskState): string {
   return WORD[state];
@@ -41,8 +38,8 @@ export function leverageReadings(ticket: OrderTicket, margin: Decimal, rules: Tr
   for (let leverage = 1; leverage <= ticket.market.maxLeverage; leverage += 1) {
     const preview = orderPreview({ ...ticket, amountMode: "margin", leverage }, margin, rules);
     const state = preview.assessment.state;
-    const liquidation = liquidationPrice(preview.liquidationPrice, ticket.direction);
-    const distance = riskPercent(preview.distanceToLiquidation);
+    const liquidation = hasLiquidationPrice(preview.liquidationPrice) ? liquidationPrice(preview.liquidationPrice, ticket.direction) : undefined;
+    const distance = distanceText(preview.distanceToLiquidation, preview.liquidationPrice);
     const side = ticket.direction === "long" ? "below" : "above";
     readings.push({
       leverage,
@@ -51,8 +48,8 @@ export function leverageReadings(ticket: OrderTicket, margin: Decimal, rules: Tr
       distance,
       state,
       meter: meterPosition(preview.distanceToLiquidation).fraction.toNumber(),
-      reason: REASON[state],
-      valueText: `${leverage}X. Liquidation price ${liquidation}, ${distance} ${side}. ${WORD[state]}.`,
+      stateLabel: meterStateLabel(preview.assessment),
+      valueText: `${leverage}X. ${liquidation ? `Liquidation price ${liquidation}, ${distance} ${side}` : "No liquidation price"}. ${WORD[state]}.`,
     });
   }
   return readings;

@@ -167,7 +167,7 @@ describe("review and result", () => {
     expect(screen.getByRole("button", { name: "Review" }).hasAttribute("disabled")).toBe(true);
     type("70");
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
-    expect(screen.getByText("You can lose your full $70.00 margin on this position, quickly. Prices and funding change all the time.")).toBeTruthy();
+    expect(screen.getByText("You can lose the full $70, quickly.")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Open long · $70" }));
     expect(screen.getByRole("button", { name: "Opening long…" }).hasAttribute("disabled")).toBe(true);
     act(() => vi.advanceTimersByTime(1200));

@@ -171,7 +171,7 @@ describe("Caution label with its threshold", () => {
       />,
     );
     const card = screen.getByRole("region", { name: "Distance to liquidation" });
-    expect(card.textContent).toContain("Caution· under 5% to liquidation");
+    expect(card.textContent).toContain("Caution · under 5%");
     expect(card.textContent).not.toContain("Under 5% from liquidation.");
   });
 });

@@ -1,34 +1,42 @@
-import type { CSSProperties } from "react";
-import { cautionThreshold } from "@/core/copy";
-import { meterAxes } from "@/core/meterStyle";
+import type { CSSProperties, ReactNode } from "react";
+import { distanceText, hasLiquidationPrice, meterStateLabel, readingSentence } from "@/core/copy";
 import type { Decimal } from "@/core/decimal";
-import { liquidationPrice, riskPercent } from "@/core/format";
-import { riskWord } from "@/core/leverage";
+import { liquidationPrice } from "@/core/format";
+import { meterAxes } from "@/core/meterStyle";
 import type { OpenTimeline } from "@/core/openMoment";
 import type { RiskAssessment, RiskState } from "@/core/risk";
 import { meterPosition } from "@/core/risk";
 import type { Direction } from "@/core/types";
 import { DangerGlyph } from "./Sheet";
 
+/** Where a distance falls on the scale, 0 to 1 over 0 to 20% of the price. */
+const at = (gap: Decimal) => meterPosition(gap).fraction.toNumber();
+/** The same, from the liquidation line, which is 2 px wide. */
+const left = (fraction: number) => `calc(2px + (100% - 2px) * ${fraction})`;
+
 /**
- * The Distance meter track: the line at the left, ticks at 2% and 5%, the fill and the
- * marker at the distance, over 0 to 20% of the mark. Optional: the entry tick (an open position) and a
- * hollow marker where the position was before an edit (Add margin).
+ * The Distance meter track: the liquidation line at the left for a long and for a short, since it measures distance and
+ * not price; ticks at 2% and 5%, the fill and the marker at the distance, over 0 to 20%. Optional: the entry tick (an
+ * open position) and a hollow marker where the position was before an edit (Add margin).
  */
 export function MeterTrack({
-  distance,
+  to,
   state,
-  entryGap,
+  entry,
   before,
   beforeState,
+  moves = false,
   born,
 }: {
-  readonly distance: Decimal;
+  /** The marker, 0 to 1. */
+  readonly to: number;
   readonly state: RiskState;
-  readonly entryGap?: Decimal | undefined;
-  readonly before?: Decimal | undefined;
+  readonly entry?: number | undefined;
+  readonly before?: number | undefined;
   /** The before marker takes Danger's colour only when the position was in Danger; Caution has no colour. */
   readonly beforeState?: RiskState | undefined;
+  /** The marker follows a ruler under the finger, so it glides from one step to the next. */
+  readonly moves?: boolean;
   /**
    * The position has just opened: the fill and the marker travel to the distance once, on this timeline, and the
    * ticks they pass answer. The scale (track, ticks, liquidation line) is still from the first frame.
@@ -36,8 +44,6 @@ export function MeterTrack({
   readonly born?: OpenTimeline | undefined;
 }) {
   const danger = state === "danger";
-  const at = (gap: Decimal) => meterPosition(gap).fraction.toNumber();
-  const fraction = at(distance);
   const passed = (threshold: "2" | "5") => born?.crossings.find((crossing) => crossing.threshold === threshold)?.atMs;
   const timeline = born
     ? ({
@@ -56,160 +62,149 @@ export function MeterTrack({
       <i data-meter={passed("5") === undefined ? undefined : "tick-5"} className="absolute top-[7px] left-[25%] h-6 w-px bg-risk-tick" />
       <i
         data-meter="fill"
-        className="absolute top-[9.5px] right-0 left-[2px] h-px origin-left"
-        style={{ transform: `scaleX(${fraction})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
+        className={`absolute top-[9px] right-0 left-[2px] h-2 origin-left ${moves ? "demo-meter-fill" : ""}`}
+        style={{ transform: `scaleX(${to})`, backgroundColor: danger ? "var(--color-risk-danger)" : "var(--color-text-secondary)" }}
       />
-      {entryGap ? (
-        <i data-meter="entry" className="absolute top-[4px] h-12 w-px bg-text-secondary" style={{ left: `calc(2px + (100% - 2px) * ${at(entryGap)})` }} />
-      ) : null}
+      {entry === undefined ? null : <i data-meter="entry" className="absolute top-[4px] h-12 w-px bg-text-secondary" style={{ left: left(entry) }} />}
       <i className={`absolute left-0 w-[2px] bg-text-primary ${danger ? "top-0 h-20" : "top-[3px] h-[14px]"}`} />
-      {before ? (
+      {before === undefined ? null : (
         <i
-          className={`absolute top-[6px] -ml-[4px] size-8 rounded-full border-[1.5px] bg-bg-raised ${beforeState === "danger" ? "border-risk-danger" : "border-text-secondary"}`}
           data-before-state={beforeState}
-          style={{ left: `calc(2px + (100% - 2px) * ${at(before)})` }}
+          className={`absolute top-[5px] -ml-[5px] size-10 rounded-full border-2 bg-bg-canvas shadow-[0_0_0_2px_var(--color-bg-canvas)] ${beforeState === "danger" ? "border-risk-danger" : "border-text-secondary"}`}
+          style={{ left: left(before) }}
         />
-      ) : null}
+      )}
       <i
         data-meter="marker"
-        className="absolute top-[7px] -ml-[3px] size-6 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-raised)]"
-        style={{ left: `calc(2px + (100% - 2px) * ${fraction})` }}
+        className={`absolute top-[5px] -ml-[5px] size-10 rounded-full bg-text-primary shadow-[0_0_0_2px_var(--color-bg-canvas)] ${moves ? "demo-meter-dot" : ""}`}
+        style={{ left: left(to) }}
       />
     </div>
   );
 }
 
+/** The state under the meter: the triangle and the heat colour only for Danger, grey otherwise. */
+export function StateLine({ state, children }: { readonly state: RiskState; readonly children: string }) {
+  return (
+    <span className={`type-wide-caption flex items-center gap-6 ${state === "danger" ? "text-risk-danger" : "text-text-secondary"}`}>
+      {state === "danger" ? <DangerGlyph className="shrink-0" /> : null}
+      {children}
+    </span>
+  );
+}
+
 /**
- * The full reading of a position's distance: the figure at its state's width, the state, the meter and the
- * liquidation price. Position detail's card holds it, and the result of an order shows it first, drawn once
- * (`born`). It is one object in both places, so it can travel from one to the other.
+ * One reading of the distance, the same on every surface: the figure in its state's width, beside it what it is and
+ * the price it is measured to, the meter, and the state. Where they do not fit beside each other, at the largest text,
+ * the two lines go under the figure.
+ */
+export function ReadingLayout({
+  size,
+  state,
+  figure,
+  liquidation,
+  meter,
+  line,
+  figureClass = "",
+}: {
+  /** In a sheet, 36; on the position and on its result, 44. */
+  readonly size: "sheet" | "screen";
+  readonly state: RiskState;
+  readonly figure: string;
+  readonly liquidation: string | undefined;
+  readonly meter: ReactNode;
+  readonly line?: ReactNode;
+  readonly figureClass?: string;
+}) {
+  return (
+    <div aria-hidden="true" className="flex flex-col gap-12">
+      <p className="flex flex-wrap items-center gap-x-12">
+        <span
+          data-meter-state={state}
+          className={`demo-distance-figure whitespace-nowrap text-text-primary ${size === "sheet" ? "text-[36px] leading-[40px]" : "text-[44px] leading-[52px]"} ${figureClass}`}
+          style={{ fontVariationSettings: meterAxes(state) }}
+        >
+          {figure}
+        </span>
+        <span className="type-wide-caption flex flex-col text-text-secondary">
+          <span>to liquidation</span>
+          {liquidation ? <span>at {liquidation}</span> : null}
+        </span>
+      </p>
+      {meter}
+      {line}
+    </div>
+  );
+}
+
+/**
+ * The reading of a position, or of the one an order would open. Position detail's card holds it, and the result of an
+ * order shows it first, drawn once (`born`): it is one object in both places, so it can travel from one to the other.
  */
 export function DistanceReading({
+  size = "screen",
   distance,
   assessment,
   liquidation,
   direction,
   entryGap,
-  reason,
+  before,
   born,
+  quiet = false,
 }: {
+  readonly size?: "sheet" | "screen";
   readonly distance: Decimal;
   readonly assessment: RiskAssessment;
   readonly liquidation: Decimal;
   readonly direction: Direction;
   readonly entryGap?: Decimal | undefined;
-  /** Danger's reason line. Caution states its threshold in the label. */
-  readonly reason?: string | undefined;
+  /** Where the position is now, beside where an edit would leave it. */
+  readonly before?: { readonly distance: Decimal; readonly liquidation: Decimal; readonly state: RiskState } | undefined;
   readonly born?: OpenTimeline | undefined;
+  /** Something else on the screen says it aloud. */
+  readonly quiet?: boolean;
 }) {
-  const state = assessment.state;
+  const { state } = assessment;
   const land = born ? ({ "--open-land": `${born.landAtMs}ms`, "--open-follow": `${born.followAtMs}ms` } as CSSProperties) : undefined;
   return (
-    <div data-distance-reading className="flex flex-col gap-8" style={land}>
-      <p className={`flex items-baseline gap-8 ${born ? "demo-open-land" : ""}`}>
-        <span className="demo-distance-figure text-[44px] leading-[52px] text-text-primary" style={{ fontVariationSettings: meterAxes(state) }}>
-          {riskPercent(distance)}
-        </span>
-        <span className="type-body-default text-text-secondary">to liquidation</span>
-      </p>
-      <div className={born ? "demo-open-follow" : undefined}>
-        <StateWord state={state} threshold={cautionThreshold(assessment)} />
-      </div>
-      {reason ? <p className={`type-wide-caption text-text-secondary ${born ? "demo-open-follow" : ""}`}>{reason}</p> : null}
-      <MeterTrack distance={distance} state={state} entryGap={entryGap} born={born} />
-      <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(liquidation, direction)}</p>
+    <div data-distance-reading style={land}>
+      {quiet ? null : (
+        <p className="sr-only">
+          {readingSentence(distance, liquidation, direction, assessment)}
+          {before ? ` Before, ${distanceText(before.distance, before.liquidation)}.` : ""}
+        </p>
+      )}
+      <ReadingLayout
+        size={size}
+        state={state}
+        figure={distanceText(distance, liquidation)}
+        liquidation={hasLiquidationPrice(liquidation) ? liquidationPrice(liquidation, direction) : undefined}
+        figureClass={born ? "demo-open-land" : ""}
+        meter={
+          <MeterTrack
+            to={at(distance)}
+            state={state}
+            entry={entryGap && at(entryGap)}
+            before={before && at(before.distance)}
+            beforeState={before?.state}
+            born={born}
+          />
+        }
+        line={
+          <div className={born ? "demo-open-follow" : undefined}>
+            <StateLine state={state}>{meterStateLabel(assessment)}</StateLine>
+          </div>
+        }
+      />
     </div>
   );
 }
 
-/** Caution's threshold when the distance floor set it: a new position on the ticket, and most rows. */
-export const DISTANCE_THRESHOLD = "under 5% to liquidation";
-
-/**
- * The state word, with the triangle and heat colour only for Danger. Caution is the grey word with its
- * threshold, always: "Caution · under 5% to liquidation", in the same grey.
- */
-export function StateWord({
-  state,
-  threshold = DISTANCE_THRESHOLD,
-  uniform = false,
-}: {
-  readonly state: RiskState;
-  readonly threshold?: string;
-  /** One style for the whole label (DistanceMeter stacked layout, Add margin preview). */
-  readonly uniform?: boolean;
-}) {
-  const danger = state === "danger";
+/** The reading in a sheet, on an opaque raised card: 132 high in every state. */
+export function DistanceCard(props: Omit<Parameters<typeof DistanceReading>[0], "size" | "born" | "entryGap">) {
   return (
-    <span className={`type-body-strong flex flex-wrap items-center gap-x-6 ${danger ? "text-risk-danger" : "text-text-secondary"}`}>
-      {danger ? <DangerGlyph /> : null}
-      {riskWord(state)}
-      {state === "caution" ? <span className={uniform ? undefined : "type-body-default"}>· {threshold}</span> : null}
-    </span>
-  );
-}
-
-/** Figure, state, track and liquidation price on an opaque raised card (Distance meter Full). */
-export function DistanceCard({
-  distance,
-  state,
-  liquidation,
-  direction,
-  header,
-  entryGap,
-  reason,
-}: {
-  readonly distance: Decimal;
-  readonly state: RiskState;
-  readonly liquidation: Decimal;
-  readonly direction: Direction;
-  readonly header?: { readonly label: string; readonly value: string } | undefined;
-  readonly entryGap?: Decimal | undefined;
-  readonly reason?: string | undefined;
-}) {
-  return (
-    <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
-      {header ? (
-        <div className="flex items-center justify-between">
-          <span className="type-wide-label text-text-secondary">{header.label}</span>
-          <span className="type-wide-label text-text-primary">{header.value}</span>
-        </div>
-      ) : null}
-      <div className="flex items-center justify-between">
-        <StateWord state={state} />
-        <span className="flex items-baseline gap-8">
-          <MeterFigure distance={distance} state={state} align="right" />
-          <span className="type-body-default text-text-secondary">to liquidation</span>
-        </span>
-      </div>
-      <MeterTrack distance={distance} state={state} entryGap={entryGap} />
-      <p className="type-body-default text-text-secondary">Liquidation at {liquidationPrice(liquidation, direction)}</p>
-      {reason ? <p className="type-body-default text-text-secondary">{reason}</p> : null}
+    <div className="rounded-[16px] bg-bg-raised p-16">
+      <DistanceReading size="sheet" {...props} />
     </div>
-  );
-}
-
-/**
- * The Distance meter figure: its width and weight follow the state on every meter
- * surface, stepped on `duration/step`. It sits in a fixed slot, so the phrase beside it never moves.
- */
-export function MeterFigure({
-  distance,
-  state,
-  align = "left",
-  slot = true,
-}: {
-  readonly distance: Decimal;
-  readonly state: RiskState;
-  readonly align?: "left" | "right";
-  /** The fixed slot keeps the phrase beside it still; the stacked card (Add margin) lets the phrase follow the figure. */
-  readonly slot?: boolean;
-}) {
-  return (
-    <span className={`inline-block shrink-0 overflow-visible whitespace-nowrap ${slot ? "w-[69px]" : ""} ${align === "right" ? "text-right" : "text-left"}`}>
-      <span data-meter-state={state} className="demo-distance-figure text-[20px] leading-[24px]" style={{ fontVariationSettings: meterAxes(state) }}>
-        {riskPercent(distance)}
-      </span>
-    </span>
   );
 }

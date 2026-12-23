@@ -159,19 +159,20 @@ describe("add margin sheet", () => {
     vi.useFakeTimers();
     const onAdded = setup();
     type("50");
-    expect(screen.getByText("Liquidation at $0.2060")).toBeTruthy();
+    expect(screen.getByText("at $0.2060")).toBeTruthy();
     expect(screen.getByText("6.9%")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(onAdded.mock.calls.map(([a]) => dollars(a))).toEqual(["$50.00"]);
   });
 
-  it("refuses more than available or more than the size", () => {
+  it("refuses more than the size, which comes first, whatever is available", () => {
     setup();
-    type("2500");
-    expect(note()).toBe("More than you have available.");
-    type("<<<<1900");
+    type("1900");
     expect(note()).toBe("You can add up to $1,800.00.");
+    type("<<<<1990");
+    expect(note()).toBe("You can add up to $1,800.00.");
+    expect(screen.queryByRole("button", { name: "Add funds" })).toBeNull();
   });
 
   it("keeps checking when the answer is unknown, then applies it", () => {

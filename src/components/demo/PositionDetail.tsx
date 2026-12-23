@@ -5,6 +5,7 @@ import type { RestingOrder } from "@/core/account";
 import type { PendingWrite } from "@/core/pending";
 import type { OrderPreview } from "@/core/ticket";
 import { coinMark } from "@/core/coinIcons";
+import { liquidationText } from "@/core/copy";
 import type { Decimal } from "@/core/decimal";
 import { dollars, effectiveLeverage, fundingPercent, liquidationPrice, price, riskPercent, signedDollars, signedPercent } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
@@ -20,18 +21,6 @@ import { DangerGlyph } from "./Sheet";
 import type { FeedStatus } from "./StaleNote";
 import { FeedNote, TRADING_PAUSED } from "./StaleNote";
 import { CLOSED_MS, reducedMotion } from "./motion";
-
-/**
- * Reason line on the detail, Danger only: Caution states its threshold in the label
- * itself, so a second line would repeat it.
- */
-function dangerReason(snapshot: PositionSnapshot): string | undefined {
-  if (snapshot.assessment.state !== "danger") return undefined;
-  if (snapshot.assessment.reason === "distanceUnder2") return "Under 2% from liquidation.";
-  return `Loss so far: ${dollars(snapshot.unrealisedPnL.abs())} of your ${dollars(snapshot.position.margin)} margin.`;
-}
-
-/** Distance figure width and weight by state (Distance/Display at the state width). */
 
 export interface ClosedSummary {
   readonly marketSymbol: string;
@@ -278,7 +267,6 @@ function Open({
     size: position.size,
     margin: position.margin,
   };
-  const reason = dangerReason(snapshot);
 
   return (
     <main id="main" inert={ending} data-ending={ending ? "" : undefined} className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
@@ -299,7 +287,6 @@ function Open({
           liquidation={snapshot.liquidationPrice}
           direction={position.direction}
           entryGap={snapshot.entryGap}
-          reason={reason}
         />
       </section>
 
@@ -334,7 +321,7 @@ function Open({
           <Row key={`margin ${position.size.toString()}`} fresh={resized} term="Margin" detail={dollars(position.margin)} />
           <Row term="Entry price" detail={price(position.entryPrice)} />
           <Row term="Mark price" detail={price(snapshot.markPrice)} />
-          <Row term="Liquidation price" detail={liquidationPrice(snapshot.liquidationPrice, position.direction)} />
+          <Row term="Liquidation price" detail={liquidationText(snapshot.liquidationPrice, position.direction)} />
           {fundingRatePerHour ? <Row term="Funding" detail={`${fundingPercent(fundingRatePerHour)} per hour`} /> : null}
         </dl>
       </section>

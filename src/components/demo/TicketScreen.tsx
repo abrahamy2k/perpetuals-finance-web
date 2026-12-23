@@ -1,6 +1,6 @@
 "use client";
 
-import { availableNote, limitPassedText, rowStateLabel, secondPositionNotice } from "@/core/copy";
+import { availableNote, distanceLine, distanceText, hasLiquidationPrice, limitPassedText, rowStateLabel, secondPositionNotice } from "@/core/copy";
 import type { PendingOutcome, PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateNotice } from "@/core/pending";
 import { switchSide } from "@/core/ticketSide";
@@ -26,7 +26,7 @@ import { LeverageSheet } from "./LeverageSheet";
 import { ReviewSheet } from "./ReviewSheet";
 import { TRADING_PAUSED } from "./StaleNote";
 import { useTyping } from "./useTyping";
-import { DangerGlyph, InlineNote, PrimaryButton } from "./Sheet";
+import { DangerGlyph, InlineNote, PrimaryButton, useStill } from "./Sheet";
 
 export interface TicketScreenProps {
   readonly market: LiveMarket;
@@ -170,6 +170,8 @@ export function TicketScreen({
   const state = evaluateTicket(ticket, available, market.rules);
   const openCount = openSides?.get(`${market.symbol}:${direction}`) ?? 0;
   const secondPosition = openCount > 0 ? secondPositionNotice(market.baseAsset, direction, openCount) : undefined;
+  // Under Review the ticket stays as it was: the position that opens from it is not its second one.
+  const notice = useStill(secondPosition, reviewing);
   const preview = state.type === "empty" ? undefined : state.preview;
   const duplicate = duplicateCheck(pendingWrites, {
     kind: "order",
@@ -208,7 +210,7 @@ export function TicketScreen({
     setSideNotice(switched.notice);
     const after = typedValue === undefined || typedValue.isZero() ? undefined : orderPreview(switched.ticket, typedValue, market.rules);
     setSideSpoken(
-      `${next === "long" ? "Long" : "Short"}.${after ? ` ${riskPercent(after.distanceToLiquidation)} to liquidation at ${liquidationPrice(after.liquidationPrice, next)}.` : ""}`,
+      `${next === "long" ? "Long" : "Short"}.${after ? ` ${distanceLine(after.distanceToLiquidation, after.liquidationPrice, next)}.` : ""}`,
     );
   }
 
@@ -264,10 +266,7 @@ export function TicketScreen({
     const next: AmountMode = mode === "margin" ? "size" : "margin";
     // The other figure becomes what is typed, so the order does not change when the field does.
     const carried = next === "size" ? figures.size : figures.margin;
-    setAmount((current) => ({
-      ...current,
-      text: carried.isZero() ? "" : fixed(cents(carried), 2, false).replace(/\.00$/, ""),
-    }));
+    setAmount(carried.isZero() ? AmountInput.amountInput() : (current) => AmountInput.fill(current, fixed(cents(carried), 2, false).replace(/\.00$/, "")));
     setMode(next);
   }
 
@@ -363,8 +362,13 @@ export function TicketScreen({
             <p className="type-wide-caption mt-4 min-h-20 text-text-secondary">
               {preview ? (
                 <>
-                  <span className="text-text-primary">{riskPercent(preview.distanceToLiquidation)}</span> to liquidation at{" "}
-                  <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span>
+                  <span className="text-text-primary">{distanceText(preview.distanceToLiquidation, preview.liquidationPrice)}</span> to liquidation
+                  {hasLiquidationPrice(preview.liquidationPrice) ? (
+                    <>
+                      {" "}
+                      at <span className="text-text-primary">{liquidationPrice(preview.liquidationPrice, direction)}</span>
+                    </>
+                  ) : null}
                 </>
               ) : (
                 `${dollars(available)} available`
@@ -446,9 +450,9 @@ export function TicketScreen({
                 {sideNotice}
               </p>
             ) : null}
-            {secondPosition ? (
+            {notice ? (
               <p role="status" className="demo-note type-wide-caption my-4 rounded-[16px] px-16 py-12 text-left text-text-secondary">
-                {secondPosition}
+                {notice}
               </p>
             ) : null}
             <dl className="flex flex-col">

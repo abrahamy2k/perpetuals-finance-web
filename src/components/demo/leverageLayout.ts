@@ -2,7 +2,7 @@ import type { RiskState } from "@/core/risk";
 
 /**
  * Leverage sheet geometry. The reading card hugs
- * its content: 104 px at Safe, 132 px with a reason line. The sheet is bottom anchored and grows upward
+ * its content: 104 px at Safe, 132 px with the state line. The sheet is bottom anchored and grows upward
  * by the same 28 px, so the ruler, the chips and Done never move.
  */
 export const LEVERAGE_LAYOUT = {

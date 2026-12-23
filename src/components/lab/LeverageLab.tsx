@@ -34,7 +34,7 @@ export function LeverageLab({ symbol }: { readonly symbol: "SOL-USD" | "BTC-USD"
         <p className="type-wide-caption text-text-secondary">Long · {price(market.price)}</p>
         <p className="type-wide-balance mt-8 text-text-primary">{dollars(MARGIN).replace(".00", "")}</p>
         <p className="type-wide-caption text-text-primary">
-          {reading.distance} to liquidation · Liquidation at {reading.liquidation}
+          {reading.distance} to liquidation{reading.liquidation ? ` at ${reading.liquidation}` : ""}
         </p>
         <button type="button" onClick={() => setOpen(true)} className="demo-chip type-label-chip mt-16 h-44 rounded-full px-20 text-text-primary">
           Leverage {leverage}X

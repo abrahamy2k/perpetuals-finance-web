@@ -394,7 +394,7 @@ describe("on Review", () => {
     wait(710);
     wait(1300);
     const dialog = () => within(document.querySelector<HTMLElement>("dialog[open]") as HTMLElement);
-    expect(dialog().getByText("Liquidation at $117,256.65")).toBeTruthy();
+    expect(dialog().getByText("at $117,256.65")).toBeTruthy();
     until(8700);
     up();
     down();

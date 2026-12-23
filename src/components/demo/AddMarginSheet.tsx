@@ -5,17 +5,17 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
-import { dollars, effectiveLeverage, liquidationPrice, riskPercent } from "@/core/format";
+import { dollars, effectiveLeverage, riskPercent } from "@/core/format";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
 import type { AddMarginChipKey, ChosenChip } from "@/core/position";
 import { addMargin, addMarginChipOrder, addMarginChips, followChips } from "@/core/position";
 import { meterAxes } from "@/core/meterStyle";
-import { SAFE_RULE, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
+import { SAFE_RULE, marginAddedResult, stateRowWord } from "@/core/copy";
 import type { RiskState } from "@/core/risk";
 import { Glyph } from "./Glyph";
 import type { TradingRules } from "@/core/types";
-import { MeterFigure, MeterTrack, StateWord } from "./DistanceMeter";
+import { DistanceCard } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
 import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending, useStill } from "./Sheet";
@@ -161,7 +161,7 @@ function AddMarginForm({
 
   function choose(key: AddMarginChipKey, dollarsWhole: Decimal) {
     setChosen({ key, amount: dollarsWhole });
-    setAmount(AmountInput.paste(AmountInput.amountInput(), dollarsWhole.toFixed(0)).state);
+    setAmount((current) => AmountInput.fill(current, dollarsWhole.toFixed(0)));
   }
 
   function type(change: (state: AmountInput.AmountInputState) => AmountInput.AmountInputState) {
@@ -173,14 +173,12 @@ function AddMarginForm({
   const press = (key: AmountKey) => type((current) => AmountInput.press(current, key).state);
   const root = useTyping<HTMLDivElement>(press, (text) => AmountInput.paste(amount, text).accepted && type((current) => AmountInput.paste(current, text).state));
 
-  const above = state.type !== "empty" && state.issues.some((issue) => issue.type === "aboveAvailable");
+  // The size comes first: no amount of funds takes margin past it. Unless there are not even funds for that much.
+  const over = state.type === "empty" ? undefined : state.issues.find((issue) => issue.type === "aboveSize" && !issue.maximum.greaterThan(available));
+  const above = !over && state.type !== "empty" && state.issues.some((issue) => issue.type === "aboveAvailable");
   let note: string | undefined;
-  if (state.type !== "empty") {
-    const size = state.issues.find((issue) => issue.type === "aboveSize");
-    if (above) note = "More than you have available.";
-    else if (size && size.type === "aboveSize")
-      note = `You can add up to ${dollars(size.maximum)}.`;
-  }
+  if (over?.type === "aboveSize") note = `You can add up to ${dollars(over.maximum)}.`;
+  else if (above) note = "More than you have available.";
   if (write.phase === "rejected") note = "Not added. Nothing was charged.";
   if (write.phase === "unknown") note = "No answer yet. It may have been added. You can leave this screen.";
 
@@ -226,49 +224,21 @@ function AddMarginForm({
         moves on one curve while the Add button and the keypad stay where they are.
       */}
       <div>
-        {/*
-          DistanceMeter Full, stacked: on open it shows the position now; a valid amount
-          replaces it in place with the after reading, and the figure steps to the after state's width.
-        */}
-        <div className="flex flex-col gap-8 rounded-[16px] bg-bg-raised px-16 py-12">
-          <div>
-            <p className="flex items-baseline gap-8 whitespace-nowrap">
-              <MeterFigure distance={reading.risk.distanceToLiquidation} state={reading.assessment.state} slot={false} />
-              <span className="type-body-default text-text-secondary">to liquidation</span>
-            </p>
-            <Unfold>
-              {reading.assessment.state !== "safe" ? (
-                <div className="demo-row-in pt-4">
-                  <StateWord state={reading.assessment.state} threshold={cautionThreshold(reading.assessment)} uniform />
-                </div>
-              ) : null}
-            </Unfold>
-          </div>
-          <MeterTrack
-            distance={reading.risk.distanceToLiquidation}
-            state={reading.assessment.state}
-            before={after ? snapshot.risk.distanceToLiquidation : undefined}
-            beforeState={snapshot.assessment.state}
-          />
-          <div>
-            <p className="type-wide-caption text-text-secondary">Liquidation at {liquidationPrice(reading.liquidationPrice, direction)}</p>
-            <Unfold>
-              {after ? (
-                <p className="demo-row-in type-wide-caption pt-8 text-text-secondary">
-                  Before: {riskPercent(snapshot.risk.distanceToLiquidation)} to liquidation at {liquidationPrice(snapshot.liquidationPrice, direction)}
-                </p>
-              ) : null}
-            </Unfold>
-          </div>
-        </div>
+        {/* The position now; once there is an amount, where it would leave it, with a hollow marker where it was. */}
+        <DistanceCard
+          distance={reading.risk.distanceToLiquidation}
+          assessment={reading.assessment}
+          liquidation={reading.liquidationPrice}
+          direction={direction}
+          before={after ? { distance: snapshot.risk.distanceToLiquidation, liquidation: snapshot.liquidationPrice, state: snapshot.assessment.state } : undefined}
+        />
         <Unfold>
           {/* Safe's rule, here and nowhere else, while Reach Safe is chosen. */}
           {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{SAFE_RULE}</p> : null}
-          {/* Two rows under the card: the card already states the liquidation, the amount is the margin. */}
+          {/* One row under the card: it says the rest, and the amount is the margin. */}
           {after ? (
             <dl className="demo-row-in flex flex-col gap-12 pt-16">
               <Change term="Leverage" from={effectiveLeverage(snapshot.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
-              <StateChange from={snapshot} to={after} />
             </dl>
           ) : null}
           {note ? (

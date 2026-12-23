@@ -64,6 +64,78 @@ describe("an amount typed with nothing clicked", () => {
   });
 });
 
+describe("an amount that the sheet wrote", () => {
+  const backspace = () => fireEvent.keyDown(document.body, { key: "Backspace" });
+
+  it("is replaced by the first digit on Close, and edited by Delete", () => {
+    visit();
+    tap("Positions");
+    tap(/SOL-USD/);
+    tap("Close");
+    expect(sheet().getByText("$175.00")).toBeTruthy();
+    type("9");
+    expect(sheet().getByText("$9")).toBeTruthy();
+    type("5");
+    expect(sheet().getByText("$95")).toBeTruthy();
+    tap("25%");
+    backspace();
+    expect(sheet().getByText("$87.5")).toBeTruthy();
+    type("4");
+    expect(sheet().getByText("$87.54")).toBeTruthy();
+    tap("50%");
+    type(".");
+    expect(sheet().getByText("$0.")).toBeTruthy();
+  });
+
+  it("is replaced after a chip of Add margin", () => {
+    visit();
+    tap("Positions");
+    tap(/DOGE-USD/);
+    tap("Add margin");
+    const [chip] = sheet().getAllByRole("button", { name: /^Reach Safe/ });
+    fireEvent.click(chip as HTMLElement);
+    wait(100);
+    type("5");
+    expect(button("Add $5")).toBeTruthy();
+  });
+
+  it("is replaced after Max on Send", () => {
+    visit();
+    tap("Send");
+    tap(/^Max/);
+    type("5");
+    expect(sheet().getByLabelText("Amount $5")).toBeTruthy();
+  });
+
+  it("is replaced after the ticket turns margin into size", () => {
+    visit();
+    openTicket("SOL");
+    type("70");
+    tap(/Type size instead/);
+    expect(button("Size $350")).toBeTruthy();
+    backspace();
+    expect(button("Size $35")).toBeTruthy();
+    type("7");
+    expect(button("Size $357")).toBeTruthy();
+    tap(/Type margin instead/);
+    type("9");
+    expect(button("Margin $9")).toBeTruthy();
+  });
+
+  it("is replaced in Auto close, where the price that was set stands", () => {
+    visit();
+    tap("Positions");
+    tap(/SOL-USD/);
+    tap(/^(Edit|Set)$/);
+    const price = sheet().getByLabelText<HTMLInputElement>("Take profit price");
+    fireEvent.focus(price);
+    const before = price.value;
+    expect(before).not.toBe("");
+    fireEvent.keyDown(price, { key: "9" });
+    expect(price.value.replace("$", "")).toBe("9");
+  });
+});
+
 describe("the comma", () => {
   it("is a decimal point until a third digit follows it, and then it was a thousands mark", () => {
     visit();

@@ -27,14 +27,14 @@ describe("leverage readings", () => {
 
   it("matches the SOL ticket at 5X", () => {
     const r = at(sol, 5);
-    expect([r.size, r.liquidation, r.distance, r.state, r.reason]).toEqual(["$350.00", "$150.55", "19.5%", "safe", ""]);
+    expect([r.size, r.liquidation, r.distance, r.state, r.stateLabel]).toEqual(["$350.00", "$150.55", "19.5%", "safe", "Safe"]);
   });
 
   it("turns Caution at 19X and reads the slider value at the maximum", () => {
     expect(at(sol, 18).state).toBe("safe");
     expect(at(sol, 19).state).toBe("caution");
     expect(at(sol, 25).valueText).toBe("25X. Liquidation price $180.47, 3.5% below. Caution.");
-    expect(at(sol, 25).reason).toBe("Under 5% from liquidation.");
+    expect(at(sol, 25).stateLabel).toBe("Caution · under 5%");
   });
 
   it("turns Danger at 41X on BTC and keeps two decimals under 1%", () => {
@@ -42,7 +42,7 @@ describe("leverage readings", () => {
     expect(btc).toHaveLength(80);
     expect(at(btc, 40).state).toBe("caution");
     expect(at(btc, 41).state).toBe("danger");
-    expect(at(btc, 41).reason).toBe("Under 2% from liquidation.");
+    expect(at(btc, 41).stateLabel).toBe("Danger");
     expect(at(btc, 80).distance).toBe("0.75%");
   });
 
