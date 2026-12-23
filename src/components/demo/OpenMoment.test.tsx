@@ -146,7 +146,7 @@ describe("leaving the result", () => {
   it("a placed limit keeps its own screen, and goes to its row in Positions", () => {
     const { seen } = withTransitions();
     order({}, true);
-    expect(screen.getByText("Limit long placed")).toBeTruthy();
+    expect(screen.getByText("SOL limit long placed")).toBeTruthy();
     expect(document.querySelector("[data-opened], .demo-meter-born")).toBeNull();
     expect(screen.queryByRole("button", { name: "View order" })).toBeNull();
     const shown = vi.fn();

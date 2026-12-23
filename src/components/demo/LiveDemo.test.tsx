@@ -185,10 +185,11 @@ describe("when live prices stop", () => {
     transport.answers.push([{ t: crossed, T: crossed + 59_999, s: "DOGE", i: "1m", o: "0.0470", c: "0.0471", h: "0.0471", l: "0.0440", v: "1", n: 1 }]);
     price("DOGE", "0.0471", "0.0478");
     await wait(1_000);
-    expect(page()).toContain("Liquidated at $0.045358 while prices were delayed. You lost the $200.00 margin. Your other funds were not affected.");
+    expect(page()).toContain("DOGE long liquidated");
+    expect(page()).toContain("Liquidation price$0.045358It happened while prices were delayed.Your other funds were not affected.");
     expect(page()).toContain("−$200.00");
+    await tap("Done");
     expect(page()).toContain("1 min ago");
-    await tap("Back");
     expect(page()).toContain("2 open");
   });
 });

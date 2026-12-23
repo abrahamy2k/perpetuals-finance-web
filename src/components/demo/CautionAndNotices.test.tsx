@@ -311,7 +311,7 @@ describe("Effective leverage and the Add margin chips", () => {
     expect(screen.getByRole("button", { name: "Reach Safe $67" })).toBeTruthy();
   });
 
-  it("ends on a result that says the return is now on the larger margin", () => {
+  it("ends on a result that says what it changed", () => {
     vi.useFakeTimers();
     const onAdded = vi.fn();
     render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={onAdded} onClose={() => {}} />);
@@ -319,8 +319,7 @@ describe("Effective leverage and the Add margin chips", () => {
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(onAdded).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("$50.00 added. Liquidation now $0.2060.")).toBeTruthy();
-    expect(screen.getByText("PnL in dollars stays the same.")).toBeTruthy();
+    expect(document.getElementById("add-margin-said")?.textContent).toBe("$50.00 added. Liquidation now $0.2060. PnL in dollars stays the same.");
     expect(screen.queryByText(/Return is now measured/)).toBeNull();
     expect(screen.getByRole("button", { name: "Done" })).toBeTruthy();
   });
@@ -393,7 +392,7 @@ describe("Send: one Arbitrum line, and the sent amount leads", () => {
     expect(screen.queryByText(/^Tap the address|^Amount$/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Send $250" }));
     act(() => vi.advanceTimersByTime(3000));
-    const heading = screen.getByRole("heading", { name: "$250.00 sent" });
-    expect(heading.className).toContain("type-wide-balance");
+    expect(screen.getByRole("heading", { name: "USDC sent" })).toBeTruthy();
+    expect(screen.getByText("$250.00").className).toContain("type-wide-balance");
   });
 });

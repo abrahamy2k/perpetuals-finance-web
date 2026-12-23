@@ -261,7 +261,7 @@ describe("from the Add margin form to its result, with motion", () => {
     expect(form?.textContent).toContain("Adding $50…");
     expect(form?.textContent).toContain("$1,950.14 available");
     expect(document.querySelectorAll("#add-margin-title")).toHaveLength(1);
-    expect(document.querySelector("[role=status] h2")?.id).toBe("add-margin-title");
+    expect(document.activeElement?.id).toBe("add-margin-title");
     wait(159);
     expect(document.querySelector(".demo-form-out")).not.toBeNull();
     wait(1);

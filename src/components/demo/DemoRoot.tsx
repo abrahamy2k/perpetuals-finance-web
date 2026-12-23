@@ -36,7 +36,7 @@ import { HomeScreen } from "./HomeScreen";
 import { MarketDetail } from "./MarketDetail";
 import { MarketPicker } from "./MarketPicker";
 import { MarketsScreen } from "./MarketsScreen";
-import type { ClosedSummary } from "./PositionDetail";
+import type { ClosedSummary } from "./endings";
 import { PositionDetail } from "./PositionDetail";
 import { PositionsScreen } from "./PositionsScreen";
 import { SendSheet } from "./SendSheet";
@@ -251,6 +251,8 @@ function DemoScreens({
   }
   const [resolutions, setResolutions] = useState<ReadonlyMap<string, PendingOutcome | "stillChecking">>(new Map());
   const reviewPending = useRef<string | undefined>(undefined);
+  /** The position whose opening is on screen as a result. */
+  const resultOf = useRef<string | undefined>(undefined);
   /** The write whose sheet is still open with no answer, and how that sheet closes. */
   const waiting = useRef<{ readonly id: string; readonly close: () => void } | undefined>(undefined);
   const settleRef = useRef<(id: string, outcome: PendingOutcome) => void>(() => undefined);
@@ -316,6 +318,7 @@ function DemoScreens({
         recordOpened(after, p.preview, `Opened ${sideWord(p.preview.direction)}`, p.id);
         setOpenedAt((current) => new Map(current).set(p.id, Date.now()));
         setLastOpened(p.id);
+        if (reviewPending.current === p.id) resultOf.current = p.id;
         break;
       case "limit":
         recordLimitPlaced(p.preview);
@@ -437,7 +440,8 @@ function DemoScreens({
     // An ending the person did not watch happen is announced: a banner anywhere but Home
     // and that position's detail, and the Home line until seen.
     const event = awayEventFrom(ending, at);
-    const watching = screen.name === "position" && screen.id === position.id;
+    // On its detail, and on the result that has just said it opened, the person is looking at it: that screen turns.
+    const watching = (screen.name === "position" && screen.id === position.id) || (screen.name === "ticket" && resultOf.current === position.id);
     if (event && closedApp.current) {
       // Ended while the app was closed: the next open says so once, on the card, not as a banner or line.
       const seen = { ...event, seen: true };
@@ -536,6 +540,7 @@ function DemoScreens({
     // The end of a close is seen on its detail and then on Positions, once.
     if (next.name !== "positions" || screen.name !== "position" || screen.id !== ending?.position.id) setEnding(undefined);
     if (next.name !== "ticket") reviewPending.current = undefined;
+    resultOf.current = undefined;
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");
     setFundsOver(false);
@@ -617,6 +622,7 @@ function DemoScreens({
     setOpenedAt((current) => new Map(current).set(id, Date.now()));
     recordOpened(next, preview, `Opened ${sideWord(preview.direction)}`, id);
     setLastOpened(id);
+    resultOf.current = id;
   }
 
   function cancelOrder(id: string) {
@@ -821,6 +827,7 @@ function DemoScreens({
         onReviewClosed={() => {
           reviewPending.current = undefined;
         }}
+        ended={lastOpened ? closed.get(lastOpened) : undefined}
         onView={() => lastOpened && travel("view", () => go({ name: "position", id: lastOpened, from: { name: "positions" } }))}
       />
     );

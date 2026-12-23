@@ -131,8 +131,8 @@ export function ReadingLayout({
           {liquidation ? <span>at {liquidation}</span> : null}
         </span>
       </p>
-      {meter}
-      {line}
+      <div data-reading-meter>{meter}</div>
+      {line ? <div data-reading-state>{line}</div> : null}
     </div>
   );
 }

@@ -34,6 +34,8 @@ beforeAll(() => {
 
 afterEach(() => {
   cleanup();
+  // What React had put off runs before the real clock is back, or it waits for a turn that never comes.
+  if (vi.isFakeTimers()) vi.runOnlyPendingTimers();
   vi.useRealTimers();
 });
 
@@ -225,8 +227,8 @@ describe("limit orders and auto close", () => {
     fireEvent.click(screen.getByRole("button", { name: "Review" }));
     fireEvent.click(screen.getByRole("button", { name: "Place limit long · $70" }));
     act(() => vi.advanceTimersByTime(1200));
-    expect(screen.getByText("Limit long placed")).toBeTruthy();
-    expect(screen.getByText("19.5% to liquidation from $180.00")).toBeTruthy();
+    expect(screen.getByText("SOL limit long placed")).toBeTruthy();
+    expect(screen.getByText("Liquidation price").nextElementSibling?.textContent).toBe("$144.90");
     expect(onOpened.mock.calls[0]?.[0].type).toBe("limitOrderPlaced");
   });
 

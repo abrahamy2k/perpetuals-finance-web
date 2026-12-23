@@ -17,24 +17,12 @@ import { Glyph } from "./Glyph";
 import { CancelOrderDialog, HistoryList } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
 import { ChartOf } from "./PriceChart";
-import { DangerGlyph } from "./Sheet";
 import type { FeedStatus } from "./StaleNote";
 import { FeedNote, TRADING_PAUSED } from "./StaleNote";
+import { EndingContent, EndingField } from "./Ending";
+import type { ClosedSummary } from "./endings";
+import { closedWords } from "./endings";
 import { CLOSED_MS, reducedMotion } from "./motion";
-
-export interface ClosedSummary {
-  readonly marketSymbol: string;
-  readonly direction: "long" | "short";
-  /** How it ended: closed by the person, by its auto close, or liquidated on the mark. */
-  readonly kind: "closed" | "takeProfit" | "stopLoss" | "liquidated";
-  readonly result: Decimal;
-  readonly returned: Decimal;
-  /** The fill price for an auto close, the liquidation price for a liquidation. */
-  readonly price?: Decimal | undefined;
-  readonly margin: Decimal;
-  /** A liquidation the candles of a gap showed, once prices were back. */
-  readonly whileDelayed?: boolean | undefined;
-}
 
 export interface PositionDetailProps {
   readonly snapshot: PositionSnapshot | undefined;
@@ -98,18 +86,22 @@ export function PositionDetail({
   }, [fading]);
   const reading = snapshot ?? (fading ? last : undefined);
   const symbol = snapshot?.position.marketSymbol ?? closed?.marketSymbol ?? order?.preview.marketSymbol ?? "";
+  const ended = !reading && closed !== undefined;
   const paused = stale || pendingNote !== undefined;
   const asset = symbol.replace(/-USD$/, "");
 
   return (
     <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
-      <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />
-      <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
+      {ended ? <EndingField className={last ? "demo-row-in" : ""} /> : <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[360px]" />}
+      {/* An ending has its own title, and Done goes where Back would. */}
+      {ended ? null : (
+      <header data-ending={fading ? "" : undefined} className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
         <button type="button" onClick={onBack} aria-label="Back" className="demo-glass flex size-44 items-center justify-center rounded-full text-icon-primary">
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
         <CoinTitle mark={coinMark(asset)} ticker={asset} />
       </header>
+      )}
 
       {reading ? (
         <Open
@@ -125,7 +117,9 @@ export function PositionDetail({
           status={status}
         />
       ) : closed ? (
-        <Ended closed={closed} activity={activity} now={now} after={last !== undefined} />
+        <main id="main" className={`flex flex-1 flex-col ${last ? "demo-row-in" : ""}`}>
+          <EndingContent as="h1" words={closedWords(closed)} />
+        </main>
       ) : order ? (
         <OrderDetail preview={order.preview} note={pendingOpen ? checkingText(pendingOpen) : cancelPending ? "Checking your cancel" : undefined} pending={pendingOpen !== undefined} />
       ) : null}
@@ -147,7 +141,7 @@ export function PositionDetail({
           <CancelOrderDialog order={asking ? restingOrder : undefined} onCancelOrder={(id) => onCancelOrder?.(id)} onClose={() => setAsking(false)} />
         </footer>
       ) : (
-      <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
+      <footer data-banner-anchor className={`${ended ? "demo-ending-foot" : "demo-input-panel"} sticky bottom-0 flex flex-col px-16 pt-24 pb-32`}>
         {snapshot && stale ? (
           <p id="p2-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
             {TRADING_PAUSED}
@@ -172,58 +166,6 @@ export function PositionDetail({
       </footer>
       )}
     </div>
-  );
-}
-
-/** After the position ended: the liquidated card, or the closed summary. */
-function Ended({
-  closed,
-  activity,
-  now,
-  after,
-}: {
-  readonly closed: ClosedSummary;
-  readonly activity: readonly HistoryEntry[];
-  readonly now: number;
-  /** It follows the reading that has just faded, so it comes in. */
-  readonly after: boolean;
-}) {
-  const side = closed.direction;
-  if (closed.kind === "liquidated") {
-    const at = closed.price ? liquidationPrice(closed.price, side) : "";
-    return (
-      <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
-        <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-primary">
-          <DangerGlyph />
-          <span>
-            Liquidated at {at}{closed.whileDelayed ? " while prices were delayed" : ""}. You lost the {dollars(closed.margin)} margin. Your other funds were not affected.
-          </span>
-        </p>
-        <section aria-label="Result" className="flex flex-col items-center gap-4">
-          <p className="type-wide-caption text-text-secondary">Result</p>
-          <p className="type-wide-banner text-text-loss">{signedDollars(closed.margin.negated())}</p>
-        </section>
-        <section aria-labelledby="ended-activity" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
-          <h2 id="ended-activity" className="type-wide-section text-text-primary">
-            Recent activity
-          </h2>
-          <HistoryList entries={activity} now={now} />
-        </section>
-      </main>
-    );
-  }
-  const title = closed.kind === "takeProfit" ? "Closed by take profit" : closed.kind === "stopLoss" ? "Closed by stop loss" : "Closed";
-  return (
-    <main id="main" className={`flex flex-1 flex-col items-center justify-center gap-8 px-16 text-center ${after ? "demo-row-in" : ""}`}>
-      <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
-        <Glyph icon="/app/icons/ui/check.svg" size={24} />
-      </span>
-      <h2 className="type-brand-button text-text-primary">{title}</h2>
-      {closed.price && closed.kind !== "closed" ? <p className="type-wide-caption text-text-secondary">At {price(closed.price)}</p> : null}
-      <p className="type-wide-caption max-w-[300px] text-text-secondary">
-        Result {signedDollars(closed.result)} after fees. {dollars(closed.returned)} back to available.
-      </p>
-    </main>
   );
 }
 

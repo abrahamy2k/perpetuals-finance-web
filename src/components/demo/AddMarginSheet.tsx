@@ -5,23 +5,21 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
-import { dollars, effectiveLeverage, riskPercent } from "@/core/format";
+import { dollars, effectiveLeverage } from "@/core/format";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
 import type { AddMarginChipKey, ChosenChip } from "@/core/position";
 import { addMargin, addMarginChipOrder, addMarginChips, followChips } from "@/core/position";
 import { meterAxes } from "@/core/meterStyle";
-import { SAFE_RULE, marginAddedResult, stateRowWord } from "@/core/copy";
-import type { RiskState } from "@/core/risk";
-import { Glyph } from "./Glyph";
+import { SAFE_RULE, distanceText, liquidationText, marginAddedResult, meterStateLabel } from "@/core/copy";
 import type { TradingRules } from "@/core/types";
-import { DistanceCard } from "./DistanceMeter";
-import { DangerGlyph } from "./Sheet";
+import { DistanceCard, StateLine } from "./DistanceMeter";
 import { Keypad } from "./Keypad";
 import { fittingSize } from "./fittingSize";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending, useStill } from "./Sheet";
 import { Unfold } from "./Unfold";
 import { RESULT_MS, reducedMotion } from "./motion";
+import { isInFront } from "./sheetStack";
 import { useTyping } from "./useTyping";
 import { useWrite } from "./useWrite";
 
@@ -277,7 +275,7 @@ function Change({ term, from, to }: { readonly term: string; readonly from: stri
     <div className="flex items-center justify-between gap-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
       <dd className="type-wide-label text-right text-text-primary">
-        <span>{from}</span>
+        <span className="text-text-secondary">{from}</span>
         <span className="text-text-secondary" aria-hidden="true"> → </span>
         <span className="sr-only"> to </span>
         <span>{to}</span>
@@ -286,61 +284,31 @@ function Change({ term, from, to }: { readonly term: string; readonly from: stri
   );
 }
 
-/** One state as the row label says it: Danger with its triangle and colour, Caution grey with its threshold, Safe plain. */
-function RowState({ snapshot }: { readonly snapshot: PositionSnapshot }) {
-  const state: RiskState = snapshot.assessment.state;
-  const word = stateRowWord(snapshot.assessment);
-  if (state === "danger") {
-    return (
-      <span className="inline-flex items-center gap-4 text-risk-danger">
-        <DangerGlyph className="shrink-0" />
-        {word}
-      </span>
-    );
-  }
-  return <span className={state === "caution" ? "text-text-secondary" : "text-text-primary"}>{word}</span>;
-}
-
-/** "State Danger → Caution · under 5%": the word Caution never stands without its threshold. */
-function StateChange({ from, to }: { readonly from: PositionSnapshot; readonly to: PositionSnapshot }) {
-  return (
-    <div className="flex items-center justify-between gap-16">
-      <dt className="type-wide-label text-text-secondary">State</dt>
-      <dd className="type-wide-label flex items-center justify-end gap-x-6 text-right whitespace-nowrap">
-        <RowState snapshot={from} />
-        <span className="text-text-secondary" aria-hidden="true">
-          →
-        </span>
-        <span className="sr-only"> to </span>
-        <RowState snapshot={to} />
-      </dd>
-    </div>
-  );
-}
-
-/** Margin added: the new reading, and that the return is now measured on the larger margin. */
+/** Margin added: the new reading with its state, and what it changed. What it did is said aloud with the title. */
 function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone: () => void }) {
   const { before, after } = added;
   const { headline, note } = marginAddedResult(added.amount, after);
+  const title = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    if (isInFront(title.current)) title.current?.focus({ preventScroll: true });
+  }, []);
+  const { direction } = after.position;
   return (
-    <div className="flex flex-col gap-16 px-16 pt-24 pb-24">
-      <div className="flex flex-col items-center gap-8 text-center">
-        <span className="flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
-          <Glyph icon="/app/icons/ui/check.svg" size={24} />
+    <div className="flex flex-col gap-24 px-16 pt-24 pb-24">
+      <div className="flex flex-col items-center gap-16 text-center">
+        <h2 ref={title} id="add-margin-title" tabIndex={-1} aria-describedby="add-margin-said" className="type-title-level-one text-text-primary">
+          Margin added
+        </h2>
+        <span id="add-margin-said" hidden>
+          {headline} {note}
         </span>
-        <div role="status">
-          <h2 id="add-margin-title" className="type-brand-button text-text-primary">
-            {headline}
-          </h2>
-        </div>
         <RoomBack before={before} after={after} />
       </div>
       <dl className="flex flex-col gap-12">
         <Change term="Margin" from={dollars(before.position.margin)} to={dollars(after.position.margin)} />
         <Change term="Leverage" from={effectiveLeverage(before.effectiveLeverage)} to={effectiveLeverage(after.effectiveLeverage)} />
-        <StateChange from={before} to={after} />
+        <Change term="Liquidation price" from={liquidationText(before.liquidationPrice, direction)} to={liquidationText(after.liquidationPrice, direction)} />
       </dl>
-      <p className="type-wide-caption text-text-secondary">{note}</p>
       <PrimaryButton onClick={onDone}>Done</PrimaryButton>
     </div>
   );
@@ -355,13 +323,13 @@ function AddedResult({ added, onDone }: { readonly added: Added; readonly onDone
  * is none, so the figure has its final width from the first frame.
  */
 function RoomBack({ before, after }: { readonly before: PositionSnapshot; readonly after: PositionSnapshot }) {
-  const figure = riskPercent(after.risk.distanceToLiquidation);
+  const figure = distanceText(after.risk.distanceToLiquidation, after.liquidationPrice);
   const reserve = { "--reserve-axes": meterAxes(after.assessment.state) } as CSSProperties;
   return (
     <p className="flex flex-col items-center gap-2" data-room-back>
       <span className="flex items-baseline justify-center gap-8 whitespace-nowrap">
         <span className="demo-distance-figure text-[20px] leading-[24px] text-text-secondary" data-meter-state={before.assessment.state} style={{ fontVariationSettings: meterAxes(before.assessment.state) }}>
-          {riskPercent(before.risk.distanceToLiquidation)}
+          {distanceText(before.risk.distanceToLiquidation, before.liquidationPrice)}
         </span>
         <span aria-hidden="true" className="text-text-secondary">
           →
@@ -377,7 +345,10 @@ function RoomBack({ before, after }: { readonly before: PositionSnapshot; readon
           </span>
         </span>
       </span>
-      <span className="type-body-default text-text-secondary">to liquidation</span>
+      <span className="type-wide-caption text-text-secondary">to liquidation</span>
+      <span className="pt-8">
+        <StateLine state={after.assessment.state}>{meterStateLabel(after.assessment)}</StateLine>
+      </span>
     </p>
   );
 }

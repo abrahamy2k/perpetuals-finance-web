@@ -264,6 +264,6 @@ describe("in the whole app", () => {
     tap("Review");
     tap("Place limit long · $70");
     for (let i = 0; i < 6; i += 1) wait(1000);
-    expect(screen.getByText("Limit long placed")).toBeTruthy();
+    expect(screen.getByText("SOL limit long placed")).toBeTruthy();
   });
 });

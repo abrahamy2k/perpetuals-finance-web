@@ -110,8 +110,14 @@ describe("the Add margin result", () => {
     fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
     fireEvent.click(screen.getByRole("button", { name: "Add $27" }));
     act(() => vi.advanceTimersByTime(1000));
-    expect(screen.getByText("$27.00 added. Liquidation now $0.2087.")).toBeTruthy();
-    expect(screen.getByText("PnL in dollars stays the same.")).toBeTruthy();
+    const title = screen.getByRole("heading", { name: "Margin added" });
+    expect(document.getElementById(title.getAttribute("aria-describedby") ?? "")?.textContent).toBe("$27.00 added. Liquidation now $0.2087. PnL in dollars stays the same.");
+    expect(document.querySelector("[data-room-back]")?.textContent).toBe("1.5%→to2.9%to liquidationCaution · under 5%");
+    expect(screen.getAllByRole("term").map((term) => `${term.textContent} ${term.nextElementSibling?.textContent}`)).toEqual([
+      "Margin $200.00 →  to $227.00",
+      "Leverage 10X →  to 8.8X",
+      "Liquidation price $0.2118 →  to $0.2087",
+    ]);
   });
 });
 

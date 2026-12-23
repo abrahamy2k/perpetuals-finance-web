@@ -166,7 +166,7 @@ describe("events while away", () => {
     expect(row?.querySelector("span[aria-hidden='true']")?.textContent).toBe("DOGE liquidated · margin lost");
     expect(document.querySelector(".demo-banner")).toBeNull();
     tap("View");
-    expect(screen.getByText(/^Liquidated at \$0\.2118/)).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "DOGE long liquidated" })).toBeTruthy();
   });
 
   it("anywhere else a bottom banner holds until it is tapped", () => {
@@ -287,7 +287,7 @@ describe("a position that ends under its open sheet", () => {
     for (let i = 0; i < 6; i += 1) wait(1000);
     // SOL closed at its take profit: the sheet is gone from the screen.
     expect(dialog()).toBeNull();
-    tap("Back");
+    tap("Done");
     tap(/DOGE-USD/);
     expect(screen.getByRole("heading", { name: "Auto close" })).toBeTruthy();
     // It has no activity of its own yet, so it does not say that it has none.
@@ -471,7 +471,7 @@ describe("pending writes", () => {
     closeSheet();
     for (let i = 0; i < 9; i += 1) wait(1000);
     expect(banner()).toContain("Margin not added. Your DOGE long ended first. $50.00 back to available.");
-    tap("Back");
+    tap("Done");
     expect(screen.getByText("Margin not added").closest("li")?.textContent).toContain("$0.00");
     tap("Wallet");
     expect(screen.getAllByText("$1,950.14").length).toBeGreaterThan(0);
@@ -487,7 +487,7 @@ describe("pending writes", () => {
     closeSheet();
     for (let i = 0; i < 9; i += 1) wait(1000);
     expect(banner()).toBeUndefined();
-    tap("Back");
+    tap("Done");
     expect(screen.queryByText("Close not done")).toBeNull();
     expect(screen.getByText("Take profit · long")).toBeTruthy();
   });
@@ -527,7 +527,7 @@ describe("pending writes", () => {
     for (let i = 0; i < 8; i += 1) wait(1000);
     tap("Try again");
     wait(1200);
-    expect(screen.getByText("Limit long placed")).toBeTruthy();
+    expect(screen.getByText("SOL limit long placed")).toBeTruthy();
     tap("Done");
     tap("Positions");
     expect(screen.getByText("At $180.00 · Margin $70.00")).toBeTruthy();

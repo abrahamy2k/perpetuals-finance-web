@@ -117,7 +117,7 @@ describe("Send USDC sheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Send $250" }));
     expect(screen.getByRole("button", { name: "Sending…" }).hasAttribute("disabled")).toBe(true);
     act(() => vi.advanceTimersByTime(1200));
-    expect(screen.getByText("$250.00 sent")).toBeTruthy();
+    expect(screen.getByText("USDC sent")).toBeTruthy();
     expect(screen.getByText("$1,699.14")).toBeTruthy();
     expect(sent.map((total) => dollars(total))).toEqual(["$251.00"]);
   });
@@ -132,7 +132,7 @@ describe("Send USDC sheet", () => {
     expect(sent).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     act(() => vi.advanceTimersByTime(1200));
-    expect(screen.getByText("$250.00 sent")).toBeTruthy();
+    expect(screen.getByText("USDC sent")).toBeTruthy();
     expect(sent).toHaveLength(1);
   });
 

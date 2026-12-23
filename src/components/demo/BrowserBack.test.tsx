@@ -218,7 +218,8 @@ describe("the focus", () => {
     wait(2500);
     expect(openDialog()).toBeNull();
     expect(document.activeElement?.tagName).toBe("H1");
-    tap("Back");
+    expect(document.activeElement?.textContent).toBe("Long SOL closed");
+    tap("Done");
     tap(/DOGE-USD/);
     const add = button("Add margin");
     add.focus();
@@ -227,6 +228,6 @@ describe("the focus", () => {
     button("Close").focus();
     wait(8000);
     expect(openDialog()).toBeNull();
-    expect(document.activeElement?.tagName).toBe("H1");
+    expect(document.activeElement?.textContent).toBe("DOGE long liquidated");
   });
 });

@@ -64,10 +64,10 @@ describe("on the detail", () => {
     expect(main()?.hasAttribute("data-ending")).toBe(true);
     expect(main()?.hasAttribute("inert")).toBe(true);
     expect(main()?.textContent).toContain("4.3%");
-    expect(screen.queryByRole("heading", { name: "Closed" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Long DOGE closed" })).toBeNull();
     expect(document.querySelector("footer")?.textContent).toBe("Done");
     wait(CLOSED_MS.summary);
-    expect(screen.getByRole("heading", { name: "Closed" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Long DOGE closed" })).toBeTruthy();
     expect(main()?.className).toContain("demo-row-in");
     expect(main()?.textContent).not.toContain("4.3%");
   });
@@ -91,7 +91,7 @@ describe("on the detail", () => {
     tap("Positions");
     tap(/^DOGE-USD/);
     wait(4000);
-    expect(main()?.textContent).toContain("Liquidated at");
+    expect(main()?.textContent).toContain("DOGE long liquidated");
     expect(document.querySelector("[data-ending], main.demo-row-in")).toBeNull();
     tap("Done");
     expect(symbols()).toEqual(["ETH", "SOL"]);
@@ -103,7 +103,7 @@ describe("on the detail", () => {
     reduce = true;
     start();
     closeFromPositions("DOGE");
-    expect(screen.getByRole("heading", { name: "Closed" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Long DOGE closed" })).toBeTruthy();
     wait(400);
     tap("Done");
     expect(symbols()).toEqual(["ETH", "SOL"]);

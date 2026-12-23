@@ -139,12 +139,13 @@ describe("the answer", () => {
     wait(1300);
     expect(sheet().getByText("Long SOL opened")).toBeTruthy();
     wait(8000);
+    // That screen turns into the ending, and says it once: nothing is told over it or after it.
+    expect(sheet().getByRole("heading", { name: "SOL long liquidated" })).toBeTruthy();
+    expect(document.activeElement?.textContent).toBe("SOL long liquidated");
+    expect(sheet().queryByText(/Safe|View position/)).toBeNull();
     tap("Done");
     wait(600);
-    // The liquidation goes before the stop loss of the position that was already open.
-    expect(bannerText()).toMatch(/^SOL long liquidated at \$150\.\d\d\. Its margin is lost\.$/);
-    tap("Dismiss");
-    wait(200);
+    // The one that was already open is another's: its stop loss is told as any other.
     expect(bannerText()).toMatch(/^SOL stop loss filled at \$173\.28\./);
     expect(screen.getByText(/^3 open|^2 open/)).toBeTruthy();
   });
@@ -217,7 +218,7 @@ describe("if its sheet goes all the same", () => {
     tap("Add $50");
     wait(1300);
     expect(openDialog()).toBeNull();
-    tap("Back");
+    tap("Done");
     wait(9000);
     expect(bannerText()).toBe("Margin not added. Your DOGE long ended first. $50.00 back to available.");
   });

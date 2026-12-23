@@ -96,7 +96,7 @@ describe("Send while the balance moves", () => {
     press("Send $250");
     wait(1200);
     // $1,950.14 less the $70.00 reserved, the $0.18 fee at the fill and the $251.00 sent.
-    expect(screen.getByRole("heading", { name: "$250.00 sent" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "USDC sent" })).toBeTruthy();
     expect(sheet().getByText("Available").nextElementSibling?.textContent).toBe("$1,628.96");
     press("Done");
     press("Wallet");

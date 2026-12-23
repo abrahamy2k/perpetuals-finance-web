@@ -1199,6 +1199,13 @@ html:has([data-title-band]),
   background-image: linear-gradient(180deg, rgba(2, 15, 26, 0) 0, var(--color-bg-canvas) 24px, var(--color-bg-raised) 100%);
 }
 
+/* On a screen as low as a phone on its side the keypad would cover the whole order: it scrolls with it instead. */
+@media (max-height: 440px) {
+  .demo-keypad-panel {
+    position: static;
+  }
+}
+
 /* Switch (Auto close row): off is a quiet track, on is the accent with the thumb at the end. */
 .demo-switch-track {
   background-color: rgba(120, 120, 128, 0.32);
@@ -1503,6 +1510,16 @@ html[data-framed] .demo-notice-over {
   animation: none;
 }
 
+/* The buttons of an ending: what scrolls under them fades into the ground. */
+.demo-ending-foot {
+  background-image: linear-gradient(180deg, transparent 0, var(--color-bg-canvas) 24px);
+}
+
+/* The result of an opening turns into the ending of its position (duration/step). */
+.demo-ending-turn {
+  animation: demo-fade-in 240ms ease-out both;
+}
+
 .demo-open-ground {
   animation: demo-fade-in 120ms ease-out both;
 }
@@ -1571,12 +1588,20 @@ html[data-framed] .demo-notice-over {
 /*
  * Leaving the result, as one view transition (`travel` in motion.ts). `data-travel` is on the root only while it
  * runs, so the names below cost nothing the rest of the time. View position: the receipt clears, then the reading
- * goes to Position detail's card on the sheet curve and the detail comes in around it; it is the same in both, so
- * only the new one is drawn. Done: the receipt lets go, Positions comes in, and the new row arrives last. In the
+ * goes to Position detail's card on the sheet curve, line by line, and the detail comes in around it; it is the same
+ * in both, so only the new one is drawn. Done: the receipt lets go, Positions comes in, and the new row arrives last. In the
  * framed column only the column changes; the page around it just crosses over.
  */
-:root[data-travel="view"] [data-distance-reading] {
-  view-transition-name: distance-reading;
+:root[data-travel="view"] [data-reading-line] {
+  view-transition-name: reading-line;
+}
+
+:root[data-travel="view"] [data-reading-meter] {
+  view-transition-name: reading-meter;
+}
+
+:root[data-travel="view"] [data-reading-state] {
+  view-transition-name: reading-state;
 }
 
 :root[data-travel][data-framed] .demo-frame {
@@ -1593,7 +1618,9 @@ html[data-framed] .demo-notice-over {
   pointer-events: none;
 }
 
-::view-transition-group(distance-reading) {
+::view-transition-group(reading-line),
+::view-transition-group(reading-meter),
+::view-transition-group(reading-state) {
   /* Longhands: the browser names the animation itself. */
   animation-duration: 420ms;
   animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
@@ -1602,13 +1629,30 @@ html[data-framed] .demo-notice-over {
   z-index: 1;
 }
 
-::view-transition-old(distance-reading),
+::view-transition-old(reading-line),
+::view-transition-old(reading-meter),
+::view-transition-old(reading-state),
 ::view-transition-old(demo-column) {
   display: none;
 }
 
-::view-transition-new(distance-reading) {
+::view-transition-new(reading-line),
+::view-transition-new(reading-meter),
+::view-transition-new(reading-state) {
   animation: none;
+}
+
+/* The card is narrower than the result. The words keep their size as their box closes, and the meter closes with it. */
+::view-transition-new(reading-line),
+::view-transition-new(reading-state) {
+  height: 100%;
+  object-fit: none;
+  object-position: left top;
+}
+
+::view-transition-new(reading-meter) {
+  height: 100%;
+  object-fit: fill;
 }
 
 ::view-transition-old(root),

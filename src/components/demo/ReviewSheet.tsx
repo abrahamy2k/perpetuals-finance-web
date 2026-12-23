@@ -1,9 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import type { CSSProperties } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { dollars, liquidationPrice, price, riskPercent } from "@/core/format";
+import { distanceText, liquidationText, meterStateLabel } from "@/core/copy";
+import { dollars, liquidationPrice, price } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { openTimeline } from "@/core/openMoment";
 import type { OrderFlowEvent, OrderFlowState, OrderOutcome } from "@/core/orderFlow";
@@ -13,9 +13,11 @@ import type { PendingOutcome } from "@/core/pending";
 import type { OrderPreview } from "@/core/ticket";
 import { fillAt } from "@/core/ticket";
 import { CoinMark } from "./CoinMark";
-import { Glyph } from "./Glyph";
 import { DistanceCard, DistanceReading } from "./DistanceMeter";
 import { HoldButton } from "./HoldButton";
+import { EndingActions, EndingContent, EndingScreen } from "./Ending";
+import type { ClosedSummary } from "./endings";
+import { closedWords } from "./endings";
 import { fittingSize } from "./fittingSize";
 import { useReduceMotion } from "./motion";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
@@ -38,6 +40,8 @@ export interface ReviewSheetProps {
   readonly onAnswered: (answer: VenueAnswer) => void;
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: (outcome: OrderOutcome) => void;
+  /** The position it opened has ended while its result is on screen. */
+  readonly ended?: ClosedSummary | undefined;
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
@@ -83,6 +87,7 @@ function ReviewFlow({
   onAnswered,
   onOpened,
   onDone,
+  ended,
   onView,
   onClose,
   stale = false,
@@ -197,7 +202,7 @@ function ReviewFlow({
     completed?.type === "limitOrderPlaced" ? (
       <Placed outcome={completed} onDone={() => onDone(completed)} />
     ) : completed ? (
-      <Result outcome={completed} onDone={() => onDone(completed)} onView={() => onView(completed)} />
+      <Result outcome={completed} ended={ended} onDone={() => onDone(completed)} onView={() => onView(completed)} />
     ) : null;
   if (completed?.type === "limitOrderPlaced") return result;
 
@@ -333,18 +338,17 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
 /**
  * The result. A position that opened shows its distance first, drawn once by the Distance meter: the
  * scale is still, the fill and the marker travel to the distance, and the figure is shown once, final, when the
- * marker rests. The buttons work from the first frame; a tap ends the draw. A placed limit has opened nothing, so
- * no meter is drawn and the screen says when it opens.
+ * marker rests. The buttons work from the first frame; a tap ends the draw. If the position ends while this is on
+ * screen, the screen turns into its ending: nothing here goes on saying that it is safe.
  */
-function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; readonly onDone: () => void; readonly onView: () => void }) {
+function Result({ outcome, ended, onDone, onView }: { readonly outcome: OrderOutcome; readonly ended?: ClosedSummary | undefined; readonly onDone: () => void; readonly onView: () => void }) {
   const { preview } = outcome;
   const side = preview.direction === "long" ? "Long" : "Short";
   const base = preview.marketSymbol.replace(/-USD$/, "");
   const reduce = useReduceMotion();
   const screen = useRef<HTMLElement>(null);
 
-  const state = preview.assessment.state;
-  const born = reduce ? undefined : openTimeline(preview.distanceToLiquidation);
+  const born = reduce || ended ? undefined : openTimeline(preview.distanceToLiquidation);
   const timing = born ? ({ "--open-land": `${born.landAtMs}ms`, "--open-follow": `${born.followAtMs}ms` } as CSSProperties) : undefined;
   // News waits for the drawing, and no longer.
   const drawing = born?.endMs ?? 0;
@@ -362,101 +366,71 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
     for (const animation of screen.current?.getAnimations?.({ subtree: true }) ?? []) animation.finish();
     go();
   };
+  // The ground comes first and fast, what stands on it a little slower: the sheet under it is covered before
+  // the result can be read through it.
   return (
-    <section
-      ref={screen}
-      data-opened={state}
-      style={timing}
-      className="demo-outcome relative isolate mx-auto flex h-full w-full max-w-[402px] flex-col overflow-hidden px-16 pb-32"
-    >
-      {/*
-        The ground comes first and fast, what stands on it a little slower: the sheet under it is covered before
-        the result can be read through it. Full screens stand on the grain field (bg1), as Home does.
-      */}
-      <div aria-hidden="true" className="demo-open-ground pointer-events-none absolute inset-0 -z-10 bg-bg-canvas">
-        <div className="demo-field absolute inset-x-0 top-0 h-[650px]">
-          <Image src="/app/bg-home-top.png" alt="" width={402} height={650} className="absolute top-0 left-0 w-full" />
-        </div>
-      </div>
-      <div className="demo-open-content flex flex-1 flex-col justify-center gap-32">
-        <h2 id="review-title" className="type-brand-button text-center text-text-primary">
-          {outcome.type === "openedAfterDelay" ? `${side} ${base} opened after a delay` : `${side} ${base} opened`}
-        </h2>
-        {/* The reading stands where Position detail's card holds it, so View position moves it and changes nothing in it. */}
-        <div className="px-[17px]">
-          <DistanceReading
-            distance={preview.distanceToLiquidation}
-            assessment={preview.assessment}
-            liquidation={preview.liquidationPrice}
-            direction={preview.direction}
-            entryGap={preview.distanceToLiquidation}
-            born={born}
-          />
-        </div>
-        <dl className={`flex flex-col gap-16 border-t border-border-subtle px-[17px] pt-24 ${born ? "demo-open-follow" : ""}`}>
-          <Row term="Size" detail={dollars(preview.size)} />
-          <Row term="Margin" detail={dollars(preview.margin)} />
-          <Row term="Entry price" detail={price(preview.entryPrice)} />
-          <Row term="Fee" detail={dollars(preview.fee)} />
-        </dl>
-      </div>
-      <div className="demo-open-content flex gap-12">
-        <button type="button" onClick={() => leave(onDone)} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-          Done
-        </button>
-        <button
-          type="button"
-          onClick={() => leave(onView)}
-          className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed"
-        >
-          View position
-        </button>
-      </div>
-    </section>
+    <EndingScreen ref={screen} data-opened={ended ? "ended" : preview.assessment.state} style={timing} ground="demo-open-ground">
+      {ended ? (
+        <EndingContent key="ended" titleId="review-title" words={closedWords(ended)} className="demo-ending-turn" />
+      ) : (
+        <EndingContent
+          key="opened"
+          titleId="review-title"
+          words={{
+            title: outcome.type === "openedAfterDelay" ? `${side} ${base} opened after a delay` : `${side} ${base} opened`,
+            rows: [
+              ["Size", dollars(preview.size)],
+              ["Margin", dollars(preview.margin)],
+              ["Entry price", price(preview.entryPrice)],
+              ["Fee", dollars(preview.fee)],
+            ],
+          }}
+          said={`${distanceText(preview.distanceToLiquidation, preview.liquidationPrice)} to liquidation, ${meterStateLabel(preview.assessment).replace(" · ", ", ")}`}
+          reading={
+            <DistanceReading
+              distance={preview.distanceToLiquidation}
+              assessment={preview.assessment}
+              liquidation={preview.liquidationPrice}
+              direction={preview.direction}
+              entryGap={preview.distanceToLiquidation}
+              born={born}
+            />
+          }
+          className="demo-open-content"
+          rowsClass={born ? "demo-open-follow" : ""}
+        />
+      )}
+      <EndingActions
+        className="demo-open-content"
+        done={{ label: "Done", onClick: () => leave(onDone) }}
+        primary={ended ? undefined : { label: "View position", onClick: () => leave(onView) }}
+      />
+    </EndingScreen>
   );
 }
 
-/** A limit order placed: nothing has opened yet. The calm receipt, and when it opens. Done goes to its row. */
+/** A limit order placed: nothing has opened yet, so the price that opens it is the figure. Done goes to its row. */
 function Placed({ outcome, onDone }: { readonly outcome: OrderOutcome; readonly onDone: () => void }) {
   const { preview } = outcome;
-  const side = preview.direction === "long" ? "Long" : "Short";
   const base = preview.marketSymbol.replace(/-USD$/, "");
   return (
-    <section className="demo-outcome relative isolate mx-auto flex h-full w-full max-w-[402px] flex-col overflow-hidden bg-bg-canvas px-16 pb-32">
-      <div aria-hidden="true" className="demo-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[650px]">
-        <Image src="/app/bg-home-top.png" alt="" width={402} height={650} className="absolute top-0 left-0 w-full" />
-      </div>
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
-        <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
-          <Glyph icon="/app/icons/ui/check.svg" size={24} />
-        </span>
-        <h2 id="review-title" className="type-brand-button text-text-primary">
-          Limit {side.toLowerCase()} placed
-        </h2>
-        <p className="type-wide-caption text-text-secondary">
-          Opens if {base} reaches {price(preview.entryPrice)}
-        </p>
-        <p className="type-wide-label mt-8 text-text-secondary">Size</p>
-        <p className="type-wide-balance text-text-primary">{dollars(preview.size)}</p>
-        <dl className="mt-24 flex w-full flex-col gap-16">
-          <Row term="Margin" detail={dollars(preview.margin)} />
-          <Row term="Limit price" detail={price(preview.entryPrice)} />
-          <Row term="Fee at the fill" detail={dollars(preview.fee)} />
-          <Row term="Liquidation price" detail={liquidationPrice(preview.liquidationPrice, preview.direction)} />
-          {/* One phrase, as the ticket says it. */}
-          <div className="flex items-center justify-end">
-            <dt className="sr-only">Distance</dt>
-            <dd className="type-wide-label text-right text-text-primary">
-              {riskPercent(preview.distanceToLiquidation)} to liquidation from {price(preview.entryPrice)}
-            </dd>
-          </div>
-        </dl>
-      </div>
-      <div className="flex gap-12">
-        <button type="button" onClick={onDone} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-          Done
-        </button>
-      </div>
-    </section>
+    <EndingScreen>
+      <EndingContent
+        titleId="review-title"
+        words={{
+          title: `${base} limit ${preview.direction} placed`,
+          figure: price(preview.entryPrice),
+          tone: "plain",
+          lines: ["opens", "if reached"],
+          rows: [
+            ["Size", dollars(preview.size)],
+            ["Margin", dollars(preview.margin)],
+            ["Liquidation price", liquidationText(preview.liquidationPrice, preview.direction)],
+            ["Fee when it opens", dollars(preview.fee)],
+          ],
+        }}
+      />
+      <EndingActions done={{ label: "Done", onClick: onDone }} />
+    </EndingScreen>
   );
 }

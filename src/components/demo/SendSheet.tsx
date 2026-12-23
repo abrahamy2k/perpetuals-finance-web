@@ -2,7 +2,6 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateSendNotice } from "@/core/pending";
-import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
@@ -22,6 +21,7 @@ import {
   sendReview,
   shortAddress,
 } from "@/core/send";
+import { EndingActions, EndingContent, EndingScreen } from "./Ending";
 import { Glyph } from "./Glyph";
 import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, useSending } from "./Sheet";
@@ -71,6 +71,12 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
   );
 }
 
+const ENDING_NOTE = {
+  notSent: "Nothing was charged. Check your connection.",
+  rejected: "The network did not accept it. Nothing was charged.",
+  unknown: "It may have been sent. Follow it in Wallet.",
+} as const;
+
 function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites = [], onViewWallet, onAddFunds }: Omit<SendSheetProps, "open">) {
   const [step, setStep] = useState<Step>("amount");
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
@@ -118,51 +124,40 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
     (text) => step === "amount" && setAmount((current) => AmountInput.paste(current, text).state),
   );
 
-  if (step === "sent" && review) {
+  const ending = step === "sent" || step === "notSent" || step === "rejected" || step === "unknown" ? step : undefined;
+  if (ending && review) {
+    const retry = () => {
+      setAttempt((n) => n + 1);
+      setStep("sending");
+    };
+    const failed = ending === "notSent" || ending === "rejected";
     return (
-      <Outcome
-        icon="/app/icons/ui/check.svg"
-        title={`${dollars(review.amount)} sent`}
-        display
-        primary={{ label: "Done", onClick: onClose }}
-      >
-        <dl className="mt-24 flex w-full flex-col gap-16">
-          <Row term="To" detail={shortAddress(address)} />
-          <Row term="Available" detail={dollars(available)} />
-          <Row term="Network" detail={SEND_NETWORK} />
-          <Row term="Network fee" detail={dollars(review.fee)} />
-          <Row term="Total" detail={dollars(review.total)} />
-        </dl>
-      </Outcome>
-    );
-  }
-
-  if (step === "notSent" || step === "rejected") {
-    return (
-      <Outcome
-        icon={step === "notSent" ? "/app/icons/ui/wifi-off.svg" : "/app/icons/ui/info-circle.svg"}
-        title="Not sent"
-        body={step === "notSent" ? "Nothing was charged. Check your connection." : "The network did not accept it. Nothing was charged."}
-        primary={{
-          label: "Try again",
-          onClick: () => {
-            setAttempt((n) => n + 1);
-            setStep("sending");
-          },
-        }}
-        secondary={{ label: "Done", onClick: onClose }}
-      />
-    );
-  }
-
-  if (step === "unknown") {
-    return (
-      <Outcome
-        icon="/app/icons/ui/clock.svg"
-        title="No answer yet"
-        body="It may have been sent. Follow it in Wallet."
-        primary={{ label: onViewWallet ? "View wallet" : "Done", onClick: onViewWallet ?? onClose }}
-      />
+      <EndingScreen>
+        <EndingContent
+          titleId="send-title"
+          words={{
+            title: ending === "sent" ? "USDC sent" : ending === "unknown" ? "No answer yet" : "Not sent",
+            figure: dollars(review.amount),
+            // An amount that did not leave is quiet; one that may have is not.
+            tone: failed ? "quiet" : "plain",
+            lines: ["to", shortAddress(address)],
+            rows:
+              ending === "sent"
+                ? [
+                    ["Network fee", dollars(review.fee)],
+                    ["Total", dollars(review.total)],
+                    ["Available", dollars(available)],
+                  ]
+                : [],
+            notes: ending === "sent" ? [] : [ENDING_NOTE[ending]],
+          }}
+        />
+        {ending === "unknown" && onViewWallet ? (
+          <EndingActions done={{ label: "View wallet", onClick: onViewWallet }} />
+        ) : (
+          <EndingActions done={{ label: "Done", onClick: onClose }} primary={failed ? { label: "Try again", onClick: retry } : undefined} />
+        )}
+      </EndingScreen>
     );
   }
 
@@ -171,7 +166,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
     addressCheck === "valid" && value !== undefined && duplicateCheck(pendingWrites, { kind: "send", amount: value, address: normaliseAddress(address) }) === "blocked";
 
   return (
-    <div className="flex h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
+    <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
         ref={root}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-24 rounded-t-[38px] px-16 pt-16 pb-24">
@@ -337,55 +332,5 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
       <dt className="type-wide-label text-text-secondary">{term}</dt>
       <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
     </div>
-  );
-}
-
-function Outcome({
-  icon,
-  title,
-  body,
-  primary,
-  secondary,
-  children,
-  display = false,
-}: {
-  readonly icon: string;
-  readonly title: string;
-  /** The title is the display figure ("$250.00 sent"). */
-  readonly display?: boolean;
-  readonly body?: string;
-  readonly primary: { readonly label: string; readonly onClick: () => void };
-  readonly secondary?: { readonly label: string; readonly onClick: () => void };
-  readonly children?: ReactNode;
-}) {
-  return (
-    <section className="demo-outcome mx-auto flex h-full w-full max-w-[402px] flex-col bg-bg-canvas px-16 pb-32">
-      <div className="flex flex-1 flex-col items-center justify-center gap-8 text-center">
-        <span className="mb-8 flex size-[52px] items-center justify-center rounded-full bg-surface-glass text-brand-accent-soft">
-          <Glyph icon={icon} size={24} />
-        </span>
-        <h2 id="send-title" className={`${display ? "type-wide-balance" : "type-brand-button"} text-text-primary`} tabIndex={-1} autoFocus>
-          {title}
-        </h2>
-        {body ? <p className="type-wide-caption max-w-[300px] text-text-secondary">{body}</p> : null}
-        {children}
-      </div>
-      <div className="flex gap-12">
-        {secondary ? (
-          <button type="button" onClick={secondary.onClick} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-            {secondary.label}
-          </button>
-        ) : null}
-        <button
-          type="button"
-          onClick={primary.onClick}
-          className={`type-brand-button h-[50px] flex-1 rounded-full text-text-primary ${
-            secondary ? "bg-fill-primary hover:bg-fill-primary-pressed" : "demo-glass"
-          }`}
-        >
-          {primary.label}
-        </button>
-      </div>
-    </section>
   );
 }

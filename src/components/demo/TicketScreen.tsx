@@ -19,6 +19,7 @@ import type { AmountMode, OrderPreview, OrderTicket, TicketIssue } from "@/core/
 import { evaluateTicket, isLimitPassed, limitStart, marginAndSize, orderPreview } from "@/core/ticket";
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
+import type { ClosedSummary } from "./endings";
 import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Keypad, keypadKey } from "./Keypad";
@@ -42,6 +43,8 @@ export interface TicketScreenProps {
   readonly onAnswered: (answer: VenueAnswer) => void;
   readonly onOpened: (outcome: OrderOutcome) => void;
   readonly onDone: (outcome: OrderOutcome) => void;
+  /** The position it opened has ended while its result is on screen. */
+  readonly ended?: ClosedSummary | undefined;
   /** From the result of a position: View position. */
   readonly onView: (outcome: OrderOutcome) => void;
   /** The market is Stale: writes pause until a fresh mark. */
@@ -116,6 +119,7 @@ export function TicketScreen({
   onAnswered,
   onOpened,
   onDone,
+  ended,
   onView,
   stale,
   openSides,
@@ -490,7 +494,7 @@ export function TicketScreen({
           </div>
         </div>
 
-        <div data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
+        <div data-banner-anchor className="demo-input-panel demo-keypad-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
           {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
           {aboveAvailable && !limitPassed ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
@@ -549,6 +553,7 @@ export function TicketScreen({
         onAnswered={onAnswered}
         onOpened={onOpened}
         onDone={onDone}
+        ended={ended}
         onView={onView}
         stale={stale}
         secondPosition={secondPosition}
