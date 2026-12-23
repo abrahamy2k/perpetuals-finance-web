@@ -121,7 +121,10 @@ void main() {
       restAt = time + REST;
     }
     late = opened < 1 && last && time - last > 30 ? late + 1 : 0;
-    if (late > 3) slow = true;
+    if (late > 3 && !slow) {
+      slow = true;
+      document.documentElement.classList.add("slow-beam");
+    }
     if (slow) opened = 1;
     const energy = reduce.matches || slow ? 0 : Math.min(1, Math.max(0, (restAt - time) / 1500));
     drift += (Math.min(64, time - last) / 1000) * energy;

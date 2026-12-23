@@ -68,6 +68,12 @@
   function ruler(root) {
     const surface = root.querySelector("[data-pull]");
     const slider = root.querySelector("[data-slider]");
+    /** The first pull is the page's own, so the reader sees that the glass moves. Any touch ends it. */
+    let shows = [];
+    const take = () => {
+      shows.forEach(clearTimeout);
+      shows = [];
+    };
     const ticks = root.querySelector("[data-ticks]");
     const needle = root.querySelector("[data-needle]");
     const box = root.querySelector("[data-value-box]");
@@ -254,6 +260,7 @@
     slider.setAttribute("aria-valuemin", "1");
     slider.tabIndex = 0;
     surface.addEventListener("pointerdown", (event) => {
+      take();
       if (event.button !== 0 || event.target.closest("[data-markets]")) return;
       halt();
       held = 0;
@@ -275,7 +282,9 @@
     surface.addEventListener("pointerup", release);
     surface.addEventListener("pointercancel", release);
     // Left and right follow the needle on screen, as a right to left range does; up and down follow the value.
+    slider.addEventListener("focus", take);
     slider.addEventListener("keydown", (event) => {
+      take();
       const from = frame ? target : leverage;
       const steps = { ArrowLeft: 1, ArrowUp: 1, ArrowRight: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
       if (event.key in steps) go(from + steps[event.key]);
@@ -289,6 +298,7 @@
     switcher.addEventListener("click", (event) => {
       const button = event.target.closest("[data-market]");
       if (!button || button.dataset.market === market) return;
+      take();
       halt();
       market = button.dataset.market;
       for (const each of switcher.children) each.setAttribute("aria-pressed", String(each === button));
@@ -301,9 +311,257 @@
     build();
     announce("");
     measure();
+    if (!reduce.matches) {
+      shows = [[2000, 16], [3400, 5]].map(([wait, to]) => setTimeout(() => {
+        if (window.scrollY < window.innerHeight * 0.5 && !document.documentElement.classList.contains("slow-beam")) go(to, 1.3);
+      }, wait));
+    }
     new ResizeObserver(() => {
       if (slider.clientWidth !== width) measure();
     }).observe(slider);
+  }
+
+  /**
+   * The Leverage sheet of the app, live. It has the app's ruler: 36px a step, the same lens, fling and spring. Until
+   * somebody takes it, it pulls itself up and down while it is in view. The first touch, click or key hands it over.
+   */
+  function dial(root) {
+    const STEP = 36;
+    const LENS = 2.6 * STEP;
+    const TOUR = [[10, 1500], [22, 1700], [40, 2200], [22, 1300], [5, 2400]];
+    const market = root.dataset.dial;
+    const { max } = MARKETS[market];
+    const section = root.closest("section");
+    const slider = root.querySelector("[data-slider]");
+    const ticks = root.querySelector("[data-ticks]");
+    const finger = root.querySelector("[data-finger]");
+    const value = root.querySelector("[data-value-box]");
+    const size = root.querySelector("[data-size]");
+    const price = root.querySelector("[data-price]");
+    const toggle = root.querySelector("[data-auto]");
+    const chips = [...root.querySelectorAll("[data-to]")];
+    const bars = Array.from({ length: max }, (_, index) => {
+      const line = document.createElement("b");
+      const label = document.createElement("u");
+      label.textContent = String(index + 1);
+      return { line, label };
+    });
+    let leverage = 5;
+    let position = 5;
+    let target = 5;
+    let velocity = 0;
+    let response = 0.35;
+    let frame = 0;
+    let last = 0;
+    let rolled = 0;
+    let width = 0;
+    let drag = null;
+    let auto = !reduce.matches;
+    let inView = false;
+    let timer = 0;
+    let stop = 0;
+    let from = 5;
+
+    function paint() {
+      const centre = width / 2;
+      bars.forEach(({ line, label }, index) => {
+        const offset = (index + 1 - position) * STEP;
+        const near = Math.abs(offset);
+        const hidden = near > centre + STEP;
+        line.hidden = label.hidden = hidden;
+        if (hidden) return;
+        const lens = reduce.matches || near >= LENS ? 0 : Math.cos((Math.PI * offset) / (2 * LENS)) ** 2;
+        const accent = clamp(1 - Math.abs(near - STEP) / (STEP / 2), 0, 1);
+        const base = Math.min(1, near / (STEP / 2)) * (0.64 + 0.08 * lens);
+        const x = (centre + offset).toFixed(2);
+        const height = 44 + 23 * lens;
+        line.style.transform = `translateX(${x}px) scaleY(${(height / 67).toFixed(4)})`;
+        line.style.opacity = (base + (0.9 - base) * accent).toFixed(3);
+        line.style.backgroundColor = accent > 0 ? `color-mix(in srgb, var(--accent) ${(accent * 100).toFixed(1)}%, #fff)` : "";
+        label.style.transform = `translate(${x}px, ${(-height - 4).toFixed(1)}px)`;
+        label.style.opacity = (clamp((near - STEP * 0.35) / (STEP * 0.55), 0, 1) * (0.64 + 0.36 * lens)).toFixed(3);
+      });
+      // The finger that shows the way travels with the ruler, as one does.
+      finger.style.transform = `translateX(${clamp((from - position) * STEP, -96, 96).toFixed(1)}px)`;
+    }
+
+    function announce(rolls) {
+      const now = reading(market, leverage);
+      show(root, now);
+      root.style.setProperty("--m", now.room.toFixed(4));
+      price.textContent = now.liquidation;
+      size.textContent = `$${(70 * leverage).toLocaleString("en-US")}.00`;
+      slider.setAttribute("aria-valuenow", String(leverage));
+      slider.setAttribute("aria-valuetext", now.text);
+      for (const chip of chips) chip.setAttribute("aria-pressed", String(Number(chip.dataset.to) === leverage));
+      const next = Object.assign(document.createElement("span"), { textContent: `${leverage}X` });
+      if (rolls) next.dataset.roll = rolls;
+      value.replaceChildren(next);
+      section.dispatchEvent(new CustomEvent("pf:dial", { detail: { ...now, name: market } }));
+      if (!auto) document.dispatchEvent(new CustomEvent("pf:left", { detail: { ...now, leverage, market } }));
+    }
+
+    function settle() {
+      const now = clamp(Math.round(position), 1, max);
+      if (now === leverage) return;
+      const time = performance.now();
+      const rolls = time - rolled > 120 && !reduce.matches ? (now > leverage ? "up" : "down") : "";
+      rolled = time;
+      leverage = now;
+      announce(rolls);
+    }
+
+    function tick(time) {
+      const elapsed = Math.min(48, time - last);
+      last = time;
+      const w = (2 * Math.PI) / response;
+      for (let done = 0; done < elapsed; done += 4) {
+        const dt = Math.min(4, elapsed - done) / 1000;
+        velocity += (-w * w * (position - target) - 2 * w * velocity) * dt;
+        position += velocity * dt;
+      }
+      const rest = Math.abs(position - target) < 0.002 && Math.abs(velocity) < 0.02;
+      if (rest) {
+        position = target;
+        velocity = 0;
+      }
+      settle();
+      paint();
+      frame = rest || drag ? 0 : requestAnimationFrame(tick);
+    }
+
+    function go(to, seconds) {
+      target = clamp(to, 1, max);
+      response = seconds;
+      if (reduce.matches) {
+        position = target;
+        settle();
+        paint();
+      } else if (!frame) {
+        last = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    function halt() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      velocity = 0;
+    }
+
+    function tour() {
+      clearTimeout(timer);
+      if (!auto || !inView) return;
+      const [to, rest] = TOUR[stop];
+      stop = (stop + 1) % TOUR.length;
+      from = position;
+      root.dataset.pulling = "";
+      go(to, 1.5);
+      setTimeout(() => delete root.dataset.pulling, 1100);
+      timer = setTimeout(tour, 900 + rest);
+    }
+
+    /** Hands the ruler to the reader, or back to itself. */
+    function hand(over) {
+      if (auto === !over) return;
+      auto = !over;
+      clearTimeout(timer);
+      delete root.dataset.pulling;
+      toggle.firstElementChild.textContent = auto ? "Pause" : "Play";
+      root.toggleAttribute("data-taken", over);
+      if (auto) {
+        stop = 0;
+        tour();
+      } else {
+        announce("");
+      }
+    }
+
+    function release(event) {
+      if (!drag) return;
+      const { samples, moved, x } = drag;
+      const first = samples[0];
+      const final = samples[samples.length - 1];
+      drag = null;
+      if (moved < 6) {
+        // A tap goes to the bar under it.
+        const centre = slider.getBoundingClientRect().left + width / 2;
+        return go(event.type === "pointerup" ? Math.round(position + (x - centre) / STEP) : leverage, 0.45);
+      }
+      if (event.type === "pointerup" && final.time > first.time && event.timeStamp - final.time <= 80) {
+        velocity = (final.at - first.at) / ((final.time - first.time) / 1000);
+      }
+      go(Math.round(position + velocity * 0.325), 0.35);
+    }
+
+    slider.setAttribute("role", "slider");
+    slider.setAttribute("aria-label", "Leverage, live example");
+    slider.setAttribute("aria-valuemin", "1");
+    slider.setAttribute("aria-valuemax", String(max));
+    slider.tabIndex = 0;
+    slider.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0) return;
+      hand(true);
+      halt();
+      slider.setPointerCapture(event.pointerId);
+      drag = { x: event.clientX, moved: 0, samples: [{ at: position, time: event.timeStamp }] };
+    });
+    slider.addEventListener("pointermove", (event) => {
+      if (!drag) return;
+      const distance = event.clientX - drag.x;
+      drag.x = event.clientX;
+      drag.moved += Math.abs(distance);
+      // Past either end the ruler gives a little, and no more.
+      const past = position < 1 || position > max ? 0.3 : 1;
+      position = clamp(position - (distance / STEP) * past, 0.4, max + 0.6);
+      drag.samples.push({ at: position, time: event.timeStamp });
+      while (drag.samples.length > 2 && event.timeStamp - drag.samples[0].time > 90) drag.samples.shift();
+      settle();
+      paint();
+    });
+    slider.addEventListener("pointerup", release);
+    slider.addEventListener("pointercancel", release);
+    slider.addEventListener("keydown", (event) => {
+      const steps = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 5, PageDown: -5 };
+      const begin = frame && !auto ? target : leverage;
+      const to = { Home: 1, End: max }[event.key] ?? (event.key in steps ? begin + steps[event.key] : 0);
+      if (!to && !(event.key in steps)) return;
+      hand(true);
+      go(to, 0.35);
+      event.preventDefault();
+    });
+    // Reached with the keyboard, it holds still to be read.
+    slider.addEventListener("focus", () => {
+      if (slider.matches(":focus-visible") && !drag) {
+        hand(true);
+        go(leverage, 0.35);
+      }
+    });
+    for (const chip of chips) {
+      chip.addEventListener("click", () => {
+        hand(true);
+        go(Number(chip.dataset.to), 0.45);
+      });
+    }
+    toggle.addEventListener("click", () => {
+      const over = auto;
+      hand(over);
+      if (over) go(leverage, 0.35);
+    });
+    toggle.hidden = reduce.matches;
+    if (reduce.matches) root.dataset.taken = "";
+
+    ticks.replaceChildren(...bars.flatMap(({ line, label }) => [line, label]));
+    announce("");
+    new ResizeObserver(() => {
+      width = slider.clientWidth;
+      paint();
+    }).observe(slider);
+    new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      clearTimeout(timer);
+      if (inView) timer = setTimeout(tour, 700);
+    }, { threshold: 0.6 }).observe(root.querySelector("[data-sheet]"));
   }
 
   /** The switch between the blocks as set, one under each figure, and the blocks on one width, where height is ink. */
@@ -436,6 +694,14 @@
       // A slow connection: the film may not get there while the reader looks. Its first frame stops this clock.
       if (mark === resultMark && waiting) timer = setTimeout(finish, mark.hold);
       refresh();
+    }
+
+    // The live Leverage sheet says what it reads at every step.
+    for (const section of root.querySelectorAll("section")) {
+      section.addEventListener("pf:dial", ({ detail }) => {
+        live.set(section, detail);
+        refresh();
+      });
     }
 
     // data-steps is what a film reads, taken from the film: a market, then frame:distance at 60 frames a second.
@@ -670,7 +936,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();

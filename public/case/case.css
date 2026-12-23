@@ -2232,3 +2232,68 @@ html:not(.js) .pf-toggle {
 /* The site's nav is white, so it gets solid ink behind it while a light section passes under. */
 body::before { transition: background-color 240ms ease; }
 html.on-paper body::before { background-color: #020f1a; }
+
+/* The Leverage sheet, live: the app's ruler on the app's light. It moves by itself until somebody takes it. */
+.pf-dial { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; }
+.pf-dial-stage { position: relative; grid-column: 1 / -1; padding: 28px 12px 12px; border-radius: 28px; overflow: hidden; background: var(--ink); }
+.pf-dial-stage { isolation: isolate; }
+.pf-dial .pf-light { position: absolute; inset: 0; z-index: 0; clip-path: none; transform-origin: 0 50%; transform: scaleX(calc(0.12 + 0.88 * var(--m))); transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1); }
+.pf-dial .pf-light::after { background: rgba(2, 15, 26, 0.2); }
+.pf .pf-dial[data-state="danger"] .pf-light { background: linear-gradient(90deg, #020f1a, #8c3413 40%, #e0622c 78%, #4a1a0a); }
+.pf-dial-stage::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); pointer-events: none; }
+.pf-sheet { position: relative; z-index: 1; padding: 18px 16px 20px; border-radius: 24px; background: rgba(8, 20, 30, 0.72); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 18px 50px rgba(0, 0, 0, 0.35); -webkit-backdrop-filter: blur(22px) saturate(1.5); backdrop-filter: blur(22px) saturate(1.5); text-align: center; }
+.pf-sheet-title { margin-bottom: 16px; color: #fff; font-family: var(--wide); font-size: 17px; font-variation-settings: "wdth" 125, "wght" 550; }
+.pf-dial .pf-card { background: rgba(2, 15, 26, 0.62); text-align: left; }
+.pf-dial .pf-read .pf-figure { font-size: 40px; }
+.pf-dial .pf-meter > b { background: radial-gradient(circle at 7px 50%, #fff 4.7px, #071824 5.3px 6.7px, transparent 7.3px) no-repeat; }
+.pf .pf-dial-value { height: 48px; margin-top: 18px; overflow: hidden; color: #fff; font: 600 42px/48px var(--wide); font-variation-settings: "wdth" 125, "wght" 600; font-variant-numeric: tabular-nums; }
+.pf-dial-value > span { display: block; }
+.pf-dial-value > [data-roll="up"] { animation: pf-roll-up 200ms cubic-bezier(0.25, 1, 0.5, 1); }
+.pf-dial-value > [data-roll="down"] { animation: pf-roll-down 200ms cubic-bezier(0.25, 1, 0.5, 1); }
+.pf-dial-size { color: rgba(255, 255, 255, 0.72); font-variant-numeric: tabular-nums; }
+.pf-dial-focus { position: relative; margin: 4px -16px 0; }
+.pf-dial-ruler { position: relative; height: 128px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.js .pf-dial-ruler { cursor: grab; }
+.js .pf-dial-ruler:active { cursor: grabbing; }
+.pf .pf-dial-ruler:focus-visible { outline: none; }
+.pf-dial-focus:has(> :focus-visible)::after { content: ""; position: absolute; inset: 4px 6px -2px; border: 2px solid var(--focus); border-radius: 18px; pointer-events: none; }
+.pf-dial-ticks { position: absolute; inset: 0; overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.5) 18%, #000 36% 64%, rgba(0, 0, 0, 0.5) 82%, transparent 98%); mask-image: linear-gradient(90deg, transparent 2%, rgba(0, 0, 0, 0.5) 18%, #000 36% 64%, rgba(0, 0, 0, 0.5) 82%, transparent 98%); }
+.pf-dial-ticks :is(b, u) { position: absolute; left: 0; bottom: 10px; will-change: transform; }
+.pf-dial-ticks b { width: 2px; height: 67px; margin-left: -1px; background: #fff; transform-origin: 50% 100%; }
+.pf-dial-ticks u { width: 32px; margin-left: -16px; color: #fff; font-size: 13px; line-height: 16px; text-align: center; text-decoration: none; font-variant-numeric: tabular-nums; }
+.pf-dial-needle { position: absolute; bottom: 10px; left: 50%; width: 8px; height: 84px; margin-left: -4px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 0 1px rgba(139, 227, 233, 0.35), 0 8px 22px rgba(0, 0, 0, 0.38); pointer-events: none; }
+.pf-finger { position: absolute; bottom: 20px; left: 50%; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: rgba(255, 255, 255, 0.24); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7); opacity: 0; transition: opacity 260ms ease; pointer-events: none; }
+.pf-dial[data-pulling] .pf-finger { opacity: 1; }
+.pf-dial-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.pf .pf-dial-chips button { min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: #fff; font: 600 15px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; cursor: pointer; }
+.pf .pf-dial-chips [aria-pressed="true"] { background: #fff; color: #020f1a; }
+.pf-dial figcaption b { color: #fff; font-weight: 600; }
+.pf .pf-auto { min-width: 84px; min-height: 44px; margin-top: 12px; padding: 0 16px; font-size: 15px; }
+.pf .pf-auto[hidden] { display: none; }
+html:not(.js) :is(.pf-dial-focus, .pf-dial-chips) { display: none; }
+
+@media (min-width: 720px) {
+  .pf-size .pf-dial { grid-column: 1 / span 6; grid-row: 1; }
+  .pf-dial-stage { padding: 56px 32px 32px; }
+}
+@media (min-width: 1024px) {
+  .pf-size .pf-dial { grid-column: 1 / span 6; max-width: 560px; }
+  .pf-dial-stage { padding: 72px 56px 40px; }
+}
+
+/* On a phone the whole ruler is on the first screen, so it can be seen and pulled at once. */
+@media (max-width: 719px) {
+  .pf .pf-hero .pf-instrument { min-height: 0; }
+  .pf .pf-hero .pf-reading { gap: 24px; padding-block: 0 30px; }
+  .pf .pf-hero .pf-reading .pf-switch { position: absolute; top: auto; right: var(--edge); bottom: 26px; left: auto; margin: 0; }
+  .pf-dial-stage { padding: 12px; }
+  .pf-sheet-title { margin-bottom: 12px; }
+  .pf .pf-dial-value { margin-top: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-dial .pf-light, .pf-finger { transition: none; }
+  .pf-dial-value > [data-roll] { animation: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .pf-sheet { background: #0b1a25; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
