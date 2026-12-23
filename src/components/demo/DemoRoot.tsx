@@ -518,6 +518,7 @@ function DemoScreens({
     if (next.name !== "ticket") reviewPending.current = undefined;
     // A position can end under its open sheet: the sheet goes with it, and never opens on the next one.
     setSheet("none");
+    setFundsOver(false);
     setScreen(next);
     setConfirmation(undefined);
     scrollToPosition(0);
@@ -692,6 +693,9 @@ function DemoScreens({
     return counts;
   }, [positions]);
   const closeSheet = () => setSheet("none");
+  // Add funds over the Add margin sheet, which waits under it with its amount.
+  const [fundsOver, setFundsOver] = useState(false);
+  const closeFunds = () => (fundsOver ? setFundsOver(false) : closeSheet());
 
   // Home's one line: Danger, then an unseen away event, then Caution; delayed
   // while a market the account uses is Stale or the feed failed.
@@ -975,7 +979,7 @@ function DemoScreens({
       />
       <MarketPicker open={sheet === "picker"} markets={markets} ranking={session.ranking} recent={recent} onPick={pick} onClose={closeSheet} />
       <AddFundsSheet
-        open={sheet === "addFunds"}
+        open={sheet === "addFunds" || fundsOver}
         available={available}
         outcome={forced.add ? addFundsOutcome : "added"}
         onFailed={() => setForced((f) => ({ ...f, add: false }))}
@@ -999,7 +1003,7 @@ function DemoScreens({
             cash: { title: "Add funds", detail: "USDC", value, note: "To available" },
           });
         }}
-        onClose={closeSheet}
+        onClose={closeFunds}
       />
       {under ? (
         <>
@@ -1036,6 +1040,7 @@ function DemoScreens({
               hold({ kind: "addMargin", positionId: under.position.id, amount }, under.position);
             }}
             stale={session.isStale(under.position.marketSymbol)}
+            onAddFunds={() => setFundsOver(true)}
             onClose={closeSheet}
           />
           <AutoCloseSheet

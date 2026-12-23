@@ -1,15 +1,15 @@
 "use client";
 
 import type { CSSProperties, KeyboardEvent } from "react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
 import { dollars, effectiveLeverage, liquidationPrice, riskPercent } from "@/core/format";
 import type { WriteAnswer } from "@/core/orderAnswer";
 import type { PositionSnapshot } from "@/core/position";
-import type { AddMarginChipKey } from "@/core/position";
-import { addMargin, addMarginChipOrder, addMarginChips } from "@/core/position";
+import type { AddMarginChipKey, ChosenChip } from "@/core/position";
+import { addMargin, addMarginChipOrder, addMarginChips, followChips } from "@/core/position";
 import { meterAxes } from "@/core/meterStyle";
 import { SAFE_RULE, cautionThreshold, marginAddedResult, stateRowWord } from "@/core/copy";
 import type { RiskState } from "@/core/risk";
@@ -33,6 +33,8 @@ export interface AddMarginSheetProps {
   readonly onAdded: (amount: Decimal) => void;
   /** No answer: the margin becomes a pending write on the position. */
   readonly onUnknown?: ((amount: Decimal) => void) | undefined;
+  /** Opens Add funds over this sheet, which keeps its amount. */
+  readonly onAddFunds?: (() => void) | undefined;
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
   readonly onClose: () => void;
@@ -122,6 +124,7 @@ function AddMarginForm({
   onAnswered,
   onAdded,
   onUnknown,
+  onAddFunds,
   onClose,
   stale = false,
   titleId,
@@ -131,9 +134,8 @@ function AddMarginForm({
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   // The chip that filled the amount; typing clears it.
   // Nothing is chosen when the sheet opens, so the button waits for an amount.
-  const [chip, setChip] = useState<AddMarginChipKey | undefined>(undefined);
-  // Chips come from the position as the sheet opened: a result keeps them from jumping.
-  const [chips] = useState(() => addMarginChips(snapshot.position, snapshot.markPrice, rules));
+  const [chosen, setChosen] = useState<ChosenChip | undefined>(undefined);
+  const chip = chosen?.key;
   const typed = AmountInput.value(amount);
   const state = typed === undefined ? ({ type: "empty" } as const) : addMargin(snapshot.position, typed, available, snapshot.markPrice, rules);
   const write = useWrite(
@@ -148,12 +150,21 @@ function AddMarginForm({
     onUnknown && typed && state.type === "valid" ? () => onUnknown(typed) : undefined,
   );
   const busy = write.phase === "submitting" || write.phase === "unknown";
+  // The chips follow the price until the margin is sent. The chosen one takes the amount up with it.
+  const chips = useStill(useMemo(() => followChips(addMarginChips(snapshot.position, snapshot.markPrice, rules), chosen), [snapshot, rules, chosen]), busy);
+  const follow = chosen && chips[chosen.key];
+  if (chosen && follow && !follow.equals(chosen.amount)) choose(chosen.key, follow);
   const leave = useSending(write.phase === "submitting", onClose);
   const direction = snapshot.position.direction;
   const label = AmountInput.isEmpty(amount) ? "$0" : AmountInput.display(amount);
 
+  function choose(key: AddMarginChipKey, dollarsWhole: Decimal) {
+    setChosen({ key, amount: dollarsWhole });
+    setAmount(AmountInput.paste(AmountInput.amountInput(), dollarsWhole.toFixed(0)).state);
+  }
+
   function press(key: AmountKey) {
-    setChip(undefined);
+    setChosen(undefined);
     setAmount((current) => AmountInput.press(current, key).state);
     if (write.phase === "rejected") write.reset();
   }
@@ -165,13 +176,13 @@ function AddMarginForm({
     press(key);
   }
 
+  const above = state.type !== "empty" && state.issues.some((issue) => issue.type === "aboveAvailable");
   let note: string | undefined;
   if (state.type !== "empty") {
-    const above = state.issues.find((issue) => issue.type === "aboveAvailable");
     const size = state.issues.find((issue) => issue.type === "aboveSize");
     if (above) note = "More than you have available.";
     else if (size && size.type === "aboveSize")
-      note = `You can add up to ${dollars(size.maximum)}. Margin cannot be more than the ${dollars(snapshot.position.size)} size.`;
+      note = `You can add up to ${dollars(size.maximum)}.`;
   }
   if (write.phase === "rejected") note = "Not added. Nothing was charged. Try again.";
   if (write.phase === "unknown") note = "We could not confirm this change. It may have gone through. Checking your position.";
@@ -188,7 +199,8 @@ function AddMarginForm({
     <div onKeyDown={onKeyDown} className="flex flex-col gap-16 px-16 pt-16 pb-24">
       <SheetHeader id={titleId} title="Add margin" onClose={leave} sending={write.phase === "submitting"} />
       <div className="flex flex-col items-center gap-4 pt-8">
-        <output aria-live="polite" className="type-wide-balance text-text-primary">
+        {/* An amount that follows the price is not read out at each one. */}
+        <output aria-live={chosen ? "off" : "polite"} className="type-wide-balance text-text-primary">
           {label}
         </output>
         <p className="type-wide-caption text-text-secondary">{dollars(available)} available</p>
@@ -202,8 +214,7 @@ function AddMarginForm({
               aria-pressed={chip === item.key}
               disabled={busy}
               onClick={() => {
-                setChip(item.key);
-                setAmount(AmountInput.paste(AmountInput.amountInput(), item.amount.toFixed(0)).state);
+                choose(item.key, item.amount);
                 if (write.phase === "rejected") write.reset();
               }}
               className={`type-label-chip h-44 rounded-full px-16 ${chip === item.key ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
@@ -278,15 +289,19 @@ function AddMarginForm({
           ) : null}
         </Unfold>
       </div>
-      <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit} onPressing={setPressing}>
-        {write.phase === "submitting"
-          ? `Adding ${label}…`
-          : write.phase === "unknown"
-            ? "Checking…"
-            : write.phase === "rejected"
-              ? "Try again"
-              : `Add ${label}`}
-      </PrimaryButton>
+      {above && onAddFunds && !busy ? (
+        <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
+      ) : (
+        <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit} onPressing={setPressing}>
+          {write.phase === "submitting"
+            ? `Adding ${label}…`
+            : write.phase === "unknown"
+              ? "Checking…"
+              : write.phase === "rejected"
+                ? "Try again"
+                : `Add ${label}`}
+        </PrimaryButton>
+      )}
       <Keypad onPress={(key) => !busy && press(key)} />
     </div>
   );

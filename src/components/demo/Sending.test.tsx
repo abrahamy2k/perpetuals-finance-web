@@ -128,6 +128,45 @@ describe("while it is being sent", () => {
   });
 });
 
+describe("the answer", () => {
+  it("puts the position in the account at once: what happens behind the result is not missed", () => {
+    // The price goes past the new position's liquidation while its result is still on screen.
+    visit({ move: { symbol: "SOL-USD", price: "150.00", afterMs: 8000 } });
+    openTicket("SOL");
+    keys("70");
+    tap("Review");
+    tap(/^Open long · \$70/);
+    wait(1300);
+    expect(sheet().getByText("Long SOL opened")).toBeTruthy();
+    wait(8000);
+    tap("Done");
+    wait(600);
+    // The position that was already open ends first, at its stop loss.
+    expect(bannerText()).toMatch(/^SOL stop loss filled at \$173\.28\./);
+    tap("Dismiss");
+    wait(200);
+    expect(bannerText()).toMatch(/^SOL long liquidated at \$150\.\d\d\. Its margin is lost\.$/);
+    expect(screen.getByText(/^3 open|^2 open/)).toBeTruthy();
+  });
+
+  it("rests a limit at once too: the price can reach it behind the result", () => {
+    visit({ move: { symbol: "SOL-USD", price: "179.90", afterMs: 8000 } });
+    openTicket("SOL");
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("70");
+    tap("Review");
+    tap(/^Place limit long/);
+    wait(1300);
+    expect(sheet().getByRole("heading", { name: /placed$/ })).toBeTruthy();
+    wait(8000);
+    tap("Done");
+    wait(400);
+    expect(bannerText()).toBe("SOL limit long filled at $180.00.");
+  });
+});
+
 describe("if its sheet goes all the same", () => {
   it("a position that ends under added margin gives it back, and says so", () => {
     visit({ move: { symbol: "DOGE-USD", price: "0.2100", afterMs: 3000 } });

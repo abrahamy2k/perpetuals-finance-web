@@ -31,6 +31,12 @@ describe("a size that is typed", () => {
     expect(order("XRP-USD", "350", 5, "size").margin.toString()).toBe("70");
   });
 
+  it("is the size a limit opens with, not one worked out again from its margin", () => {
+    const placed = placeLimit({ available: exact("100"), positions: [], orders: [] }, order("SOL-USD", "200", 3, "size", "180.00"), "o");
+    const { account } = applyMarks(placed, new Map([["SOL-USD", exact("179.00")]]), DEMO_RULES, () => "p");
+    expect([account.positions[0]?.size.toString(), account.positions[0]?.margin.toString()]).toEqual(["200", "66.67"]);
+  });
+
   it("is never under the minimum by the cent it rounds up", () => {
     const state = evaluateTicket(
       { market: market("XRP-USD"), direction: "long", kind: { type: "market" }, amount: exact("29.99"), amountMode: "size", leverage: 3, autoClose: {} },

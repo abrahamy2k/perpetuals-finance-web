@@ -242,6 +242,22 @@ export function addMarginChips(position: Position, markPrice: Decimal, rules: Tr
 
 export type AddMarginChipKey = "reachSafe" | "leaveDanger";
 
+/** A chip that was chosen, with the amount it stands for. */
+export interface ChosenChip {
+  readonly key: AddMarginChipKey;
+  readonly amount: Decimal;
+}
+
+/**
+ * The chips at a new price while one is chosen. The chosen one keeps its promise: its amount goes up when it no longer
+ * gets there, and never down, so what the person took does not shrink or go away under them.
+ */
+export function followChips(now: AddMarginChips, chosen: ChosenChip | undefined): AddMarginChips {
+  if (!chosen) return now;
+  const wanted = now[chosen.key];
+  return { ...now, [chosen.key]: wanted && wanted.greaterThan(chosen.amount) ? wanted : chosen.amount };
+}
+
 /** The chips as shown: Reach Safe first, Leave Danger second; none is selected on open. */
 export function addMarginChipOrder(chips: AddMarginChips): readonly { readonly key: AddMarginChipKey; readonly label: string; readonly amount: Decimal }[] {
   const list: { key: AddMarginChipKey; label: string; amount: Decimal }[] = [];
