@@ -130,6 +130,7 @@
       const swell = 2.6 * unit;
       light.style.clipPath = `inset(0 ${(width - handle).toFixed(2)}px 0 0)`;
       needle.style.transform = `translateX(${handle.toFixed(2)}px)`;
+      root.dispatchEvent(new CustomEvent("pf:room", { detail: { wall: handle, share: share(market, position) } }));
       const half = box.offsetWidth / 2;
       box.style.transform = `translateX(${clamp(handle, half + 4, width - half - 4).toFixed(2)}px)`;
       bars.forEach(({ line, label }, index) => {
@@ -152,6 +153,7 @@
     function announce(rolls) {
       const now = reading(market, leverage);
       show(root, now);
+      document.dispatchEvent(new CustomEvent("pf:left", { detail: { ...now, leverage, market } }));
       price.textContent = now.liquidation;
       slider.setAttribute("aria-valuenow", String(leverage));
       slider.setAttribute("aria-valuetext", now.text);
@@ -452,7 +454,7 @@
       };
       // A still shows a film at its narrowest, and that is also where a film that plays once comes to rest.
       const narrowest = () => follow(steps.reduce((least, step) => (step.room < least.room ? step : least)));
-      if (reduce.matches || !film.dataset.webm) narrowest();
+      if (reduce.matches || !film.dataset.mp4) narrowest();
       else follow(steps[0]);
       film.addEventListener("pf:frame", ({ detail }) => follow(steps.filter(({ from }) => from <= detail + 0.004).pop()));
       if ("once" in film.dataset) {
@@ -500,7 +502,7 @@
    * for the figure it moves.
    */
   function film(figure) {
-    const { webm, mp4, stillAlt, start, cue } = figure.dataset;
+    const { mp4, stillAlt, start, cue } = figure.dataset;
     const once = "once" in figure.dataset;
     // A film of two takes has a second still beside it, for when there is no film.
     const screen = figure.querySelector(".pf-screen:not(.pf-other)");
@@ -508,7 +510,7 @@
     const still = screen.querySelector("source");
     const button = figure.querySelector("button");
     const posterAlt = poster.alt;
-    const stillMedia = still.media;
+    const stillMedia = still?.media;
 
     let video = null;
     let wanted = true;
@@ -519,7 +521,7 @@
 
     /** At rest the still of the result lies under the film, so it shows wherever the film cannot get to its end. */
     function describe() {
-      still.media = rested ? "all" : stillMedia;
+      if (still) still.media = rested ? "all" : stillMedia;
       poster.alt = rested || reduce.matches ? stillAlt : posterAlt;
     }
     describe();
@@ -548,9 +550,7 @@
       video = document.createElement("video");
       Object.assign(video, { muted: true, loop: !once, playsInline: true, preload: "auto" });
       video.setAttribute("aria-hidden", "true");
-      for (const [src, type] of [[webm, "video/webm"], [mp4, "video/mp4"]]) {
-        video.append(Object.assign(document.createElement("source"), { src, type }));
-      }
+      video.append(Object.assign(document.createElement("source"), { src: mp4, type: "video/mp4" }));
       video.addEventListener("loadedmetadata", () => {
         if (rested) rest();
         else if (start) video.currentTime = Number(start);
@@ -621,56 +621,48 @@
     });
   }
 
-  /** The live demo loads only when asked: in its frame on wide screens, full screen on phones. */
-  function demo(root) {
-    const screen = root.querySelector(".pf-screen");
-    const button = root.querySelector("button");
-    const url = new URL(root.dataset.demo, document.baseURI);
-    if (reduce.matches) url.searchParams.set("motion", "reduce");
-    if (window.matchMedia("(prefers-reduced-transparency: reduce)").matches) url.searchParams.set("glass", "solid");
-    if (window.matchMedia("(prefers-contrast: more)").matches) url.searchParams.set("contrast", "more");
-
-    const frame = () => Object.assign(document.createElement("iframe"), { src: url.href, title: "Perpetuals Finance, live web demo" });
-
-    button.hidden = false;
+  /** The three recordings pass each other a little as the page moves. */
+  function stage(root) {
+    const button = root.querySelector("[data-stage-toggle]");
+    const films = [...root.querySelectorAll(".pf-toggle")];
+    button.hidden = reduce.matches;
     button.addEventListener("click", () => {
-      if (window.matchMedia("(min-width: 720px)").matches) {
-        const live = frame();
-        // Sent once the demo is there. The message holds nothing private, and the demo checks who sent it, so any
-        // target will do: a named one logs an error whenever the frame shows something else, as when it cannot load.
-        live.addEventListener("load", () => {
-          live.focus();
-          new IntersectionObserver(([entry]) => {
-            live.contentWindow?.postMessage({ source: "perpetuals-web", version: 1, type: entry.isIntersecting ? "pf:resume" : "pf:pause" }, "*");
-          }).observe(live);
-        }, { once: true });
-        screen.replaceChildren(live);
-        // The app is laid out for a phone 390 wide. A narrower frame shows that same layout, smaller, as its poster does.
-        new ResizeObserver(() => {
-          const scale = Math.min(1, screen.clientWidth / 390);
-          live.style.cssText = `width: ${100 / scale}%; height: ${100 / scale}%; transform: scale(${scale}); transform-origin: 0 0`;
-        }).observe(screen);
-        // Hidden in place, so nothing on the page moves.
-        button.style.visibility = "hidden";
-        return;
-      }
-      const dialog = Object.assign(document.createElement("dialog"), { className: "pf-dialog" });
-      dialog.setAttribute("aria-label", "Perpetuals Finance, live web demo");
-      const close = Object.assign(document.createElement("button"), { type: "button", className: "pf-btn", textContent: "Close" });
-      close.addEventListener("click", () => dialog.close());
-      dialog.addEventListener("close", () => {
-        dialog.remove();
-        document.documentElement.style.overflow = "";
-        button.focus();
-      });
-      dialog.append(close, frame());
-      root.append(dialog);
-      document.documentElement.style.overflow = "hidden";
-      dialog.showModal();
+      const stops = button.textContent === "Pause";
+      for (const each of films) if ((each.firstElementChild.textContent === "Pause") === stops) each.click();
+      button.textContent = stops ? "Play" : "Pause";
+    });
+    if (reduce.matches) return;
+    let queued = false;
+    const update = () => {
+      queued = false;
+      const box = root.getBoundingClientRect();
+      const along = (box.top + box.height / 2 - window.innerHeight / 2) / window.innerHeight;
+      root.style.setProperty("--p", clamp(along, -1, 1).toFixed(3));
+    };
+    const onScroll = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    };
+    new IntersectionObserver(([entry]) => {
+      window[entry.isIntersecting ? "addEventListener" : "removeEventListener"]("scroll", onScroll, { passive: true });
+      onScroll();
+    }, { rootMargin: "20% 0px" }).observe(root);
+  }
+
+  /** The page signs off with the trade as the reader left it on the first screen. */
+  function signoff(root) {
+    const line = root.querySelector("[data-left]");
+    const figure = root.querySelector("[data-figure]");
+    document.addEventListener("pf:left", ({ detail }) => {
+      root.dataset.state = detail.state;
+      root.style.setProperty("--room", detail.room.toFixed(3));
+      figure.textContent = detail.distance;
+      line.textContent = `You left your ${detail.market} trade at ${detail.leverage}X.`;
     });
   }
 
-  for (const [selector, start] of [["[data-ruler]", ruler], ["[data-ink]", ink], ["[data-trade]", trade], ["[data-webm]", film], ["[data-machine]", machine], ["[data-demo]", demo]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();
