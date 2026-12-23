@@ -99,7 +99,11 @@ export function PositionDetail({
         <button type="button" onClick={onBack} aria-label="Back" className="demo-glass flex size-44 items-center justify-center rounded-full text-icon-primary">
           <Glyph icon="/app/icons/ui/chevron-left.svg" size={22} />
         </button>
-        <CoinTitle mark={coinMark(asset)} ticker={asset} />
+        <CoinTitle
+          mark={coinMark(asset)}
+          ticker={asset}
+          subtitle={reading && `${reading.position.direction === "long" ? "Long" : "Short"} ${effectiveLeverage(reading.effectiveLeverage)}`}
+        />
       </header>
       )}
 
@@ -219,9 +223,6 @@ function Open({
           <span>{pendingNote}</span>
         </p>
       ) : null}
-      <p className="type-wide-caption -mb-12 text-center text-text-secondary">
-        {position.direction === "long" ? "Long" : "Short"} · {effectiveLeverage(snapshot.effectiveLeverage)}
-      </p>
       <section aria-label="Distance to liquidation" className="demo-glass-card rounded-[20px] px-16 py-16">
         <DistanceReading
           distance={snapshot.risk.distanceToLiquidation}
@@ -232,11 +233,13 @@ function Open({
         />
       </section>
 
-      <section aria-label="Unrealised PnL" className="flex flex-col items-center gap-4">
-        <p className="type-wide-caption text-text-secondary">Unrealised PnL, before fees</p>
-        <p key={position.size.toString()} className={`flex items-center gap-8 ${resized ? "demo-resized" : ""}`}>
-          <span className={`type-wide-banner ${tone}`}>{signedDollars(pnl)}</span>
-          <span className={`type-wide-caption rounded-full bg-surface-glass px-8 py-2 ${tone}`}>{signedPercent(snapshot.returnOnMargin)}</span>
+      <section aria-label="Unrealised PnL" className="flex flex-wrap items-baseline justify-between gap-x-16">
+        <p className="type-wide-label text-text-secondary">
+          Unrealised PnL<span className="sr-only">, before fees</span>
+        </p>
+        <p key={position.size.toString()} className={`flex items-baseline gap-8 whitespace-nowrap ${tone} ${resized ? "demo-resized" : ""}`}>
+          <span className="type-wide-banner">{signedDollars(pnl)}</span>
+          <span className="type-wide-caption">{signedPercent(snapshot.returnOnMargin)}</span>
         </p>
       </section>
       <ChartOf
@@ -310,7 +313,7 @@ function Open({
 
 function Row({ term, detail, fresh = false }: { readonly term: string; readonly detail: string; readonly fresh?: boolean }) {
   return (
-    <div className="flex items-center justify-between gap-16">
+    <div className="flex flex-wrap items-center justify-between gap-x-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
       <dd className={`type-wide-label text-right text-text-primary ${fresh ? "demo-resized" : ""}`}>{detail}</dd>
     </div>

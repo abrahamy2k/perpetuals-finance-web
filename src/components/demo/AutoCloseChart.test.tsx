@@ -78,6 +78,41 @@ const to = (y: number) => fireEvent.pointerMove(grips(), finger(y));
 const lift = (y: number) => fireEvent.pointerUp(grips(), finger(y));
 const text = (value: Decimal | undefined) => value?.toString();
 
+/** The centre of a grip, in px from the top of the plot. */
+const gripOf = (name: "Take profit" | "Stop loss", side: "takeProfit" | "stopLoss") => heightOf(side) + Number.parseFloat(line(name).style.top || "0");
+
+describe("the grips", () => {
+  it("stand on their lines while there is room", () => {
+    open(sol);
+    expect(gripOf("Take profit", "takeProfit")).toBe(heightOf("takeProfit"));
+    expect(gripOf("Stop loss", "stopLoss")).toBe(heightOf("stopLoss"));
+  });
+
+  it("move apart to 28 px when the lines are closer, which stay on their price, and each is still taken by its own", () => {
+    open(sol, undefined, { takeProfit: exact("57.60"), stopLoss: exact("57.04") });
+    const lines = [heightOf("takeProfit"), heightOf("stopLoss")] as const;
+    expect(lines[1] - lines[0]).toBeLessThan(28);
+    const [upper, lower] = [gripOf("Take profit", "takeProfit"), gripOf("Stop loss", "stopLoss")];
+    expect(lower - upper).toBeCloseTo(28, 2);
+    expect((lower + upper) / 2).toBeCloseTo((lines[0] + lines[1]) / 2, 2);
+    // The finger on the lower grip moves the stop loss, and the line does not jump to it.
+    take(lower + 6);
+    to(lower + 7);
+    expect(field("Stop loss").value).toBe("$57.04");
+    to(lower + 60);
+    expect(field("Stop loss").value).not.toBe("$57.04");
+    expect(field("Take profit").value).toBe("$57.60");
+  });
+
+  it("does the same with one that is not set yet, on a short too, and keeps both inside the plot", () => {
+    open(eth, undefined, { stopLoss: exact("1477.09") });
+    const [stop, profit] = [gripOf("Stop loss", "stopLoss"), gripOf("Take profit", "takeProfit")];
+    expect(profit - stop).toBeGreaterThanOrEqual(28 - 0.01);
+    expect(Math.min(stop, profit)).toBeGreaterThanOrEqual(12);
+    expect(Math.max(stop, profit)).toBeLessThanOrEqual(208);
+  });
+});
+
 describe("the lines under a finger", () => {
   it("move in steps, show the real price, and send nothing until Set", () => {
     const { onSet } = open(sol);

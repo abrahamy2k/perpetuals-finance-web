@@ -117,7 +117,7 @@ describe("the position detail while Stale", () => {
 describe("the position chart reads against the position", () => {
   const points = (from: number, to: number): PricePoint[] => Array.from({ length: 30 }, (_, i) => ({ t: 1_000_000 + i * 60_000, p: from + ((to - from) * i) / 29 }));
 
-  it("draws gridlines, the entry dashed and a grey liquidation line in Caution", () => {
+  it("draws the entry dashed and a grey liquidation line in Caution, each with its price, and no scale", () => {
     const { container } = render(
       <PriceChart
         points={points(0.234, 0.2214)}
@@ -126,7 +126,9 @@ describe("the position chart reads against the position", () => {
         references={{ entry: exact("0.2340"), liquidation: exact("0.2118"), mark: exact("0.2214"), direction: "long", danger: false }}
       />,
     );
-    expect(screen.getAllByText(/^\$0\.2[0-9]{3}$/).map((n) => n.textContent)).toEqual(["$0.2150", "$0.2200", "$0.2250", "$0.2300", "$0.2350"]);
+    expect(screen.queryAllByText(/^\$/)).toEqual([]);
+    expect(container.querySelectorAll("svg line")).toHaveLength(2);
+    expect([...container.querySelectorAll("stop")].map((stop) => stop.getAttribute("stop-opacity"))).toEqual(["0.16", "0"]);
     expect(screen.getByText("Entry $0.2340")).toBeTruthy();
     expect((screen.getByText("Liquidation $0.2118") as HTMLElement).style.color).toBe("var(--color-text-secondary)");
     expect(container.querySelector("line[stroke-dasharray='4 4']")).not.toBeNull();
@@ -145,8 +147,14 @@ describe("the position chart reads against the position", () => {
     expect((screen.getByText("Liquidation $0.2118") as HTMLElement).style.color).toBe("var(--color-risk-danger)");
   });
 
-  it("keeps the scale labels in a gutter clear of the series and lines, and the mark whole inside the plot", () => {
-    const { container } = render(
+  it("ends the plot half a mark before the edge, on both charts, so the mark sits on the end of its line", () => {
+    const { container, rerender } = render(<PriceChart points={points(0.2205, 0.215)} now={1_000_000 + 29 * 60_000} label="DOGE-USD price" />);
+    const plot = container.querySelector("svg")!.parentElement as HTMLElement;
+    const mark = plot.querySelector("span.rounded-full") as HTMLElement;
+    expect(plot.style.marginRight).toBe("3px");
+    expect(mark.style.left).toBe("calc(100% - 3px)");
+    expect(container.querySelector("stop")?.getAttribute("stop-opacity")).toBe("0.42");
+    rerender(
       <PriceChart
         points={points(0.2205, 0.215)}
         now={1_000_000 + 29 * 60_000}
@@ -154,27 +162,8 @@ describe("the position chart reads against the position", () => {
         references={{ entry: exact("0.2340"), liquidation: exact("0.2118"), mark: exact("0.2150"), direction: "long", danger: true }}
       />,
     );
-    const plot = container.querySelector("svg")!.parentElement as HTMLElement;
-    expect(plot.style.marginRight).toBe("60px");
-    const label = screen.getByText("$0.2200");
-    expect(plot.contains(label)).toBe(false);
-    expect(label.className).toContain("right-0");
-    expect(container.querySelector("circle")).toBeNull();
-    const mark = plot.querySelector("span.rounded-full") as HTMLElement;
-    expect(mark.style.left).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
-    expect(mark.style.top).toMatch(/^clamp\(0px, .*100% - 6px\)?\)$/);
-  });
-
-  it("widens the gutter for prices with six decimals", () => {
-    const { container } = render(
-      <PriceChart
-        points={points(0.0471, 0.04742)}
-        now={1_000_000 + 29 * 60_000}
-        label="DOGE-USD price"
-        references={{ entry: exact("0.047877"), liquidation: exact("0.045357"), mark: exact("0.04742"), direction: "long", danger: false }}
-      />,
-    );
-    expect((container.querySelector("svg")!.parentElement as HTMLElement).style.marginRight).toBe("78px");
+    expect(plot.style.marginRight).toBe("3px");
+    expect(mark.style.left).toBe("calc(100% - 3px)");
   });
 
   it("keeps a far liquidation off the plot as an edge label", () => {

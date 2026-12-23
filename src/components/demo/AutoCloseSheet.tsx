@@ -212,7 +212,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
                   />
                 </div>
                 {/* A line that is moved reads its own figures; here only what is wrong is said then. */}
-                <p id={`${side}-note`} aria-live={chart && !error ? "off" : "polite"} className="type-caption-default -mt-8 text-right text-text-muted empty:hidden">
+                <p id={`${side}-note`} aria-live={chart && !error ? "off" : "polite"} className="type-wide-caption -mt-8 text-right text-text-muted empty:hidden">
                   {error ? (
                     <span className="text-text-secondary">{error}</span>
                   ) : result ? (

@@ -15,6 +15,11 @@ export const PRESS_MS = 180;
 /** A finger that moves this far sideways is reading. */
 const SIDEWAYS_PX = 4;
 
+/** At the most, a character of the label, in px. */
+const CHARACTER = 8.8;
+/** A point above this share of the plot, in percent, would be under a label at the top. */
+const POINT_CLEAR = 16;
+
 const RANGE_NAMES: Record<ChartRange, string> = { "1m": "minute", "15m": "15 minutes", "1h": "hour", "4h": "4 hours", "1d": "day" };
 
 interface Press {
@@ -140,8 +145,10 @@ export function ChartPlot({
   const time = at?.time ?? (resting ? pointTime(resting.t, now, range) : "");
   const spot = reading ? place(reading.point) : undefined;
   const fade = on ? "demo-chart-point" : "demo-chart-point demo-chart-point-off";
-  // A price and another day do not fit on one line in half a plot.
-  const stacked = withPrice && reading !== undefined && reading.time.includes(" ");
+  const said = reading ? (withPrice ? `${price(chartPrice(reading.point.p))} · ${reading.time}` : reading.time) : "";
+  // One line, beside the point's line on the side with more room. A price and another day need more than half a plot:
+  // in the middle of it the label stays inside, over the line, and under the point when that is up there too.
+  const width = said.length * CHARACTER + 8;
   const rightHalf = spot ? spot.x >= 50 : false;
 
   return (
@@ -171,13 +178,14 @@ export function ChartPlot({
             className="absolute size-10 -translate-x-1/2 -translate-y-1/2 rounded-full bg-text-primary ring-2 ring-bg-canvas"
             style={{ left: `${spot.x}%`, top: `${spot.y}%` }}
           />
-          {/* Beside the line and never over the point: on the side with more room, so it always has half the plot. */}
           <span
-            className={`type-wide-caption absolute top-0 flex max-w-[calc(50%-9px)] gap-x-4 rounded-[6px] bg-bg-canvas/90 px-4 tabular-nums text-text-primary ${rightHalf ? "text-right" : ""} ${stacked ? `flex-col ${rightHalf ? "items-end" : "items-start"}` : `flex-wrap ${rightHalf ? "justify-end" : ""}`}`}
-            style={rightHalf ? { right: `calc(${100 - spot.x}% + 9px)` } : { left: `calc(${spot.x}% + 9px)` }}
+            className="type-wide-caption absolute rounded-[6px] bg-bg-canvas/90 px-4 whitespace-nowrap tabular-nums text-text-primary"
+            style={{
+              top: withPrice && spot.y < POINT_CLEAR ? `calc(${spot.y}% + 8px)` : 0,
+              [rightHalf ? "right" : "left"]: `min(${rightHalf ? 100 - spot.x : spot.x}% + 9px, 100% - ${width}px)`,
+            }}
           >
-            {withPrice ? <span className="whitespace-nowrap">{`${price(chartPrice(reading.point.p))}${stacked ? "" : " ·"}`}</span> : null}
-            <span className="whitespace-nowrap">{reading.time}</span>
+            {said}
           </span>
         </div>
       ) : null}

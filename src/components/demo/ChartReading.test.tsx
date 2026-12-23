@@ -198,22 +198,26 @@ describe("reading a position's chart", () => {
   it("carries the price in the label, and keeps the liquidation distance live", () => {
     const view = render(<PriceChart points={series} now={NOW} label="SOL-USD price" references={{ ...references, mark: exact("220") }} />);
     fireEvent.pointerMove(slider(), { pointerType: "mouse", ...at(31) });
-    expect(label()).toBe("$190.00 ·14:02");
+    expect(label()).toBe("$190.00 · 14:02");
     expect(screen.getByText("Liquidation $146.84 · 33.2% below")).toBeTruthy();
     view.rerender(<PriceChart points={series} now={NOW} label="SOL-USD price" references={{ ...references, mark: exact("200") }} />);
     expect(screen.getByText("Liquidation $146.84 · 26.5% below")).toBeTruthy();
-    expect(label()).toBe("$190.00 ·14:02");
+    expect(label()).toBe("$190.00 · 14:02");
   });
 
-  it("puts another day on its own line, and gives it the room of an entry label at the top", () => {
+  it("keeps another day on the same line, inside the plot, and gives it the room of an entry label at the top", () => {
     const night = new Date(2026, 11, 22, 0, 30).getTime();
     const points = Array.from({ length: 61 }, (_, i) => ({ t: night - (60 - i) * 60_000, p: 180 - i / 60 }));
     render(<PriceChart points={points} now={night} label="SOL-USD price" references={{ ...references, mark: exact("179") }} />);
     const entry = screen.getByText("Entry $182.40");
     expect(entry.className).not.toContain("opacity-0");
     fireEvent.pointerMove(slider(), { pointerType: "mouse", ...at(10) });
-    expect(label()).toBe("$179.83Yesterday 23:40");
+    expect(label()).toBe("$179.83 · Yesterday 23:40");
     expect(slider().getAttribute("aria-valuetext")).toBe("$179.83 yesterday at 23:40");
     expect(entry.className).toContain("opacity-0");
+    // Past the middle it cannot stand beside the line whole: it stays inside the plot instead of breaking.
+    const shown = document.querySelector<HTMLElement>("[data-chart-point] > :last-child");
+    expect(shown?.className).toContain("whitespace-nowrap");
+    expect(shown?.style.left).toMatch(/^min\(.*100% - \d+/);
   });
 });

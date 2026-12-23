@@ -19,14 +19,10 @@ import { CHART_RANGES, pointsIn } from "./priceHistory";
 const WIDTH = 370;
 const HEIGHT = 168;
 const PAD = 6;
-/** The position chart keeps its scale labels in a gutter right of the plot, so no series, reference line or mark can run through them. */
-const LABEL_GUTTER = 60;
-/** Wide enough for the longest label of the scale: `$187.50` fits in the least, `$0.048000` needs more. */
-const gutterFor = (labels: readonly string[]) => Math.max(LABEL_GUTTER, ...labels.map((label) => label.length * 9 - 3));
-/** The current price mark, in CSS px: drawn as a round mark over the plot and held fully inside it. */
+/** The current price mark, in CSS px. The plot ends half of it before the edge, so the mark sits on the end of its line. */
 const MARK = 6;
-/** An entry line above this share of the plot, in percent, has its label where the reading's two lines go. */
-const ENTRY_CLEAR = 30;
+/** A reference above this share of the plot, in percent, has its label where the reading's two lines go. */
+const TOP_CLEAR = 30;
 
 type Domain = { readonly low: number; readonly high: number };
 
@@ -61,7 +57,7 @@ interface PriceChartProps {
   readonly now: number;
   readonly label: string;
   readonly stale?: boolean;
-  /** On a position: a quiet scale, the entry dashed, the liquidation line (Danger colour only in Danger). */
+  /** On a position: the entry dashed and the liquidation line (Danger colour only in Danger), each with its price. */
   readonly references?:
     | { readonly entry: Decimal; readonly liquidation: Decimal; readonly mark: Decimal; readonly direction: Direction; readonly danger: boolean }
     | undefined;
@@ -126,10 +122,12 @@ export function PriceChart({
     return { x: percent(x, WIDTH), y: percent(y, HEIGHT) };
   };
   const readable = shown.length > 1;
-  const gutter = gutterFor(scale?.gridlines.map((g) => price(g)) ?? []);
   const first = shown[0]?.p;
   const end = shown.at(-1)?.p;
   const yOf = (value: Decimal) => (domain ? (1 - (value.toNumber() - domain.low) / (domain.high - domain.low || 1)) * 100 : 50);
+  const covered = (value: Decimal) => (reading && yOf(value) < TOP_CLEAR ? "opacity-0" : "");
+  // Further than the plot reaches. The distance is the live one, also while the series is held.
+  const edgeLabel = references && scale && !scale.liquidationInside && hasLiquidationPrice(references.liquidation) ? (liveScale?.edgeLabel ?? scale.edgeLabel) : undefined;
   const referenceText = references
     ? ` Entry ${price(references.entry)}. ${
         hasLiquidationPrice(references.liquidation)
@@ -146,112 +144,92 @@ export function PriceChart({
   const colour = stale ? "var(--color-text-secondary)" : "var(--color-brand-accent)";
 
   return (
-    <figure className={`flex flex-col ${scale && !scale.liquidationInside ? "gap-32" : "gap-16"}`}>
-      <div className="relative">
-      <div className="relative" style={scale ? { marginRight: gutter } : undefined}>
-      <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-[168px] w-full" preserveAspectRatio="none" role="img" aria-label={summary}>
-        {scale
-          ? scale.gridlines.map((g) => (
-              <line key={g.toString()} x1={0} x2={WIDTH} y1={(yOf(g) / 100) * HEIGHT} y2={(yOf(g) / 100) * HEIGHT} stroke="var(--color-border-subtle)" strokeWidth={1} vectorEffect="non-scaling-stroke" />
-            ))
-          : null}
-        <defs>
-          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-            <stop offset="0%" stopColor={colour} stopOpacity={stale ? 0.16 : 0.42} />
-            <stop offset="100%" stopColor={colour} stopOpacity="0" />
-          </linearGradient>
-          {readable ? <DimAfterPoint id={mask} touch={touch} width={WIDTH} height={HEIGHT} place={place} /> : null}
-        </defs>
-        <g mask={readable ? `url(#${mask})` : undefined}>
-          <path d={area} fill={`url(#${gradient})`} />
-          <path d={line} fill="none" stroke={colour} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
-        </g>
-        {references && scale ? (
-          <>
-            <line
-              x1={0}
-              x2={WIDTH}
-              y1={(yOf(references.entry) / 100) * HEIGHT}
-              y2={(yOf(references.entry) / 100) * HEIGHT}
-              stroke="var(--color-text-muted)"
-              strokeWidth={1}
-              strokeDasharray="4 4"
-              vectorEffect="non-scaling-stroke"
-            />
-            {scale.liquidationInside ? (
+    <figure className={`flex flex-col ${edgeLabel && references?.direction === "long" ? "gap-32" : "gap-16"}`}>
+      <div className="relative" style={{ marginRight: MARK / 2 }}>
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} className="h-[168px] w-full" preserveAspectRatio="none" role="img" aria-label={summary}>
+          <defs>
+            <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor={colour} stopOpacity={stale || references ? 0.16 : 0.42} />
+              <stop offset="100%" stopColor={colour} stopOpacity="0" />
+            </linearGradient>
+            {readable ? <DimAfterPoint id={mask} touch={touch} width={WIDTH} height={HEIGHT} place={place} /> : null}
+          </defs>
+          <g mask={readable ? `url(#${mask})` : undefined}>
+            <path d={area} fill={`url(#${gradient})`} />
+            <path d={line} fill="none" stroke={colour} strokeWidth={1.5} vectorEffect="non-scaling-stroke" />
+          </g>
+          {references && scale ? (
+            <>
               <line
                 x1={0}
                 x2={WIDTH}
-                y1={(yOf(references.liquidation) / 100) * HEIGHT}
-                y2={(yOf(references.liquidation) / 100) * HEIGHT}
-                stroke={liquidationColour}
+                y1={(yOf(references.entry) / 100) * HEIGHT}
+                y2={(yOf(references.entry) / 100) * HEIGHT}
+                stroke="var(--color-text-muted)"
                 strokeWidth={1}
+                strokeDasharray="4 4"
                 vectorEffect="non-scaling-stroke"
               />
-            ) : null}
-          </>
-        ) : null}
-      </svg>
-      {readable ? (
-        <span
-          aria-hidden="true"
-          data-dim={reading ? "on" : "off"}
-          className="demo-chart-after pointer-events-none absolute rounded-full bg-text-primary"
-          style={{
-            width: MARK,
-            height: MARK,
-            left: `clamp(0px, calc(${((last.x / WIDTH) * 100).toFixed(2)}% - ${MARK / 2}px), calc(100% - ${MARK}px))`,
-            top: `clamp(0px, calc(${((last.y / HEIGHT) * 100).toFixed(2)}% - ${MARK / 2}px), calc(100% - ${MARK}px))`,
-          }}
-        />
-      ) : null}
-      </div>
-      {references && scale ? (
-        <div aria-hidden="true" className="type-wide-caption pointer-events-none absolute inset-0 tabular-nums">
-          {scale.gridlines.map((g) => {
-            const y = yOf(g);
-            // Centred on its gridline in the gutter, held inside the chart at the top and bottom.
-            const shift = y < 8 ? "" : y > 92 ? "-translate-y-full" : "-translate-y-1/2";
-            return (
-              <span key={g.toString()} className={`absolute right-0 text-text-muted ${shift}`} style={{ top: `${y}%` }}>
-                {price(g)}
-              </span>
-            );
-          })}
-          {/* The label of the reading sits at the top of the plot: an entry up there gives it the room. */}
+              {scale.liquidationInside ? (
+                <line
+                  x1={0}
+                  x2={WIDTH}
+                  y1={(yOf(references.liquidation) / 100) * HEIGHT}
+                  y2={(yOf(references.liquidation) / 100) * HEIGHT}
+                  stroke={liquidationColour}
+                  strokeWidth={1}
+                  vectorEffect="non-scaling-stroke"
+                />
+              ) : null}
+            </>
+          ) : null}
+        </svg>
+        {readable ? (
           <span
-            className={`absolute left-0 -translate-y-full bg-bg-canvas/80 pr-4 text-text-muted transition-opacity duration-120 ${reading && yOf(references.entry) < ENTRY_CLEAR ? "opacity-0" : ""}`}
-            style={{ top: `${yOf(references.entry)}%` }}
-          >
-            Entry {price(references.entry)}
-          </span>
-          {scale.liquidationInside ? (
-            <span className="absolute left-0 -translate-y-full bg-bg-canvas/80 pr-4" style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}>
-              Liquidation {liquidationPrice(references.liquidation, references.direction)}
-            </span>
-          ) : !hasLiquidationPrice(references.liquidation) ? null : (
-            <span className={`absolute left-0 whitespace-nowrap text-text-muted ${references.direction === "long" ? "top-full mt-2" : "bottom-full mb-2"}`}>
-              {/* The distance is the live one, also while the series is held. */}
-              {liveScale?.edgeLabel ?? scale.edgeLabel}
-            </span>
-          )}
-        </div>
-      ) : null}
-      {readable ? (
-        <div className="absolute inset-0" style={scale ? { right: gutter } : undefined}>
-          <ChartPlot
-            touch={touch}
-            points={shown}
-            range={range}
-            now={now}
-            place={place}
-            withPrice={shared === undefined}
-            onStart={() => setHeld({ shown, scale })}
+            aria-hidden="true"
+            data-dim={reading ? "on" : "off"}
+            className="demo-chart-after pointer-events-none absolute rounded-full bg-text-primary"
+            style={{
+              width: MARK,
+              height: MARK,
+              left: `calc(${((last.x / WIDTH) * 100).toFixed(2)}% - ${MARK / 2}px)`,
+              top: `clamp(0px, calc(${((last.y / HEIGHT) * 100).toFixed(2)}% - ${MARK / 2}px), calc(100% - ${MARK}px))`,
+            }}
           />
-        </div>
-      ) : null}
+        ) : null}
+        {references && scale ? (
+          <div aria-hidden="true" className="type-wide-caption pointer-events-none absolute inset-0 tabular-nums">
+            {/* Each on its line. The label of the reading sits at the top of the plot: one that is up there gives it the room. */}
+            <span className={`absolute left-0 -translate-y-full whitespace-nowrap text-text-muted transition-opacity duration-120 ${covered(references.entry)}`} style={{ top: `${yOf(references.entry)}%` }}>
+              Entry {price(references.entry)}
+            </span>
+            {scale.liquidationInside ? (
+              <span
+                className={`absolute left-0 -translate-y-full whitespace-nowrap transition-opacity duration-120 ${covered(references.liquidation)}`}
+                style={{ top: `${yOf(references.liquidation)}%`, color: liquidationColour }}
+              >
+                Liquidation {liquidationPrice(references.liquidation, references.direction)}
+              </span>
+            ) : edgeLabel === undefined ? null : (
+              <span className={`absolute inset-x-0 text-text-muted ${references.direction === "long" ? "top-full mt-2" : "bottom-full mb-2"}`}>
+                {edgeLabel}
+              </span>
+            )}
+          </div>
+        ) : null}
+        {readable ? (
+            <ChartPlot
+              touch={touch}
+              points={shown}
+              range={range}
+              now={now}
+              place={place}
+              withPrice={shared === undefined}
+              onStart={() => setHeld({ shown, scale })}
+            />
+        ) : null}
       </div>
-      <div role="group" aria-label="Chart range" className="flex justify-center gap-8">
+      <div role="group" aria-label="Chart range" className="flex flex-wrap justify-center gap-8">
         {CHART_RANGES.map((option) => (
           <button
             key={option}

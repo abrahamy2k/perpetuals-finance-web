@@ -148,7 +148,7 @@ describe("on Positions, after Done", () => {
     expect(symbols()).toEqual(["DOGE", "ETH", "SOL"]);
     fireEvent.touchEnd(eth);
     fireEvent.click(eth);
-    expect(main()?.textContent).toContain("Short");
+    expect(document.querySelector("header")?.textContent).toBe("ETHShort 10X");
     tap("Back");
     expect(symbols()).toEqual(["ETH", "SOL"]);
     expect(history()[0]?.textContent).toMatch(/^Closed long/);

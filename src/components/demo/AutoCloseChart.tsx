@@ -20,6 +20,10 @@ const LABEL_MARGIN = 0.22;
 /** The strip at the right the finger holds the lines by, and how far from a line it still takes it. */
 const GRIPS = 72;
 const REACH = 28;
+/** Between the centres of the two grips at the least, so neither covers the other. */
+const APART = 28;
+/** Half a grip: none goes past the edge of the plot. */
+const HALF_GRIP = 12;
 const STEP = RETURN_STEP.toNumber();
 
 const SIDES: readonly AutoCloseSide[] = ["takeProfit", "stopLoss"];
@@ -106,6 +110,19 @@ export function AutoCloseChart({
     return values[side] ?? (range && priceAtStep(restStep(side, range), basis));
   };
 
+  /** Where the grips stand: on their lines, and when these are close, both move apart. The lines stay on their price. */
+  const gripsOf = (): Partial<Record<AutoCloseSide, number>> => {
+    const [first, second] = SIDES.flatMap((side) => {
+      const value = ranges[side] && placeOf(side);
+      return value ? [{ side, y: yOf(value) }] : [];
+    }).toSorted((a, b) => a.y - b.y || ((a.side === "takeProfit") === long ? -1 : 1));
+    if (!first) return {};
+    if (!second || second.y - first.y >= APART) return { [first.side]: first.y, ...(second ? { [second.side]: second.y } : {}) };
+    const middle = Math.min(PLOT - HALF_GRIP - APART / 2, Math.max(HALF_GRIP + APART / 2, (first.y + second.y) / 2));
+    return { [first.side]: middle - APART / 2, [second.side]: middle + APART / 2 };
+  };
+  const grips = gripsOf();
+
   const isPastTop = (value: Decimal | undefined) => value !== undefined && returnForPrice(value, basis).toNumber() > topStep(basis) * STEP;
 
   const ask = (side: AutoCloseSide, target: number) => {
@@ -120,12 +137,12 @@ export function AutoCloseChart({
     const box = plot.current?.getBoundingClientRect();
     if (disabled || drag.current || !box || event.button !== 0) return;
     const y = event.clientY - box.top;
-    // The nearest line, so two that are close never fight over the finger.
+    // The nearest grip, so two that are close never fight over the finger.
     const near = SIDES.flatMap((side) => {
       const value = placeOf(side);
-      return value && ranges[side] ? [{ side, at: yOf(value) }] : [];
-    }).toSorted((a, b) => Math.abs(a.at - y) - Math.abs(b.at - y))[0];
-    if (!near || Math.abs(near.at - y) > REACH) return;
+      return value && ranges[side] ? [{ side, at: yOf(value), grip: grips[side] ?? yOf(value) }] : [];
+    }).toSorted((a, b) => Math.abs(a.grip - y) - Math.abs(b.grip - y))[0];
+    if (!near || Math.abs(near.grip - y) > REACH) return;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     drag.current = { side: near.side, pointer: event.pointerId, offset: near.at - y, from: Math.round(returnAt(near.at) / STEP), moving: false };
     setHeld({ side: near.side, scale: { best, worst } });
@@ -235,6 +252,7 @@ export function AutoCloseChart({
                     aria-valuetext={set ? `${price(at)}, ${returnText(ret)}${result ? `, ${result}` : ""}` : "Not set"}
                     onKeyDown={(event) => onKeyDown(side, event)}
                     data-held={held?.side === side ? "" : undefined}
+                    style={{ top: (grips[side] ?? y) - y }}
                     className={`demo-auto-grip absolute right-12 flex h-24 w-40 -translate-y-1/2 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-accent ${set ? "bg-text-primary" : "border border-text-secondary bg-bg-raised"} ${disabled ? "opacity-40" : ""}`}
                   >
                     <i aria-hidden="true" className={`h-px w-12 shadow-[0_-3px_0_currentColor,0_3px_0_currentColor] ${set ? "bg-bg-canvas text-bg-canvas" : "bg-text-secondary text-text-secondary"}`} />
@@ -272,7 +290,7 @@ export function AutoCloseChart({
         />
       </div>
       {/* A fixed height: the reason comes and goes, and nothing moves under the finger. */}
-      <p aria-live="polite" data-auto-reason className="type-caption-default h-36 pr-48 text-text-secondary">
+      <p aria-live="polite" data-auto-reason className="type-wide-caption h-36 text-text-secondary">
         {stop?.reason ?? (ranges.stopLoss ? "" : NO_STOP_FITS)}
       </p>
     </div>
