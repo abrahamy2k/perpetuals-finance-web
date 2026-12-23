@@ -52,7 +52,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   const snapshot = useStill(latest, pressing);
   const size = snapshot.position.size;
   const margin = snapshot.position.margin;
-  const [amount, setAmount] = useState(() => ({ ...AmountInput.amountInput(), text: fixed(cents(size.times(HALF)), 2, false) }));
+  const [amount, setAmount] = useState(() => AmountInput.fill(AmountInput.amountInput(), fixed(cents(size.times(HALF)), 2, false)));
   // A chip closes its share exactly; typing a size clears it. A size is shown, and typed, in cents: all of them is all of it.
   const [chip, setChip] = useState<Decimal | undefined>(HALF);
   const typed = AmountInput.value(amount) ?? ZERO;
@@ -128,7 +128,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
                 disabled={!allowed || busy}
                 onClick={() => {
                   setChip(option);
-                  setAmount((current) => ({ ...current, text: fixed(cents(size.times(option)), 2, false) }));
+                  setAmount((current) => AmountInput.fill(current, fixed(cents(size.times(option)), 2, false)));
                 }}
                 className={`type-label-chip h-36 flex-1 rounded-full disabled:opacity-40 ${selected ? "bg-text-primary text-bg-canvas" : "demo-chip text-text-primary"}`}
               >

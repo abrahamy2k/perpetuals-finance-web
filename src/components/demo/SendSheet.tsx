@@ -209,7 +209,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
               <button
                 type="button"
                 aria-pressed={isMax}
-                onClick={() => setAmount((current) => ({ ...current, text: fixed(maximum, 2, false) }))}
+                onClick={() => setAmount((current) => AmountInput.fill(current, fixed(maximum, 2, false)))}
                 className={`type-wide-caption h-28 rounded-full px-16 ${isMax ? "bg-brand-accent text-bg-canvas" : "demo-glass text-text-primary"}`}
               >
                 Max

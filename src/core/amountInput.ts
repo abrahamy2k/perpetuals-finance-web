@@ -23,6 +23,8 @@ export interface AmountInputState {
   readonly text: string;
   /** Its decimal mark was typed as a comma. A third digit after it says that it was a thousands mark. */
   readonly comma?: boolean | undefined;
+  /** Written by a chip, by Max or by the sheet, and not yet touched: the first digit or decimal separator replaces it, Delete edits it. */
+  readonly filled?: boolean | undefined;
 }
 
 export interface AmountInputResult {
@@ -55,7 +57,16 @@ export function display(state: AmountInputState, separators: Separators = US_SEP
   return localise(fraction === undefined ? `$${grouped(whole)}` : `$${grouped(whole)}.${fraction}`, separators);
 }
 
+/** The amount a chip, Max or the sheet itself writes, as canonical text. */
+export function fill(state: AmountInputState, text: string): AmountInputState {
+  return { maxIntegerDigits: state.maxIntegerDigits, maxFractionDigits: state.maxFractionDigits, text, filled: true };
+}
+
 export function press(state: AmountInputState, key: AmountKey): AmountInputResult {
+  if (state.filled && key.type !== "delete") {
+    const typed = press({ ...state, filled: undefined, text: "" }, key);
+    return typed.accepted ? typed : refuse(state);
+  }
   switch (key.type) {
     case "digit":
       return appendDigit(state, key.digit);

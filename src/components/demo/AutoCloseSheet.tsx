@@ -39,7 +39,7 @@ const returnInput = () => AmountInput.amountInput(5, 2);
 
 /** A price that is set or placed, with every decimal it is shown with: $67.10, not $67.1. */
 function fromPrice(value: Decimal | undefined): SideInput {
-  return { source: "price", text: { ...priceInput(), text: value === undefined ? "" : value.toFixed(Math.max(priceScale(value), value.decimalPlaces())) } };
+  return { source: "price", text: value === undefined ? priceInput() : AmountInput.fill(priceInput(), value.toFixed(Math.max(priceScale(value), value.decimalPlaces()))) };
 }
 
 export interface AutoCloseSheetProps {
@@ -142,7 +142,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
   function chip(side: Side, target: Decimal) {
     setInputs((now) => ({
       ...now,
-      [side]: { source: "return", text: { ...returnInput(), text: fixed(target.abs().times(HUNDRED), 0, false) } },
+      [side]: { source: "return", text: AmountInput.fill(returnInput(), fixed(target.abs().times(HUNDRED), 0, false)) },
     }));
     setActive(`${side}.return`);
   }
