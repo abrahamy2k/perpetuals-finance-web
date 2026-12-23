@@ -124,11 +124,11 @@ export function AutoCloseChart({
     return values[side] ?? (range && priceAtStep(restStep(side, range), basis));
   };
 
-  /** Where the grips stand: on their lines, and when these are close, both move apart. The lines stay on their price. */
+  /** Where the grips stand: on their lines, whole inside the plot, and when these are close, both move apart. The lines stay on their price. */
   const gripsOf = (): Partial<Record<AutoCloseSide, number>> => {
     const [first, second] = SIDES.flatMap((side) => {
       const value = ranges[side] && placeOf(side);
-      return value ? [{ side, y: yOf(value) }] : [];
+      return value ? [{ side, y: Math.min(PLOT - HALF_GRIP, Math.max(HALF_GRIP, yOf(value))) }] : [];
     }).toSorted((a, b) => a.y - b.y || ((a.side === "takeProfit") === long ? -1 : 1));
     if (!first) return {};
     if (!second || second.y - first.y >= APART) return { [first.side]: first.y, ...(second ? { [second.side]: second.y } : {}) };
