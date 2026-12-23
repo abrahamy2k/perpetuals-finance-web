@@ -27,7 +27,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1452 tests on the shared vectors, core, screens, glass, tokens and embed policy
+npm test             # Vitest: 1479 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -56,6 +56,7 @@ CHROMIUM_PATH=/path/to/chrome BASE_URL=http://localhost:3000 npm run audit:focus
 | `src/glass/` | The four ways to draw the glass, and which one a browser gets |
 | `src/embed/` | Who may frame the demo, and the messages it sends them |
 | `src/tokens/` | The design tokens, checked against the CSS |
+| `public/case/` | The styles, script, font, images and films of the case page on abrahamux.com, which loads them from here. Built files |
 
 ## Shared trading core
 
@@ -155,8 +156,9 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 
 ## Licences
 
-- Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept.
+- Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept. The case page has its own subset, `public/case/fonts/`, under the same licence.
 - The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them. The retired marks that the sources list in `archive/` are not copied here.
 - The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
 - The images `bg-home-top`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
+- The images and films of the case page in `public/case/media/` and `public/case/img/`: not covered by the repository licence. They may not be reused.
 - decimal.js, MIT. Development tools: axe-core (MPL 2.0) and playwright-core (Apache 2.0) for the audit scripts.

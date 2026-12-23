@@ -1,0 +1,2234 @@
+/*
+ * Perpetuals Finance case page. Every rule is scoped to .pf, so it can sit beside the site's own styles.
+ * Only .pf-figure changes its width. Everything else keeps one width: 125 to read, 100 to press and for body text.
+ */
+@font-face {
+  font-family: "Archivo Case";
+  src: url("fonts/archivo-case.woff2") format("woff2");
+  font-weight: 400 700;
+  font-stretch: 88% 125%;
+  font-display: swap;
+}
+
+/* Metric matched stand ins, one per voice, so the swap moves nothing. */
+@font-face {
+  font-family: "Archivo Case Text Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue");
+  size-adjust: 100%;
+  ascent-override: 88%;
+  descent-override: 21%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: "Archivo Case Wide Fallback";
+  src: local("Arial"), local("Liberation Sans"), local("Helvetica Neue");
+  size-adjust: 123%;
+  ascent-override: 71%;
+  descent-override: 17%;
+  line-gap-override: 0%;
+}
+
+.pf {
+  --ink: #020f1a;
+  --raised: #071824;
+  --paper: #eef2f4;
+  --text: #fff;
+  --soft: rgba(255, 255, 255, 0.72);
+  --ground: var(--ink);
+  --teal: #007a84;
+  --teal-press: #005f67;
+  --accent: #2fc2cd;
+  --focus: #2fc2cd;
+  --step: 240ms cubic-bezier(0.165, 0.84, 0.44, 1);
+  --chapter: 700ms cubic-bezier(0.645, 0.045, 0.355, 1);
+  --wide: "Archivo Case", "Archivo Case Wide Fallback", sans-serif;
+  --plain: "Archivo Case", "Archivo Case Text Fallback", sans-serif;
+  container-type: inline-size;
+  overflow-x: clip;
+  background: var(--ground);
+  color: var(--text);
+  font: 400 16px/24px var(--plain);
+  font-variation-settings: "wdth" 100, "wght" 400;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-size-adjust: 100%;
+}
+
+.pf *,
+.pf *::before,
+.pf *::after {
+  box-sizing: border-box;
+}
+
+.pf > * {
+  --edge: max(20px, calc((100cqw - 1200px) / 2));
+}
+
+.pf :where(h1, h2, h3, p, ul, li, dl, dt, dd, figure, figcaption, table) {
+  margin: 0;
+  padding: 0;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+.pf ul {
+  list-style: none;
+}
+
+.pf :where(em, i) {
+  font-style: normal;
+}
+
+.pf strong {
+  font-weight: 600;
+  font-variation-settings: "wdth" 100, "wght" 600;
+  color: var(--text);
+}
+
+.pf p,
+.pf li {
+  text-wrap: pretty;
+}
+
+.pf img,
+.pf video,
+.pf iframe {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+}
+
+.pf ::selection {
+  background: var(--teal);
+  color: #fff;
+}
+
+.pf :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Tabbing brings a control in with room for its focus ring, and clear of the band. */
+.pf :is(a, button, [role="slider"]) {
+  scroll-margin-block: 96px 24px;
+}
+
+.pf-vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.pf-paper {
+  --ground: var(--paper);
+  --text: #020f1a;
+  --soft: rgba(2, 15, 26, 0.74);
+  --focus: #007a84;
+  background: var(--paper);
+  color: var(--text);
+}
+
+.pf-wrap {
+  width: 100%;
+  padding-inline: var(--edge);
+}
+
+.pf-sec {
+  padding-block: 48px;
+}
+
+.pf-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 24px;
+}
+
+/* The reading voice. */
+.pf-h1,
+.pf-h2,
+.pf-lockup,
+.pf-statement,
+.pf-idea,
+.pf-proof,
+.pf-value,
+.pf-specimen,
+.pf-result {
+  font-family: var(--wide);
+}
+
+.pf .pf-h1 {
+  margin-top: 8px;
+  font-size: clamp(34px, 9.4cqw, 64px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  font-variation-settings: "wdth" 125, "wght" 500;
+  text-wrap: balance;
+}
+
+.pf .pf-h2 {
+  font-size: 26px;
+  line-height: 31px;
+  letter-spacing: -0.012em;
+  font-variation-settings: "wdth" 125, "wght" 500;
+  text-wrap: balance;
+}
+
+.pf .pf-h3 {
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+.pf-body {
+  max-width: 60ch;
+  color: var(--soft);
+}
+
+.pf-small {
+  max-width: 58ch;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.pf-text > * + * {
+  margin-top: 16px;
+}
+
+.pf-text > .pf-h2 + * {
+  margin-top: 20px;
+}
+
+/* A decision in one line: a step above the text around it. */
+.pf-call {
+  max-width: 46ch;
+  font-size: 18px;
+  line-height: 26px;
+}
+
+.pf-list {
+  color: var(--soft);
+}
+
+.pf-list li {
+  max-width: 58ch;
+}
+
+.pf-list li + li {
+  margin-top: 10px;
+}
+
+/* The figure. Its axes come from the state, stepped, never continuous. */
+.pf-figure {
+  display: inline-block;
+  white-space: nowrap;
+  font-family: var(--wide);
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wdth" 125, "wght" 400;
+  transition: font-variation-settings var(--step);
+}
+
+[data-state="caution"] .pf-figure,
+.pf-figure[data-s="caution"] {
+  font-variation-settings: "wdth" 106, "wght" 520;
+}
+
+[data-state="danger"] .pf-figure,
+.pf-figure[data-s="danger"] {
+  font-variation-settings: "wdth" 88, "wght" 680;
+}
+
+/* Widest case in the band, two digits at Safe, so nothing beside the figure ever moves. */
+.pf-slot {
+  display: inline-block;
+  min-width: 3.47em;
+}
+
+.pf .pf-lockup {
+  font-size: clamp(36px, 11.9cqw, 64px);
+  line-height: 1.04;
+}
+
+.pf-lockup > span {
+  display: block;
+  width: fit-content;
+  white-space: nowrap;
+  font-variation-settings: "wdth" 125, "wght" 400;
+}
+
+.pf-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.64);
+  font-variation-settings: "wdth" 100, "wght" 450;
+}
+
+.pf-triangle {
+  display: none;
+  flex: none;
+}
+
+[data-state="danger"] .pf-triangle {
+  display: block;
+}
+
+[data-state="danger"] .pf-state {
+  color: #ff8457;
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+/* The room: the app's own light, open as far as the distance. --d is distance over 20%, and 1 is the text column. */
+.pf-room {
+  position: relative;
+  isolation: isolate;
+}
+
+.pf-light {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url("media/grain.webp") 0 0 / 128px, #0b3f5e url("media/room.webp") 0 0 / cover no-repeat;
+}
+
+.pf-room > .pf-light {
+  clip-path: inset(0 calc(var(--edge) + (100cqw - 2 * var(--edge)) * (1 - var(--d))) 0 0);
+}
+
+/* 0 Hero */
+.pf-hero-head {
+  padding-block: 16px 24px;
+}
+
+.pf-eyebrow {
+  color: var(--soft);
+}
+
+.pf .pf-idea {
+  margin-top: 16px;
+  max-width: 36em;
+  font-size: 18px;
+  line-height: 27px;
+  font-variation-settings: "wdth" 112, "wght" 400;
+  color: var(--soft);
+}
+
+.pf-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pf .pf-hero-head .pf-ctas {
+  margin-top: 20px;
+}
+
+.pf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 clamp(14px, 4cqw, 24px);
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font: 700 clamp(15px, 4.1cqw, 17px)/22px var(--plain);
+  font-variation-settings: "wdth" 100, "wght" 700;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, transform 120ms ease;
+}
+
+.pf-btn-main {
+  background: var(--teal);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+}
+
+.pf-btn:active {
+  transform: scale(0.97);
+}
+
+.pf-instrument {
+  touch-action: pan-y;
+}
+
+.js .pf-instrument {
+  cursor: ew-resize;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.pf-reading {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  min-height: 188px;
+  padding-block: 20px 26px;
+}
+
+/* The ruler hangs from the room. The needle is the handle of the room's edge; one tick for each 1X. */
+.pf-module {
+  --grow: 1;
+}
+
+html:not(.js) .pf-ruler-focus {
+  display: none;
+}
+
+.pf-ruler-focus {
+  position: relative;
+}
+
+.pf-ruler {
+  position: relative;
+  height: calc(76px * var(--grow) + 44px);
+}
+
+.pf .pf-ruler:focus-visible {
+  outline: none;
+}
+
+.pf-ruler-focus:has(> :focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 4px 8px -4px;
+  border: 2px solid var(--focus);
+  border-radius: 18px;
+  pointer-events: none;
+}
+
+.pf-ticks {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
+}
+
+.pf-ticks b,
+.pf-ticks u {
+  position: absolute;
+  left: 0;
+  top: 0;
+  font-weight: inherit;
+  text-decoration: none;
+  will-change: transform;
+}
+
+.pf-ticks b {
+  width: 2px;
+  height: calc(58px * var(--grow));
+  margin-left: -1px;
+  background: #fff;
+  transform-origin: 50% 0;
+}
+
+.pf-ticks u {
+  width: 32px;
+  margin-left: -16px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wdth" 100, "wght" 500;
+}
+
+.pf-needle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 1;
+  width: 6px;
+  height: calc(76px * var(--grow));
+  margin-left: -3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--accent);
+}
+
+/* The grip: a round handle on the corner where the light, the ruler and the hand meet. */
+.pf-needle > i {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px rgba(139, 227, 233, 0.4), 0 6px 18px rgba(0, 0, 0, 0.4);
+  transition: transform 150ms ease;
+}
+
+.js .pf-needle {
+  cursor: grab;
+}
+
+.js .pf-instrument:active,
+.js .pf-instrument:active .pf-needle {
+  cursor: grabbing;
+}
+
+.pf-instrument:active .pf-needle > i {
+  transform: scale(0.92);
+}
+
+.pf-value {
+  position: absolute;
+  left: 0;
+  top: calc(76px * var(--grow) + 4px);
+  width: 112px;
+  margin-left: -56px;
+  overflow: hidden;
+  text-align: center;
+  font-size: 32px;
+  line-height: 40px;
+  font-variant-numeric: tabular-nums;
+  font-variation-settings: "wdth" 125, "wght" 600;
+}
+
+.pf-value > span {
+  display: block;
+}
+
+.pf-value > [data-roll="up"] {
+  animation: pf-roll-up 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+.pf-value > [data-roll="down"] {
+  animation: pf-roll-down 200ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+@keyframes pf-roll-up {
+  from {
+    opacity: 0.5;
+    transform: translateY(0.36em);
+  }
+}
+
+@keyframes pf-roll-down {
+  from {
+    opacity: 0.5;
+    transform: translateY(-0.36em);
+  }
+}
+
+.pf .pf-caption {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.pf-caption b {
+  color: var(--text);
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+.pf-switch {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.pf-reading .pf-switch {
+  position: absolute;
+  top: 16px;
+  right: calc(var(--edge) + 28px);
+  background: rgba(2, 15, 26, 0.5);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.pf-switch[hidden] {
+  display: none;
+}
+
+.pf-switch button {
+  min-width: 48px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: 600 15px/20px var(--plain);
+  font-variation-settings: "wdth" 100, "wght" 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.pf-switch button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--ground);
+}
+
+.pf-facts {
+  display: grid;
+  gap: 12px;
+  padding-top: 32px;
+}
+
+.pf-facts dt {
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+.pf-facts dd {
+  max-width: 48ch;
+  color: var(--soft);
+}
+
+.pf-facts dd::first-letter {
+  text-transform: uppercase;
+}
+
+.pf-yet {
+  margin-top: 20px;
+}
+
+.pf-yet a,
+.pf-links a {
+  color: inherit;
+  font-variation-settings: "wdth" 100, "wght" 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* 1 Brief */
+.pf .pf-statement {
+  font-size: 26px;
+  line-height: 34px;
+  font-variation-settings: "wdth" 125, "wght" 400;
+  text-wrap: balance;
+}
+
+.pf-principle p:last-child {
+  margin-top: 12px;
+  color: var(--soft);
+}
+
+.pf .pf-proof {
+  display: grid;
+  gap: 12px;
+  margin-top: 10px;
+  font-size: 18px;
+  line-height: 26px;
+  font-variation-settings: "wdth" 112, "wght" 400;
+  color: var(--soft);
+}
+
+.pf-proof strong {
+  font-variation-settings: "wdth" 112, "wght" 500;
+}
+
+.pf-notes {
+  display: grid;
+  gap: 10px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+/* Screens: the part the paragraph is about, never a drawn phone. */
+.pf-screen {
+  position: relative;
+  overflow: hidden;
+  border-radius: 20px;
+  background: var(--raised);
+}
+
+.pf-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+
+.pf figcaption {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.pf-circled svg {
+  position: absolute;
+  left: 73%;
+  top: 75.3%;
+  width: 26%;
+  height: auto;
+  overflow: visible;
+}
+
+/* 3 Signature */
+.pf-ink {
+  --fs: clamp(30px, 10.4cqw, 64px);
+}
+
+.pf-ink-row {
+  display: flex;
+  justify-content: space-between;
+  column-gap: 12px;
+}
+
+.pf-ink-row li {
+  flex: 0 1 auto;
+  width: calc(var(--w) * var(--fs));
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.pf-ink-row .pf-figure {
+  font-size: var(--fs);
+  line-height: 1.1;
+}
+
+/* The block is quiet, the figure leads. Its width is the figure's, and its area is the figure's measured ink. */
+.pf-ink-row li > i {
+  display: block;
+  width: calc(var(--w) * var(--fs));
+  height: calc(var(--fs) * 2);
+  margin: 10px 0;
+  background: color-mix(in srgb, var(--accent) 34%, var(--paper));
+  transform-origin: 0 0;
+  transform: scaleY(calc(var(--i) / var(--w) * 4));
+  transition: transform 420ms cubic-bezier(0.645, 0.045, 0.355, 1);
+}
+
+[data-mode="ink"] .pf-ink-row li > i {
+  transform: scale(calc(2.217 / var(--w)), calc(var(--i) / 2.217 * 4));
+}
+
+.pf-ink-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  margin-top: 16px;
+}
+
+.pf .pf-ink-foot figcaption {
+  margin: 0;
+}
+
+.pf-choice {
+  display: grid;
+  gap: 24px;
+}
+
+.pf :is(.pf-kept, .pf-rejected):not(div),
+:is(.pf-kept, .pf-rejected) > p {
+  max-width: 50ch;
+}
+
+.pf-rejected {
+  color: var(--soft);
+}
+
+.pf-reason {
+  color: var(--soft);
+}
+
+.pf-reason p {
+  max-width: 58ch;
+}
+
+.pf-reason p + p {
+  margin-top: 8px;
+}
+
+/* The same two lines twice, on the app's own ground. Only the figure in the Home line differs, so it is the bright part. */
+.pf-specimen {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 14px;
+  padding: 20px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: #fff;
+  white-space: nowrap;
+}
+
+.pf-spec-big {
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 13px;
+}
+
+.pf-spec-big .pf-figure {
+  margin-right: 4px;
+  font-size: 30px;
+  line-height: 1.1;
+}
+
+.pf-spec-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-inline: -8px;
+  padding: 14px 8px;
+  border-radius: 12px;
+  background: var(--raised);
+  font-size: clamp(16px, 4.5cqw, 18px);
+  line-height: 28px;
+}
+
+.pf-spec-row > svg {
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+}
+
+.pf-spec-row > span {
+  color: rgba(255, 255, 255, 0.56);
+  font-family: var(--wide);
+  font-variation-settings: "wdth" 125, "wght" 450;
+}
+
+.pf-spec-row b {
+  color: #fff;
+  font-weight: inherit;
+}
+
+.pf-prior {
+  max-width: 62ch;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+/* 4 Home: the one that stayed beside the ones that went back. */
+.pf-strip {
+  margin-top: 12px;
+}
+
+.pf-stayed > p,
+.pf-went > p {
+  margin-top: 16px;
+}
+
+/* The four are the originals of the day, 402 px wide, and never shown larger than half of that. */
+.pf-four {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 201px));
+  gap: 12px;
+}
+
+.pf-four .pf-screen {
+  aspect-ratio: 402 / 560;
+  border-radius: 14px;
+}
+
+.pf-four img {
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 58%;
+}
+
+@media (max-width: 719px) {
+  .pf-stayed .pf-screen:first-child {
+    aspect-ratio: 390 / 332;
+  }
+}
+
+.pf :is(.pf-market, .pf-watch) :is(.pf-kept, .pf-rejected) {
+  font-size: 18px;
+  line-height: 26px;
+}
+
+/* 5 to 8, the trade: the room sticks and follows the story. */
+.pf[data-embed="05-trade"] {
+  overflow: visible;
+}
+
+.pf-band {
+  display: none;
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--ink);
+}
+
+.js .pf-band {
+  display: block;
+}
+
+.pf-band .pf-light {
+  transition: clip-path var(--chapter);
+}
+
+.pf-band-line {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  white-space: nowrap;
+  font-variation-settings: "wdth" 112, "wght" 400;
+}
+
+.pf .pf-band-line {
+  font-size: 14px;
+}
+
+.pf-band .pf-slot {
+  margin-right: 8px;
+  font-size: 28px;
+  line-height: 36px;
+}
+
+.pf-band-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-left: auto;
+  /* Inside the light when the room is fully open. */
+  padding-right: calc(2.5% + 14px);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.pf-band-end .pf-state {
+  gap: 6px;
+}
+
+.pf-band:not([data-state="danger"]) .pf-state {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.pf-band-end b {
+  font-variation-settings: "wdth" 125, "wght" 550;
+}
+
+.pf-film {
+  display: grid;
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+}
+
+.pf-film .pf-screen {
+  grid-column: 1 / -1;
+}
+
+.pf-film :is(picture, img, video) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
+.pf-film video {
+  opacity: 0;
+}
+
+.pf-film video.is-on {
+  opacity: 1;
+}
+
+/* The Leverage film shows its sheet, close. */
+.pf-size .pf-film .pf-screen {
+  aspect-ratio: 390 / 594;
+}
+
+/* The film is cut close, so its top fades out instead of slicing the screen behind the sheet. */
+.pf-act .pf-film .pf-screen::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 1;
+  height: 5%;
+  background: linear-gradient(var(--raised) 12%, transparent);
+}
+
+/* Add margin is filmed close: the sheet, and the reading in it. */
+.pf-act .pf-film .pf-screen {
+  aspect-ratio: 390 / 566;
+}
+
+.pf-film figcaption {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+/* Two takes in one film. A still keeps only the second, so both final frames stand side by side wherever there is no film. */
+.pf-pair-film:not([data-webm]) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pf-pair-film:not([data-webm]) > .pf-screen {
+  grid-column: auto;
+}
+
+/* Both cut at the same line, so the two distances are read against each other. */
+.pf-pair-film > .pf-screen {
+  aspect-ratio: 390 / 384;
+}
+
+.pf-pair-film[data-webm] > .pf-screen {
+  aspect-ratio: 804 / 1748;
+}
+
+.pf-pair-film:not([data-webm]) > figcaption {
+  grid-column: 1 / -1;
+}
+
+.pf-pair-film[data-webm] > .pf-other {
+  display: none;
+}
+
+/* The room for the control is there from the first frame; it shows once there is a film to pause. */
+.pf .pf-toggle {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
+  min-width: 84px;
+  min-height: 44px;
+  margin-top: 12px;
+  padding: 0 16px;
+  font-size: 15px;
+  visibility: hidden;
+}
+
+.pf .pf-toggle[data-ready] {
+  visibility: visible;
+}
+
+html:not(.js) .pf-toggle {
+  display: none;
+}
+
+.pf-handoff .pf-screen + .pf-screen {
+  margin-top: 12px;
+}
+
+.pf-row {
+  margin-bottom: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--raised);
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 20px;
+  font-variation-settings: "wdth" 112, "wght" 400;
+}
+
+.pf-row b {
+  color: #fff;
+  font-variation-settings: "wdth" 125, "wght" 500;
+}
+
+.pf-row span {
+  white-space: nowrap;
+}
+
+.pf-row-loud {
+  background: radial-gradient(90% 160% at 12% 100%, rgba(255, 132, 87, 0.5), transparent 70%), var(--raised);
+}
+
+.pf-row-loud span {
+  color: #ffd84d;
+}
+
+/* 8 Act. Before the step the line is the position as it stands; at the step the reading before moves aside for the new one. */
+.pf .pf-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  font-size: clamp(48px, 13cqw, 64px);
+  line-height: 1.1;
+  font-variation-settings: "wdth" 125, "wght" 400;
+}
+
+.pf-was,
+.pf-result-words {
+  font-size: 0.44em;
+  white-space: nowrap;
+}
+
+.pf-was {
+  width: 4.2em;
+  color: var(--soft);
+  transition: opacity 160ms ease 120ms;
+}
+
+.pf-result .pf-slot {
+  min-width: 0;
+  width: 2.95em;
+  transition: transform var(--step);
+}
+
+.pf-result-words {
+  flex-basis: 100%;
+}
+
+/* It leaves before the figure comes back to its place, and returns once the figure has moved on: never one on the other. */
+.pf-result.is-waiting .pf-was {
+  opacity: 0;
+  transition: none;
+}
+
+/* Back to the start, as on Replay, is a cut: only the figure's own width moves, and the words wait until it has. */
+.pf-result.is-waiting .pf-slot {
+  transform: translateX(-1.85em);
+  transition: none;
+}
+
+.pf-result.is-waiting .pf-result-words {
+  animation: pf-words 160ms ease 160ms backwards;
+}
+
+@keyframes pf-words {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 11 System: the rule at work. */
+.pf-machine-in {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.pf-keep {
+  white-space: nowrap;
+}
+
+.pf-machine code {
+  font: 400 14px/22px ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+.pf-surfaces {
+  display: grid;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+.pf-surfaces h3 {
+  margin-bottom: 8px;
+  font-size: 15px;
+  line-height: 20px;
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+.pf-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--raised);
+  color: rgba(255, 255, 255, 0.72);
+  font-size: calc(14px * var(--k, 1));
+  line-height: 1.34;
+}
+
+.pf-card-glass {
+  background: linear-gradient(160deg, #3b4650, #17252f 62%, #0f1f2a);
+}
+
+/* The opened trade has no card: it stands on the app's own light. */
+.pf-card-open {
+  background: linear-gradient(rgba(2, 15, 26, 0.5), rgba(2, 15, 26, 0.66)), var(--ink) url("media/room.webp") 0 0 / cover no-repeat;
+}
+
+.pf-card-open > p:first-child {
+  color: #fff;
+  font-variation-settings: "wdth" 100, "wght" 600;
+}
+
+/* One reading everywhere: the figure, the phrase and the price beside it, the meter, the state. */
+.pf-read {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-wrap: nowrap;
+}
+
+.pf-read .pf-figure {
+  color: #fff;
+  font-size: calc(36px * var(--k, 1));
+  line-height: 1.11;
+}
+
+.pf-card-big .pf-read .pf-figure {
+  font-size: calc(44px * var(--k, 1));
+}
+
+.pf-beside {
+  display: grid;
+  color: rgba(255, 255, 255, 0.64);
+  font-family: var(--wide);
+  font-size: calc(13px * var(--k, 1));
+  line-height: 1.24;
+  font-variation-settings: "wdth" 125, "wght" 400;
+}
+
+.pf .pf-read-hero .pf-figure {
+  font-size: clamp(36px, 12.6cqw, 64px);
+  line-height: 1.04;
+}
+
+.pf-read-hero .pf-beside {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: clamp(13px, 3.85cqw, 22px);
+}
+
+/* The Leverage sheet has no state line in Safe. It is still said aloud. */
+[data-state="safe"] .pf-card-lever .pf-state {
+  opacity: 0;
+}
+
+/* The meter: 0 to 20% of price, ticks at 2% and 5%. */
+.pf-meter {
+  position: relative;
+  display: block;
+  height: 20px;
+  overflow-x: clip;
+  background:
+    linear-gradient(#fff, #fff) 0 50% / 2px 14px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.64)) 10% 50% / 1px 6px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.64), rgba(255, 255, 255, 0.64)) 25% 50% / 1px 6px no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.2)) 0 50% / 100% 1px no-repeat;
+}
+
+.pf-meter > i {
+  position: absolute;
+  inset: 9px 0 auto 2px;
+  height: 2px;
+  background: rgba(255, 255, 255, 0.72);
+  transform: scaleX(var(--m));
+  transform-origin: 0 50%;
+  transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+
+/* A dot of 10 px in a ring of the ground, so it stands clear of the ticks. */
+.pf-meter > b {
+  position: absolute;
+  left: -2px;
+  top: 3px;
+  width: calc(100% - 10px);
+  height: 14px;
+  transform: translateX(calc(var(--m) * 100%));
+  background: radial-gradient(circle at 7px 50%, #fff 4.7px, var(--raised) 5.3px 6.7px, transparent 7.3px) no-repeat;
+  transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
+  clip-path: inset(0 calc(100% - 14px) 0 0);
+}
+
+[data-state="danger"] .pf-meter > i {
+  background: #ff6a2b;
+}
+
+.pf-small li + li,
+.pf-small p + p {
+  margin-top: 6px;
+}
+
+.pf-small .pf-h3 {
+  color: var(--text);
+}
+
+.pf-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+
+.pf-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #00656e;
+}
+
+/* 12 Outcome and 13 Method: quiet. */
+.pf-outcome,
+.pf-method {
+  padding-top: 8px;
+}
+
+.pf-outcome {
+  scroll-margin-top: 0;
+}
+
+.pf-bets,
+.pf-bets :is(thead, tbody, tr, th, td) {
+  display: block;
+}
+
+.pf-bets thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.pf-bets {
+  position: relative;
+  width: 100%;
+  text-align: left;
+}
+
+.pf-bets tr + tr {
+  margin-top: 24px;
+}
+
+.pf-bets td {
+  padding: 0;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 23px;
+}
+
+.pf-bets td:first-child {
+  font: 400 19px/27px var(--wide);
+  font-variation-settings: "wdth" 125, "wght" 450;
+  color: var(--text);
+}
+
+.pf-bets td + td {
+  margin-top: 6px;
+}
+
+.pf-bets td[data-th]::before {
+  content: attr(data-th) ". ";
+  font-variation-settings: "wdth" 100, "wght" 600;
+  color: var(--text);
+}
+
+.pf-back .pf-list {
+  margin-top: 8px;
+}
+
+/* 14 Sign off */
+.pf-signoff {
+  position: relative;
+  isolation: isolate;
+  padding-block: 56px;
+}
+
+.pf-mark {
+  display: block;
+  width: 56px;
+  height: 56px;
+  margin: 0 0 32px -6px;
+}
+
+.pf-close .pf-ctas {
+  margin-top: 32px;
+}
+
+.pf-demo .pf-screen {
+  aspect-ratio: 390 / 560;
+}
+
+.pf-demo .pf-screen > :is(img, iframe) {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  object-fit: cover;
+  object-position: 0 0;
+}
+
+.pf-demo .pf-btn {
+  margin-top: 16px;
+}
+
+.pf-demo .pf-btn[hidden] {
+  display: none;
+}
+
+.pf-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #020f1a;
+}
+
+.pf-dialog::backdrop {
+  background: #020f1a;
+}
+
+.pf-dialog[open] {
+  display: grid;
+  grid-template-rows: 56px minmax(0, 1fr);
+}
+
+.pf-dialog .pf-btn {
+  justify-self: end;
+  align-self: center;
+  min-height: 44px;
+  margin-right: 12px;
+}
+
+.pf-dialog iframe {
+  height: 100%;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pf-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .pf-btn-main:hover {
+    background: var(--teal-press);
+  }
+
+  .pf-yet a:hover,
+  .pf-links a:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  .pf-instrument:hover .pf-needle > i {
+    transform: scale(1.08);
+  }
+}
+
+/* From here up the page is composed: words beside pictures, on twelve columns. */
+@media (min-width: 720px) {
+  .pf .pf-h2 {
+    font-size: 32px;
+    line-height: 38px;
+  }
+
+  .pf-sec {
+    padding-block: 64px;
+  }
+
+  .pf-outcome,
+  .pf-method {
+    padding-top: 0;
+  }
+
+  .pf-grid {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 20px;
+    row-gap: 32px;
+  }
+
+  .pf-grid > * {
+    grid-column: 1 / -1;
+  }
+
+  /* 0 */
+  .pf-hero-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 40px;
+    padding-block: 32px 36px;
+  }
+
+  .pf-hero-head > * {
+    grid-column: 1 / -1;
+  }
+
+  .pf .pf-hero-head .pf-ctas {
+    margin-top: 24px;
+  }
+
+  .pf-module {
+    --grow: 1.1;
+  }
+
+  .pf-ruler {
+    height: calc(76px * var(--grow) + 52px);
+  }
+
+  .pf-value {
+    font-size: 40px;
+    line-height: 48px;
+  }
+
+  .pf-reading {
+    min-height: 224px;
+  }
+
+  .pf-reading .pf-switch {
+    top: 24px;
+    right: calc(var(--edge) + 2.5% + 32px);
+  }
+
+  .pf-switch button {
+    min-width: 60px;
+    padding: 0 16px;
+  }
+
+  .pf-facts {
+    grid-template-columns: 5fr 4fr 2fr;
+    column-gap: 24px;
+    padding-top: 40px;
+  }
+
+  /* 1 */
+  .pf-brief .pf-text {
+    grid-column: 1 / span 6;
+    align-self: center;
+  }
+
+  .pf-close-up {
+    grid-column: 7 / -1;
+  }
+
+  .pf-principle {
+    grid-column: 1 / span 6;
+  }
+
+  .pf-does {
+    grid-column: 7 / -1;
+  }
+
+  .pf-notes {
+    grid-template-columns: 1fr 2fr;
+    column-gap: 20px;
+  }
+
+  /* 2 */
+  .pf-business .pf-text {
+    grid-column: 1 / span 7;
+    align-self: center;
+  }
+
+  .pf-before {
+    grid-column: 9 / -1;
+  }
+
+  /* 3 */
+  .pf-signature .pf-ink {
+    grid-column: 1 / span 7;
+    --fs: clamp(48px, 6.6cqw, 64px);
+  }
+
+  .pf-signature .pf-body {
+    grid-column: 8 / -1;
+  }
+
+  .pf-signature .pf-ink {
+    grid-row: 2;
+  }
+
+  .pf-choice {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  .pf-signature .pf-reason {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 20px;
+  }
+
+  .pf-signature .pf-reason p + p {
+    margin-top: 0;
+  }
+
+  /* 4 */
+  .pf-stayed {
+    grid-column: 1 / span 6;
+  }
+
+  .pf-largest {
+    grid-column: 7 / -1;
+  }
+
+  .pf-four {
+    grid-template-columns: repeat(4, minmax(0, 201px));
+    gap: 20px;
+  }
+
+  /* 5 */
+  .pf-size .pf-text {
+    grid-column: 7 / -1;
+    align-self: center;
+  }
+
+  .pf-size .pf-film {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+  }
+
+  /* 6 */
+  .pf-review .pf-text {
+    grid-column: 1 / span 6;
+    align-self: center;
+  }
+
+  .pf-review .pf-film {
+    grid-column: 7 / -1;
+  }
+
+  .pf-band-line {
+    height: 80px;
+  }
+
+  .pf .pf-band-line {
+    font-size: 17px;
+  }
+
+  .pf-band .pf-slot {
+    margin-right: 16px;
+    font-size: 44px;
+    line-height: 48px;
+  }
+
+  .pf-band-end {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding-right: calc(2.5% + 24px);
+    font-size: 17px;
+  }
+
+  /* 7 */
+  .pf-list-screen {
+    grid-column: 1 / span 5;
+    align-self: center;
+  }
+
+  .pf-watch .pf-text {
+    grid-column: 6 / -1;
+  }
+
+  .pf-watch .pf-kept,
+  .pf-watch .pf-rejected {
+    font-size: 17px;
+  }
+
+  /* 8, the peak: the film stands the full height on the right; the page's own figure sits level with it. */
+  .pf-act .pf-grid {
+    grid-template-rows: auto auto 1fr auto;
+  }
+
+  .pf-act .pf-grid > :not(.pf-film) {
+    grid-column: 1 / span 6;
+  }
+
+  .pf .pf-act .pf-result {
+    align-self: center;
+    font-size: clamp(48px, 7cqw, 64px);
+  }
+
+  .pf .pf-close .pf-lockup {
+    font-size: clamp(44px, 6.2cqw, 64px);
+  }
+
+  .pf-act .pf-film {
+    grid-column: 7 / -1;
+    grid-row: 1 / span 4;
+  }
+
+  .pf-act .pf-call {
+    padding-bottom: 56px;
+  }
+
+  /* 9 */
+  .pf-handoff {
+    grid-column: 1 / span 6;
+    grid-row: 1;
+    align-self: center;
+  }
+
+  .pf-answers .pf-text {
+    grid-column: 7 / -1;
+    align-self: center;
+  }
+
+  /* 11 */
+  .pf-surfaces {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+
+  /* The trade as it opens stands between deciding and holding, as wide as both. */
+  .pf-surfaces li:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
+  .pf-surfaces li {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .pf-card {
+    flex: 1;
+    justify-content: space-between;
+  }
+
+  .pf-system .pf-small {
+    grid-column: span 4;
+  }
+
+  /* 12 */
+  .pf-outcome .pf-h2 {
+    grid-column: 1 / span 9;
+  }
+
+  .pf-outcome .pf-body {
+    grid-column: 10 / -1;
+    align-self: end;
+  }
+
+  .pf-bets {
+    display: table;
+    table-layout: fixed;
+    border-collapse: collapse;
+  }
+
+  .pf-bets thead {
+    position: static;
+    display: table-header-group;
+    clip-path: none;
+  }
+
+  .pf-bets tbody {
+    display: table-row-group;
+  }
+
+  .pf-bets tr {
+    display: table-row;
+  }
+
+  .pf-bets :is(th, td) {
+    display: table-cell;
+    padding: 0 20px 18px 0;
+    vertical-align: top;
+  }
+
+  .pf-bets th {
+    padding-bottom: 10px;
+    font-size: 15px;
+    font-variation-settings: "wdth" 100, "wght" 600;
+  }
+
+  .pf-bets th:first-child {
+    width: 42%;
+  }
+
+  .pf-bets td[data-th]::before {
+    content: none;
+  }
+
+  .pf-outcome .pf-small {
+    grid-column: span 6;
+  }
+
+  /* 13 */
+  .pf-method .pf-body {
+    grid-column: 1 / span 6;
+  }
+
+  .pf-method .pf-review-rule {
+    grid-column: 7 / -1;
+  }
+
+  .pf-method .pf-back {
+    grid-column: span 4;
+    font-size: 15px;
+    line-height: 23px;
+  }
+
+  /* 14 */
+  .pf-close {
+    grid-column: 1 / span 7;
+    align-self: center;
+  }
+
+  .pf-demo {
+    grid-column: 8 / -1;
+    justify-self: end;
+    width: 100%;
+    max-width: clamp(220px, calc((100svh - 160px) * 0.462), 328px);
+  }
+
+  .pf-demo .pf-screen {
+    aspect-ratio: 390 / 844;
+  }
+
+  .pf-signoff {
+    padding-block: 48px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pf {
+    font-size: 17px;
+    line-height: 27px;
+  }
+
+  .pf .pf-h2 {
+    font-size: 44px;
+    line-height: 50px;
+  }
+
+  .pf-sec {
+    padding-block: 96px;
+  }
+
+  .pf-paper.pf-signature,
+  .pf-paper.pf-system {
+    padding-top: 112px;
+  }
+
+  .pf-outcome,
+  .pf-method {
+    padding-block: 0 88px;
+  }
+
+  .pf-grid {
+    column-gap: 24px;
+    row-gap: 40px;
+  }
+
+  .pf-screen {
+    border-radius: 28px;
+  }
+
+  .pf-call {
+    font-size: 21px;
+    line-height: 31px;
+  }
+
+  .pf .pf-hero-head .pf-idea {
+    grid-column: 1;
+    max-width: 42em;
+    font-size: 20px;
+    line-height: 30px;
+  }
+
+  .pf .pf-hero-head .pf-ctas {
+    grid-column: 2;
+    align-self: end;
+    margin: 0;
+  }
+
+  .pf .pf-hero-head .pf-btn {
+    padding-inline: 20px;
+  }
+
+  .pf-module {
+    --grow: 1.2;
+  }
+
+  .pf-text > * + * {
+    margin-top: 20px;
+  }
+
+  .pf-text > .pf-h2 + * {
+    margin-top: 28px;
+  }
+
+  .pf .pf-statement {
+    font-size: 36px;
+    line-height: 46px;
+  }
+
+  .pf-brief .pf-h2 {
+    grid-column: 1 / span 9;
+  }
+
+  .pf-brief .pf-text {
+    grid-column: 1 / span 5;
+  }
+
+  .pf-brief .pf-principle {
+    margin-top: 24px;
+  }
+
+  .pf-does {
+    margin-top: 24px;
+  }
+
+  .pf-business .pf-text {
+    grid-column: 1 / span 6;
+  }
+
+  .pf-signature .pf-h2 {
+    grid-column: 1 / span 8;
+  }
+
+  .pf-ink-row {
+    justify-content: flex-start;
+    column-gap: 64px;
+  }
+
+  .pf-ink-foot {
+    justify-content: flex-start;
+    gap: 40px;
+  }
+
+  .pf-specimen {
+    gap: 20px;
+    padding: 28px;
+  }
+
+  .pf-spec-big {
+    font-size: 15px;
+  }
+
+  .pf-spec-big .pf-figure {
+    font-size: 36px;
+  }
+
+  .pf-spec-row {
+    gap: 12px;
+    margin-inline: -8px;
+    padding: 24px 16px;
+    font-size: clamp(21px, 2.1cqw, 28px);
+    line-height: 36px;
+  }
+
+  .pf-signature .pf-choice {
+    margin-top: 24px;
+  }
+
+  /* 4: three columns, one height. The one that stayed, one that went back at the same size, and the other three. */
+  .pf-market .pf-h2 {
+    grid-column: 1 / span 8;
+  }
+
+  .pf-market .pf-body {
+    grid-column: 9 / -1;
+    align-self: end;
+  }
+
+  .pf-stayed,
+  .pf-largest,
+  .pf-went {
+    grid-column: span 4;
+  }
+
+  .pf-four {
+    grid-template-columns: repeat(2, minmax(0, 201px));
+    gap: 16px;
+  }
+
+  .pf-four .pf-screen {
+    aspect-ratio: 402 / 590;
+    border-radius: 18px;
+  }
+
+  .pf .pf-market :is(.pf-kept, .pf-rejected) {
+    font-size: 21px;
+    line-height: 31px;
+  }
+
+  .pf-market .pf-reason {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .pf-market .pf-reason p + p {
+    margin-top: 0;
+  }
+
+  /* 5 */
+  .pf-size .pf-film {
+    grid-column: 1 / span 5;
+    max-width: clamp(340px, calc((100svh - 190px) * 0.656), 486px);
+  }
+
+  /* 6 */
+  .pf-review .pf-text {
+    grid-column: 1 / span 5;
+  }
+
+  .pf-review .pf-film:not([data-webm]) {
+    grid-column: 6 / -1;
+    column-gap: 24px;
+  }
+
+  /* 7 */
+  .pf-watch .pf-text {
+    grid-column: 7 / -1;
+  }
+
+  .pf-watch .pf-choice {
+    margin-top: 28px;
+  }
+
+  /* 8 */
+  .pf-act .pf-film {
+    justify-self: end;
+    width: 100%;
+    max-width: clamp(340px, calc((100svh - 156px) * 0.689), 540px);
+  }
+
+  .pf .pf-act .pf-result {
+    font-size: clamp(48px, 5.2cqw, 64px);
+  }
+
+  .pf-result-words {
+    flex-basis: auto;
+  }
+
+  /* 1.5% is shorter than 10.8%, and the reading before is not there yet: the words close up to it. */
+  .pf-result.is-waiting .pf-result-words {
+    transform: translateX(-5.5em);
+  }
+
+  /* Large: this is the picture of the paper half. */
+  .pf-surfaces {
+    --k: 1.16;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 24px;
+  }
+
+  .pf-surfaces li {
+    grid-column: span 2;
+  }
+
+  .pf-surfaces li:nth-child(3) {
+    grid-column: span 2;
+  }
+
+  .pf-surfaces li:nth-child(n + 4) {
+    --k: 1.45;
+    grid-column: span 3;
+  }
+
+  .pf-card {
+    gap: 14px;
+    padding: 28px 32px;
+    border-radius: 24px;
+  }
+
+  .pf-system .pf-h2 {
+    grid-column: 1 / span 7;
+  }
+
+  .pf-system .pf-body {
+    grid-column: 8 / -1;
+  }
+
+  .pf-machine-in {
+    margin-top: 8px;
+  }
+
+  .pf .pf-outcome .pf-h2,
+  .pf .pf-method .pf-h2 {
+    font-size: 36px;
+    line-height: 44px;
+  }
+
+  .pf-outcome .pf-small {
+    grid-column: span 3;
+  }
+
+  .pf-outcome .pf-grid,
+  .pf-method .pf-grid {
+    row-gap: 28px;
+  }
+
+  .pf-close {
+    grid-column: 1 / span 7;
+  }
+
+  .pf-demo {
+    grid-column: 9 / -1;
+    justify-self: start;
+  }
+}
+
+/* A short laptop screen still shows the reading, the ruler, its value and what to do. */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .pf-hero-head {
+    padding-block: 16px 24px;
+  }
+
+  .pf-module {
+    --grow: 1;
+  }
+
+  .pf-reading {
+    min-height: 184px;
+    padding-block: 16px 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-pair-film[data-webm] {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pf-pair-film[data-webm] > .pf-screen {
+    grid-column: auto;
+    aspect-ratio: 390 / 384;
+  }
+
+  .pf-pair-film[data-webm] > .pf-other {
+    display: block;
+  }
+
+  .pf-pair-film[data-webm] > figcaption {
+    grid-column: 1 / -1;
+  }
+
+  .pf-figure,
+  .pf-band .pf-light,
+  .pf-ink-row li > i,
+  .pf-btn,
+  .pf-needle > i,
+  .pf-meter > *,
+  .pf-result *,
+  .pf-switch button {
+    transition: none;
+  }
+
+  .pf-value > [data-roll],
+  .pf-result.is-waiting .pf-result-words {
+    animation: none;
+  }
+
+  .pf-btn:active,
+  .pf-instrument .pf-needle > i {
+    transform: none;
+  }
+
+  .pf .pf-toggle {
+    display: none;
+  }
+}
+
+/* The beam: the app's own light, drawn as wide as the room that is left, behind a pane of glass. */
+.pf[data-embed="01-hero"] .pf-hero { position: relative; isolation: isolate; display: flex; flex-direction: column; min-height: 100svh; padding-top: 72px; overflow: hidden; }
+.pf-beam { position: absolute; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; transition: opacity 900ms ease; pointer-events: none; }
+.has-beam .pf-beam { opacity: 1; }
+.has-beam .pf-hero .pf-light { visibility: hidden; }
+.pf-hero .pf-module { margin-top: auto; padding-bottom: 24px; }
+.pf-hero .pf-instrument { display: flex; flex-direction: column; justify-content: flex-end; min-height: 46svh; }
+.pf-hero .pf-reading { min-height: 0; }
+.pf-hero .pf-reading .pf-switch { position: static; align-self: flex-start; margin-bottom: 8px; background: rgba(2, 15, 26, 0.62); }
+.pf-hero .pf-state { color: rgba(255, 255, 255, 0.86); }
+.pf-hero [data-state="danger"] .pf-state { color: #fff; }
+.pf-hero .pf-beside { color: #fff; }
+.pf-hero :is(.pf-idea, .pf-eyebrow) { color: rgba(255, 255, 255, 0.88); }
+.pf-light { background: url("media/grain.webp") 0 0 / 128px, #020f1a url("media/strip.webp") 0 0 / 100% 100% no-repeat; background-blend-mode: soft-light, normal; }
+.pf-light::after { content: ""; position: absolute; inset: 0; background: rgba(2, 15, 26, 0.56); }
+.pf-band .pf-light { right: calc(var(--edge) + (100cqw - 2 * var(--edge)) * (1 - var(--d))); clip-path: none; border-right: 2px solid rgba(255, 255, 255, 0.72); transition: right var(--chapter); }
+
+.pf-brief2 .pf-h2 { max-width: 20em; }
+.pf .pf-facts2 { padding-top: 0; }
+
+/* The stage: three recordings of the app, side by side, cut at the edges of the page. */
+.pf-stage { padding-block: 8px 24px; overflow: clip; }
+.pf-stage-row { display: grid; grid-template-columns: 62cqw 62cqw 62cqw; justify-content: center; gap: 12px; }
+.pf-stage .pf-film { display: block; position: relative; }
+.pf-stage .pf-film .pf-screen { aspect-ratio: 640 / 1294; }
+.pf .pf-stage .pf-toggle { display: none; }
+.pf-stage-side { transform: translateY(calc(var(--p, 0) * 64px)); }
+.pf-stage-main { transform: translateY(calc(var(--p, 0) * -32px)); }
+.pf-stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; color: var(--soft); font-size: 15px; line-height: 23px; }
+.pf-stage-foot p { max-width: 58ch; flex: 1 1 260px; }
+.pf-stage-foot [hidden] { display: none; }
+.pf-act .pf-result .pf-slot { width: 3.5em; }
+.pf-result.is-waiting .pf-slot { transform: translateX(-1.85em); }
+.pf-proofs { padding-block: 32px 56px; }
+.pf-three { display: grid; gap: 24px; }
+.pf-three strong { display: block; margin-bottom: 6px; font: 500 28px/34px var(--wide); font-variation-settings: "wdth" 125, "wght" 500; }
+.pf-three span { display: block; max-width: 34ch; color: var(--soft); }
+.pf-proofs .pf-yet { margin-top: 32px; }
+
+.pf-home { aspect-ratio: 900 / 1240; }
+.pf-home img { height: 100%; object-fit: cover; object-position: 0 0; }
+.pf .pf-lines { display: grid; gap: 8px; margin-top: 32px; }
+.pf-line { display: block; aspect-ratio: 1074 / 156; border-radius: 16px; background: var(--raised) url("media/line-danger.webp") 0 0 / 100% 100% no-repeat; }
+.pf-line-caution { background-image: url("media/line-caution.webp"); }
+.pf-lines + .pf-small { margin-top: 12px; }
+
+.pf-rules { display: grid; gap: 32px; }
+.pf-rules li { display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
+.pf-rules p { color: var(--soft); }
+.pf .pf-rule-fig, .pf-rule-pic { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 190px; padding: 20px 24px; border-radius: 20px; overflow: hidden; background: var(--raised); color: #fff; font: 400 44px/52px var(--wide); font-variation-settings: "wdth" 125, "wght" 400; }
+.pf-rule-fig s { color: rgba(255, 255, 255, 0.6); font-size: 22px; line-height: 30px; text-decoration-thickness: 1px; }
+.pf-rules li:nth-child(2) s { text-decoration: none; }
+.pf-rule-pic { height: 190px; padding: 0; }
+.pf .pf-rule-pic img { height: 100%; object-fit: cover; object-position: 0 62%; }
+.pf-split2 { display: flex; justify-content: space-between; gap: 12px; }
+.pf-split2 b { color: #fff; font-weight: 500; }
+
+.pf-signoff { padding-block: 96px; }
+.pf-signoff .pf-light { right: calc((1 - var(--room, .949)) * 100%); transition: right 600ms cubic-bezier(0.645, 0.045, 0.355, 1); border-right: 2px solid rgba(255, 255, 255, 0.6); }
+.pf-left { margin-bottom: 8px; }
+.pf-signoff .pf-lockup { transition: none; }
+.pf-close2 .pf-ctas { margin-top: 32px; }
+
+@media (min-width: 720px) {
+  .pf[data-embed="01-hero"] .pf-hero { padding-top: 96px; }
+  .pf-brief2 .pf-text { grid-column: 1 / span 7; }
+  .pf .pf-facts2 { grid-column: 1 / -1; }
+  .pf-stage-row { grid-template-columns: minmax(0, 340px) minmax(0, 420px) minmax(0, 340px); align-items: center; gap: 28px; padding-inline: 20px; }
+  .pf-stage-row { padding-top: 40px; }
+  .pf-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .pf-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .pf-stayed { grid-column: 1 / span 6; }
+  .pf-went { grid-column: 7 / -1; }
+  .pf-answers .pf-handoff { grid-row: 1; }
+  .pf-outcome .pf-money { grid-column: 1 / span 9; }
+}
+@media (min-width: 1024px) {
+  .pf .pf-hero-head .pf-idea { max-width: 27em; }
+  .pf .pf-hero-head .pf-ctas { grid-column: 1 / -1; margin-top: 28px; }
+  .pf-brief2 .pf-h2 { grid-column: 1 / span 11; }
+  .pf .pf-facts2 { margin-top: 8px; }
+  .pf-market .pf-stayed { grid-column: 1 / span 5; }
+  .pf-market .pf-went { grid-column: 7 / -1; }
+  .pf-four { grid-template-columns: repeat(4, minmax(0, 201px)); }
+  .pf .pf-method .pf-body { grid-column: 1 / span 7; }
+  .pf .pf-method .pf-h2 { grid-column: 1 / -1; }
+  .pf-method .pf-back:nth-of-type(1) { grid-column: 1 / span 4; }
+  .pf-outcome .pf-h2 { grid-column: 1 / span 9; }
+  .pf-size .pf-film .pf-screen { aspect-ratio: 640 / 900; }
+  .pf .pf-signoff .pf-lockup { font-size: 64px; }
+}
+@media (min-width: 1024px) and (max-height: 800px) {
+  .pf[data-embed="01-hero"] .pf-hero { padding-top: 84px; }
+  .pf-hero .pf-instrument { min-height: 36svh; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-beam, .pf-band .pf-light, .pf-signoff .pf-light { transition: none; }
+  .pf-stage-side, .pf-stage-main { transform: none; }
+}
+.pf-result .pf-slot { margin-right: 0.12em; }
+.pf :is(.pf-band, .pf-signoff)[data-state="danger"] .pf-light { background: linear-gradient(90deg, #020f1a, #8c3413 40%, #e0622c 78%, #4a1a0a); }
+
+.pf-hero .pf-eyebrow { color: #fff; }
+
+/* On the site a fixed nav covers the top of the page: 80px high, 101px from 992px up. */
+.wrapper { --nav: 80px; }
+.wrapper .pf-band { top: var(--nav); }
+.wrapper .pf-band::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--nav); background: var(--ink); }
+
+@media (min-width: 992px) {
+  .wrapper { --nav: 101px; }
+  .wrapper .pf[data-embed="01-hero"] .pf-hero { padding-top: 88px; }
+}
+
+/* The site limits lists to 750px and centres captions. Neither belongs here. */
+:where(.pf) :is(ul, ol) { max-width: none; margin-inline: 0; }
+:where(.pf) figcaption { text-align: start; }
+
+/* The site's nav is white, so it gets solid ink behind it while a light section passes under. */
+body::before { transition: background-color 240ms ease; }
+html.on-paper body::before { background-color: #020f1a; }
