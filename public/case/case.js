@@ -70,7 +70,9 @@
     const slider = root.querySelector("[data-slider]");
     /** The first pull is the page's own, so the reader sees that the glass moves. Any touch ends it. */
     let shows = [];
+    let taken = false;
     const take = () => {
+      taken = true;
       shows.forEach(clearTimeout);
       shows = [];
     };
@@ -312,9 +314,16 @@
     announce("");
     measure();
     if (!reduce.matches) {
-      shows = [[2000, 16], [3400, 5]].map(([wait, to]) => setTimeout(() => {
-        if (window.scrollY < window.innerHeight * 0.5 && !document.documentElement.classList.contains("slow-beam")) go(to, 1.3);
-      }, wait));
+      // Once most of the ruler is in view, the glass pulls itself a single time, unless somebody has taken it by then.
+      const seen = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        seen.disconnect();
+        if (taken) return;
+        shows = [[1200, 16], [2600, 5]].map(([wait, to]) => setTimeout(() => {
+          if (!document.documentElement.classList.contains("slow-beam")) go(to, 1.3);
+        }, wait));
+      }, { threshold: 0.6 });
+      seen.observe(surface);
     }
     new ResizeObserver(() => {
       if (slider.clientWidth !== width) measure();
@@ -916,7 +925,7 @@
     }, { rootMargin: "20% 0px" }).observe(root);
   }
 
-  /** The page signs off with the trade as the reader left it on the first screen. */
+  /** The page signs off with the trade as the reader left it on the ruler. */
   function signoff(root) {
     const line = root.querySelector("[data-left]");
     const figure = root.querySelector("[data-figure]");
