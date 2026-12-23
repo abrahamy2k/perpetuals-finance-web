@@ -25,13 +25,15 @@ function titleRow(front: HTMLElement): Element | null {
  * it go. It waits until it covers neither the title nor a button. A liquidation does not wait: with no room it stands on
  * the title row until it is dismissed, never on the figure, the amount or the buttons at the foot.
  */
-export function NoticeOver({ notice, front, quiet, onDone }: {
+export function NoticeOver({ notice, front, quiet, onDone, sayOnce }: {
   readonly notice: Confirmation;
   /** The dialog in front. */
   readonly front: HTMLDialogElement;
   /** Something is being sent, or a position is being drawn as it opens: what has not shown yet waits. */
   readonly quiet: boolean;
   readonly onDone: (key: number) => void;
+  /** Whether this is the first time it is announced, here or at the foot of the screen. */
+  readonly sayOnce: (key: number) => boolean;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [top, setTop] = useState<number | undefined>(undefined);
@@ -68,17 +70,21 @@ export function NoticeOver({ notice, front, quiet, onDone }: {
 
   // Announced once it shows: the region is there first, and then it is filled.
   const [announced, setAnnounced] = useState("");
+  const { key, text } = notice;
   useEffect(() => {
     if (!visible) return undefined;
-    const frame = window.requestAnimationFrame(() => setAnnounced(notice.text));
+    const frame = window.requestAnimationFrame(() => sayOnce(key) && setAnnounced(text));
     return () => window.cancelAnimationFrame(frame);
-  }, [visible, notice.text]);
+  }, [visible, key, text, sayOnce]);
 
-  const { key } = notice;
   useEffect(() => {
     if (!leaving) return undefined;
     const timer = window.setTimeout(() => onDone(key), LEAVE_MS);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(timer);
+      // Its sheet has closed under it while it left: it is still gone.
+      onDone(key);
+    };
   }, [leaving, key, onDone]);
 
   const lifted = (event: PointerEvent) => {
@@ -97,7 +103,7 @@ export function NoticeOver({ notice, front, quiet, onDone }: {
         className={`${visible ? "demo-banner" : ""} demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-[22px] px-16 py-10 text-left text-text-primary`}
       >
         <Glyph icon={NOTICE_GLYPH[notice.tone ?? "confirmation"]} size={16} className={`shrink-0 ${urgent ? "text-risk-danger" : ""}`} />
-        <span aria-hidden="true" className="type-body-default">
+        <span aria-hidden={announced !== "" || undefined} className="type-body-default">
           {notice.text}
         </span>
         <button

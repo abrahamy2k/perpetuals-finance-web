@@ -64,45 +64,12 @@ import { rewardCards, rewardFor } from "@/core/rewards";
 import { accountSummary, closeEstimate, snapshot } from "@/core/position";
 import type { LiveFeed } from "./liveFeed";
 import type { PriceFeed, ScriptedSource } from "./useFeed";
+import type { Screen } from "./screens";
+import { HOME, depthOf, plain, stepsBack } from "./screens";
 import { useBrowserBack } from "./useBrowserBack";
 import { useLiveFeed, useScriptedFeed } from "./useFeed";
 import { useScreenFocus } from "./useScreenFocus";
 import { WalletScreen } from "./WalletScreen";
-
-type Screen =
-  | { readonly name: "home" }
-  | { readonly name: "positions"; readonly focus?: "orders"; /** Has just opened: its row arrives last. */ readonly arriving?: string }
-  | { readonly name: "position"; readonly id: string; readonly from: Screen }
-  | { readonly name: "ticket"; readonly symbol: string; readonly direction: "long" | "short"; readonly from: Screen }
-  | { readonly name: "markets" }
-  | { readonly name: "market"; readonly symbol: string; readonly back: "home" | "markets" }
-  | { readonly name: "wallet" };
-
-const HOME: Screen = { name: "home" };
-
-/** The screen Back goes to: the one a screen was opened from, and Home from another tab. Nothing before Home. */
-function before(screen: Screen): Screen | undefined {
-  switch (screen.name) {
-    case "home":
-      return undefined;
-    case "position":
-    case "ticket":
-      return screen.from;
-    case "market":
-      return { name: screen.back };
-    default:
-      return HOME;
-  }
-}
-
-/** How many times Back can be pressed before it leaves the demo. */
-function depthOf(screen: Screen): number {
-  const previous = before(screen);
-  return previous ? 1 + depthOf(previous) : 0;
-}
-
-/** A screen as Back finds it: Positions without the row it was opened to show. */
-const plain = (screen: Screen): Screen => (screen.name === "positions" ? { name: "positions" } : screen);
 
 type Sheet = "none" | "send" | "picker" | "addFunds" | "close" | "addMargin" | "autoClose";
 
@@ -242,17 +209,27 @@ function DemoScreens({
   const [lastLeverage, setLastLeverage] = useState<ReadonlyMap<string, number>>(() => new Map(start.positions.map((p) => [p.marketSymbol, p.leverage] as const)));
   // One confirmation at a time, after a confirmed write that closes its sheet with no result screen.
   const [confirmation, setConfirmation] = useState<Confirmation | undefined>(undefined);
-  const confirm = (kind: ConfirmationKind) => setConfirmation((current) => ({ text: confirmationBanner(kind), key: (current?.key ?? 0) + 1 }));
-  const announce = (text: string, tone: Confirmation["tone"]) => setConfirmation((current) => ({ text, tone, key: (current?.key ?? 0) + 1 }));
+  const bannerKey = useRef(0);
+  const nextKey = () => {
+    bannerKey.current += 1;
+    return bannerKey.current;
+  };
+  const announce = (text: string, tone?: Confirmation["tone"]) => setConfirmation({ text, tone, key: nextKey() });
+  const confirm = (kind: ConfirmationKind) => announce(confirmationBanner(kind));
   // What happened without the person asking just now: a limit settled, a position ended. Each holds the bottom slot
   // until it is tapped or dismissed, the others wait behind it in order, and a confirmation behind them all.
   const [news, setNews] = useState<readonly News[]>([]);
-  const newsKey = useRef(1000);
   const tell = (item: Omit<News, "key">) => {
-    newsKey.current += 1;
-    const { current: key } = newsKey;
+    const key = nextKey();
     setNews((current) => [...current, { ...item, key }]);
   };
+  // News goes from the foot of the screen to the top of a sheet and back, and is said aloud only the first time.
+  const said = useRef(new Set<number>());
+  const sayOnce = useCallback((key: number) => {
+    if (said.current.has(key)) return false;
+    said.current.add(key);
+    return true;
+  }, []);
   const [awayEvents, setAwayEvents] = useState<readonly AwayEvent[]>([]);
   /** The sheet in front, and whether news has to wait for what it is doing. */
   const front = useSyncExternalStore(subscribeSheets, frontSheet, () => undefined);
@@ -307,6 +284,11 @@ function DemoScreens({
     recordResolution(result.pending, report, before, result.account);
     // The sheet that waited for it has nothing left to say: it closes, and the banner tells what became of the write.
     if (waiting.current?.id === id) waiting.current.close();
+    // Its screen has nothing left to show either, once the order is no longer in the account.
+    const { pending: write } = result;
+    const orderId = write.kind === "cancel" ? write.orderId : id;
+    const { positions: open, orders: resting, pending: checking = [] } = result.account;
+    if (![...open, ...resting, ...checking].some((item) => item.id === orderId)) orderSettled(orderId, undefined);
     // Review still open on this order shows the outcome itself: no banner.
     if (reviewPending.current === id || !report.banner) return;
     announce(report.banner.text, report.banner.kind);
@@ -463,7 +445,8 @@ function DemoScreens({
       setAwayCard((current) => [...current, seen]);
     } else if (event && !watching) {
       setAwayEvents((current) => [...current, event]);
-      if (screen.name !== "home") {
+      // Home says it in its own line, unless a sheet covers it.
+      if (screen.name !== "home" || frontSheet()) {
         tell({
           ended: event.positionId,
           text: awayBanner(event),
@@ -591,8 +574,8 @@ function DemoScreens({
   }
 
   /** Back, ours and the browser's: to the screen this one was opened from. Home comes back at its scroll. */
-  function back() {
-    const previous = before(screen);
+  function back(steps = 1) {
+    const previous = stepsBack(screen, steps);
     if (!previous) return;
     if (previous.name === "home") restoreScroll.current = homeScroll.current;
     go(previous);
@@ -814,7 +797,7 @@ function DemoScreens({
         available={available}
         initialDirection={screen.name === "ticket" ? screen.direction : "long"}
         initialLeverage={rememberedLeverageUnder(lastLeverage.get(ticketMarket.symbol), ticketMarket.maxLeverage, ticketMarket.rules)}
-        onBack={back}
+        onBack={() => back()}
         onAddFunds={() => setSheet("addFunds")}
         onLeverageChosen={(chosen) => setLastLeverage((current) => new Map(current).set(ticketMarket.symbol, chosen))}
         answer={forced.order ? orderAnswer : "filled"}
@@ -876,7 +859,7 @@ function DemoScreens({
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
         activity={activityFor(history, screen.id).slice(0, 4)}
         now={session.now}
-        onBack={back}
+        onBack={() => back()}
         onAddMargin={() => setSheet("addMargin")}
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}
@@ -913,7 +896,7 @@ function DemoScreens({
         available={available}
         activity={activity.filter((h) => h.asset === market.baseAsset).slice(0, 3)}
         now={session.now}
-        onBack={back}
+        onBack={() => back()}
         onOpenPosition={(id) => go({ name: "position", id, from: screen })}
         onTrade={(direction) => trade(market.symbol, direction)}
         chart={session.chart(market.symbol)}
@@ -987,8 +970,8 @@ function DemoScreens({
       {content}
       {contextSlot ? createPortal(<ContextPanel reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
       {/* Over a sheet only news shows. A confirmation waits for the screen it is about. */}
-      <ConfirmationBanner confirmation={front ? undefined : (nextNews ?? confirmation)} onDone={clearBanner} />
-      {front && nextNews ? <NoticeOver key={nextNews.key} notice={nextNews} front={front} quiet={quiet} onDone={clearBanner} /> : null}
+      <ConfirmationBanner confirmation={front ? undefined : (nextNews ?? confirmation)} onDone={clearBanner} sayOnce={sayOnce} />
+      {front && nextNews ? <NoticeOver key={nextNews.key} notice={nextNews} front={front} quiet={quiet} onDone={clearBanner} sayOnce={sayOnce} /> : null}
       <SendSheet
         open={sheet === "send"}
         available={available}

@@ -47,6 +47,8 @@ function anchorTop(): number {
   return anchor ? anchor.getBoundingClientRect().top : hostBottom();
 }
 
+const always = () => true;
+
 /** True when the list is scrolled into the space the banner added, so taking it away would move the content. */
 function scrolledIntoSpace(space: number): boolean {
   const { top, view, height } = scrollMetrics();
@@ -63,10 +65,13 @@ function scrolledIntoSpace(space: number): boolean {
 export function ConfirmationBanner({
   confirmation,
   onDone,
+  sayOnce = always,
 }: {
   readonly confirmation: Confirmation | undefined;
   /** The banner has left; `key` says which, since another may have taken its place. */
   readonly onDone: (key: number) => void;
+  /** Whether this is the first time it is announced, here or over a sheet. */
+  readonly sayOnce?: (key: number) => boolean;
 }) {
   const [leaving, setLeaving] = useState(false);
   const [shownKey, setShownKey] = useState(confirmation?.key);
@@ -108,9 +113,9 @@ export function ConfirmationBanner({
   }
   useEffect(() => {
     if (!confirmation) return;
-    const fill = window.requestAnimationFrame(() => setAnnounced(confirmation.text));
+    const fill = window.requestAnimationFrame(() => sayOnce(confirmation.key) && setAnnounced(confirmation.text));
     return () => window.cancelAnimationFrame(fill);
-  }, [confirmation]);
+  }, [confirmation, sayOnce]);
 
   // When it leaves, the space goes at once, unless the list is scrolled into it: then at the end of a scroll.
   useEffect(() => {
@@ -143,7 +148,11 @@ export function ConfirmationBanner({
   useEffect(() => {
     if (!leaving || shownKey === undefined) return;
     const done = window.setTimeout(() => onDone(shownKey), LEAVE_MS);
-    return () => window.clearTimeout(done);
+    return () => {
+      window.clearTimeout(done);
+      // A sheet has opened over it while it left: it is still gone.
+      onDone(shownKey);
+    };
   }, [leaving, onDone, shownKey]);
 
   return (
@@ -167,7 +176,7 @@ export function ConfirmationBanner({
             size={16}
             className={`shrink-0 ${confirmation.tone === "liquidated" ? "text-risk-danger" : ""}`}
           />
-          <span aria-hidden="true" className="type-body-default">
+          <span aria-hidden={announced !== "" || undefined} className="type-body-default">
             {confirmation.text}
           </span>
           {confirmation.onOpen ? (

@@ -32,6 +32,23 @@ export function hush(): () => void {
   };
 }
 
+let sends = 0;
+
+/** What a sheet sent is on its way: news waits, and the sheet cannot be left. Returns how it ends. */
+export function sending(): () => void {
+  sends += 1;
+  const release = hush();
+  let over = false;
+  return () => {
+    if (over) return;
+    over = true;
+    sends -= 1;
+    release();
+  };
+}
+
+export const isSending = (): boolean => sends > 0;
+
 export const isQuiet = (): boolean => quiet > 0;
 
 export function raised(element: HTMLDialogElement): void {

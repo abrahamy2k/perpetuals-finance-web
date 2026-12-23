@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { screen, within } from "@testing-library/react";
+import { fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { bannerText, button, endVisit, restLimit, setUpVisit, sheet, tap, visit, wait } from "./testkit";
+import { bannerText, button, endVisit, keys, openDialog, openTicket, restLimit, setUpVisit, sheet, tap, visit, wait } from "./testkit";
 
 /** A limit that rests has a screen of its own: what it would open, and where that would be liquidated. */
 
@@ -37,6 +37,47 @@ describe("a resting order", () => {
     wait(100);
     expect(screen.getByRole("heading", { level: 1, name: "Positions" })).toBeTruthy();
     expect(bannerText()).toBe("Order cancelled. $70.00 back to available.");
+    expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
+  });
+
+  /** A limit sent with no answer: the sheet offers its way out, and the order waits on Positions. */
+  const placeWithNoAnswer = () => {
+    openTicket("SOL");
+    tap("Limit");
+    keys("180");
+    tap("Margin $0, type with the keypad");
+    keys("70");
+    tap("Review");
+    tap(/^Place limit long/);
+    wait(1300);
+    fireEvent(openDialog() as HTMLElement, new Event("cancel", { cancelable: true }));
+    wait(400);
+    tap("Back");
+    tap("Positions");
+  };
+  const title = () => screen.getAllByRole("heading", { level: 1 }).at(-1)?.textContent;
+
+  it("goes back from its screen when an order with no answer turns out refused", () => {
+    visit({ orderAnswer: "unknown", resolve: "rejected", resolveAfterMs: 8000 });
+    placeWithNoAnswer();
+    tap(/^SOL-USD Long 5XPending/);
+    expect(title()).toBe("SOL");
+    wait(9000);
+    expect(title()).toBe("Positions");
+    expect(bannerText()).toContain("not placed");
+  });
+
+  it("goes back from its screen when a cancel with no answer goes through", () => {
+    visit({ orderAnswer: "unknown", resolveAfterMs: 8000 });
+    placeWithNoAnswer();
+    wait(9000);
+    open();
+    tap("Cancel order");
+    tap("Cancel order");
+    wait(1000);
+    expect(title()).toBe("SOL");
+    wait(9000);
+    expect(title()).toBe("Positions");
     expect(screen.queryByRole("heading", { name: "Orders" })).toBeNull();
   });
 

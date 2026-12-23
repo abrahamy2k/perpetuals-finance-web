@@ -53,6 +53,59 @@ describe("news over a sheet", () => {
     expect(screen.getByText("DOGE liquidated · margin lost")).toBeTruthy();
   });
 
+  it("is told over a sheet opened from Home, and by Home's line when the sheet has gone", () => {
+    visit(moveOf("DOGE-USD", "0.2100", 3000));
+    tap("Send");
+    wait(3500);
+    expect(overText()).toBe(DOGE_LOST);
+    fireEvent.click(within(over()!).getByRole("button", { name: "Dismiss" }));
+    wait(200);
+    tap("Close");
+    wait(400);
+    expect(bannerText()).toBeUndefined();
+    expect(screen.getByText("DOGE liquidated · margin lost")).toBeTruthy();
+  });
+
+  it("is announced once, however many sheets come and go", () => {
+    const regions = () => [...document.querySelectorAll("[role='status'][aria-live]")].filter((region) => region.textContent === DOGE_LOST);
+    visit(moveOf("DOGE-USD", "0.2100", 6000));
+    review();
+    wait(6000);
+    expect(regions()).toHaveLength(1);
+    tap("Close");
+    wait(400);
+    expect(bannerText()).toBe(DOGE_LOST);
+    expect(regions()).toHaveLength(0);
+    // Said already, so it is read where it is drawn.
+    expect(screen.getByText(DOGE_LOST).getAttribute("aria-hidden")).toBeNull();
+    tap("Review");
+    wait(400);
+    expect(overText()).toBe(DOGE_LOST);
+    expect(regions()).toHaveLength(0);
+  });
+
+  it("stays gone when its sheet closes while it leaves", () => {
+    visit(moveOf("DOGE-USD", "0.2100", 6000));
+    review();
+    wait(6000);
+    fireEvent.click(within(over()!).getByRole("button", { name: "Dismiss" }));
+    wait(50);
+    tap("Close");
+    wait(400);
+    expect(bannerText()).toBeUndefined();
+  });
+
+  it("gives the focus to the title of the sheet when it is let go with the keyboard", () => {
+    visit(moveOf("DOGE-USD", "0.2100", 6000));
+    review();
+    wait(6000);
+    const dismiss = within(over()!).getByRole("button", { name: "Dismiss" });
+    dismiss.focus();
+    fireEvent.click(dismiss);
+    wait(200);
+    expect(document.activeElement?.textContent).toBe("Review");
+  });
+
   it("a limit that fills waits for room or for the sheet to close; a liquidation takes the title's row", () => {
     titleTop = 20;
     visit(moveOf("SOL-USD", "179.90", 20_000));

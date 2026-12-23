@@ -99,6 +99,61 @@ describe("the browser's Back", () => {
     expect(openDialog()).toBeNull();
   });
 
+  it("has two entries in hand while something is being sent from Home, and puts none back until the answer", async () => {
+    visit();
+    tap("Send");
+    keys("40");
+    tap("Continue");
+    fireEvent.change(sheet().getByRole("textbox"), { target: { value: `0x${"a1".repeat(20)}` } });
+    tap("Continue");
+    wait(100);
+    expect(depth()).toBe(1);
+    const push = vi.spyOn(window.history, "pushState");
+    fireEvent.click(button(/^Send \$40/));
+    wait(60);
+    expect([depth(), push.mock.calls.length]).toEqual([3, 2]);
+    for (const left of [2, 1]) {
+      await act(async () => {
+        window.history.back();
+        await vi.advanceTimersByTimeAsync(200);
+      });
+      expect(depth()).toBe(left);
+      expect(sheet().getByText(/Sending/)).toBeTruthy();
+    }
+    expect(push).toHaveBeenCalledTimes(2);
+    for (let i = 0; i < 30; i += 1) await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(sheet().getByRole("button", { name: "Done" })).toBeTruthy();
+    expect(depth()).toBe(1);
+    push.mockRestore();
+  });
+
+  it("gives back the entries it did not use", async () => {
+    visit();
+    openTicket("SOL");
+    keys("70");
+    tap("Review");
+    fireEvent.click(button(/^Open long · \$70/));
+    wait(100);
+    expect(depth()).toBe(4);
+    for (let i = 0; i < 20; i += 1) await act(() => vi.advanceTimersByTimeAsync(100));
+    expect(sheet().getByText("Long SOL opened")).toBeTruthy();
+    expect(depth()).toBe(2);
+  });
+
+  it("goes several screens at once, as a long press on Back does", async () => {
+    visit();
+    tap("Markets");
+    tap(/^SOL/);
+    tap("Long");
+    wait(100);
+    await act(async () => {
+      window.history.go(-2);
+      await vi.advanceTimersByTimeAsync(600);
+    });
+    expect(title()).toBe("Markets");
+    expect(depth()).toBe(1);
+  });
+
   it("does nothing inside the frame of another page", () => {
     const top = vi.spyOn(window, "top", "get").mockReturnValue({} as Window);
     visit();
@@ -146,5 +201,32 @@ describe("the focus", () => {
     wait(600);
     expect(focused()).toEqual(["H1", "Positions"]);
     expect(screen.getByText(/^4 open/)).toBeTruthy();
+  });
+
+  it("is on the title when what had it is gone: after a full close, and when a position ends under its sheet", () => {
+    visit({ move: { symbol: "DOGE-USD", price: "0.2100", afterMs: 9000 } });
+    tap("Positions");
+    tap(/SOL-USD/);
+    const opener = button("Close");
+    opener.focus();
+    fireEvent.click(opener);
+    wait(100);
+    tap("100%");
+    const close = button("Close 100%");
+    close.focus();
+    fireEvent.click(close);
+    wait(2500);
+    expect(openDialog()).toBeNull();
+    expect(document.activeElement?.tagName).toBe("H1");
+    tap("Back");
+    tap(/DOGE-USD/);
+    const add = button("Add margin");
+    add.focus();
+    fireEvent.click(add);
+    wait(100);
+    button("Close").focus();
+    wait(8000);
+    expect(openDialog()).toBeNull();
+    expect(document.activeElement?.tagName).toBe("H1");
   });
 });

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
-import { hush, raised, sheetsChanged } from "./sheetStack";
+import { raised, sending as sendingStarted, sheetsChanged } from "./sheetStack";
 import { usePress } from "./usePress";
 
 /** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
@@ -52,7 +52,7 @@ export function useSending(sending: boolean, onClose: () => void): () => void {
   useLayoutEffect(() => {
     if (!sending) return undefined;
     lock.set(true);
-    const release = hush();
+    const release = sendingStarted();
     return () => {
       lock.set(false);
       release();
