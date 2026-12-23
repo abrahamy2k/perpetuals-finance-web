@@ -246,7 +246,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
                 autoCapitalize="off"
                 aria-invalid={addressCheck === "invalid"}
                 aria-describedby="send-address-status"
-                className="type-body-default demo-field-input min-h-[60px] resize-none rounded-[16px] px-16 py-12 break-all text-text-primary placeholder:text-text-muted"
+                className="type-body-default demo-field-input min-h-[60px] resize-none rounded-[16px] px-16 py-12 break-all text-text-primary placeholder:text-text-secondary"
               />
               <p id="send-address-status" aria-live="polite" className={`type-wide-caption empty:hidden ${addressCheck === "invalid" ? "text-text-loss" : "text-text-secondary"}`}>
                 {addressCheck === "invalid"

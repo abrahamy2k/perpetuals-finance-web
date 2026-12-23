@@ -191,7 +191,7 @@ export function HoldButton({
         onClick={onClick}
         onKeyDown={onKeyDown}
         onBlur={() => step({ type: "dismissed" })}
-        className="demo-hold demo-glass type-brand-button relative h-[50px] w-full touch-none overflow-hidden rounded-full text-text-primary select-none disabled:text-text-muted"
+        className="demo-hold demo-glass type-brand-button relative h-[50px] w-full touch-none overflow-hidden rounded-full text-text-primary select-none disabled:text-text-secondary"
       >
         <i aria-hidden="true" className="demo-hold-fill absolute inset-0 origin-left bg-fill-primary" />
         <span key={asking ? "asking" : "label"} className={`relative ${asking ? "demo-hold-asking" : ""}`}>

@@ -206,15 +206,15 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
                     onPaste={(event) => onFieldPaste(`${side}.price`, event)}
                     aria-invalid={Boolean(error)}
                     aria-describedby={`${side}-note`}
-                    className={`demo-field-input type-wide-label h-40 w-[148px] max-[300px]:w-full rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
+                    className={`demo-field-input type-wide-label h-40 w-[148px] max-[300px]:w-full rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-secondary ${
                       isActive && !chart ? "outline-2 outline-brand-accent" : ""
                     }`}
                   />
                 </div>
                 {/* A line that is moved reads its own figures; here only what is wrong is said then. */}
-                <p id={`${side}-note`} aria-live={chart && !error ? "off" : "polite"} className="type-wide-caption -mt-8 text-right text-text-muted empty:hidden">
+                <p id={`${side}-note`} aria-live={chart && !error ? "off" : "polite"} className="type-wide-caption -mt-8 text-right text-text-secondary empty:hidden">
                   {error ? (
-                    <span className="text-text-secondary">{error}</span>
+                    error
                   ) : result ? (
                     <>
                       <span className="whitespace-nowrap">{ret} ·</span> <span className="whitespace-nowrap">{result.split(" ")[0]}</span> {result.split(" ").slice(1).join(" ")}
