@@ -1,6 +1,6 @@
 "use client";
 
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties } from "react";
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
@@ -17,10 +17,11 @@ import { Glyph } from "./Glyph";
 import type { TradingRules } from "@/core/types";
 import { MeterFigure, MeterTrack, StateWord } from "./DistanceMeter";
 import { DangerGlyph } from "./Sheet";
-import { Keypad, keypadKeyFromEvent } from "./Keypad";
+import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useLeave, useSending, useStill } from "./Sheet";
 import { Unfold } from "./Unfold";
 import { RESULT_MS, reducedMotion } from "./motion";
+import { useTyping } from "./useTyping";
 import { useWrite } from "./useWrite";
 
 export interface AddMarginSheetProps {
@@ -163,18 +164,14 @@ function AddMarginForm({
     setAmount(AmountInput.paste(AmountInput.amountInput(), dollarsWhole.toFixed(0)).state);
   }
 
-  function press(key: AmountKey) {
+  function type(change: (state: AmountInput.AmountInputState) => AmountInput.AmountInputState) {
+    if (busy) return;
     setChosen(undefined);
-    setAmount((current) => AmountInput.press(current, key).state);
+    setAmount(change);
     if (write.phase === "rejected") write.reset();
   }
-
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    const key = keypadKeyFromEvent(event);
-    if (!key || busy) return;
-    event.preventDefault();
-    press(key);
-  }
+  const press = (key: AmountKey) => type((current) => AmountInput.press(current, key).state);
+  const root = useTyping<HTMLDivElement>(press, (text) => AmountInput.paste(amount, text).accepted && type((current) => AmountInput.paste(current, text).state));
 
   const above = state.type !== "empty" && state.issues.some((issue) => issue.type === "aboveAvailable");
   let note: string | undefined;
@@ -196,7 +193,7 @@ function AddMarginForm({
   const reading = after ?? snapshot;
 
   return (
-    <div onKeyDown={onKeyDown} className="flex flex-col gap-16 px-16 pt-16 pb-24">
+    <div ref={root} className="flex flex-col gap-16 px-16 pt-16 pb-24">
       <SheetHeader id={titleId} title="Add margin" onClose={leave} sending={write.phase === "submitting"} />
       <div className="flex flex-col items-center gap-4 pt-8">
         {/* An amount that follows the price is not read out at each one. */}
@@ -302,7 +299,7 @@ function AddMarginForm({
                 : `Add ${label}`}
         </PrimaryButton>
       )}
-      <Keypad onPress={(key) => !busy && press(key)} />
+      <Keypad onPress={press} />
     </div>
   );
 }

@@ -20,10 +20,11 @@ import { evaluateTicket, isLimitPassed, limitStart, marginAndSize, orderPreview 
 import type { AutoClose, Direction, Market } from "@/core/types";
 import { CoinTitle } from "./CoinMark";
 import { Glyph } from "./Glyph";
-import { Keypad, keypadKey, keypadKeyFromEvent } from "./Keypad";
+import { Keypad, keypadKey } from "./Keypad";
 import { AutoCloseSheet } from "./AutoCloseSheet";
 import { LeverageSheet } from "./LeverageSheet";
 import { ReviewSheet } from "./ReviewSheet";
+import { useTyping } from "./useTyping";
 import { DangerGlyph, InlineNote, PrimaryButton } from "./Sheet";
 
 export interface TicketScreenProps {
@@ -238,12 +239,16 @@ export function TicketScreen({
     else setAmount((current) => AmountInput.press(current, key).state);
   }
 
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    const key = keypadKeyFromEvent(event);
-    if (!key) return;
-    press(key);
-    event.preventDefault();
+  function pasted(text: string) {
+    if (isLimit && target === "limit") {
+      const read = AmountInput.paste(limitInput, text);
+      if (!read.accepted) return;
+      setLimitPrice(read.state);
+      setLimitEdited(true);
+      setLimitSelected(false);
+    } else setAmount((current) => AmountInput.paste(current, text).state);
   }
+  const root = useTyping<HTMLDivElement>(press, pasted);
 
   /** The keypad types into the amount. A limit price left empty goes back to where it starts. */
   function chooseAmount() {
@@ -268,7 +273,7 @@ export function TicketScreen({
   }
 
   return (
-    <div className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas" onKeyDown={onKeyDown}>
+    <div ref={root} className="demo-screen relative isolate mx-auto flex min-h-dvh w-full max-w-[402px] flex-col bg-bg-canvas">
       <div aria-hidden="true" className="demo-ticket-field pointer-events-none absolute inset-x-0 top-0 -z-10 h-[420px]" />
       <header className="grid h-[72px] shrink-0 grid-cols-[44px_1fr_44px] items-center gap-8 px-16 pt-[28px]">
         <button
@@ -317,6 +322,10 @@ export function TicketScreen({
                     if (!key) return;
                     event.preventDefault();
                     pressLimit(key);
+                  }}
+                  onPaste={(event) => {
+                    event.preventDefault();
+                    pasted(event.clipboardData.getData("text"));
                   }}
                   aria-invalid={limitPassed !== undefined}
                   aria-describedby="limit-caption"

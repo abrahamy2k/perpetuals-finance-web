@@ -10,13 +10,19 @@ import { US_SEPARATORS, grouped, localise } from "./format";
  * Mirrors `AmountInput` in the Swift core.
  */
 
-export type AmountKey = { readonly type: "digit"; readonly digit: number } | { readonly type: "decimalSeparator" } | { readonly type: "delete" };
+export type AmountKey =
+  | { readonly type: "digit"; readonly digit: number }
+  /** `comma`: the key of a keyboard, which a person may mean as a decimal point or as a thousands mark. */
+  | { readonly type: "decimalSeparator"; readonly comma?: boolean | undefined }
+  | { readonly type: "delete" };
 
 export interface AmountInputState {
   readonly maxIntegerDigits: number;
   readonly maxFractionDigits: number;
   /** Canonical text: digits with a period as the decimal mark. Empty when nothing is typed. */
   readonly text: string;
+  /** Its decimal mark was typed as a comma. A third digit after it says that it was a thousands mark. */
+  readonly comma?: boolean | undefined;
 }
 
 export interface AmountInputResult {
@@ -54,9 +60,9 @@ export function press(state: AmountInputState, key: AmountKey): AmountInputResul
     case "digit":
       return appendDigit(state, key.digit);
     case "decimalSeparator":
-      return appendSeparator(state);
+      return appendSeparator(state, key.comma);
     case "delete":
-      return state.text === "" ? refuse(state) : accept(state, state.text.slice(0, -1));
+      return state.text === "" ? refuse(state) : accept(state, state.text.slice(0, -1), state.comma);
   }
 }
 
@@ -109,7 +115,10 @@ function appendDigit(state: AmountInputState, digit: number): AmountInputResult 
   const separator = text.indexOf(".");
   if (separator >= 0) {
     const fractionCount = text.length - separator - 1;
-    return fractionCount < state.maxFractionDigits ? accept(state, text + digit) : refuse(state);
+    if (state.comma && fractionCount === 2 && groups(text.slice(0, separator)) && separator + 3 <= state.maxIntegerDigits) {
+      return accept(state, text.replace(".", "") + digit);
+    }
+    return fractionCount < state.maxFractionDigits ? accept(state, text + digit, state.comma) : refuse(state);
   }
   if (text === "0") {
     return digit === 0 ? refuse(state) : accept(state, String(digit));
@@ -117,13 +126,16 @@ function appendDigit(state: AmountInputState, digit: number): AmountInputResult 
   return text.length < state.maxIntegerDigits ? accept(state, text + digit) : refuse(state);
 }
 
-function appendSeparator(state: AmountInputState): AmountInputResult {
+/** Whole digits that a thousands mark can follow: "0,950" is no way to write 950. */
+const groups = (whole: string) => !whole.startsWith("0");
+
+function appendSeparator(state: AmountInputState, comma?: boolean): AmountInputResult {
   if (state.maxFractionDigits <= 0 || state.text.includes(".")) return refuse(state);
-  return accept(state, state.text === "" ? "0." : `${state.text}.`);
+  return accept(state, state.text === "" ? "0." : `${state.text}.`, comma);
 }
 
-function accept(state: AmountInputState, text: string): AmountInputResult {
-  return { state: { ...state, text }, accepted: true };
+function accept({ maxIntegerDigits, maxFractionDigits }: AmountInputState, text: string, comma?: boolean): AmountInputResult {
+  return { state: { maxIntegerDigits, maxFractionDigits, text, ...(comma && text.includes(".") ? { comma } : {}) }, accepted: true };
 }
 
 function refuse(state: AmountInputState): AmountInputResult {

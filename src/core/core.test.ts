@@ -111,6 +111,19 @@ describe("amount input", () => {
     expect(AmountInput.value(AmountInput.amountInput())).toBeUndefined();
   });
 
+  it("reads a comma as a decimal point until a third digit follows it", () => {
+    const typed = (text: string) => {
+      let state = AmountInput.amountInput();
+      for (const c of text) {
+        state = AmountInput.press(state, c === "<" ? { type: "delete" } : c === "," ? { type: "decimalSeparator", comma: true } : c === "." ? { type: "decimalSeparator" } : { type: "digit", digit: Number(c) }).state;
+      }
+      return state.text;
+    };
+    expect(["1,5", "1,50", "1,000", "1,000,000", "1,000.25", "12,345,6"].map(typed)).toEqual(["1.5", "1.50", "1000", "1000000", "1000.25", "12345.6"]);
+    // A point is always a point, a group never starts with zero, and seven whole digits is still the most.
+    expect(["1.000", "0,950", "12345,678", "1,00<<<500"].map(typed)).toEqual(["1.00", "0.95", "12345.67", "1500"]);
+  });
+
   it("refuses digits outside 0 to 9", () => {
     const result = AmountInput.press(AmountInput.amountInput(), { type: "digit", digit: 12 });
     expect(result.accepted).toBe(false);

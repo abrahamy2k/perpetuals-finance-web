@@ -2,7 +2,7 @@
 
 import type { PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateSendNotice } from "@/core/pending";
-import type { KeyboardEvent, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
@@ -23,9 +23,10 @@ import {
   shortAddress,
 } from "@/core/send";
 import { Glyph } from "./Glyph";
-import { Keypad, keypadKeyFromEvent } from "./Keypad";
+import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, StaleWrites, useSending } from "./Sheet";
 import { useAnswer } from "./useAnswer";
+import { useTyping } from "./useTyping";
 
 type Step = "amount" | "address" | "review" | "sending" | SendOutcome;
 
@@ -112,12 +113,11 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
     setAmount((current) => AmountInput.press(current, key).state);
   }
 
-  function onAmountKey(event: KeyboardEvent<HTMLElement>) {
-    const key = keypadKeyFromEvent(event);
-    if (!key) return;
-    press(key);
-    event.preventDefault();
-  }
+  // Only the first step has an amount to write.
+  const root = useTyping<HTMLElement>(
+    (key) => step === "amount" && press(key),
+    (text) => step === "amount" && setAmount((current) => AmountInput.paste(current, text).state),
+  );
 
   if (step === "sent" && review) {
     return (
@@ -178,7 +178,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
   return (
     <div className="flex h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
-        onKeyDown={step === "amount" ? onAmountKey : undefined}
+        ref={root}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-24 rounded-t-[38px] px-16 pt-16 pb-24">
         <header className="relative flex h-44 items-center justify-center">
           <button

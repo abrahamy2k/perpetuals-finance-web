@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
+import { raised } from "./sheetStack";
 import { usePress } from "./usePress";
 
 /** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
@@ -23,6 +24,7 @@ if (typeof window !== "undefined") {
 export function openSheet(element: HTMLDialogElement): void {
   if (element.open) return;
   element.showModal();
+  raised(element);
   element.scrollTop = 0;
   if (!byKeyboard && document.activeElement instanceof HTMLElement && element.contains(document.activeElement)) document.activeElement.blur();
 }

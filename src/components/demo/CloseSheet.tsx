@@ -1,6 +1,5 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
 import type { AmountKey } from "@/core/amountInput";
@@ -12,8 +11,9 @@ import type { WriteAnswer } from "@/core/orderAnswer";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
 import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
-import { Keypad, keypadKeyFromEvent } from "./Keypad";
+import { Keypad } from "./Keypad";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
+import { useTyping } from "./useTyping";
 import { useWrite } from "./useWrite";
 
 /** What the sheet opens on. */
@@ -75,18 +75,14 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   const busy = write.phase === "submitting" || write.phase === "unknown";
   const leave = useSending(write.phase === "submitting", onClose);
 
-  function press(key: AmountKey) {
+  function type(change: (state: AmountInput.AmountInputState) => AmountInput.AmountInputState) {
+    if (busy) return;
     setChip(undefined);
-    setAmount((current) => AmountInput.press(current, key).state);
+    setAmount(change);
     if (write.phase === "rejected") write.reset();
   }
-
-  function onKeyDown(event: KeyboardEvent<HTMLElement>) {
-    const key = keypadKeyFromEvent(event);
-    if (!key || busy) return;
-    event.preventDefault();
-    press(key);
-  }
+  const press = (key: AmountKey) => type((current) => AmountInput.press(current, key).state);
+  const root = useTyping<HTMLElement>(press, (text) => AmountInput.paste(amount, text).accepted && type((current) => AmountInput.paste(current, text).state));
 
   const smallestShare = CLOSE_SHARES.find((s) => canClose(margin, s, rules));
   const minimumNote =
@@ -108,7 +104,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   return (
     <div className="flex min-h-full flex-col justify-end" onClick={(event) => event.target === event.currentTarget && leave()}>
       <section
-        onKeyDown={onKeyDown}
+        ref={root}
         className="demo-sheet demo-glass-card mx-auto flex w-full max-w-[402px] flex-col gap-16 rounded-t-[38px] px-16 pt-16 pb-24"
       >
         <SheetHeader id="close-title" title="Close" onClose={leave} dismissLabel="Cancel" sending={write.phase === "submitting"} />
@@ -167,7 +163,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
                   ? closeButton(share)
                   : "Close"}
         </PrimaryButton>
-        <Keypad onPress={(key) => !busy && press(key)} />
+        <Keypad onPress={press} />
       </section>
     </div>
   );

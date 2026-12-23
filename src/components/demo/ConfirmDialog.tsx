@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { raised } from "./sheetStack";
 
 /**
  * Dialog / Confirm: an opaque `bg/sheet` card over the scrim, so
@@ -33,6 +34,7 @@ export function ConfirmDialog({
     if (!element) return;
     if (open && !element.open) {
       element.showModal();
+      raised(element);
       keep.current?.focus();
     }
     if (!open && element.open) element.close();
