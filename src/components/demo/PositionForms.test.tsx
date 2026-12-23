@@ -29,7 +29,7 @@ const screenWith = (snapshots: readonly PositionSnapshot[]) => (
     onCancelOrder={() => {}}
     onTab={() => {}}
     onNewTrade={() => {}}
-    stale={false}
+    status={undefined}
   />
 );
 const button = (symbol: string) => screen.getByRole("button", { name: new RegExp(symbol) });

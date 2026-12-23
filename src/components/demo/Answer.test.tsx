@@ -101,7 +101,7 @@ describe("the price of an opening", () => {
     wait(1300);
     expect(onOpened).not.toHaveBeenCalled();
     expect(sheet().getByText("Not placed. Nothing was charged.")).toBeTruthy();
-    expect(sheet().getByText(/^Set it above the current price, \$57\.55\./)).toBeTruthy();
+    expect(sheet().getByText(/^Set the take profit above the current price, \$57\.55\. Edit Auto close\.$/)).toBeTruthy();
   });
 
   it("an answer that never comes keeps the price it was sent at, whatever the price does meanwhile", () => {

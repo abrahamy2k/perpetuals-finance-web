@@ -28,11 +28,11 @@ const positions = (open = snapshots, stale = false) => (
     onCancelOrder={noop}
     onTab={noop}
     onNewTrade={noop}
-    stale={stale}
+    status={stale ? { kind: "stale" } : undefined}
   />
 );
 const marketList = (over: { stale?: boolean; feedError?: boolean } = {}) => (
-  <MarketsScreen markets={markets} recent={[]} onOpenMarket={noop} onTab={noop} onNewTrade={noop} feedError={over.feedError ?? false} stale={over.stale ?? false} onRetry={noop} now={0} />
+  <MarketsScreen markets={markets} recent={[]} onOpenMarket={noop} onTab={noop} onNewTrade={noop} status={over.feedError ? { kind: "error", onRetry: noop } : over.stale ? { kind: "stale" } : undefined} now={0} />
 );
 const wallet = <WalletScreen account={account} history={[]} onAddFunds={noop} onSend={noop} onTab={noop} onNewTrade={noop} />;
 

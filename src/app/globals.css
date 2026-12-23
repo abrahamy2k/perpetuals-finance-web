@@ -1355,13 +1355,38 @@ html[data-framed] .demo-dialog.h-dvh {
   overflow: hidden auto;
 }
 
+/* Centred by its margins and not by a transform, which would hold a notice that shows over it. */
 html[data-framed] .demo-dialog.m-auto {
-  margin: 0;
-  inset: auto;
-  left: calc(var(--frame-left) + 45px);
-  top: calc(var(--frame-top) + var(--frame-height) / 2);
-  translate: 0 -50%;
+  inset: var(--frame-top) auto calc(100dvh - var(--frame-top) - var(--frame-height)) calc(var(--frame-left) + 45px);
+  margin: auto 0;
+  height: fit-content;
   width: 300px;
+}
+
+/* News over a sheet: across the column, above everything in it. */
+.demo-notice-over {
+  left: 0;
+  width: 100vw;
+}
+
+html[data-framed] .demo-notice-over {
+  left: var(--frame-left);
+  width: 390px;
+}
+
+.demo-notice-over .demo-banner {
+  animation-name: demo-notice-in;
+}
+
+.demo-notice-over .demo-banner[data-leaving="true"] {
+  animation-name: demo-banner-out;
+}
+
+@keyframes demo-notice-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0);
+  }
 }
 
 /*

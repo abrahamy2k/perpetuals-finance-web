@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
 import { ZERO, cents } from "@/core/decimal";
@@ -31,7 +31,7 @@ import { AddMarginSheet } from "./AddMarginSheet";
 import { AutoCloseSheet } from "./AutoCloseSheet";
 import { CloseSheet } from "./CloseSheet";
 import type { Tab } from "./Dock";
-import type { HomeLine, HomeStatus } from "./HomeScreen";
+import type { HomeLine } from "./HomeScreen";
 import { HomeScreen } from "./HomeScreen";
 import { MarketDetail } from "./MarketDetail";
 import { MarketPicker } from "./MarketPicker";
@@ -47,6 +47,10 @@ import { heldWhileChecking, holdPending, markStillChecking, resolutionReport, re
 import type { AwayEvent, HomeAction } from "@/core/home";
 import { awayBanner, awayCardText, awayEventFrom, awayHomeLine, homeDelayed, homeSlot } from "@/core/home";
 import { cautionThreshold } from "@/core/copy";
+import { NoticeOver } from "./NoticeOver";
+import { frontSheet, isQuiet, subscribeSheets } from "./sheetStack";
+import { HiddenContext } from "./HiddenAmounts";
+import type { FeedStatus } from "./StaleNote";
 import { lastUpdatedText } from "./StaleNote";
 import { createPortal } from "react-dom";
 import type { PriceSource } from "@/core/contextPanel";
@@ -219,6 +223,8 @@ function DemoScreens({
   const account = useMemo(() => accountSummary(available, snapshots, reserved, held), [available, snapshots, reserved, held]);
   const [screen, setScreen] = useState<Screen>({ name: "home" });
   const [sheet, setSheet] = useState<Sheet>("none");
+  const [hidden, setHidden] = useState(false);
+  const hiding = useMemo(() => ({ hidden, toggle: () => setHidden((value) => !value) }), [hidden]);
   /** The last reading of the position the person closed in full just now, while its end is on screen. */
   const [ending, setEnding] = useState<PositionSnapshot | undefined>(undefined);
   const [recent, setRecent] = useState<readonly string[]>(["SOL-USD", "ETH-USD"]);
@@ -248,6 +254,9 @@ function DemoScreens({
     setNews((current) => [...current, { ...item, key }]);
   };
   const [awayEvents, setAwayEvents] = useState<readonly AwayEvent[]>([]);
+  /** The sheet in front, and whether news has to wait for what it is doing. */
+  const front = useSyncExternalStore(subscribeSheets, frontSheet, () => undefined);
+  const quiet = useSyncExternalStore(subscribeSheets, isQuiet, () => false);
   /** The banner with this key has left: the next one takes the slot. */
   const clearBanner = useCallback((key: number) => {
     setNews((current) => current.filter((item) => item.key !== key));
@@ -547,15 +556,22 @@ function DemoScreens({
     setFundsOver(false);
     if (screen.name === "home") homeScroll.current = scrollPosition();
     setScreen(next);
-    setConfirmation(undefined);
+    // The ending is on this screen: nothing else has to tell it.
+    if (next.name === "position" && closed.has(next.id)) seenEndings(new Set([next.id]));
+    // One that is still waiting its turn behind a sheet or other news has not been read.
+    if (!front && news.length === 0) setConfirmation(undefined);
     scrollToPosition(0);
+  }
+
+  /** These endings have been read, by any way in: their news and Home's line go. */
+  function seenEndings(ids: ReadonlySet<string>) {
+    setAwayEvents((current) => current.map((e) => (ids.has(e.positionId) ? { ...e, seen: true } : e)));
+    setNews((current) => current.filter((item) => item.ended === undefined || !ids.has(item.ended)));
   }
 
   /** View on an away event: the summary of the one position, or Positions history for two or more; then it is seen. */
   function openEnded(seen: readonly AwayEvent[]) {
-    const ids = new Set(seen.map((e) => e.positionId));
-    setAwayEvents((current) => current.map((e) => (ids.has(e.positionId) ? { ...e, seen: true } : e)));
-    setNews((current) => current.filter((item) => item.ended === undefined || !ids.has(item.ended)));
+    seenEndings(new Set(seen.map((e) => e.positionId)));
     const only = seen.length === 1 ? seen[0] : undefined;
     if (only) go({ name: "position", id: only.positionId, from: screen.name === "home" ? HOME : { name: "positions" } });
     else go({ name: "positions" });
@@ -704,11 +720,7 @@ function DemoScreens({
   // A close or margin on the open position is still being checked: its detail says so and pauses its writes.
   const detailPending = detail ? pending.find((p) => (p.kind === "close" || p.kind === "addMargin") && p.positionId === detail.position.id) : undefined;
   const detailPendingNote = detailPending
-    ? detailPending.status === "stillChecking"
-      ? "Still checking. Do not place it again until this clears."
-      : detailPending.kind === "close"
-        ? "Checking your close. Changes to this position are paused until it clears."
-        : "Checking your added margin. Changes to this position are paused until it clears."
+    ? `${detailPending.status === "stillChecking" ? "Still checking" : "Checking"} your ${detailPending.kind === "close" ? "close" : "margin"}. Changes are paused.`
     : undefined;
   // Open positions per market and side, for the count in the second position notice.
   const openSides = useMemo(() => {
@@ -767,7 +779,10 @@ function DemoScreens({
       },
     };
   }
-  const homeStatus: HomeStatus | undefined = session.feedError ? { kind: "error", onRetry: session.retry } : delay.delayed ? { kind: "stale" } : undefined;
+  /** What a screen says of the prices it stands on: one cause, one banner. */
+  const statusOf = (delayed: boolean, lastUpdate?: number): FeedStatus | undefined =>
+    session.feedError ? { kind: "error", onRetry: session.retry } : delayed ? { kind: "stale", lastUpdate } : undefined;
+  const heldMarkets = snapshots.some((s) => session.isStale(s.position.marketSymbol));
 
   useEffect(() => {
     settleRef.current = settle;
@@ -829,7 +844,7 @@ function DemoScreens({
         onCancelOrder={cancelOrder}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}
-        stale={snapshots.some((s) => session.isStale(s.position.marketSymbol))}
+        status={statusOf(heldMarkets)}
         openedAt={openedAt}
         arriving={screen.arriving}
         closing={ending}
@@ -854,11 +869,9 @@ function DemoScreens({
         onAddMargin={() => setSheet("addMargin")}
         onClose={() => setSheet("close")}
         onEditAutoClose={() => setSheet("autoClose")}
-        onBrowseMarkets={() => go({ name: "markets" })}
         chart={symbol ? session.chart(symbol) : undefined}
         onRetryChart={() => session.openChart(symbol)}
-        stale={symbol ? session.isStale(symbol) : false}
-        lastUpdate={symbol ? session.lastUpdate.get(symbol) : undefined}
+        status={symbol ? statusOf(session.isStale(symbol), session.lastUpdate.get(symbol)) : undefined}
         pendingNote={detailPendingNote}
         pendingOrder={pending.find((p) => p.id === screen.id)}
       />
@@ -872,9 +885,7 @@ function DemoScreens({
         onOpenMarket={(symbol) => go({ name: "market", symbol, back: "markets" })}
         onTab={onTab}
         onNewTrade={() => setSheet("picker")}
-        feedError={session.feedError}
-        stale={!session.feedError && [...markets.keys()].some((symbol) => session.isStale(symbol))}
-        onRetry={session.retry}
+        status={statusOf([...markets.keys()].some((symbol) => session.isStale(symbol)))}
         now={session.now}
       />
     );
@@ -893,8 +904,7 @@ function DemoScreens({
         onTrade={(direction) => trade(market.symbol, direction)}
         chart={session.chart(market.symbol)}
         onRetryChart={() => session.openChart(market.symbol)}
-        stale={session.isStale(market.symbol)}
-        lastUpdate={session.lastUpdate.get(market.symbol)}
+        status={statusOf(session.isStale(market.symbol), session.lastUpdate.get(market.symbol))}
       />
     ) : null;
   } else if (screen.name === "wallet") {
@@ -902,6 +912,7 @@ function DemoScreens({
       <WalletScreen
         account={account}
         history={activity}
+        status={statusOf(heldMarkets)}
         now={session.now}
         pending={pending}
         onAddFunds={() => setSheet("addFunds")}
@@ -933,14 +944,17 @@ function DemoScreens({
               }
             : undefined
         }
-        status={homeStatus}
+        status={statusOf(delay.delayed)}
+        now={session.now}
         lastUpdated={lastUpdated}
       />
     );
   }
 
-  // Home has its own line for a position that ended.
-  const shownNews = news.find((item) => screen.name !== "home" || item.ended === undefined);
+  // A liquidation goes before the others that wait. Home has its own line for a position that ended, and shows it
+  // when no sheet covers it.
+  const waitingNews = front || screen.name !== "home" ? news : news.filter((item) => item.ended === undefined);
+  const nextNews = waitingNews.find((item) => item.tone === "liquidated") ?? waitingNews[0];
 
   useBrowserBack(depthOf(screen), back);
   useScreenFocus(screen);
@@ -955,10 +969,12 @@ function DemoScreens({
   }, [screen]);
 
   return (
-    <>
+    <HiddenContext.Provider value={hiding}>
       {content}
       {contextSlot ? createPortal(<ContextPanel reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
-      <ConfirmationBanner confirmation={shownNews ?? confirmation} onDone={clearBanner} />
+      {/* Over a sheet only news shows. A confirmation waits for the screen it is about. */}
+      <ConfirmationBanner confirmation={front ? undefined : (nextNews ?? confirmation)} onDone={clearBanner} />
+      {front && nextNews ? <NoticeOver key={nextNews.key} notice={nextNews} front={front} quiet={quiet} onDone={clearBanner} /> : null}
       <SendSheet
         open={sheet === "send"}
         available={available}
@@ -966,6 +982,7 @@ function DemoScreens({
         onNotSent={() => setForced((f) => ({ ...f, send: false }))}
         onClose={closeSheet}
         pendingWrites={pending}
+        onAddFunds={() => setFundsOver(true)}
         onUnknown={(amount, fee, address) => {
           holdFor(closeSheet, { kind: "send", amount, fee, address });
         }}
@@ -1074,6 +1091,6 @@ function DemoScreens({
           />
         </>
       ) : null}
-    </>
+    </HiddenContext.Provider>
   );
 }

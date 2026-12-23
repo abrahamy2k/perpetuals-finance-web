@@ -15,7 +15,8 @@ import { HistoryList } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
 import { ChartOf } from "./PriceChart";
 import { DangerGlyph } from "./Sheet";
-import { StaleNote } from "./StaleNote";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote, TRADING_PAUSED } from "./StaleNote";
 import { CLOSED_MS, reducedMotion } from "./motion";
 
 /**
@@ -57,11 +58,9 @@ export interface PositionDetailProps {
   readonly onAddMargin: () => void;
   readonly onClose: () => void;
   readonly onEditAutoClose: () => void;
-  readonly onBrowseMarkets: () => void;
   readonly chart: ChartSeries | undefined;
   readonly onRetryChart: () => void;
-  readonly stale: boolean;
-  readonly lastUpdate: number | undefined;
+  readonly status: FeedStatus | undefined;
   /** A close or margin on this position is still being checked: the banner says so and writes pause. */
   readonly pendingNote?: string | undefined;
   /** An unknown open with no position yet: a pending order (order rows, no meter, no actions). */
@@ -80,14 +79,13 @@ export function PositionDetail({
   onAddMargin,
   onClose,
   onEditAutoClose,
-  onBrowseMarkets,
   chart,
   onRetryChart,
-  stale,
-  lastUpdate,
+  status,
   pendingNote,
   pendingOrder,
 }: PositionDetailProps) {
+  const stale = status !== undefined;
   const order = pendingOrder && (pendingOrder.kind === "open" || pendingOrder.kind === "limit") ? pendingOrder : undefined;
   // Closed while this screen was open: its reading fades first. The footer is already Done.
   const [faded, setFaded] = useState(() => snapshot === undefined || reducedMotion());
@@ -123,8 +121,7 @@ export function PositionDetail({
           onEditAutoClose={onEditAutoClose}
           chart={chart}
           onRetryChart={onRetryChart}
-          stale={stale}
-          lastUpdate={lastUpdate}
+          status={status}
         />
       ) : closed ? (
         <Ended closed={closed} activity={activity} now={now} after={last !== undefined} />
@@ -140,7 +137,7 @@ export function PositionDetail({
       <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col px-16 pt-24 pb-32">
         {snapshot && stale ? (
           <p id="p2-paused" className="type-wide-label pt-12 pb-8 text-center text-text-secondary">
-            Prices delayed. Trading resumes when prices update.
+            {TRADING_PAUSED}
           </p>
         ) : null}
         <div className="flex gap-12">
@@ -154,20 +151,9 @@ export function PositionDetail({
               </ActionButton>
             </>
           ) : (
-            <>
-              {closed?.kind === "liquidated" ? (
-                <button
-                  type="button"
-                  onClick={onBrowseMarkets}
-                  className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed"
-                >
-                  Browse markets
-                </button>
-              ) : null}
-              <button type="button" onClick={onBack} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
-                Done
-              </button>
-            </>
+            <button type="button" onClick={onBack} className="demo-glass type-brand-button h-[50px] flex-1 rounded-full text-text-primary">
+              Done
+            </button>
           )}
         </div>
       </footer>
@@ -190,7 +176,6 @@ function Ended({
   readonly after: boolean;
 }) {
   const side = closed.direction;
-  const asset = closed.marketSymbol.replace(/-USD$/, "");
   if (closed.kind === "liquidated") {
     const at = closed.price ? liquidationPrice(closed.price, side) : "";
     return (
@@ -198,7 +183,7 @@ function Ended({
         <p role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-primary">
           <DangerGlyph />
           <span>
-            {asset} {side} was liquidated at {at}{closed.whileDelayed ? " while prices were delayed" : ""}. You lost the {dollars(closed.margin)} margin on this position. Your other funds were not affected.
+            Liquidated at {at}{closed.whileDelayed ? " while prices were delayed" : ""}. You lost the {dollars(closed.margin)} margin. Your other funds were not affected.
           </span>
         </p>
         <section aria-label="Result" className="flex flex-col items-center gap-4">
@@ -238,8 +223,7 @@ function Open({
   onEditAutoClose,
   chart,
   onRetryChart,
-  stale,
-  lastUpdate,
+  status,
   pendingNote,
 }: {
   readonly ending: boolean;
@@ -251,8 +235,7 @@ function Open({
   readonly onEditAutoClose: () => void;
   readonly chart: ChartSeries | undefined;
   readonly onRetryChart: () => void;
-  readonly stale: boolean;
-  readonly lastUpdate: number | undefined;
+  readonly status: FeedStatus | undefined;
 }) {
   const { position } = snapshot;
   const [opened] = useState(position.size);
@@ -275,7 +258,7 @@ function Open({
 
   return (
     <main id="main" inert={ending} data-ending={ending ? "" : undefined} className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
-      {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
+      <FeedNote status={status} now={now} />
       {pendingNote ? (
         <p id="p2-pending" role="status" className="demo-note type-wide-caption flex gap-8 rounded-[16px] px-16 py-12 text-text-secondary">
           <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
@@ -308,7 +291,7 @@ function Open({
         onRetry={onRetryChart}
         now={now}
         label={`${position.marketSymbol} price`}
-        stale={stale}
+        stale={status !== undefined}
         references={{
           entry: position.entryPrice,
           liquidation: snapshot.liquidationPrice,
@@ -360,12 +343,14 @@ function Open({
         )}
       </section>
 
-      <section aria-labelledby="activity-title" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
-        <h2 id="activity-title" className="type-wide-section text-text-primary">
-          Recent activity
-        </h2>
-        <HistoryList entries={activity} now={now} />
-      </section>
+      {activity.length > 0 ? (
+        <section aria-labelledby="activity-title" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
+          <h2 id="activity-title" className="type-wide-section text-text-primary">
+            Recent activity
+          </h2>
+          <HistoryList entries={activity} now={now} />
+        </section>
+      ) : null}
     </main>
   );
 }
@@ -392,7 +377,7 @@ function PendingOrder({ pending }: { readonly pending: Extract<PendingWrite, { k
         <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0" />
         <span>
           {pending.status === "stillChecking"
-            ? "Still checking. Do not place it again until this clears."
+            ? "Still checking. Do not place it again."
             : `Checking this order. It may have opened. ${dollars(pending.held)} is held until it clears.`}
         </span>
       </p>

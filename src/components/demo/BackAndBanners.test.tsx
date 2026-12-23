@@ -220,7 +220,7 @@ describe("activity newest first", () => {
         onCancelOrder={() => {}}
         onTab={() => {}}
         onNewTrade={() => {}}
-        stale={false}
+        status={undefined}
       />,
     );
     const times = screen.getAllByText(/^· \d+[hd] ago$/).map((node) => node.textContent?.trim());

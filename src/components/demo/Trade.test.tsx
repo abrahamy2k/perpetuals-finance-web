@@ -129,7 +129,7 @@ describe("order ticket", () => {
     expect(behind?.textContent).toContain("25X");
     fireEvent.click(screen.getByRole("button", { name: "Done" }));
     expect(onLeverageChosen).toHaveBeenCalledWith(25);
-    expect(note()).toBe("At 25X, a 3.5% drop liquidates this position.");
+    expect(note()).toBe("Caution · under 5%");
   });
 
   it("switches to typing size and keeps the order", () => {
@@ -266,7 +266,7 @@ describe("add funds", () => {
     expect(screen.queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(screen.getByText("$1,950.14 available")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "$500" }));
-    expect(screen.getByText("Available after adding $2,450.14")).toBeTruthy();
+    expect(screen.getByText("$2,450.14 available after")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Add $500" }));
     expect(screen.getByRole("button", { name: "Adding $500…" }).hasAttribute("disabled")).toBe(true);
     act(() => vi.advanceTimersByTime(900));
@@ -280,12 +280,12 @@ describe("add funds", () => {
     const onFailed = vi.fn();
     render(<AddFundsSheet open available={exact("9500")} outcome="failed" onFailed={onFailed} onAdded={onAdded} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "$1,000" }));
-    expect(note()).toBe("Available can be at most $10,000.00. You can add up to $500.00.");
+    expect(note()).toBe("You can add up to $500.00.");
     expect(screen.getByRole("button", { name: "Add $1,000" }).hasAttribute("disabled")).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "$100" }));
     fireEvent.click(screen.getByRole("button", { name: "Add $100" }));
     act(() => vi.advanceTimersByTime(900));
-    expect(screen.getByText("Not added. Nothing was charged. Try again.")).toBeTruthy();
+    expect(screen.getByText("Not added. Nothing was charged.")).toBeTruthy();
     expect(onFailed).toHaveBeenCalled();
     expect(onAdded).not.toHaveBeenCalled();
   });

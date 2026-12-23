@@ -16,7 +16,9 @@ import { Dock } from "./Dock";
 import { useEntrance } from "./entrance";
 import { DangerGlyph } from "./Sheet";
 import { Glyph } from "./Glyph";
-import { FeedErrorNote } from "./StaleNote";
+import { Amount, HideBalance } from "./HiddenAmounts";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote } from "./StaleNote";
 import type { RewardCard } from "@/core/rewards";
 import { RewardsCarousel } from "./RewardsCarousel";
 
@@ -114,14 +116,13 @@ export interface HomeScreenProps {
    */
   readonly line?: HomeLine | undefined;
   /** Prices delayed or not updating: the status banner, first in the layout. */
-  readonly status?: HomeStatus | undefined;
+  readonly status?: FeedStatus | undefined;
+  readonly now?: number | undefined;
   /** "Last updated 2 min ago.", under the available caption while delayed. */
   readonly lastUpdated?: string | undefined;
   /** Card / WhileYouWereAway: what ended while the app was closed, until View. */
   readonly awayCard?: { readonly text: string; readonly count: number; readonly onView: () => void } | undefined;
 }
-
-export type HomeStatus = { readonly kind: "stale" } | { readonly kind: "error"; readonly onRetry: () => void };
 
 export type HomeLine =
   | {
@@ -142,7 +143,7 @@ export type HomeLine =
     }
   | {
       readonly kind: "away";
-      /** "DOGE liquidated · $0.00 back", or "2 positions closed". */
+      /** "DOGE liquidated · margin lost", or "2 positions closed". */
       readonly text: string;
       /** The full sentence, for the label and the one announcement. */
       readonly sentence: string;
@@ -167,8 +168,7 @@ function lineAnnouncement(line: HomeLine | undefined): string {
 }
 
 /** Home / Overview / Default. With a balance: Add funds, Send and Trade; at $0, Add funds only. */
-export function HomeScreen({ markets, ranking = markets, account, rewards, onAction, onTab, onOpenMarket, line, status, lastUpdated, awayCard }: HomeScreenProps) {
-  const [hidden, setHidden] = useState(false);
+export function HomeScreen({ markets, ranking = markets, account, rewards, onAction, onTab, onOpenMarket, line, status, now = 0, lastUpdated, awayCard }: HomeScreenProps) {
   const caption = homeCaption(account.equity, account.available);
   // The line is not a live region: the figure updates silently. Only a change of what the slot says speaks, once.
   const slotKey = line ? (line.kind === "away" ? `away:${line.text}` : `${line.state}:${line.ticker}`) : "none";
@@ -207,40 +207,22 @@ export function HomeScreen({ markets, ranking = markets, account, rewards, onAct
           </p>
           <div className="flex items-center justify-between">
             <p className="type-wide-balance text-text-primary" aria-live="off">
-              {hidden ? <span aria-label="Balance hidden">••••••</span> : dollars(account.equity)}
+              <Amount dots={6}>{dollars(account.equity)}</Amount>
             </p>
-            <button
-              type="button"
-              onClick={() => setHidden((value) => !value)}
-              aria-pressed={hidden}
-              aria-label={hidden ? "Show balance" : "Hide balance"}
-              className="flex size-44 items-center justify-end rounded-full"
-            >
-              <span className="flex size-32 items-center justify-center rounded-full bg-[rgba(120,120,128,0.16)] text-icon-primary">
-                <span
-                  className="demo-icon size-20"
-                  style={{ maskImage: "url(/app/icons/ui/eye.svg)", WebkitMaskImage: "url(/app/icons/ui/eye.svg)" }}
-                  aria-hidden="true"
-                />
-              </span>
-            </button>
+            <HideBalance />
           </div>
           {caption ? (
-            <p className="type-wide-label text-text-secondary">{hidden ? <><span aria-label="Available hidden">••••</span> available</> : caption}</p>
+            <p className="type-wide-label text-text-secondary">
+              <Amount>{dollars(account.available)}</Amount> available
+            </p>
           ) : null}
           {lastUpdated ? <p className="type-wide-label -mt-4 text-text-secondary">{lastUpdated}</p> : null}
         </section>
 
-        {status?.kind === "error" ? (
+        {status ? (
           <div {...turn("status")} className="w-[370px] max-w-[calc(100%-32px)]">
-            <FeedErrorNote onRetry={status.onRetry} />
+            <FeedNote status={status} now={now} />
           </div>
-        ) : null}
-        {status?.kind === "stale" ? (
-          <p {...turn("status")} className="demo-note type-wide-caption flex w-[370px] max-w-[calc(100%-32px)] gap-8 rounded-[16px] px-16 py-12 text-text-primary">
-            <Glyph icon="/app/icons/ui/clock.svg" size={16} className="mt-2 shrink-0 text-text-secondary" />
-            Prices are delayed. Reconnecting.
-          </p>
         ) : null}
         {/* On a narrow screen the gaps give way before the labels: each keeps its 82 px column down to 294 px. */}
         <ul

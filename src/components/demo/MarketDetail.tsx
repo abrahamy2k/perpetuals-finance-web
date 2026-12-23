@@ -16,7 +16,8 @@ import { HistoryList, PositionHeadline } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
 import { ChartOf } from "./PriceChart";
 import { PriceReading } from "./PriceReading";
-import { StaleNote } from "./StaleNote";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote, TRADING_PAUSED } from "./StaleNote";
 
 export interface MarketDetailProps {
   readonly market: LiveMarket;
@@ -29,8 +30,7 @@ export interface MarketDetailProps {
   readonly onTrade: (direction: Direction) => void;
   readonly chart: ChartSeries;
   readonly onRetryChart: () => void;
-  readonly stale: boolean;
-  readonly lastUpdate: number | undefined;
+  readonly status: FeedStatus | undefined;
 }
 
 /** Market detail: price and change, your position, info, Long and Short. */
@@ -45,10 +45,10 @@ export function MarketDetail({
   onTrade,
   chart,
   onRetryChart,
-  stale,
-  lastUpdate,
+  status,
 }: MarketDetailProps) {
   const [touch] = useState(createChartTouch);
+  const stale = status !== undefined;
   const { stats } = market;
   const info: Array<[string, string]> = [];
   if (stats.volume24h) info.push(["24h volume", compactDollars(stats.volume24h)]);
@@ -69,7 +69,7 @@ export function MarketDetail({
         <CoinTitle mark={market.mark} ticker={market.baseAsset} />
       </header>
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-16 pb-24">
-        {stale ? <StaleNote lastUpdate={lastUpdate} now={now} /> : null}
+        <FeedNote status={status} now={now} />
         <PriceReading touch={touch} price={market.price} change={market.change24h} />
         <ChartOf chart={chart} onRetry={onRetryChart} now={now} label={`${market.symbol} price`} stale={stale} touch={touch} />
 
@@ -104,7 +104,7 @@ export function MarketDetail({
         ) : null}
 
         <p className="type-wide-caption text-center text-text-secondary">
-          Available to trade: <span className="text-brand-accent-soft">{dollars(available)}</span>
+          Available to trade: <span className="text-text-primary">{dollars(available)}</span>
         </p>
 
         <section aria-labelledby="info-title" className="flex flex-col gap-12 border-t border-border-subtle pt-16">
@@ -128,12 +128,12 @@ export function MarketDetail({
           {activity.length > 0 ? (
             <HistoryList entries={activity} now={now} />
           ) : (
-            <p className="type-wide-caption text-text-secondary">No {market.symbol} activity yet.</p>
+            <p className="type-wide-caption text-text-secondary">No activity yet.</p>
           )}
         </section>
       </main>
       <footer data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-12 px-16 pt-16 pb-32">
-        {stale ? <p className="type-wide-caption text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
+        {stale ? <p className="type-wide-caption text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
         <div className="flex gap-12">
         <button type="button" disabled={stale} onClick={() => onTrade("long")} className="type-brand-button h-[50px] flex-1 rounded-full bg-fill-primary text-text-primary hover:bg-fill-primary-pressed disabled:bg-surface-glass disabled:text-text-muted">
           Long

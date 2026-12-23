@@ -17,6 +17,23 @@ export function subscribeSheets(listener: () => void): () => void {
   return () => listeners.delete(listener);
 }
 
+let quiet = 0;
+
+/** Something is being sent, or drawn as it opens: news waits. Returns how it ends. */
+export function hush(): () => void {
+  quiet += 1;
+  sheetsChanged();
+  let over = false;
+  return () => {
+    if (over) return;
+    over = true;
+    quiet -= 1;
+    sheetsChanged();
+  };
+}
+
+export const isQuiet = (): boolean => quiet > 0;
+
 export function raised(element: HTMLDialogElement): void {
   if (!stack.includes(element)) element.addEventListener("close", sheetsChanged);
   stack = [...stack.filter((other) => other !== element && other.isConnected), element];

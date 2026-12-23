@@ -17,7 +17,7 @@ describe("stale and feed states", () => {
 
   it("offers Try again when the feed fails", () => {
     const onRetry = vi.fn();
-    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={() => {}} onTab={() => {}} onNewTrade={() => {}} feedError stale={false} onRetry={onRetry} now={0} />);
+    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={() => {}} onTab={() => {}} onNewTrade={() => {}} status={{ kind: "error", onRetry }} now={0} />);
     const text = screen.getByText("Prices are not updating. Check your connection.");
     expect(text.className).toContain("text-text-primary");
     expect(text.querySelector<HTMLElement>("[aria-hidden]")?.style.maskImage).toContain("wifi-off");
@@ -28,7 +28,7 @@ describe("stale and feed states", () => {
 
 describe("search (Markets)", () => {
   it("gives the screen to the results, counts them and cancels", () => {
-    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={() => {}} onTab={() => {}} onNewTrade={() => {}} feedError={false} stale={false} onRetry={() => {}} now={0} />);
+    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={() => {}} onTab={() => {}} onNewTrade={() => {}} status={undefined} now={0} />);
     const field = screen.getByRole("searchbox", { name: "Search markets" });
     fireEvent.focus(field);
     expect(screen.queryByRole("group", { name: "Filters" })).toBeNull();
@@ -43,7 +43,7 @@ describe("search (Markets)", () => {
 describe("search before and after typing", () => {
   function search() {
     const onOpenMarket = vi.fn();
-    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={onOpenMarket} onTab={() => {}} onNewTrade={() => {}} feedError={false} stale={false} onRetry={() => {}} now={0} />);
+    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={onOpenMarket} onTab={() => {}} onNewTrade={() => {}} status={undefined} now={0} />);
     const field = screen.getByRole("searchbox", { name: "Search markets" });
     const type = (value: string) => fireEvent.change(field, { target: { value } });
     return { onOpenMarket, field, type };
@@ -84,7 +84,7 @@ describe("search before and after typing", () => {
     type("zzz");
     expect(screen.getByText("No markets match “zzz”.")).toBeTruthy();
     expect(headings()).toEqual([]);
-    fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
     expect(headings()).toEqual(["Recent", "Top movers"]);
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     expect(headings()).toEqual([]);

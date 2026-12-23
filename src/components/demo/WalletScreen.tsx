@@ -3,7 +3,6 @@
 import type { PendingWrite } from "@/core/pending";
 import { pendingLines } from "@/core/pending";
 import { shortAddress } from "@/core/send";
-import { useState } from "react";
 import { coinMark } from "@/core/coinIcons";
 import { dollars, signedDollars } from "@/core/format";
 import type { HistoryEntry } from "@/core/history";
@@ -14,10 +13,15 @@ import type { Tab } from "./Dock";
 import { Dock } from "./Dock";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
 import { Glyph } from "./Glyph";
+import { Amount, HideBalance } from "./HiddenAmounts";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote } from "./StaleNote";
 
 export interface WalletScreenProps {
   readonly account: AccountSummary;
   readonly history: readonly HistoryEntry[];
+  /** Equity and unrealised PnL are of the last prices: the banner says when those are delayed. */
+  readonly status?: FeedStatus | undefined;
   /** For the relative time on every activity row. */
   readonly now?: number | undefined;
   readonly onAddFunds: () => void;
@@ -29,10 +33,8 @@ export interface WalletScreenProps {
 }
 
 /** Wallet: available, Add funds and Send, the balance, USDC activity. */
-export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab, onNewTrade, pending = [] }: WalletScreenProps) {
+export function WalletScreen({ account, history, status, now, onAddFunds, onSend, onTab, onNewTrade, pending = [] }: WalletScreenProps) {
   const pendingMoney = pending.filter((p) => p.kind === "send" || p.kind === "addFunds");
-  const [hidden, setHidden] = useState(false);
-  const canSend = account.available.greaterThan(0);
   // `history` comes newest first from the core; Wallet keeps the moves of available.
   const activity = history.filter((entry) => entry.cash);
 
@@ -42,32 +44,23 @@ export function WalletScreen({ account, history, now, onAddFunds, onSend, onTab,
       <TitleBand title="Wallet" />
       <main id="main" className="flex flex-1 flex-col gap-24 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle>Wallet</ScreenTitle>
+        <FeedNote status={status} now={now ?? 0} />
         <section aria-labelledby="available-label" className="flex flex-col gap-8">
           <p id="available-label" className="type-wide-label text-text-secondary">
             Available (USDC)
           </p>
           <div className="flex items-center justify-between">
-            <p className="type-wide-balance text-text-primary">{hidden ? <span aria-label="Balance hidden">••••••</span> : dollars(account.available)}</p>
-            <button
-              type="button"
-              onClick={() => setHidden((value) => !value)}
-              aria-pressed={hidden}
-              aria-label={hidden ? "Show balance" : "Hide balance"}
-              className="flex size-44 items-center justify-end rounded-full"
-            >
-              <span className="flex size-32 items-center justify-center rounded-full bg-[rgba(120,120,128,0.16)] text-icon-primary">
-                <Glyph icon="/app/icons/ui/eye.svg" size={20} />
-              </span>
-            </button>
+            <p className="type-wide-balance text-text-primary"><Amount dots={6}>{dollars(account.available)}</Amount></p>
+            <HideBalance />
           </div>
         </section>
         <ul aria-label="Actions" className="flex justify-center gap-32 py-8">
           {[
-            { label: "Add funds", icon: "/app/icons/ui/plus.svg", onClick: onAddFunds, disabled: false },
-            { label: "Send", icon: "/app/icons/ui/send.svg", onClick: onSend, disabled: !canSend },
+            { label: "Add funds", icon: "/app/icons/ui/plus.svg", onClick: onAddFunds },
+            { label: "Send", icon: "/app/icons/ui/send.svg", onClick: onSend },
           ].map((action) => (
             <li key={action.label} className="w-[82px]">
-              <button type="button" onClick={action.onClick} disabled={action.disabled} className="flex w-full flex-col items-center gap-8 disabled:opacity-40">
+              <button type="button" onClick={action.onClick} className="flex w-full flex-col items-center gap-8">
                 <span className="demo-glass flex size-[54px] items-center justify-center rounded-full text-icon-primary">
                   <Glyph icon={action.icon} size={24} />
                 </span>
@@ -151,7 +144,9 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
   return (
     <div className="flex items-center justify-between gap-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
+      <dd className="type-wide-label text-right text-text-primary">
+        <Amount>{detail}</Amount>
+      </dd>
     </div>
   );
 }

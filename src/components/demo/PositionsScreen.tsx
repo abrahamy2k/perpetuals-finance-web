@@ -19,7 +19,8 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import type { RowNote } from "./PositionRows";
 import { PositionRows } from "./PositionRows";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
-import { StaleNote } from "./StaleNote";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote } from "./StaleNote";
 import { CLOSED_MS, reducedMotion } from "./motion";
 import { usePressed, useSettle } from "./useSettle";
 
@@ -34,7 +35,7 @@ export interface PositionsScreenProps {
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
   /** Any open position's market is Stale: its row keeps the last reading under the banner. */
-  readonly stale: boolean;
+  readonly status: FeedStatus | undefined;
   /** When each open position opened, to tell apart two positions in one market and side. */
   readonly openedAt?: ReadonlyMap<string, number> | undefined;
   /** Writes still being checked: orders on top, a close or margin as a position's third line. */
@@ -62,7 +63,7 @@ export function PositionsScreen({
   onCancelOrder,
   onTab,
   onNewTrade,
-  stale,
+  status,
   openedAt,
   pending = [],
   onOpenPending,
@@ -124,7 +125,7 @@ export function PositionsScreen({
               </>
             )}
           </div>
-          {stale ? <StaleNote now={now} /> : null}
+          <FeedNote status={status} now={now} />
         </div>
 
         {pendingOrders.length > 0 ? (
@@ -166,7 +167,7 @@ export function PositionsScreen({
                           Limit {p.direction} · {p.marketSymbol} {leverage(p.leverage)}
                         </span>
                         <span className="type-wide-caption text-text-secondary">
-                          {cancelPending ? "Checking your cancel" : `Opens at ${price(p.entryPrice)} · Margin ${dollars(p.margin)}`}
+                          {cancelPending ? "Checking your cancel" : `At ${price(p.entryPrice)} · Margin ${dollars(p.margin)}`}
                         </span>
                       </span>
                     </span>
@@ -266,7 +267,7 @@ export function HistoryList({
   /** The result of a close seen just now: it shows once the rows above have made way. */
   readonly arriving?: string | undefined;
 }) {
-  if (entries.length === 0) return <p className="type-wide-caption text-text-secondary">Nothing yet.</p>;
+  if (entries.length === 0) return <p className="type-wide-caption text-text-secondary">No activity yet.</p>;
   return (
     <ul className="flex flex-col gap-16">
       {entries.map((entry) => (

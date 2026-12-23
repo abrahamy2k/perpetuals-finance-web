@@ -27,7 +27,7 @@ describe("markets", () => {
 
   it("says what matched nothing and clears it", () => {
     const onOpen = vi.fn();
-    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={onOpen} onTab={() => {}} onNewTrade={() => {}} feedError={false} stale={false} onRetry={() => {}} now={0} />);
+    render(<MarketsScreen markets={markets} recent={["SOL-USD", "ETH-USD"]} onOpenMarket={onOpen} onTab={() => {}} onNewTrade={() => {}} status={undefined} now={0} />);
     fireEvent.click(screen.getByRole("button", { name: "Losers" }));
     fireEvent.click(screen.getByRole("button", { name: "80X" }));
     if (filterMarkets(list, "", new Set(["losers", "highest"])).length === 0) {
@@ -43,7 +43,7 @@ describe("markets", () => {
 });
 
 describe("wallet", () => {
-  it("shows the balance and USDC activity, and disables Send at $0", () => {
+  it("shows the balance and USDC activity, and keeps Send at $0, which says there is nothing to send", () => {
     const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, markets.get(p.marketSymbol)?.price ?? exact("1"), DEMO_RULES));
     const now = 1_700_000_000_000;
     const { rerender } = render(
@@ -55,7 +55,7 @@ describe("wallet", () => {
     rerender(
       <WalletScreen account={accountSummary(exact("0"), [])} history={[]} onAddFunds={() => {}} onSend={() => {}} onTab={() => {}} onNewTrade={() => {}} />,
     );
-    expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(true);
+    expect(screen.getByRole("button", { name: "Send" }).hasAttribute("disabled")).toBe(false);
     expect(screen.getByText("Add USDC to start trading.")).toBeTruthy();
   });
 });

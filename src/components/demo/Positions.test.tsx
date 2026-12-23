@@ -53,7 +53,7 @@ describe("positions list", () => {
         onCancelOrder={onCancel}
         onTab={() => {}}
         onNewTrade={() => {}}
-        stale={false}
+        status={undefined}
       />,
     );
     const rows = screen.getAllByRole("button").filter((b) => /to liquidation/.test(b.textContent ?? ""));
@@ -103,7 +103,7 @@ describe("close sheet", () => {
     expect(screen.getByText("Fees, open and close")).toBeTruthy();
     expect(screen.getByText("$0.18")).toBeTruthy();
     expect(screen.getByText("$35.00 margin")).toBeTruthy();
-    expect(screen.getByText("$146.84, unchanged")).toBeTruthy();
+    expect(screen.getByText("Still $146.84")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close 50%" }));
     act(() => vi.advanceTimersByTime(1000));
     expect(closed).toHaveLength(1);
@@ -137,7 +137,7 @@ describe("close sheet", () => {
     render(<CloseSheet open snapshot={sol} base="SOL" rules={DEMO_RULES} answer="rejected" onAnswered={() => {}} onClosed={onClosed} onClose={() => {}} />);
     fireEvent.click(screen.getByRole("button", { name: "Close 50%" }));
     act(() => vi.advanceTimersByTime(1000));
-    expect(note()).toBe("Not closed. Your position is unchanged. SOL moved more than 0.5% before it filled.");
+    expect(note()).toBe("Not closed. SOL moved more than 0.5%.");
     expect(onClosed).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Try again" }));
     act(() => vi.advanceTimersByTime(1000));
@@ -180,7 +180,7 @@ describe("add margin sheet", () => {
     type("50");
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1000));
-    expect(note()).toBe("We could not confirm this change. It may have gone through. Checking your position.");
+    expect(note()).toBe("No answer yet. It may have been added. You can leave this screen.");
     act(() => vi.advanceTimersByTime(3000));
     expect(onAdded).toHaveBeenCalledTimes(1);
   });

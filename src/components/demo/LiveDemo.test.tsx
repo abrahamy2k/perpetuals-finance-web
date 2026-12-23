@@ -117,7 +117,7 @@ describe("when live prices do not answer", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     await wait(1);
     expect(screen.getByRole("alert").textContent).toBe(
-      "Live prices did not answer.You can try again, or open the demo with example prices from 22 December 2026, moved by a script. Reload the page to come back to live prices.",
+      "Live prices did not answer.The example prices are from 22 December 2026, moved by a script. Reload for live prices.",
     );
     expect(page()).not.toMatch(/\$\d/);
     transport.answers.push(saved.answer);
@@ -165,7 +165,7 @@ describe("when live prices stop", () => {
     await wait(1_000);
     expect(page()).toContain("Prices are delayed. Reconnecting.");
     await openDoge();
-    expect(page()).toContain("Prices delayed. Trading resumes when prices update.");
+    expect(page()).toContain("Trading is paused until prices update.");
     await wait(60_000);
     expect(page()).not.toContain("Example prices");
   });
@@ -185,7 +185,7 @@ describe("when live prices stop", () => {
     transport.answers.push([{ t: crossed, T: crossed + 59_999, s: "DOGE", i: "1m", o: "0.0470", c: "0.0471", h: "0.0471", l: "0.0440", v: "1", n: 1 }]);
     price("DOGE", "0.0471", "0.0478");
     await wait(1_000);
-    expect(page()).toContain("DOGE long was liquidated at $0.045358 while prices were delayed. You lost the $200.00 margin on this position. Your other funds were not affected.");
+    expect(page()).toContain("Liquidated at $0.045358 while prices were delayed. You lost the $200.00 margin. Your other funds were not affected.");
     expect(page()).toContain("−$200.00");
     expect(page()).toContain("1 min ago");
     await tap("Back");

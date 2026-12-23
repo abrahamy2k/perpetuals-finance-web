@@ -100,7 +100,7 @@ describe("the position detail while Stale", () => {
     fireEvent.click(screen.getAllByRole("button", { name: /SOL-USD/ })[0]!);
     wait(600);
     const footer = document.querySelector("footer") as HTMLElement;
-    const band = within(footer).getByText("Prices delayed. Trading resumes when prices update.");
+    const band = within(footer).getByText("Trading is paused until prices update.");
     const actions = within(footer).getAllByRole("button");
     expect(actions.map((b) => b.textContent)).toEqual(["Add margin", "Close"]);
     for (const action of actions) {

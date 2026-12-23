@@ -19,6 +19,7 @@ import { DistanceCard, DistanceReading } from "./DistanceMeter";
 import { HoldButton } from "./HoldButton";
 import { useReduceMotion } from "./motion";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending } from "./Sheet";
+import { hush } from "./sheetStack";
 import { useAnswer } from "./useAnswer";
 
 const ANSWER_MS = 1200;
@@ -190,7 +191,12 @@ function ReviewFlow({
   }, [completed]);
 
   if (state.type === "editing") return null;
-  const result = completed ? <Result outcome={completed} onDone={() => onDone(completed)} onView={() => onView(completed)} /> : null;
+  const result =
+    completed?.type === "limitOrderPlaced" ? (
+      <Placed outcome={completed} onDone={() => onDone(completed)} />
+    ) : completed ? (
+      <Result outcome={completed} onDone={() => onDone(completed)} onView={() => onView(completed)} />
+    ) : null;
   if (completed?.type === "limitOrderPlaced") return result;
 
   // When a position opens the sheet stays where it was, inert, until the result's ground has covered it: the
@@ -336,11 +342,21 @@ function Result({ outcome, onDone, onView }: { readonly outcome: OrderOutcome; r
   const base = preview.marketSymbol.replace(/-USD$/, "");
   const reduce = useReduceMotion();
   const screen = useRef<HTMLElement>(null);
-  if (outcome.type === "limitOrderPlaced") return <Placed outcome={outcome} onDone={onDone} />;
 
   const state = preview.assessment.state;
   const born = reduce ? undefined : openTimeline(preview.distanceToLiquidation);
   const timing = born ? ({ "--open-land": `${born.landAtMs}ms`, "--open-follow": `${born.followAtMs}ms` } as CSSProperties) : undefined;
+  // News waits for the drawing, and no longer.
+  const drawing = born?.endMs ?? 0;
+  useEffect(() => {
+    if (drawing === 0) return undefined;
+    const release = hush();
+    const timer = window.setTimeout(release, drawing);
+    return () => {
+      window.clearTimeout(timer);
+      release();
+    };
+  }, [drawing]);
   /** The draw ends where it is final, then the screen leaves: what travels is always the final reading. */
   const leave = (go: () => void) => {
     for (const animation of screen.current?.getAnimations?.({ subtree: true }) ?? []) animation.finish();

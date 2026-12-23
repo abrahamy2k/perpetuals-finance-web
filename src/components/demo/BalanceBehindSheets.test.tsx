@@ -115,7 +115,7 @@ describe("Send while the balance moves", () => {
     pass(20);
     expect(sheet().queryByRole("button", { name: /^Send \$/ })).toBeNull();
     expect(sheet().getByText("$1,879.96 available")).toBeTruthy();
-    expect(sheet().getByText(/^You can send up to \$1,878\.96\./)).toBeTruthy();
+    expect(sheet().getByText(/^You can send up to \$1,878\.96, plus/)).toBeTruthy();
     // The new most goes through, with the address kept.
     press("Max");
     press("Continue");
@@ -140,7 +140,7 @@ describe("Send while the balance moves", () => {
     rerender(at(exact("200.00")));
     wait(1200);
     expect(sent).toHaveLength(0);
-    expect(sheet().getByText(/^You can send up to \$199\.00\./)).toBeTruthy();
+    expect(sheet().getByText(/^You can send up to \$199\.00, plus/)).toBeTruthy();
   });
 
   it("two changes before the next frame both count: funds that clear as a send goes out", () => {

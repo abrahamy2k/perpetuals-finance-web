@@ -166,7 +166,7 @@ describe("events while away", () => {
     expect(row?.querySelector("span[aria-hidden='true']")?.textContent).toBe("DOGE liquidated · margin lost");
     expect(document.querySelector(".demo-banner")).toBeNull();
     tap("View");
-    expect(screen.getByText(/was liquidated at \$0\.2118/)).toBeTruthy();
+    expect(screen.getByText(/^Liquidated at \$0\.2118/)).toBeTruthy();
   });
 
   it("anywhere else a bottom banner holds until it is tapped", () => {
@@ -289,7 +289,9 @@ describe("a position that ends under its open sheet", () => {
     expect(dialog()).toBeNull();
     tap("Back");
     tap(/DOGE-USD/);
-    expect(screen.getByText("Recent activity")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Auto close" })).toBeTruthy();
+    // It has no activity of its own yet, so it does not say that it has none.
+    expect(screen.queryByText("Recent activity")).toBeNull();
     expect(dialog()).toBeNull();
   });
 
@@ -299,7 +301,9 @@ describe("a position that ends under its open sheet", () => {
     tap(/DOGE-USD/);
     tap("Close");
     for (let i = 0; i < 6; i += 1) wait(1000);
-    tap("Browse markets");
+    expect(screen.queryByRole("button", { name: "Browse markets" })).toBeNull();
+    tap("Done");
+    tap("Markets");
     fireEvent.click(screen.getAllByRole("button", { name: /^ETH/ })[0]!);
     wait(600);
     tap(/ETH-USD.*to liquidation/);
@@ -526,7 +530,7 @@ describe("pending writes", () => {
     expect(screen.getByText("Limit long placed")).toBeTruthy();
     tap("Done");
     tap("Positions");
-    expect(screen.getByText("Opens at $180.00 · Margin $70.00")).toBeTruthy();
+    expect(screen.getByText("At $180.00 · Margin $70.00")).toBeTruthy();
     tap("Wallet");
     expect(screen.getAllByText("$1,880.14").length).toBeGreaterThan(0);
     expect(screen.getByText("Reserved for orders")).toBeTruthy();
@@ -550,10 +554,10 @@ describe("pending writes", () => {
     tap("Close");
     tap("Close 50%");
     wait(1200);
-    expect(screen.getByText("You can close this. The position shows Pending until it clears.")).toBeTruthy();
+    expect(screen.getByText("No answer yet. It may have closed. You can leave this screen.")).toBeTruthy();
     fireEvent.click(within(document.querySelector("dialog[open]") as HTMLElement).getByRole("button", { name: "Cancel" }));
     wait(600);
-    expect(screen.getByText("Checking your close. Changes to this position are paused until it clears.")).toBeTruthy();
+    expect(screen.getByText("Checking your close. Changes are paused.")).toBeTruthy();
     const footer = document.querySelector("footer");
     expect(within(footer as HTMLElement).getAllByRole("button").every((b) => b.getAttribute("aria-disabled") === "true")).toBe(true);
     tap("Back");
@@ -589,7 +593,7 @@ describe("pending writes", () => {
     tap("$500");
     tap("Add $500");
     wait(1000);
-    expect(screen.getByText("We could not confirm this. The funds may have been added. Checking your balance.")).toBeTruthy();
+    expect(screen.getByText("No answer yet. It may have been added. Follow it in Wallet.")).toBeTruthy();
     tap("View wallet");
     expect(screen.getByText("Adding USDC")).toBeTruthy();
     wait(8000);
@@ -635,7 +639,7 @@ describe("Review while the ticket behind it changes", () => {
     expect((screen.getByRole("button", { name: "Open long · $70" }) as HTMLButtonElement).disabled).toBe(false);
     wait(20_000);
     const dialog = document.querySelector("dialog[open]") as HTMLElement;
-    expect(within(dialog).getByText("Set it above the current price, $191.00. Edit Auto close.")).toBeTruthy();
+    expect(within(dialog).getByText("Set the take profit above the current price, $191.00. Edit Auto close.")).toBeTruthy();
     expect((within(dialog).getByRole("button", { name: "Accept new price" }) as HTMLButtonElement).disabled).toBe(true);
   });
 });

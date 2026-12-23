@@ -32,7 +32,7 @@ export function holdFor(tone: Confirmation["tone"]): number | undefined {
   return tone === "outcome" ? 6000 : BANNER_HOLD_MS;
 }
 
-const GLYPH: Record<NonNullable<Confirmation["tone"]>, string> = {
+export const NOTICE_GLYPH: Record<NonNullable<Confirmation["tone"]>, string> = {
   confirmation: "/app/icons/ui/circle-check.svg",
   event: "/app/icons/ui/circle-check.svg",
   outcome: "/app/icons/ui/info-circle.svg",
@@ -163,7 +163,7 @@ export function ConfirmationBanner({
           className="demo-banner demo-banner-surface pointer-events-auto relative flex min-h-44 w-full max-w-[370px] items-center gap-8 rounded-[22px] px-16 py-10 text-left text-text-primary"
         >
           <Glyph
-            icon={GLYPH[confirmation.tone ?? "confirmation"]}
+            icon={NOTICE_GLYPH[confirmation.tone ?? "confirmation"]}
             size={16}
             className={`shrink-0 ${confirmation.tone === "liquidated" ? "text-risk-danger" : ""}`}
           />

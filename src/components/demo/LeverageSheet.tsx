@@ -1,6 +1,7 @@
 "use client";
 
 import { openSheet } from "./Sheet";
+import { sheetsChanged } from "./sheetStack";
 import { meterAxes } from "@/core/meterStyle";
 import type { KeyboardEvent, PointerEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -39,6 +40,8 @@ export interface LeverageSheetProps {
  */
 export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLabel, onDone, onChange, onClose }: LeverageSheetProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // Taken away with its screen, it does not close: it says that it has gone.
+  useEffect(() => () => sheetsChanged(), []);
 
   useEffect(() => {
     const element = dialog.current;

@@ -68,6 +68,12 @@ export function resultAt(value: Decimal, basis: AutoCloseBasis): string | undefi
   return `${signedDollars(pnl)} before fees`;
 }
 
+/** The same where neither field is beside it, on the ticket and on Review: it names which of the two is wrong. */
+export function autoCloseNotice(issue: TicketIssue, basis: AutoCloseBasis, isLimit = false): string | undefined {
+  const side = issue.type === "takeProfitWrongSide" ? "take profit" : "stop loss";
+  return autoCloseMessage(issue, basis, isLimit)?.replace(/^Set it/, `Set the ${side}`).replace("where it is", "where the position is");
+}
+
 /**
  * The message for an Auto close issue: where the price has to be. A limit ticket is checked against its limit price,
  * so the message names that price instead of the current one.

@@ -10,7 +10,8 @@ import { Dock } from "./Dock";
 import { Glyph } from "./Glyph";
 import { RecentAndMovers, asNow, searchMarkets } from "./MarketPicker";
 import { ScreenTitle, TitleBand } from "./ScreenTitle";
-import { FeedErrorNote, StaleNote } from "./StaleNote";
+import type { FeedStatus } from "./StaleNote";
+import { FeedNote } from "./StaleNote";
 
 type Filter = "gainers" | "losers" | "highest";
 
@@ -54,14 +55,12 @@ export interface MarketsScreenProps {
   readonly onOpenMarket: (symbol: string) => void;
   readonly onTab: (tab: Tab) => void;
   readonly onNewTrade: () => void;
-  readonly feedError: boolean;
-  readonly stale: boolean;
-  readonly onRetry: () => void;
+  readonly status: FeedStatus | undefined;
   readonly now: number;
 }
 
 /** Markets: search, Gainers, Losers and leverage filters, every market. */
-export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket, onTab, onNewTrade, feedError, stale, onRetry, now }: MarketsScreenProps) {
+export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket, onTab, onNewTrade, status, now }: MarketsScreenProps) {
   const [query, setQuery] = useState("");
   const [filters, setFilters] = useState<ReadonlySet<Filter>>(new Set());
   // Search: focusing the field gives the screen to Recent and Top movers, then to the results, with Cancel.
@@ -94,11 +93,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
       <TitleBand title="Markets" quiet={searching} />
       <main id="main" className="flex flex-1 flex-col gap-16 px-16 pt-[68px] pb-[136px]">
         <ScreenTitle quiet={searching}>Markets</ScreenTitle>
-        {feedError ? (
-          <FeedErrorNote onRetry={onRetry} />
-        ) : stale ? (
-          <StaleNote now={now} />
-        ) : null}
+        <FeedNote status={status} now={now} />
         <div className="flex items-center gap-12">
           <label className="demo-field-input flex h-44 min-w-0 flex-1 items-center gap-8 rounded-full px-16 focus-within:outline-2 focus-within:outline-brand-accent">
             <Glyph icon="/app/icons/ui/search.svg" size={18} className="text-text-secondary" />
@@ -171,7 +166,7 @@ export function MarketsScreen({ markets, ranking = markets, recent, onOpenMarket
               }}
               className="type-brand-link min-h-44 px-8 text-brand-accent-soft"
             >
-              Clear filters
+              {query.trim() !== "" && active.length === 0 ? "Clear search" : "Clear filters"}
             </button>
           </div>
         ) : (

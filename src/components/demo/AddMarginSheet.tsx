@@ -181,8 +181,8 @@ function AddMarginForm({
     else if (size && size.type === "aboveSize")
       note = `You can add up to ${dollars(size.maximum)}.`;
   }
-  if (write.phase === "rejected") note = "Not added. Nothing was charged. Try again.";
-  if (write.phase === "unknown") note = "We could not confirm this change. It may have gone through. Checking your position.";
+  if (write.phase === "rejected") note = "Not added. Nothing was charged.";
+  if (write.phase === "unknown") note = "No answer yet. It may have been added. You can leave this screen.";
 
   const valid = state.type === "valid";
   const after = state.type === "valid" ? state.after : undefined;
@@ -275,9 +275,6 @@ function AddMarginForm({
             <div className="demo-row-in pt-16">
               <InlineNote>{note}</InlineNote>
             </div>
-          ) : null}
-          {write.phase === "unknown" && onUnknown ? (
-            <p className="demo-row-in type-wide-caption pt-16 text-center text-text-secondary">You can close this. The position shows Pending until it clears.</p>
           ) : null}
           {stale && !busy ? (
             <div className="demo-row-in pt-16">

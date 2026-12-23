@@ -34,11 +34,14 @@ export function normaliseAddress(text: string): string {
 
 export type SendAddressCheck = "empty" | "invalid" | "valid";
 
-/** A 20 byte hex address with the 0x prefix. Arbitrum uses Ethereum's address format. */
+/** Nobody holds it: what goes there is gone. */
+const ZERO_ADDRESS = `0x${"0".repeat(40)}`;
+
+/** A 20 byte hex address with the 0x prefix, and not the zero one. Arbitrum uses Ethereum's address format. */
 export function checkSendAddress(text: string): SendAddressCheck {
   const address = normaliseAddress(text);
   if (address === "") return "empty";
-  return ADDRESS.test(address) ? "valid" : "invalid";
+  return ADDRESS.test(address) && address.toLowerCase() !== ZERO_ADDRESS ? "valid" : "invalid";
 }
 
 /** `0x8f3C…A91e`: the prefix and four characters, an ellipsis, the last four. */

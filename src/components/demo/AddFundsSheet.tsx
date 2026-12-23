@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { AddFundsOutcome } from "@/core/addFunds";
-import { ADD_FUNDS_PRESETS, AVAILABLE_CAP, checkAddFunds } from "@/core/addFunds";
+import { ADD_FUNDS_PRESETS, checkAddFunds } from "@/core/addFunds";
 import type { Decimal } from "@/core/decimal";
 import { dollars } from "@/core/format";
 import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, useSending } from "./Sheet";
@@ -87,7 +87,7 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onView
             {amount === undefined ? "$0" : wholeDollars(amount)}
           </p>
           <p className="type-wide-caption text-text-secondary">
-            {check?.type === "valid" ? `Available after adding ${dollars(check.availableAfter)}` : `${dollars(available)} available`}
+            {check?.type === "valid" ? `${dollars(check.availableAfter)} available after` : `${dollars(available)} available`}
           </p>
         </div>
         <div role="group" aria-label="Amount" className="flex justify-center gap-8">
@@ -111,13 +111,12 @@ function AddFundsBody({ available, outcome, onFailed, onAdded, onUnknown, onView
           })}
         </div>
         {check?.type === "limitReached" ? (
-          <InlineNote>{`Available can be at most ${dollars(AVAILABLE_CAP)}. You can add up to ${dollars(check.room)}.`}</InlineNote>
+          <InlineNote>{`You can add up to ${dollars(check.room)}.`}</InlineNote>
         ) : null}
-        {phase === "failed" ? <InlineNote>Not added. Nothing was charged. Try again.</InlineNote> : null}
+        {phase === "failed" ? <InlineNote>Not added. Nothing was charged.</InlineNote> : null}
         {phase === "unknown" ? (
           <>
-            <InlineNote>We could not confirm this. The funds may have been added. Checking your balance.</InlineNote>
-            <p className="type-wide-caption -mt-12 text-center text-text-secondary">You can close this. It stays in Wallet as Pending until it clears.</p>
+            <InlineNote>No answer yet. It may have been added. Follow it in Wallet.</InlineNote>
             <PrimaryButton onClick={onViewWallet ?? onClose}>{onViewWallet ? "View wallet" : "Done"}</PrimaryButton>
           </>
         ) : null}

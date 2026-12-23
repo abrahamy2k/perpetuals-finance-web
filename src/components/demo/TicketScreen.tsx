@@ -1,13 +1,13 @@
 "use client";
 
-import { availableNote, limitPassedText, secondPositionNotice } from "@/core/copy";
+import { availableNote, limitPassedText, rowStateLabel, secondPositionNotice } from "@/core/copy";
 import type { PendingOutcome, PendingWrite } from "@/core/pending";
 import { duplicateCheck, duplicateNotice } from "@/core/pending";
 import { switchSide } from "@/core/ticketSide";
 import type { KeyboardEvent } from "react";
 import { useState } from "react";
 import * as AmountInput from "@/core/amountInput";
-import { autoCloseMessage } from "@/core/autoCloseForm";
+import { autoCloseNotice } from "@/core/autoCloseForm";
 import type { AmountKey } from "@/core/amountInput";
 import type { Decimal } from "@/core/decimal";
 import { ZERO, cents } from "@/core/decimal";
@@ -24,6 +24,7 @@ import { Keypad, keypadKey } from "./Keypad";
 import { AutoCloseSheet } from "./AutoCloseSheet";
 import { LeverageSheet } from "./LeverageSheet";
 import { ReviewSheet } from "./ReviewSheet";
+import { TRADING_PAUSED } from "./StaleNote";
 import { useTyping } from "./useTyping";
 import { DangerGlyph, InlineNote, PrimaryButton } from "./Sheet";
 
@@ -92,11 +93,9 @@ function noteFor(
     };
   if (autoCloseNote) return { tone: "neutral" as const, text: `${autoCloseNote} Edit Auto close.` };
   if (!preview || preview.assessment.state === "safe") return undefined;
-  const move = direction === "long" ? "drop" : "rise";
-  const base = `At ${preview.leverage}X, a ${riskPercent(preview.distanceToLiquidation)} ${move} liquidates this position.`;
   return preview.assessment.state === "danger"
-    ? { tone: "danger" as const, text: `${base} It opens in Danger.` }
-    : { tone: "neutral" as const, text: base };
+    ? { tone: "danger" as const, text: `Opens in Danger. A ${riskPercent(preview.distanceToLiquidation)} ${direction === "long" ? "drop" : "rise"} liquidates it.` }
+    : { tone: "neutral" as const, text: rowStateLabel(preview.assessment) ?? "" };
 }
 
 /**
@@ -189,7 +188,7 @@ export function TicketScreen({
   const autoCloseIssue = issues.find((issue) => issue.type === "takeProfitWrongSide" || issue.type.startsWith("stopLoss"));
   const autoCloseNote =
     autoCloseIssue && basisPreview
-      ? autoCloseMessage(
+      ? autoCloseNotice(
           autoCloseIssue,
           { direction, referencePrice: reference, leverage: shownLeverage, liquidationPrice: basisPreview.liquidationPrice },
           isLimit,
@@ -487,7 +486,7 @@ export function TicketScreen({
         </div>
 
         <div data-banner-anchor className="demo-input-panel sticky bottom-0 flex flex-col gap-24 px-16 pt-24 pb-24">
-          {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">Prices delayed. Trading resumes when prices update.</p> : null}
+          {stale ? <p className="type-wide-caption -mb-12 text-center text-text-secondary">{TRADING_PAUSED}</p> : null}
           {aboveAvailable && !limitPassed ? (
             <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
           ) : (

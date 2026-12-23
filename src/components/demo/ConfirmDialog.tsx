@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { raised } from "./sheetStack";
+import { raised, sheetsChanged } from "./sheetStack";
 
 /**
  * Dialog / Confirm: an opaque `bg/sheet` card over the scrim, so
@@ -28,6 +28,8 @@ export function ConfirmDialog({
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const keep = useRef<HTMLButtonElement>(null);
+  // Taken away with its screen, it does not close: it says that it has gone.
+  useEffect(() => () => sheetsChanged(), []);
 
   useEffect(() => {
     const element = dialog.current;

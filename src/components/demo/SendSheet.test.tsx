@@ -76,7 +76,7 @@ describe("Send USDC sheet", () => {
     type("4");
     expect(note()).toBe("The smallest send is $5.00.");
     type("2500");
-    expect(note()).toContain("You can send up to $1,949.14.");
+    expect(note()).toContain("You can send up to $1,949.14, plus a $1.00 network fee.");
     expect(continueButton().hasAttribute("disabled")).toBe(true);
     for (let i = 0; i < 5; i += 1) fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     type("250");
@@ -90,7 +90,7 @@ describe("Send USDC sheet", () => {
     fireEvent.click(max);
     expect(max.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByLabelText("Amount $1,949.14")).toBeTruthy();
-    expect(note()).toBe("$1.00 network fee comes out of your available balance.");
+    expect(note()).toBe("Plus a $1.00 network fee.");
   });
 
   it("checks the address before review", () => {
@@ -99,10 +99,12 @@ describe("Send USDC sheet", () => {
     fireEvent.click(continueButton());
     const field = screen.getByLabelText(/address$/);
     fireEvent.change(field, { target: { value: "0x123" } });
-    expect(screen.getByText("This is not a valid Arbitrum address. Check it and paste it again.")).toBeTruthy();
+    expect(screen.getByText("Not a valid Arbitrum address.")).toBeTruthy();
     expect(continueButton().hasAttribute("disabled")).toBe(true);
+    fireEvent.change(field, { target: { value: `0x${"0".repeat(40)}` } });
+    expect(screen.getByText("Not a valid Arbitrum address.")).toBeTruthy();
     fireEvent.change(field, { target: { value: ADDRESS } });
-    expect(screen.getByText("Valid Arbitrum address")).toBeTruthy();
+    expect(screen.getByText("Valid address").className).toBe("sr-only");
     expect(continueButton().hasAttribute("disabled")).toBe(false);
   });
 
@@ -111,7 +113,7 @@ describe("Send USDC sheet", () => {
     const { sent } = setup();
     toReview();
     expect(screen.getByText("$251.00")).toBeTruthy();
-    expect(screen.getByText("0x8f3C…A91e")).toBeTruthy();
+    expect(screen.getByText(ADDRESS)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Send $250" }));
     expect(screen.getByRole("button", { name: "Sending…" }).hasAttribute("disabled")).toBe(true);
     act(() => vi.advanceTimersByTime(1200));
@@ -140,7 +142,7 @@ describe("Send USDC sheet", () => {
     toReview();
     fireEvent.click(screen.getByRole("button", { name: "Send $250" }));
     act(() => vi.advanceTimersByTime(1200));
-    expect(screen.getByText("We could not confirm this send")).toBeTruthy();
+    expect(screen.getByText("No answer yet")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
     expect(sent).toHaveLength(0);
     fireEvent.click(screen.getByRole("button", { name: "Done" }));

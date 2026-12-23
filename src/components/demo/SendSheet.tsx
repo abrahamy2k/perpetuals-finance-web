@@ -48,10 +48,12 @@ export interface SendSheetProps {
   /** Sends still being checked: the same amount to the same address is blocked. */
   readonly pendingWrites?: readonly PendingWrite[] | undefined;
   readonly onViewWallet?: (() => void) | undefined;
+  /** Opens Add funds over this sheet, when there is nothing to send. */
+  readonly onAddFunds?: (() => void) | undefined;
 }
 
 /** Send USDC: amount, address, review, then one of four outcomes. */
-export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites, onViewWallet }: SendSheetProps) {
+export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites, onViewWallet, onAddFunds }: SendSheetProps) {
   return (
     <SheetDialog open={open} labelledBy="send-title" onClose={onClose}>
       <SendFlow
@@ -63,16 +65,16 @@ export function SendSheet({ open, available, outcome, onClose, onSent, onNotSent
         onUnknown={onUnknown}
         pendingWrites={pendingWrites}
         onViewWallet={onViewWallet}
+        onAddFunds={onAddFunds}
       />
     </SheetDialog>
   );
 }
 
-function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites = [], onViewWallet }: Omit<SendSheetProps, "open">) {
+function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, pendingWrites = [], onViewWallet, onAddFunds }: Omit<SendSheetProps, "open">) {
   const [step, setStep] = useState<Step>("amount");
   const [amount, setAmount] = useState(() => AmountInput.amountInput());
   const [address, setAddress] = useState("");
-  const [fullAddress, setFullAddress] = useState(false);
   const [attempt, setAttempt] = useState(0);
   // The balance as it is now: a limit can fill, or a late write clear, while this is open.
   const latest = useRef(available);
@@ -140,7 +142,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
       <Outcome
         icon={step === "notSent" ? "/app/icons/ui/wifi-off.svg" : "/app/icons/ui/info-circle.svg"}
         title="Not sent"
-        body={step === "notSent" ? "Nothing was charged. Check your connection." : "Nothing was charged. The network did not accept this send."}
+        body={step === "notSent" ? "Nothing was charged. Check your connection." : "The network did not accept it. Nothing was charged."}
         primary={{
           label: "Try again",
           onClick: () => {
@@ -157,12 +159,8 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
     return (
       <Outcome
         icon="/app/icons/ui/clock.svg"
-        title="We could not confirm this send"
-        body={
-          onUnknown
-            ? "It may have gone through. Checking your balance. You can close this. It stays in Wallet as Pending until it clears."
-            : "It may have gone through. Checking your balance; this continues in Wallet."
-        }
+        title="No answer yet"
+        body="It may have been sent. Follow it in Wallet."
         primary={{ label: onViewWallet ? "View wallet" : "Done", onClick: onViewWallet ?? onClose }}
       />
     );
@@ -188,11 +186,18 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
             <Glyph icon="/app/icons/ui/x.svg" size={20} />
           </button>
           <h2 id="send-title" className="type-title-sheet">
-            {step === "amount" || step === "address" ? "Send USDC" : "Review send"}
+            {step === "amount" || step === "address" ? "Send USDC" : "Review"}
           </h2>
         </header>
 
-        {step === "amount" ? (
+        {step === "amount" && maximum.isZero() && onAddFunds ? (
+          <div className="flex flex-col gap-24">
+            <p role="status" className="type-body-default py-24 text-center text-text-secondary">
+              Nothing available to send.
+            </p>
+            <PrimaryButton onClick={onAddFunds}>Add funds</PrimaryButton>
+          </div>
+        ) : step === "amount" ? (
           <div className="flex flex-col gap-24">
             <div className="flex flex-col items-center gap-4">
               <output aria-live="polite" aria-label={`Amount ${AmountInput.display(amount)}`} className="type-wide-balance text-text-primary">
@@ -213,8 +218,8 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
             {amountCheck === "aboveAvailable" || isMax ? (
               <InlineNote>
               {amountCheck === "aboveAvailable"
-                ? `You can send up to ${dollars(maximum)}. The ${dollars(SEND_NETWORK_FEE)} network fee comes out of your available balance.`
-                : `${dollars(SEND_NETWORK_FEE)} network fee comes out of your available balance.`}
+                ? `You can send up to ${dollars(maximum)}, plus a ${dollars(SEND_NETWORK_FEE)} network fee.`
+                : `Plus a ${dollars(SEND_NETWORK_FEE)} network fee.`}
               </InlineNote>
             ) : null}
             {amountCheck === "belowMinimum" ? <InlineNote>{`The smallest send is ${dollars(SEND_MINIMUM)}.`}</InlineNote> : null}
@@ -228,11 +233,11 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
         {step === "address" && review ? (
           <div className="flex flex-col gap-16">
             <p className="type-wide-caption text-center text-text-secondary">
-              {dollars(review.amount)} · {SEND_NETWORK}
+              {dollars(review.amount)}
             </p>
             <div className="flex flex-col gap-8">
               <label htmlFor="send-address" className="type-wide-caption text-text-secondary">
-                To · {SEND_NETWORK} address
+                Arbitrum address
               </label>
               <textarea
                 id="send-address"
@@ -247,18 +252,20 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
                 aria-describedby="send-address-status"
                 className="type-body-default demo-field-input min-h-[60px] resize-none rounded-[16px] px-16 py-12 break-all text-text-primary placeholder:text-text-muted"
               />
-              <p id="send-address-status" aria-live="polite" className={`type-wide-caption ${addressCheck === "invalid" ? "text-text-loss" : "text-text-secondary"}`}>
+              <p id="send-address-status" aria-live="polite" className={`type-wide-caption empty:hidden ${addressCheck === "invalid" ? "text-text-loss" : "text-text-secondary"}`}>
                 {addressCheck === "invalid"
-                  ? "This is not a valid Arbitrum address. Check it and paste it again."
-                  : addressCheck === "valid"
-                    ? "Valid Arbitrum address"
-                    : ""}
+                  ? "Not a valid Arbitrum address."
+                  : addressCheck === "valid" ? (
+                      // Its absence says it to the eye; it is still said to a screen reader.
+                      <span className="sr-only">Valid address</span>
+                    ) : (
+                      ""
+                    )}
               </p>
             </div>
-            <PasteButton onPaste={setAddress} label={addressCheck === "empty" ? "Paste" : "Paste a different address"} />
+            <PasteButton onPaste={setAddress} />
             <p className="type-wide-caption demo-note rounded-[16px] px-16 py-12 text-text-secondary">
-              Arbitrum is the network this USDC moves on. Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot
-              be reversed.
+              Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot be reversed.
             </p>
             {duplicate ? (
               <p role="status" className="type-wide-caption demo-note rounded-[16px] px-16 py-12 text-text-secondary">
@@ -278,26 +285,14 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
               <p className="type-wide-caption text-text-secondary">{SEND_NETWORK}</p>
             </div>
             <dl className="demo-note flex flex-col gap-12 rounded-[16px] px-16 py-16">
-              <Row term="Amount" detail={dollars(review.amount)} />
               <Row term="Network fee" detail={dollars(review.fee)} />
               <div className="flex items-start justify-between gap-16">
                 <dt className="type-wide-label text-text-secondary">To</dt>
-                <dd className="min-w-0">
-                  <button
-                    type="button"
-                    aria-expanded={fullAddress}
-                    aria-label={fullAddress ? "Address, showing in full" : `Address ${shortAddress(address)}, show in full`}
-                    onClick={() => setFullAddress((shown) => !shown)}
-                    className="type-wide-label text-right break-all text-text-primary"
-                  >
-                    {fullAddress ? normaliseAddress(address) : shortAddress(address)}
-                  </button>
-                </dd>
+                {/* Whole: it is what the person checks, and it cannot be reversed. */}
+                <dd className="type-wide-label min-w-0 text-right break-all text-text-primary">{normaliseAddress(address)}</dd>
               </div>
-              <Row term="Network" detail={SEND_NETWORK} />
               <Row term="Total" detail={dollars(review.total)} />
             </dl>
-            {fullAddress ? null : <p className="type-wide-caption text-center text-text-secondary">Tap the address to see it in full.</p>}
             <PrimaryButton
               disabled={step === "sending"}
               busy={step === "sending"}
@@ -312,7 +307,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
   );
 }
 
-function PasteButton({ onPaste, label }: { readonly onPaste: (text: string) => void; readonly label: string }) {
+function PasteButton({ onPaste }: { readonly onPaste: (text: string) => void }) {
   const [refused, setRefused] = useState(false);
   async function paste() {
     try {
@@ -325,7 +320,7 @@ function PasteButton({ onPaste, label }: { readonly onPaste: (text: string) => v
   return (
     <div className="flex flex-col gap-4">
       <button type="button" onClick={paste} className="demo-glass type-brand-button h-48 rounded-full text-text-primary">
-        {label}
+        Paste
       </button>
       {refused ? (
         <p role="status" className="type-wide-caption text-text-secondary">

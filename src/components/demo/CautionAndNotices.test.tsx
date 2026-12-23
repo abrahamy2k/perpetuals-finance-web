@@ -86,7 +86,7 @@ function renderPositions(props: Partial<Parameters<typeof PositionsScreen>[0]> =
       onCancelOrder={onCancelOrder}
       onTab={() => {}}
       onNewTrade={() => {}}
-      stale={false}
+      status={undefined}
       {...props}
     />,
   );
@@ -165,11 +165,9 @@ describe("Caution label with its threshold", () => {
         onAddMargin={() => {}}
         onClose={() => {}}
         onEditAutoClose={() => {}}
-        onBrowseMarkets={() => {}}
         chart={{ status: "ready", points: { minute: [], hour: [], day: [] }, high24h: undefined }}
         onRetryChart={() => {}}
-        stale={false}
-        lastUpdate={undefined}
+        status={undefined}
       />,
     );
     const card = screen.getByRole("region", { name: "Distance to liquidation" });
@@ -378,21 +376,21 @@ describe("Close sheet money back", () => {
 describe("Send: one Arbitrum line, and the sent amount leads", () => {
   const ADDRESS = "0x8f3C2b7E41d09A6c5B1e2F7D3a4C9e0B5d6aA91e";
 
-  it("states the network once before the send, hides the hint once the address is open, and leads with the sent amount", () => {
+  it("says what the address must accept, reviews the whole address, and leads with the sent amount", () => {
     vi.useFakeTimers();
     render(<SendSheet open available={DEMO_AVAILABLE} outcome="sent" onClose={() => {}} onSent={() => {}} />);
     keys("250");
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
     expect(
       screen.getByText(
-        "Arbitrum is the network this USDC moves on. Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot be reversed.",
+        "Send only to an address that accepts USDC on Arbitrum, or the funds can be lost. Sends cannot be reversed.",
       ),
     ).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/address$/), { target: { value: ADDRESS } });
     fireEvent.click(screen.getByRole("button", { name: "Continue" }));
-    expect(screen.getByText("Tap the address to see it in full.")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: /show in full/ }));
-    expect(screen.queryByText("Tap the address to see it in full.")).toBeNull();
+    expect(screen.getByRole("heading", { name: "Review" })).toBeTruthy();
+    expect(screen.getByText(ADDRESS)).toBeTruthy();
+    expect(screen.queryByText(/^Tap the address|^Amount$/)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Send $250" }));
     act(() => vi.advanceTimersByTime(3000));
     const heading = screen.getByRole("heading", { name: "$250.00 sent" });

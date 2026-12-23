@@ -91,7 +91,7 @@ describe("on the detail", () => {
     tap("Positions");
     tap(/^DOGE-USD/);
     wait(4000);
-    expect(main()?.textContent).toContain("was liquidated at");
+    expect(main()?.textContent).toContain("Liquidated at");
     expect(document.querySelector("[data-ending], main.demo-row-in")).toBeNull();
     tap("Done");
     expect(symbols()).toEqual(["ETH", "SOL"]);

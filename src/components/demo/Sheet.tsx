@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Glyph } from "./Glyph";
 import { reducedMotion } from "./motion";
-import { raised, sheetsChanged } from "./sheetStack";
+import { hush, raised, sheetsChanged } from "./sheetStack";
 import { usePress } from "./usePress";
 
 /** Whether the last thing the person used was the keyboard: what decides if an opening sheet shows a focus ring. */
@@ -50,8 +50,13 @@ export function useLeave(onClose: () => void): () => void {
 export function useSending(sending: boolean, onClose: () => void): () => void {
   const lock = useContext(SheetLock);
   useLayoutEffect(() => {
-    lock.set(sending);
-    return () => lock.set(false);
+    if (!sending) return undefined;
+    lock.set(true);
+    const release = hush();
+    return () => {
+      lock.set(false);
+      release();
+    };
   }, [lock, sending]);
   return useLeave(onClose);
 }
@@ -85,6 +90,8 @@ export function SheetDialog({
   }));
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
+  // Taken away with its screen, it does not close: it says that it has gone.
+  useEffect(() => () => sheetsChanged(), []);
 
   useEffect(() => {
     const element = dialog.current;
@@ -99,12 +106,14 @@ export function SheetDialog({
       if (element.open) element.close();
       setMounted(false);
     };
+    if (element.open) {
+      element.dataset.leaving = "true";
+      sheetsChanged();
+    }
     if (!element.open || reducedMotion()) {
       const frame = requestAnimationFrame(finish);
       return () => cancelAnimationFrame(frame);
     }
-    element.dataset.leaving = "true";
-    sheetsChanged();
     const timer = window.setTimeout(finish, EXIT_MS);
     return () => window.clearTimeout(timer);
   }, [open]);
@@ -187,7 +196,7 @@ export function DangerGlyph({ className = "mt-2 shrink-0" }: { readonly classNam
   );
 }
 
-export const STALE_WRITES = "Prices delayed. Trading resumes when prices update.";
+export const STALE_WRITES = "Prices delayed. Trading is paused.";
 
 /** Under a sheet's primary while the market is Stale. */
 export function StaleWrites() {

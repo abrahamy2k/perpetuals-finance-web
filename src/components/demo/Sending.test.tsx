@@ -141,11 +141,11 @@ describe("the answer", () => {
     wait(8000);
     tap("Done");
     wait(600);
-    // The position that was already open ends first, at its stop loss.
-    expect(bannerText()).toMatch(/^SOL stop loss filled at \$173\.28\./);
+    // The liquidation goes before the stop loss of the position that was already open.
+    expect(bannerText()).toMatch(/^SOL long liquidated at \$150\.\d\d\. Its margin is lost\.$/);
     tap("Dismiss");
     wait(200);
-    expect(bannerText()).toMatch(/^SOL long liquidated at \$150\.\d\d\. Its margin is lost\.$/);
+    expect(bannerText()).toMatch(/^SOL stop loss filled at \$173\.28\./);
     expect(screen.getByText(/^3 open|^2 open/)).toBeTruthy();
   });
 

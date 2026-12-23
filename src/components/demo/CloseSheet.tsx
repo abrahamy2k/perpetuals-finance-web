@@ -85,17 +85,16 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
   const root = useTyping<HTMLElement>(press, (text) => AmountInput.paste(amount, text).accepted && type((current) => AmountInput.paste(current, text).state));
 
   const smallestShare = CLOSE_SHARES.find((s) => canClose(margin, s, rules));
-  const minimumNote =
-    smallestShare && !smallestShare.equals(CLOSE_SHARES[0] ?? ONE)
-      ? `Closing ${fixed((CLOSE_SHARES[0] ?? ONE).times(100), 0, false)}% leaves less than ${dollars(rules.minimumMargin)}.`
-      : undefined;
+  const leaveAtLeast = `Leave at least ${dollars(rules.minimumMargin)} of margin, or close 100%.`;
+  // Said before anything is typed too, when a part that has a chip would leave too little.
+  const chipsOff = smallestShare !== undefined && !smallestShare.equals(CLOSE_SHARES[0] ?? ONE);
 
   let note: string | undefined;
-  if (write.phase === "rejected") note = `Not closed. Your position is unchanged. ${base} moved more than 0.5% before it filled.`;
-  else if (write.phase === "unknown") note = "We could not confirm this close. It may have gone through. Checking your position.";
-  else if (overSize) note = `You can close up to ${dollars(size)}, the whole position.`;
-  else if (tooSmallLeft) note = `What stays open must keep at least ${dollars(rules.minimumMargin)} of margin. Close all of it or less.`;
-  else if (minimumNote) note = minimumNote;
+  if (write.phase === "rejected") note = `Not closed. ${base} moved more than 0.5%.`;
+  else if (write.phase === "unknown") note = "No answer yet. It may have closed. You can leave this screen.";
+  else if (overSize) note = `You can close up to ${dollars(size)}.`;
+  else if (tooSmallLeft) note = leaveAtLeast;
+  else if (chipsOff) note = leaveAtLeast;
 
   // The one result after fees (gross minus both fees), as the history and the summary say it.
   const result = estimate.resultAfterFees;
@@ -143,13 +142,10 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
           <Row term="Fees, open and close" detail={dollars(estimate.feesInResult)} />
           {estimate.share.lessThan(1) ? <Row term="Left open" detail={`${dollars(estimate.remaining.margin)} margin`} /> : null}
           {estimate.share.lessThan(1) ? (
-            <Row term="Liquidation price" detail={`${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}, unchanged`} />
+            <Row term="Liquidation price" detail={`Still ${liquidationPrice(snapshot.liquidationPrice, snapshot.position.direction)}`} />
           ) : null}
         </dl>
         {note ? <InlineNote>{note}</InlineNote> : null}
-        {write.phase === "unknown" && onUnknown ? (
-          <p className="type-wide-caption text-center text-text-secondary">You can close this. The position shows Pending until it clears.</p>
-        ) : null}
         {stale && !busy ? <StaleWrites /> : null}
         {/* The action and its share, nothing else: the result is in the rows above. */}
         <PrimaryButton disabled={!valid || busy || stale} busy={busy} onClick={write.submit} onPressing={setPressing}>

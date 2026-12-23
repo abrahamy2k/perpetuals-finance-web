@@ -157,8 +157,7 @@ function Splash({
               <div role="alert" className="flex flex-col gap-12">
                 <p className="type-wide-label text-text-primary">Live prices did not answer.</p>
                 <p className="type-wide-caption text-text-secondary">
-                  You can try again, or open the demo with example prices from {SAVED_DAY}, moved by a script. Reload the page to come
-                  back to live prices.
+                  The example prices are from {SAVED_DAY}, moved by a script. Reload for live prices.
                 </p>
               </div>
               <div className="flex flex-col gap-8">
