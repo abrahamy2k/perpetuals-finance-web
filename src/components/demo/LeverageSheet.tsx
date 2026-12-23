@@ -14,7 +14,7 @@ import type { OrderTicket } from "@/core/ticket";
 import type { TradingRules } from "@/core/types";
 import { Glyph } from "./Glyph";
 import type { DetentSource } from "./rulerEngine";
-import { cardHeight, sheetHeight } from "./leverageLayout";
+import { LEVERAGE_LAYOUT, cardHeight, sheetHeight } from "./leverageLayout";
 import { reducedMotion, useReduceMotion } from "./motion";
 import { FLICK_GAP_MS, RulerEngine } from "./rulerEngine";
 
@@ -78,20 +78,23 @@ export function LeverageSheet({ open, ticket, margin, rules = DEMO_RULES, sizeLa
 /** The line box of the figure on a sheet. */
 const FIGURE_HEIGHT = 40;
 
-/** How much taller than the figure its line is: 0 while its two lines stand beside it. */
-function useDropped(sheet: RefObject<HTMLElement | null>): number {
-  const [dropped, setDropped] = useState(0);
+/** What the largest text adds to the sheet: to its bar, when the title goes under the button, and to the line of the figure. */
+function useAdded(sheet: RefObject<HTMLElement | null>): { readonly bar: number; readonly line: number } {
+  const [added, setAdded] = useState({ bar: 0, line: 0 });
   useLayoutEffect(() => {
-    const line = sheet.current?.querySelector<HTMLElement>("[data-reading-line]");
-    if (!line) return undefined;
-    const measure = () => setDropped(Math.max(0, line.offsetHeight - FIGURE_HEIGHT));
+    const parts = [sheet.current?.querySelector<HTMLElement>("header"), sheet.current?.querySelector<HTMLElement>("[data-reading-line]")] as const;
+    const measure = () => {
+      const bar = Math.max(0, (parts[0]?.offsetHeight ?? 0) - LEVERAGE_LAYOUT.toolbar);
+      const line = Math.max(0, (parts[1]?.offsetHeight ?? 0) - FIGURE_HEIGHT);
+      setAdded((now) => (now.bar === bar && now.line === line ? now : { bar, line }));
+    };
     measure();
     if (typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(measure);
-    observer.observe(line);
+    for (const part of parts) if (part) observer.observe(part);
     return () => observer.disconnect();
   }, [sheet]);
-  return dropped;
+  return added;
 }
 
 function LeveragePanel({
@@ -116,7 +119,7 @@ function LeveragePanel({
   const userActed = useRef(false);
   const reading = readings[leverage - 1] ?? readings[0];
   const sheet = useRef<HTMLElement>(null);
-  const dropped = useDropped(sheet);
+  const added = useAdded(sheet);
 
   useEffect(() => {
     const root = ruler.current;
@@ -179,9 +182,9 @@ function LeveragePanel({
       <section
         className="demo-leverage demo-sheet demo-glass-card demo-leverage-grow mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] shrink-0 flex-col overflow-hidden rounded-[38px] px-16 pb-24"
         ref={sheet}
-        style={{ height: sheetHeight(reading.state, dropped) }}
+        style={{ height: sheetHeight(reading.state, added.line) + added.bar }}
       >
-        <header className="relative flex h-64 shrink-0 items-center justify-center">
+        <header className="relative flex h-64 shrink-0 items-center justify-center max-[240px]:h-auto max-[240px]:justify-start max-[240px]:pt-[66px]">
           <button
             type="button"
             onClick={onClose}
@@ -196,7 +199,7 @@ function LeveragePanel({
         </header>
 
         <div className="flex shrink-0 flex-col pt-8">
-          <ReadingCard dropped={dropped} reading={reading} reduceMotion={reduceMotion} />
+          <ReadingCard dropped={added.line} reading={reading} reduceMotion={reduceMotion} />
 
           <div className="mt-16 flex h-64 flex-col items-center">
             <span className="demo-value-box block h-44 overflow-hidden">

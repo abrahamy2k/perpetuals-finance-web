@@ -13,7 +13,7 @@ import { CLOSE_SHARES, canClose, closeEstimate } from "@/core/position";
 import type { TradingRules } from "@/core/types";
 import { Keypad } from "./Keypad";
 import { fittingSize } from "./fittingSize";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill, wholeFigure } from "./Sheet";
 import { useTyping } from "./useTyping";
 import { useWrite } from "./useWrite";
 
@@ -113,7 +113,7 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
             {AmountInput.display(amount)}
           </output>
           {/* One line, always here: what comes back, or the size that bounds the amount when it is not valid. */}
-          <p className={valid ? "type-body-strong text-text-primary" : "type-wide-caption flex min-h-[22px] items-center text-text-secondary"}>
+          <p className={valid ? "type-body-strong text-center text-text-primary" : "type-wide-caption flex min-h-[22px] items-center text-text-secondary"}>
             {valid ? `Back to available ${dollars(estimate.returned)}` : `Of the ${dollars(size)} size`}
           </p>
         </div>
@@ -168,9 +168,9 @@ function CloseBody({ snapshot: latest, base, rules, answer, onAnswered, onClosed
 
 function Row({ term, detail, tone }: { readonly term: string; readonly detail: string; readonly tone?: "gain" | "loss" | undefined }) {
   return (
-    <div className="flex items-center justify-between gap-16">
+    <div className="flex flex-wrap items-center justify-between gap-x-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className={`type-wide-label text-right ${tone === "gain" ? "text-text-gain" : tone === "loss" ? "text-text-loss" : "text-text-primary"}`}>
+      <dd className={`type-wide-label text-right max-[240px]:text-left ${wholeFigure(detail)} ${tone === "gain" ? "text-text-gain" : tone === "loss" ? "text-text-loss" : "text-text-primary"}`}>
         {detail}
       </dd>
     </div>

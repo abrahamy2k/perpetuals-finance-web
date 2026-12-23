@@ -168,7 +168,8 @@ export function SheetHeader({
   readonly sending?: boolean;
 }) {
   return (
-    <header className="relative flex h-44 shrink-0 items-center justify-center">
+    // At the largest text the title goes under the buttons, on the left: beside them it would run into both.
+    <header className="relative flex h-44 shrink-0 items-center justify-center max-[240px]:h-auto max-[240px]:justify-start max-[240px]:pt-56">
       <button
         type="button"
         onClick={onClose}
@@ -184,6 +185,9 @@ export function SheetHeader({
     </header>
   );
 }
+
+/** A figure is one word: a line never breaks after its sign. What has spaces may break at them. */
+export const wholeFigure = (text: string): string => (text.includes(" ") ? "" : "whitespace-nowrap");
 
 /** An inline note with the info glyph, announced politely. */
 export function InlineNote({ children, tone = "neutral" }: { readonly children: ReactNode; readonly tone?: "neutral" | "danger" }) {

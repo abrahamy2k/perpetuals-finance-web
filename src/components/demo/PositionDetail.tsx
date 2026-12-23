@@ -16,6 +16,7 @@ import { DistanceReading } from "./DistanceMeter";
 import { Glyph } from "./Glyph";
 import { CancelOrderDialog, HistoryList } from "./PositionsScreen";
 import type { ChartSeries } from "./liveFeed";
+import { wholeFigure } from "./Sheet";
 import { ChartOf } from "./PriceChart";
 import type { FeedStatus } from "./StaleNote";
 import { FeedNote, TRADING_PAUSED } from "./StaleNote";
@@ -315,7 +316,7 @@ function Row({ term, detail, fresh = false }: { readonly term: string; readonly 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className={`type-wide-label text-right text-text-primary ${fresh ? "demo-resized" : ""}`}>{detail}</dd>
+      <dd className={`type-wide-label text-right text-text-primary max-[240px]:text-left ${wholeFigure(detail)} ${fresh ? "demo-resized" : ""}`}>{detail}</dd>
     </div>
   );
 }

@@ -239,8 +239,8 @@ describe("limit orders and auto close", () => {
     fireEvent.click(screen.getByRole("button", { name: "+50%" }));
     fireEvent.focus(screen.getByLabelText("Stop loss price"));
     fireEvent.click(screen.getByRole("button", { name: "−25%" }));
-    expect(screen.getByText(/\+\$35\.00 before fees/)).toBeTruthy();
-    expect(screen.getByText(/−\$17\.50 before fees/)).toBeTruthy();
+    expect(document.getElementById("takeProfit-note")?.textContent).toContain("+$35.00 before fees");
+    expect(document.getElementById("stopLoss-note")?.textContent).toContain("−$17.50 before fees");
     const stopLoss = screen.getByLabelText("Stop loss price");
     fireEvent.focus(stopLoss);
     for (let i = 0; i < 8; i += 1) fireEvent.keyDown(stopLoss, { key: "Backspace" });

@@ -22,8 +22,20 @@ const GRIPS = 72;
 const REACH = 28;
 /** A line of words, in px. */
 const WORDS = 16;
+type Words = AutoCloseSide | "entry" | "liquidation";
+const NAMES: readonly Words[] = ["takeProfit", "stopLoss", "entry", "liquidation"];
+interface Standing {
+  readonly lines: 1 | 2;
+  /** Without the amount. */
+  readonly short: boolean;
+  readonly hidden: boolean;
+}
+const PLAIN: Standing = { lines: 1, short: false, hidden: false };
+const ONE_LINE: Record<Words, Standing> = { takeProfit: PLAIN, stopLoss: PLAIN, entry: PLAIN, liquidation: PLAIN };
 /** Between the centres of the two grips at the least, so neither covers the other. */
 const APART = 28;
+/** From the edge of the plot to the inner side of a grip. */
+const GRIP_ROOM = 52;
 /** Half a grip: none goes past the edge of the plot. */
 const HALF_GRIP = 12;
 const STEP = RETURN_STEP.toNumber();
@@ -197,35 +209,58 @@ export function AutoCloseChart({
   const liquidationY = yOf(basis.liquidationPrice);
   const markY = yOf(basis.referencePrice);
 
+  // How the words stand, measured: all of them on one line, the name alone, or the name in two, so none is ever cut.
+  const [words, setWords] = useState(ONE_LINE);
+  const height = (name: Words) => words[name].lines * WORDS;
   /** The words of a line are away from the entry; at the edges of the plot, on the side with room. */
-  const isAbove = (side: AutoCloseSide, y: number) => ((side === "takeProfit") === long ? y > 28 && (long || y > liquidationY + 24) : long ? y > liquidationY - 24 : y > PLOT - 28);
-  const entryTop = markY <= entryY ? entryY + 2 : entryY - 2 - WORDS;
-  const liquidationTop = long ? liquidationY + 2 : liquidationY - 2 - WORDS;
+  const isAbove = (side: AutoCloseSide, y: number) => {
+    const room = height(side) + 12;
+    return (side === "takeProfit") === long ? y > room && (long || y > liquidationY + room - 4) : long ? y > liquidationY - room + 4 : y > PLOT - room;
+  };
+  const beside = (y: number, above: boolean, name: Words) => {
+    const top = y - 2 - height(name);
+    return above ? (top < 0 ? y + 2 : top) : y + 2 + height(name) > PLOT ? top : y + 2;
+  };
+  const entryTop = beside(entryY, markY > entryY, "entry");
+  const liquidationTop = beside(liquidationY, !long, "liquidation");
 
-  // Where the words of a reference would run into those of a line that is moved, they go and their line stays.
-  const [covered, setCovered] = useState({ entry: false, liquidation: false });
   useLayoutEffect(() => {
+    const element = plot.current;
+    if (!element) return undefined;
+    const part = (name: string) => element.querySelector<HTMLElement>(`[data-words="${name}"]`);
     const measure = () => {
-      const element = plot.current;
-      if (!element) return;
+      const room = element.clientWidth - GRIPS - 8;
+      const next = { ...ONE_LINE };
       const lines = SIDES.flatMap((side) => {
-        const words = element.querySelector<HTMLElement>(`[data-words="${side}"]`);
+        const box = part(side);
         const at = placeOf(side);
-        if (!words || !at) return [];
+        if (!box || !at) return [];
+        const name = part(`${side}-name`)?.offsetWidth ?? 0;
+        const amount = part(`${side}-amount`)?.offsetWidth ?? 0;
+        next[side] = { lines: name + 6 > room ? 2 : 1, short: name + amount + 12 > room, hidden: false };
         const y = yOf(at);
-        return [{ top: isAbove(side, y) ? y - 3 - WORDS : y + 3, left: element.clientWidth - GRIPS - words.offsetWidth }];
+        const tall = next[side].lines * WORDS;
+        return [{ top: isAbove(side, y) ? y - 3 - tall : y + 3, tall, left: element.clientWidth - GRIPS - box.offsetWidth }];
       });
-      const meets = (name: "entry" | "liquidation", top: number) => {
-        const words = element.querySelector<HTMLElement>(`[data-words="${name}"]`);
-        return words !== null && lines.some((line) => Math.abs(line.top - top) <= WORDS && words.offsetLeft + words.offsetWidth >= line.left);
-      };
-      const next = { entry: meets("entry", entryTop), liquidation: meets("liquidation", liquidationTop) };
-      setCovered((now) => (now.entry === next.entry && now.liquidation === next.liquidation ? now : next));
+      for (const [name, top] of [["entry", entryTop], ["liquidation", liquidationTop]] as const) {
+        const box = part(name);
+        if (!box) continue;
+        // Where the words of a reference would run into those of a line that is moved, or into a grip, they go and their line stays.
+        const right = box.offsetLeft + box.offsetWidth;
+        const hidden =
+          lines.some((line) => line.top <= top + height(name) && line.top + line.tall >= top && right >= line.left) ||
+          SIDES.some((side) => {
+            const grip = grips[side];
+            return grip !== undefined && grip - HALF_GRIP <= top + height(name) && grip + HALF_GRIP >= top && right >= element.clientWidth - GRIP_ROOM;
+          });
+        next[name] = { lines: box.offsetHeight > WORDS * 1.5 ? 2 : 1, short: false, hidden };
+      }
+      setWords((now) => (NAMES.every((name) => now[name].lines === next[name].lines && now[name].short === next[name].short && now[name].hidden === next[name].hidden) ? now : next));
     };
     measure();
-    if (typeof ResizeObserver === "undefined" || !plot.current) return undefined;
+    if (typeof ResizeObserver === "undefined") return undefined;
     const observer = new ResizeObserver(measure);
-    observer.observe(plot.current);
+    observer.observe(element);
     return () => observer.disconnect();
   });
 
@@ -267,10 +302,17 @@ export function AutoCloseChart({
                 <span
                   aria-hidden="true"
                   data-words={side}
-                  className={`type-wide-caption absolute right-[72px] flex gap-6 bg-bg-raised/90 pl-6 whitespace-nowrap tabular-nums ${above ? "bottom-3" : "top-3"} ${set && !refused[side] ? "text-text-primary" : "text-text-secondary"}`}
+                  className={`type-wide-caption absolute right-[72px] flex gap-6 bg-bg-raised/90 pl-6 tabular-nums ${above ? "bottom-3" : "top-3"} ${set && !refused[side] ? "text-text-primary" : "text-text-secondary"}`}
                 >
-                  {NAME[side]}
-                  {set && result ? <span>{result.replace(" before fees", "")}</span> : null}
+                  <span className={words[side].lines === 2 ? "w-min text-right" : "whitespace-nowrap"}>{NAME[side]}</span>
+                  {set && result ? (
+                    <span data-words={`${side}-amount`} className={`whitespace-nowrap ${words[side].short ? "invisible absolute" : ""}`}>
+                      {result.replace(" before fees", "")}
+                    </span>
+                  ) : null}
+                  <span data-words={`${side}-name`} className="invisible absolute whitespace-nowrap">
+                    {NAME[side]}
+                  </span>
                 </span>
                 {range ? (
                   <span
@@ -299,7 +341,7 @@ export function AutoCloseChart({
         <div aria-hidden="true" className="type-wide-caption tabular-nums">
           <span
             data-words="entry"
-            className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary transition-opacity duration-120 ${covered.entry ? "opacity-0" : ""}`}
+            className={`absolute left-12 bg-bg-raised pr-4 text-text-secondary transition-opacity duration-120 ${words.entry.hidden ? "opacity-0" : ""}`}
             style={{ top: entryTop }}
           >
             Entry {price(entry)}
@@ -307,7 +349,7 @@ export function AutoCloseChart({
           {hasLiquidationPrice(basis.liquidationPrice) ? (
             <span
               data-words="liquidation"
-              className={`absolute left-12 bg-bg-raised pr-4 transition-opacity duration-120 ${covered.liquidation ? "opacity-0" : ""} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
+              className={`absolute left-12 bg-bg-raised pr-4 transition-opacity duration-120 ${words.liquidation.hidden ? "opacity-0" : ""} ${danger ? "text-risk-danger" : stop?.against === "liquidation" ? "text-text-primary" : "text-text-secondary"}`}
               style={{ top: liquidationTop }}
             >
               Liquidation {liquidationPrice(basis.liquidationPrice, basis.direction)}

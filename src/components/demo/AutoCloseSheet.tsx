@@ -185,7 +185,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
             const ret = chart && values.price ? returnText(rounded(returnForPrice(values.price, basis), 4)) : fieldText(side, "return");
             return (
               <div key={side} className="flex flex-col gap-12 py-8">
-                <div className="flex items-center justify-between gap-12">
+                <div className="flex items-center justify-between gap-12 max-[300px]:flex-col max-[300px]:items-stretch max-[300px]:gap-4">
                   <label htmlFor={id} className="type-wide-label text-text-primary">
                     {title}
                     <span className="sr-only"> price</span>
@@ -206,7 +206,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
                     onPaste={(event) => onFieldPaste(`${side}.price`, event)}
                     aria-invalid={Boolean(error)}
                     aria-describedby={`${side}-note`}
-                    className={`demo-field-input type-wide-label h-40 w-[148px] rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
+                    className={`demo-field-input type-wide-label h-40 w-[148px] max-[300px]:w-full rounded-[12px] px-12 text-right text-text-primary placeholder:text-text-muted ${
                       isActive && !chart ? "outline-2 outline-brand-accent" : ""
                     }`}
                   />
@@ -217,7 +217,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
                     <span className="text-text-secondary">{error}</span>
                   ) : result ? (
                     <>
-                      {ret} · {result}
+                      <span className="whitespace-nowrap">{ret} ·</span> <span className="whitespace-nowrap">{result.split(" ")[0]}</span> {result.split(" ").slice(1).join(" ")}
                     </>
                   ) : null}
                 </p>
@@ -240,7 +240,7 @@ function AutoCloseBody({ basis, isLimit, current, onSet, onClose, stale = false,
           const section = sections.find((item) => item.side === side) ?? sections[0];
           const values = side === "takeProfit" ? tp : sl;
           return (
-            <div role="group" aria-label={`${section?.title ?? ""} return`} className="-mt-4 flex gap-8">
+            <div role="group" aria-label={`${section?.title ?? ""} return`} className="-mt-4 flex gap-8 max-[300px]:flex-wrap">
               {section?.chips.map((target) => {
                 const selected = inputs[side].source === "return" && values.ret?.equals(target) === true;
                 return (

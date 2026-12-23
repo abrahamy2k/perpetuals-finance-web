@@ -25,7 +25,7 @@ import { EndingActions, EndingContent, EndingScreen } from "./Ending";
 import { fittingSize } from "./fittingSize";
 import { Glyph } from "./Glyph";
 import { Keypad } from "./Keypad";
-import { InlineNote, PrimaryButton, SheetDialog, useSending } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, useSending, wholeFigure } from "./Sheet";
 import { useAnswer } from "./useAnswer";
 import { useTyping } from "./useTyping";
 
@@ -171,7 +171,7 @@ function SendFlow({ available, outcome, onClose, onSent, onNotSent, onUnknown, p
       <section
         ref={root}
         className="demo-sheet demo-glass-card mx-auto mb-8 flex w-[calc(100%-16px)] max-w-[386px] flex-col gap-24 rounded-[38px] px-16 pt-16 pb-24">
-        <header className="relative flex h-44 items-center justify-center">
+        <header className="relative flex h-44 items-center justify-center max-[240px]:h-auto max-[240px]:justify-start max-[240px]:pt-56">
           <button
             type="button"
             onClick={leave}
@@ -329,9 +329,9 @@ function PasteButton({ onPaste }: { readonly onPaste: (text: string) => void }) 
 
 function Row({ term, detail }: { readonly term: string; readonly detail: string }) {
   return (
-    <div className="flex items-center justify-between gap-16">
+    <div className="flex flex-wrap items-center justify-between gap-x-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
+      <dd className={`type-wide-label text-right text-text-primary max-[240px]:text-left ${wholeFigure(detail)}`}>{detail}</dd>
     </div>
   );
 }

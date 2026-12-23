@@ -135,6 +135,25 @@ describe("the words of the entry", () => {
     expect(document.querySelector("[data-auto-plot] .border-dashed")).toBeTruthy();
   });
 
+  it("give up the amount first, and then the name takes two lines, so no letter is cut", () => {
+    const words = () => {
+      const label = document.querySelector<HTMLElement>("[data-words='takeProfit']");
+      const amount = label?.querySelector("[data-words='takeProfit-amount']")?.className ?? "";
+      return [amount.includes("invisible"), label?.firstElementChild?.className.includes("w-min")];
+    };
+    widths(300);
+    open(sol);
+    expect(words()).toEqual([false, false]);
+    cleanup();
+    widths(220);
+    open(sol);
+    expect(words()).toEqual([true, false]);
+    cleanup();
+    widths(147);
+    open(sol);
+    expect(words()).toEqual([true, true]);
+  });
+
   it("stay where there is room beside them", () => {
     widths(700);
     open(sol, undefined, { takeProfit: exact("61.51"), stopLoss: exact("57.04") });

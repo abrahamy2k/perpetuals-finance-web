@@ -20,7 +20,7 @@ import type { ClosedSummary } from "./endings";
 import { closedWords } from "./endings";
 import { fittingSize } from "./fittingSize";
 import { useReduceMotion } from "./motion";
-import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill } from "./Sheet";
+import { InlineNote, PrimaryButton, SheetDialog, SheetHeader, StaleWrites, useSending, useStill, wholeFigure } from "./Sheet";
 import { hush } from "./sheetStack";
 import { useAnswer } from "./useAnswer";
 
@@ -330,9 +330,9 @@ function ReviewFlow({
 
 function Row({ term, detail }: { readonly term: string; readonly detail: string }) {
   return (
-    <div className="flex items-center justify-between gap-16">
+    <div className="flex flex-wrap items-center justify-between gap-x-16">
       <dt className="type-wide-label text-text-secondary">{term}</dt>
-      <dd className="type-wide-label text-right text-text-primary">{detail}</dd>
+      <dd className={`type-wide-label text-right text-text-primary max-[240px]:text-left ${wholeFigure(detail)}`}>{detail}</dd>
     </div>
   );
 }

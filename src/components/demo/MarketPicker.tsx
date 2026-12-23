@@ -142,7 +142,7 @@ function MarketList({
             <button
               type="button"
               onClick={() => onPick(market.symbol)}
-              className="flex min-h-[58px] w-full items-center justify-between rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
+              className="flex min-h-[58px] w-full items-center justify-between max-[230px]:flex-wrap rounded-[12px] text-left focus-visible:outline-2 focus-visible:outline-brand-accent"
             >
               <span className="flex items-center gap-12">
                 <CoinMark mark={market.mark} size={36} />
