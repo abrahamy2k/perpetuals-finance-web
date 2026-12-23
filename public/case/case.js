@@ -88,8 +88,8 @@
     /** The travel a change of state holds for, so the eye sees the type step before the figure moves on. */
     const GATE_TRAVEL = 10;
     const FASTEST = 120;
-    /** The market the page opens on is the one its markup has pressed. */
-    let market = switcher.querySelector('[aria-pressed="true"]').dataset.market;
+    /** The market the markup has pressed. The page's own ruler has no switch and is on BTC alone. */
+    let market = switcher?.querySelector('[aria-pressed="true"]')?.dataset.market ?? "BTC";
     let gates = [];
     let leverage = 5;
     let position = 5;
@@ -296,8 +296,8 @@
       event.preventDefault();
     });
 
-    switcher.hidden = false;
-    switcher.addEventListener("click", (event) => {
+    if (switcher) switcher.hidden = false;
+    switcher?.addEventListener("click", (event) => {
       const button = event.target.closest("[data-market]");
       if (!button || button.dataset.market === market) return;
       take();

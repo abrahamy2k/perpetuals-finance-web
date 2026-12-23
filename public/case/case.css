@@ -2142,7 +2142,6 @@ html:not(.js) .pf-toggle {
 .pf-stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; color: var(--soft); font-size: 15px; line-height: 23px; }
 .pf-stage-foot p { max-width: 58ch; flex: 1 1 260px; }
 .pf-stage-foot [hidden] { display: none; }
-.pf-act .pf-result .pf-slot { width: 3.5em; }
 .pf-result.is-waiting .pf-slot { transform: translateX(-1.85em); }
 .pf-proofs { padding-block: 32px 56px; }
 .pf-three { display: grid; gap: 24px; }
