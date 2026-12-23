@@ -488,34 +488,55 @@
  * Glass with the Figma Glass effect values: Light -90 deg at 80%, Refraction 95, Depth 100,
  * Dispersion 100, Frost 0, Splay 0. Frost 0 means no blur: the surface stays crisp and the light
  * draws the rim, brightest on the top edge (light from -90 deg) and catching again on the lower edge.
- * The rim is a gradient in a 1 px transparent border, so it needs no pseudo element.
+ *
+ * On the dock and the buttons the light stays on the rim, 1 px in a masked layer of its own: under a translucent body
+ * it would show through and read as chrome. A card lets it through, and is the brightest glass on its screen.
  */
 .demo-glass,
 .demo-glass-card {
-  --glass-light: rgba(255, 255, 255, 0.8);
   border: 1px solid transparent;
   background-origin: border-box;
   -webkit-backdrop-filter: var(--demo-backdrop);
   backdrop-filter: var(--demo-backdrop);
 }
 
+/* The rim is placed against its glass; the utility that places the glass itself comes after and wins. */
+@layer base {
+  .demo-glass {
+    position: relative;
+  }
+}
+
 .demo-glass {
   background-image:
     linear-gradient(var(--color-glass-wash), var(--color-glass-wash)),
-    linear-gradient(var(--color-glass-tint), var(--color-glass-tint)),
-    linear-gradient(
-      180deg,
-      var(--glass-light) 0%,
-      rgba(255, 255, 255, 0.14) 38%,
-      rgba(255, 255, 255, 0.06) 62%,
-      rgba(255, 255, 255, 0.32) 100%
-    );
-  background-clip: padding-box, padding-box, border-box;
+    linear-gradient(var(--color-glass-tint), var(--color-glass-tint));
+  background-clip: border-box;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
   --demo-backdrop: saturate(1.4);
 }
 
+.demo-glass::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  padding: 1px;
+  border-radius: inherit;
+  background-image: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.44) 0%,
+    rgba(255, 255, 255, 0.16) 38%,
+    rgba(255, 255, 255, 0.12) 62%,
+    rgba(255, 255, 255, 0.28) 100%
+  );
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
 .demo-glass-card {
+  --glass-light: rgba(255, 255, 255, 0.8);
   background-image:
     linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.01) 55%),
     linear-gradient(rgba(4, 18, 30, 0.62), rgba(4, 18, 30, 0.62)),
@@ -1385,8 +1406,14 @@ html[data-framed] .demo-dialog.m-auto {
  * Hold to open, only in Danger. The fill is the time left, so it is linear and lasts what the hold lasts (HOLD in
  * the core). Let go, it goes back from where it was. With Reduce Motion nothing sweeps: the label says to keep holding.
  */
+/* It clips its fill, so its rim is inside: it has no border for the rim to stand on. */
 .demo-hold {
   -webkit-touch-callout: none;
+  border: 0;
+}
+
+.demo-hold::after {
+  inset: 0;
 }
 
 .demo-hold-fill {
