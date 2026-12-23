@@ -373,7 +373,7 @@
   flex-direction: column;
   justify-content: flex-end;
   gap: 10px;
-  min-height: 164px;
+  min-height: 188px;
   padding-block: 20px 26px;
 }
 
@@ -1136,7 +1136,7 @@ html:not(.js) .pf-toggle {
   border-radius: 16px;
   background: var(--raised);
   color: rgba(255, 255, 255, 0.72);
-  font-size: calc(15px * var(--k, 1));
+  font-size: calc(14px * var(--k, 1));
   line-height: 1.34;
 }
 
@@ -1154,31 +1154,46 @@ html:not(.js) .pf-toggle {
   font-variation-settings: "wdth" 100, "wght" 600;
 }
 
-.pf-split {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.pf-split b {
-  color: #fff;
-  font-variation-settings: "wdth" 112, "wght" 500;
-}
-
+/* One reading everywhere: the figure, the phrase and the price beside it, the meter, the state. */
 .pf-read {
-  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-wrap: nowrap;
 }
 
 .pf-read .pf-figure {
   color: #fff;
-  font-size: 1.333em;
-  line-height: 1.2;
+  font-size: calc(36px * var(--k, 1));
+  line-height: 1.11;
 }
 
-.pf-read-big .pf-figure {
-  font-size: 2.66em;
-  line-height: 1.1;
+.pf-card-big .pf-read .pf-figure {
+  font-size: calc(44px * var(--k, 1));
+}
+
+.pf-beside {
+  display: grid;
+  color: rgba(255, 255, 255, 0.64);
+  font-family: var(--wide);
+  font-size: calc(13px * var(--k, 1));
+  line-height: 1.24;
+  font-variation-settings: "wdth" 125, "wght" 400;
+}
+
+.pf .pf-read-hero .pf-figure {
+  font-size: clamp(36px, 12.6cqw, 64px);
+  line-height: 1.04;
+}
+
+.pf-read-hero .pf-beside {
+  color: rgba(255, 255, 255, 0.8);
+  font-size: clamp(13px, 3.85cqw, 22px);
+}
+
+/* The Leverage sheet has no state line in Safe. It is still said aloud. */
+[data-state="safe"] .pf-card-lever .pf-state {
+  opacity: 0;
 }
 
 /* The meter: 0 to 20% of price, ticks at 2% and 5%. */
@@ -1196,24 +1211,25 @@ html:not(.js) .pf-toggle {
 
 .pf-meter > i {
   position: absolute;
-  inset: 9.5px 0 auto 2px;
-  height: 1px;
+  inset: 9px 0 auto 2px;
+  height: 2px;
   background: rgba(255, 255, 255, 0.72);
   transform: scaleX(var(--m));
   transform-origin: 0 50%;
   transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
 }
 
+/* A dot of 10 px in a ring of the ground, so it stands clear of the ticks. */
 .pf-meter > b {
   position: absolute;
-  left: 0;
-  top: 7px;
-  width: calc(100% - 6px);
-  height: 6px;
+  left: -2px;
+  top: 3px;
+  width: calc(100% - 10px);
+  height: 14px;
   transform: translateX(calc(var(--m) * 100%));
-  background: radial-gradient(circle at 3px 50%, #fff 3px, transparent 3.5px) no-repeat;
+  background: radial-gradient(circle at 7px 50%, #fff 4.7px, var(--raised) 5.3px 6.7px, transparent 7.3px) no-repeat;
   transition: transform 350ms cubic-bezier(0.25, 1, 0.5, 1);
-  clip-path: inset(-4px calc(100% - 6px) -4px 0);
+  clip-path: inset(0 calc(100% - 14px) 0 0);
 }
 
 [data-state="danger"] .pf-meter > i {
@@ -1974,7 +1990,7 @@ html:not(.js) .pf-toggle {
 
   /* Large: this is the picture of the paper half. */
   .pf-surfaces {
-    --k: 1.3;
+    --k: 1.16;
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 24px;
   }
@@ -1988,7 +2004,7 @@ html:not(.js) .pf-toggle {
   }
 
   .pf-surfaces li:nth-child(n + 4) {
-    --k: 1.6;
+    --k: 1.45;
     grid-column: span 3;
   }
 

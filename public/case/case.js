@@ -8,9 +8,8 @@
   /** Markets of the module: price in thousandths of a dollar and leverage limit, as the demo's saved prices of 22 December 2026. */
   const MARKETS = { SOL: { mills: 57332, max: 20 }, BTC: { mills: 45284000, max: 40 } };
   const WORD = { safe: "Safe", caution: "Caution", danger: "Danger" };
-  /** Caution always carries its threshold: in full beside a large figure, short in the narrow band. */
-  const LABEL = { ...WORD, caution: "Caution · under 5% to liquidation" };
-  const SHORT = { ...WORD, caution: "Caution · under 5%" };
+  /** Caution always carries its cause, as in the app. */
+  const LABEL = { ...WORD, caution: "Caution · under 5%" };
   /** Width and weight of the figure in each state, as in the app. */
   const AXES = { safe: [125, 400], caution: [106, 520], danger: [88, 680] };
 
@@ -55,9 +54,9 @@
   const clamp = (x, low, high) => Math.min(high, Math.max(low, x));
 
   /** Sets the figure, its state and the label together. There is only ever one figure: its own step shows the change. */
-  function show(root, { distance, state }, labels) {
+  function show(root, { distance, state }) {
     root.querySelector("[data-figure]").textContent = distance;
-    root.querySelector("[data-word]").textContent = labels[state];
+    root.querySelector("[data-word]").textContent = LABEL[state];
     root.dataset.state = state;
   }
 
@@ -74,6 +73,7 @@
     const box = root.querySelector("[data-value-box]");
     const light = root.querySelector(".pf-light");
     const reader = root.querySelector(".pf-reading");
+    const price = root.querySelector("[data-price]");
     const switcher = root.querySelector("[data-markets]");
     /** The least travel for one step. From about 28X on a phone a step costs this much, so one pull reaches Danger. */
     const LEAST_TRAVEL = 2.2;
@@ -151,7 +151,8 @@
 
     function announce(rolls) {
       const now = reading(market, leverage);
-      show(root, now, LABEL);
+      show(root, now);
+      price.textContent = now.liquidation;
       slider.setAttribute("aria-valuenow", String(leverage));
       slider.setAttribute("aria-valuetext", now.text);
       const next = Object.assign(document.createElement("span"), { textContent: `${leverage}X` });
@@ -329,8 +330,7 @@
       root.style.setProperty("--m", String(now.room));
       write("[data-out]", now.distance);
       write("[data-price]", now.liquidation);
-      write("[data-short]", WORD[state]);
-      write("[data-long]", LABEL[state]);
+      write("[data-word]", LABEL[state]);
       write("[data-name]", state);
       write("[data-wdth]", String(AXES[state][0]));
       write("[data-wght]", String(AXES[state][1]));
@@ -388,7 +388,7 @@
     function set(next) {
       if (shown && shown.distance === next.distance && shown.name === next.name) return;
       shown = next;
-      show(band, next, SHORT);
+      show(band, next);
       room.style.setProperty("--d", String(next.room));
       asset.textContent = next.name;
     }
