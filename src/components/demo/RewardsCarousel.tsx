@@ -3,10 +3,10 @@
 import Image from "next/image";
 import type { RewardCard } from "@/core/rewards";
 
-/** The renders, by market. A paid card keeps its own. */
-const ART: Readonly<Record<string, { readonly src: string; readonly width: number; readonly height: number }>> = {
+/** The renders, by market. A paid card keeps its own. An inset draws one smaller in its place, so its card keeps its size. */
+const ART: Readonly<Record<string, { readonly src: string; readonly width: number; readonly height: number; readonly inset?: number }>> = {
   "XRP-USD": { src: "/app/reward-xrp.png", width: 72.5, height: 72 },
-  "JUP-USD": { src: "/app/reward-jup.png", width: 68.5, height: 72 },
+  "JUP-USD": { src: "/app/reward-jup.png", width: 68.5, height: 72, inset: 1.25 },
   "ETH-USD": { src: "/app/banner-eth.png", width: 65, height: 72 },
   "DOT-USD": { src: "/app/reward-dot.png", width: 63.3, height: 72 },
 };
@@ -52,7 +52,7 @@ export function RewardsCarousel({
                     alt=""
                     width={Math.round(art.width)}
                     height={art.height}
-                    style={{ width: art.width, height: art.height, objectFit: "cover" }}
+                    style={{ width: art.width, height: art.height, padding: art.inset, objectFit: "cover" }}
                   />
                 ) : null}
                 <span className="flex flex-col gap-8">
