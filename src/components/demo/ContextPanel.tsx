@@ -7,41 +7,41 @@ import { EntranceContext } from "./entrance";
 import { DangerGlyph } from "./Sheet";
 
 /**
- * The 1440 context panel: presentation of the web demo, not a product screen. It reads
- * the core: the screen, the riskiest open position at its state width with its full label, the rule and the
- * demo line. A complementary landmark with no controls, and not a live region (the app announces changes).
+ * The panel beside the column at 1100 px and wider: presentation of the web demo, not a product screen. The riskiest
+ * open position with its figure at 64 in its state width, what that width means, and at the foot what is simulated.
+ * A complementary landmark with no controls, and not a live region (the app announces changes).
  */
-export function ContextPanel({ screen, reading, source = "table" }: { readonly screen: string; readonly reading: ContextReading; readonly source?: PriceSource }) {
+export function ContextPanel({ reading, source = "table" }: { readonly reading: ContextReading; readonly source?: PriceSource }) {
   // It comes in with Home's first block when the app arrives from the splash.
   const { entering } = useContext(EntranceContext);
   return (
-    <div {...(entering ? { "data-enter": "" } : {})} className="flex flex-col gap-24">
-      <h2 className="type-wide-section text-text-primary">{screen}</h2>
+    <div {...(entering ? { "data-enter": "" } : {})} className="type-wide-label flex h-full flex-col justify-center text-text-secondary">
       {reading.positionId === undefined ? (
-        <p className="type-wide-label text-text-secondary">{reading.empty}</p>
+        <p>{reading.empty}</p>
       ) : (
-        <div className="flex flex-col gap-8">
-          <p className="type-wide-label text-text-secondary">{reading.title}</p>
-          <p className="flex items-baseline gap-12">
+        <>
+          <p>{reading.title}</p>
+          <p className="flex flex-col">
             <span
               data-meter-state={reading.state}
-              className="demo-distance-figure text-[40px] leading-[48px] text-text-primary"
+              className="demo-distance-figure text-[64px] leading-[68px] text-text-primary"
               style={{ fontVariationSettings: `"wdth" ${reading.style.wdth}, "wght" ${reading.style.wght}` }}
             >
               {reading.figure}
-            </span>
-            <span className="type-body-default text-text-secondary">to liquidation</span>
+            </span>{" "}
+            <span className="pt-8">to liquidation</span>
           </p>
           {reading.label ? (
-            <p className={`type-body-strong flex items-center gap-6 ${reading.state === "danger" ? "text-risk-danger" : "text-text-secondary"}`}>
+            <p className={`flex items-center gap-6 pt-8 ${reading.state === "danger" ? "text-risk-danger" : ""}`}>
               {reading.state === "danger" ? <DangerGlyph className="shrink-0" /> : null}
-              {reading.label}
+              <span aria-hidden="true">{reading.short}</span>
+              <span className="sr-only">{reading.label}</span>
             </p>
           ) : null}
-        </div>
+          <p className="max-w-[272px] pt-24">{CONTEXT_RULE}</p>
+        </>
       )}
-      <p className="type-wide-label max-w-[320px] text-text-secondary">{CONTEXT_RULE}</p>
-      <p className="type-wide-label max-w-[320px] text-text-secondary">{contextDemoLine(source)}</p>
+      <p className="type-wide-caption absolute bottom-32 max-w-[320px] text-text-muted">{contextDemoLine(source)}</p>
     </div>
   );
 }

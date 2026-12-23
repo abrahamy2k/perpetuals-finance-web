@@ -67,7 +67,7 @@ const resize = (to: "wide" | "narrow") =>
     for (const watcher of [...watchers]) watcher();
   });
 const frame = () => document.querySelector("[data-frame]");
-const panel = () => screen.queryByRole("complementary", { name: "About this screen" });
+const panel = () => screen.queryByRole("complementary", { name: "Your riskiest position" });
 const available = () => screen.getByRole("region", { name: "Available (USDC)" }).textContent;
 
 async function addFundsAndOpenWallet() {
@@ -90,7 +90,7 @@ describe("a window resized across 1100 px, or a tablet turned", () => {
 
     resize("wide");
     expect(frame()).not.toBeNull();
-    expect(within(panel()!).getByRole("heading", { name: "Wallet" })).toBeTruthy();
+    expect(within(panel()!).getByText("DOGE long")).toBeTruthy();
     expect(available()).toContain("$2,450.14");
     expect(document.documentElement.dataset.framed).toBe("");
 

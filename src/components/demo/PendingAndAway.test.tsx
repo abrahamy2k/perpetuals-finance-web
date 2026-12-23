@@ -293,23 +293,18 @@ describe("a position that ends under its open sheet", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("does not come back through Markets either, and the side panel names the screen", () => {
-    const slot = document.body.appendChild(document.createElement("div"));
-    renderRoot({ contextSlot: slot }, { symbol: "DOGE-USD", price: "0.2100", afterMs: 6000 });
+  it("does not come back through Markets either", () => {
+    renderRoot({}, { symbol: "DOGE-USD", price: "0.2100", afterMs: 6000 });
     tap("Positions");
     tap(/DOGE-USD/);
     tap("Close");
-    expect(slot.textContent).toContain("Close");
     for (let i = 0; i < 6; i += 1) wait(1000);
-    expect(slot.textContent).not.toContain("Close");
-    expect(slot.textContent).toContain("Position");
     tap("Browse markets");
     fireEvent.click(screen.getAllByRole("button", { name: /^ETH/ })[0]!);
     wait(600);
     tap(/ETH-USD.*to liquidation/);
     expect(screen.getByText("Recent activity")).toBeTruthy();
     expect(dialog()).toBeNull();
-    slot.remove();
   });
 });
 

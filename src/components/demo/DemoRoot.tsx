@@ -926,27 +926,10 @@ function DemoScreens({
     }
   }, [screen]);
 
-  // Close, Add margin and Auto close belong to the open position: once it has ended, they are not on screen.
-  const shownSheet: Sheet = !detail && (sheet === "close" || sheet === "addMargin" || sheet === "autoClose") ? "none" : sheet;
-  const screenName =
-    shownSheet === "addMargin"
-      ? "Add margin"
-      : shownSheet === "close"
-        ? "Close"
-        : shownSheet === "send"
-          ? "Send USDC"
-          : shownSheet === "addFunds"
-            ? "Add funds"
-            : shownSheet === "picker"
-              ? "New trade"
-              : shownSheet === "autoClose"
-                ? "Auto close"
-                : { home: "Home", markets: "Markets", market: "Market", positions: "Positions", position: "Position", ticket: "Trade", wallet: "Wallet" }[screen.name];
-
   return (
     <>
       {content}
-      {contextSlot ? createPortal(<ContextPanel screen={screenName} reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
+      {contextSlot ? createPortal(<ContextPanel reading={contextReading(snapshots)} source={source} />, contextSlot) : null}
       <ConfirmationBanner confirmation={shownNews ?? confirmation} onDone={clearBanner} />
       <SendSheet
         open={sheet === "send"}

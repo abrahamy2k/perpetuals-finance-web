@@ -1,4 +1,4 @@
-import { stateLabel } from "./copy";
+import { rowStateLabel, stateLabel } from "./copy";
 import { riskPercent } from "./format";
 import { METER_STYLE } from "./meterStyle";
 import type { PositionSnapshot } from "./position";
@@ -7,7 +7,7 @@ import { sortedByRisk } from "./risk";
 
 /**
  * The 1440 context panel: presentation only, it reads what the core already knows,
- * the riskiest open position as the app ranks it, its figure at its state width and its full label.
+ * the riskiest open position as the app ranks it, its figure at its state width and its label.
  */
 export type ContextReading =
   | {
@@ -15,7 +15,10 @@ export type ContextReading =
       readonly title: string;
       readonly figure: string;
       readonly state: RiskState;
+      /** In full, for a screen reader. */
       readonly label: string | undefined;
+      /** As it is drawn. */
+      readonly short: string | undefined;
       readonly style: { readonly wdth: number; readonly wght: number };
     }
   | { readonly positionId: undefined; readonly empty: string };
@@ -30,13 +33,13 @@ export function contextReading(snapshots: readonly PositionSnapshot[]): ContextR
     figure: riskPercent(riskiest.risk.distanceToLiquidation),
     state,
     label: stateLabel(riskiest.assessment),
+    short: rowStateLabel(riskiest.assessment),
     style: METER_STYLE[state],
   };
 }
 
-/** The rule, in the panel's words. Safe's own rule stays only in Add margin. */
-export const CONTEXT_RULE =
-  "Caution starts under 5% to liquidation, or once over half of what a position can lose is lost. Danger starts under 2%, or once over 80% is lost. In the Positions list, a position between 45% and half lost keeps the form it had. The figure narrows on the Leverage, Review, Position and Add margin screens.";
+/** What the figure's width says, in the panel's words. */
+export const CONTEXT_RULE = "The figure narrows as liquidation gets closer.";
 
 /** Where a visit's prices come from: live, the saved prices of the venue, or the fixed table of the tests. */
 export type PriceSource = "live" | "saved" | "table";

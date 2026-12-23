@@ -19,8 +19,8 @@ import type { ScriptedSource } from "./useFeed";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 
 /**
- * Where the app is drawn. At 1100 px and wider: a 390 column with its own scroll, a context panel 64 to its
- * right, the pair centred, and Home's field on the whole viewport; sheets open over the column. Narrower: the
+ * Where the app is drawn. At 1100 px and wider: a 390 column with its own scroll and the light of the phone, and a
+ * context panel 64 to its right, the pair centred on ink; sheets open over the column. Narrower: the
  * page itself. Both are one tree, so a window resized across that width, or a tablet turned, keeps its visit:
  * the same account, the same screen and the same connection.
  */
@@ -36,7 +36,7 @@ function Shell({
 }) {
   const [slot, setSlot] = useState<HTMLElement | null>(null);
   const [frame, setFrame] = useState<HTMLElement | null>(null);
-  // Where the column is, for the sheets (top layer) and the field's anchor.
+  // Where the column is, for the sheets (top layer).
   useEffect(() => {
     if (!framed || !frame) return;
     const root = document.documentElement;
@@ -45,11 +45,6 @@ function Shell({
       root.style.setProperty("--frame-left", `${box.left}px`);
       root.style.setProperty("--frame-top", `${box.top}px`);
       root.style.setProperty("--frame-height", `${box.height}px`);
-      const center = box.left + box.width / 2;
-      // The field covers the viewport while staying centred on the column: as wide as twice the larger side.
-      const width = 2 * Math.max(center, window.innerWidth - center, 720);
-      root.style.setProperty("--field-width", `${width}px`);
-      root.style.setProperty("--field-left", `${center - width / 2}px`);
     };
     place();
     root.dataset.framed = "";
@@ -83,7 +78,7 @@ function Shell({
         {overlay}
       </div>
       {/* Its room is kept by width from the first frame; it is announced once it has something to say. */}
-      <aside ref={setSlot} aria-hidden={!framed || undefined} aria-label="About this screen" className="demo-panel" />
+      <aside ref={setSlot} aria-hidden={!framed || undefined} aria-label="Your riskiest position" className="demo-panel" />
     </div>
   );
 }

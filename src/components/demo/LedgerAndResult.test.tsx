@@ -298,22 +298,29 @@ describe("from the Add margin form to its result, with motion", () => {
 });
 
 describe("the context panel", () => {
-  it("reads the riskiest position at its state width with its label, the rule and the demo line", () => {
+  it("reads the riskiest position at 64 in its state width, what the width says, and the demo line", () => {
     const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, exact({ "SOL-USD": "187.01", "ETH-USD": "3790.12", "DOGE-USD": "0.2150" }[p.marketSymbol] ?? "1"), DEMO_RULES));
-    render(<ContextPanel screen="Home" reading={contextReading(snapshots)} />);
-    expect(screen.getByRole("heading", { name: "Home" })).toBeTruthy();
+    render(<ContextPanel reading={contextReading(snapshots)} />);
     expect(screen.getByText("DOGE long")).toBeTruthy();
     const figure = document.querySelector<HTMLElement>("[data-meter-state]");
     expect(figure?.textContent).toBe("1.5%");
     expect(figure?.style.fontVariationSettings).toBe('"wdth" 88, "wght" 680');
-    expect(screen.getByText("Danger")).toBeTruthy();
-    expect(screen.getByText(/In the Positions list, a position between 45% and half lost keeps the form it had\. The figure narrows on the Leverage, Review, Position and Add margin screens\.$/)).toBeTruthy();
+    expect(figure?.className).toContain("text-[64px]");
+    expect(screen.getAllByText("Danger")).toHaveLength(2);
+    expect(screen.getByText("The figure narrows as liquidation gets closer.")).toBeTruthy();
     expect(screen.getByText("Demo data. Prices follow a scripted walk. No real orders or funds.")).toBeTruthy();
     expect(document.querySelector("button, a, input")).toBeNull();
   });
 
+  it("draws the short label of Caution, and says it in full", () => {
+    const snapshots = DEMO_POSITIONS.map((p) => snapshot(p, exact({ "SOL-USD": "187.01", "ETH-USD": "3790.12", "DOGE-USD": "0.2214" }[p.marketSymbol] ?? "1"), DEMO_RULES));
+    render(<ContextPanel reading={contextReading(snapshots)} />);
+    expect(screen.getByText("Caution · under 5%").getAttribute("aria-hidden")).toBe("true");
+    expect(screen.getByText("Caution · under 5% to liquidation").className).toBe("sr-only");
+  });
+
   it("says when there is no open position", () => {
-    render(<ContextPanel screen="Positions" reading={contextReading([])} />);
+    render(<ContextPanel reading={contextReading([])} />);
     expect(screen.getByText("No open positions.")).toBeTruthy();
   });
 });
