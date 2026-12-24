@@ -1282,6 +1282,84 @@
     update();
   }
 
+  /**
+   * An order that gets no answer. It is sent, nothing comes back, and it waits in Positions until the reader answers
+   * for the exchange. The words are the app's own; the waits are shorter than its 10 and 60 seconds.
+   */
+  function wait(root) {
+    const SENT = 2400;
+    const SILENT = 9000;
+    const WORDS = {
+      idle: ["", "Open long · $70"],
+      sending: ["", "Opening long…"],
+      unknown: ["No answer yet. It may have opened. Follow it in Positions.", "Checking…"],
+      still: ["Still checking. Do not place it again.", "Checking…"],
+      absent: ["Not placed. Nothing was charged.", "Try again"],
+      found: ["", "Done"],
+    };
+    const send = root.querySelector("[data-send]");
+    const note = root.querySelector("[data-note]");
+    const title = root.querySelector("[data-title]");
+    const detail = root.querySelector("[data-detail]");
+    const trail = root.querySelector("[data-trail]");
+    const said = root.querySelector("[data-said]");
+    const answers = [...root.querySelectorAll("[data-answer]")];
+    let phase = "unknown";
+    let timer = 0;
+    let taken = reduce.matches;
+
+    function go(next, speak) {
+      clearTimeout(timer);
+      phase = next;
+      root.dataset.phase = next;
+      const [words, label] = WORDS[next];
+      const pending = next === "unknown" || next === "still";
+      // The last words stay while they fade, so the line never jumps.
+      if (words) note.textContent = words;
+      send.textContent = label;
+      send.setAttribute("aria-disabled", String(pending || next === "sending"));
+      title.textContent = next === "found" ? "Long SOL opened after a delay" : "Review";
+      trail.textContent = next === "found" ? "" : "Pending";
+      if (next === "found") detail.textContent = "17.9% to liquidation";
+      else if (pending) detail.textContent = next === "still" ? WORDS.still[0] : "Checking this order · $70.18 held";
+      for (const answer of answers) answer.setAttribute("aria-disabled", String(!pending || answer.dataset.answer === next));
+      if (speak) said.textContent = words || (next === "found" ? title.textContent : "");
+      if (next === "sending") timer = setTimeout(() => go("unknown", speak), reduce.matches ? 0 : SENT);
+      // Nobody answers: after its minute, the app says so and keeps waiting.
+      if (next === "unknown" && !reduce.matches) timer = setTimeout(() => go("still", speak), SILENT);
+    }
+
+    send.addEventListener("click", () => {
+      taken = true;
+      if (send.getAttribute("aria-disabled") === "true") return;
+      go(phase === "found" ? "idle" : "sending", true);
+    });
+    for (const answer of answers) {
+      answer.addEventListener("click", () => {
+        taken = true;
+        if (answer.getAttribute("aria-disabled") !== "true") go(answer.dataset.answer, true);
+      });
+    }
+
+    root.querySelector("[data-answers]").hidden = false;
+    // With motion reduced it opens on the state itself, and nothing moves until it is asked to.
+    go(reduce.matches ? "unknown" : "idle");
+    if (reduce.matches) return;
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      // Left alone, it sends itself once. What follows is the point: nothing.
+      timer = setTimeout(() => {
+        if (taken || phase !== "idle") return;
+        root.dataset.pulling = "";
+        timer = setTimeout(() => {
+          delete root.dataset.pulling;
+          if (!taken && phase === "idle") go("sending");
+        }, 520);
+      }, 900);
+    }, { threshold: 0.6 }).observe(send);
+  }
+
   /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
   const under = new Set();
   const nav = new IntersectionObserver((entries) => {
@@ -1290,7 +1368,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-scrolly]", scrolly]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-scrolly]", scrolly]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();

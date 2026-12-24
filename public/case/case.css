@@ -1655,7 +1655,8 @@ html:not(.js) .pf-toggle {
   }
 
   /* 9 */
-  .pf-handoff {
+  .pf-handoff,
+  .pf-answers .pf-wait {
     grid-column: 1 / span 6;
     grid-row: 1;
     align-self: center;
@@ -2637,4 +2638,54 @@ html:not(.js) .pf-grip { display: none; }
   .pf-in30 .pf-figs { margin-top: 64px; }
   .pf-in30 .pf-yet { margin-top: 40px; }
   .pf-reel-head { padding-bottom: 56px; }
+}
+
+/* An order with no answer, to send: the sheet it leaves from, and Positions, where it waits. */
+.pf-wait { --text: #fff; --soft: rgba(255, 255, 255, 0.72); max-width: 520px; }
+.pf-wait .pf-dial-stage { display: grid; gap: 12px; }
+.pf-wait-sheet { display: flex; flex-direction: column; gap: 14px; }
+.pf-wait .pf-sheet-title { margin-bottom: 0; font-size: 15px; text-wrap: balance; }
+.pf .pf-wait-what { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; color: var(--soft); font-family: var(--wide); font-size: 14px; font-variation-settings: "wdth" 125, "wght" 500; }
+.pf-wait-what b { color: #fff; font-weight: inherit; }
+.pf-wait-what > b { font-size: 28px; line-height: 32px; }
+.pf-wait-rows { display: grid; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); font-size: 14px; line-height: 20px; }
+.pf-wait-rows div { display: flex; justify-content: space-between; gap: 12px; }
+.pf-wait-rows dt { color: var(--soft); }
+.pf-wait-rows dd { margin: 0; color: #fff; font-variant-numeric: tabular-nums; }
+.pf-wait .pf-read .pf-figure { font-size: 32px; }
+/* Two lines are kept for the note, so the button never moves when it comes. */
+.pf .pf-wait-note { display: flex; align-items: center; min-height: 40px; color: #fff; font-size: 14px; line-height: 20px; }
+.pf-wait-note > span { transition: opacity 200ms ease; }
+.pf-wait:is([data-phase="idle"], [data-phase="sending"], [data-phase="found"]) .pf-wait-note > span { opacity: 0; }
+.pf .pf-wait-send { position: relative; min-height: 52px; overflow: hidden; border: 0; border-radius: 999px; background: var(--teal); color: #fff; font: 600 16px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; cursor: pointer; transition: background-color 150ms ease, color 150ms ease, transform 150ms ease; }
+.pf .pf-wait-send:active:not([aria-disabled="true"]) { transform: scale(0.98); }
+.pf .pf-wait-send[aria-disabled="true"] { background: rgba(255, 255, 255, 0.1); color: rgba(255, 255, 255, 0.72); cursor: default; }
+.pf-wait-send::after { content: ""; position: absolute; inset: auto 0 0; height: 3px; background: var(--accent); transform: scaleX(0); transform-origin: 0 50%; }
+.pf-wait[data-phase="sending"] .pf-wait-send::after { transform: none; transition: transform 2400ms linear; }
+.pf-wait .pf-finger { bottom: 24px; }
+.pf-wait .pf-wait-list .pf-sheet-title { margin-bottom: 12px; }
+/* The order and the empty list share one place, so the list keeps its height when the order comes and goes. */
+.pf-wait-slot { display: grid; align-items: center; }
+.pf-wait-slot > * { grid-area: 1 / 1; }
+.pf .pf-wait-none { color: var(--soft); font-size: 14px; line-height: 20px; text-align: center; transition: opacity 200ms ease 120ms; }
+.pf-wait-row { transition: opacity 320ms ease, transform 320ms cubic-bezier(0.165, 0.84, 0.44, 1), visibility 0s; }
+.pf-wait:is([data-phase="idle"], [data-phase="sending"], [data-phase="absent"]) .pf-wait-row { visibility: hidden; opacity: 0; transform: translateY(-12px); transition: opacity 200ms ease, transform 200ms ease, visibility 0s 200ms; }
+.pf-wait:is([data-phase="unknown"], [data-phase="still"], [data-phase="found"]) .pf-wait-none { opacity: 0; transition: none; }
+.pf-wait-row { padding: 14px 16px; border-radius: 16px; background: rgba(2, 15, 26, 0.62); font-size: 14px; line-height: 20px; }
+.pf .pf-wait-row p { display: flex; justify-content: space-between; gap: 12px; color: var(--soft); }
+.pf-wait-row p + p { margin-top: 6px; }
+.pf-wait-row b { color: #fff; font-family: var(--wide); font-variation-settings: "wdth" 125, "wght" 500; font-weight: inherit; }
+.pf-wait-answers { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; }
+.pf-wait-answers[hidden] { display: none; }
+.pf .pf-wait-answers p { flex-basis: 100%; color: var(--soft); font-size: 14px; line-height: 20px; transition: color 200ms ease; }
+.pf .pf-wait-answers button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); color: #fff; font: 600 15px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; cursor: pointer; transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease; }
+.pf .pf-wait-answers button[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+.pf-wait:is([data-phase="unknown"], [data-phase="still"]) .pf-wait-answers p { color: #fff; }
+@media (hover: hover) {
+  .pf .pf-wait-answers button:not([aria-disabled="true"]):hover { background: #fff; color: #020f1a; }
+  .pf .pf-wait-send:not([aria-disabled="true"]):hover { background: var(--teal-press); }
+}
+.pf-wait > figcaption { grid-column: 1 / -1; }
+@media (prefers-reduced-motion: reduce) {
+  .pf-wait-note > span, .pf-wait-row, .pf .pf-wait-none, .pf .pf-wait-send, .pf-wait[data-phase] .pf-wait-send::after { transition: none; }
 }
