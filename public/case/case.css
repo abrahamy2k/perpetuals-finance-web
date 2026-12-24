@@ -2632,7 +2632,9 @@ html:not(.js) .pf-grip { display: none; }
   .pf-top-name { animation: pf-top-below 1s ease both; }
   .pf-top-arrow svg { animation: pf-top-above 1s cubic-bezier(0.645, 0.045, 0.355, 1) 0.8s both; }
 }
-@keyframes pf-top-fade { from { opacity: 0; filter: blur(100px); } }
+/* The cover starts a hair above nothing: a browser does not count an image as shown while it is fully transparent,
+   and would only notice it once the scripts had run. */
+@keyframes pf-top-fade { from { opacity: 0.01; filter: blur(100px); } }
 @keyframes pf-top-scale { from { transform: scale(1.2); } }
 @keyframes pf-top-above { from { transform: translateY(-100%); } }
 @keyframes pf-top-below { from { transform: translateY(calc(100% + 10px)); } }
