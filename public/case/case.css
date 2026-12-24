@@ -3027,3 +3027,15 @@ html:not(.js) .pf-kit-hint { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pf .pf-kit-logo, .pf .pf-kit-p, .pf .pf-kit-shade, .pf .pf-type-out { transition: none; }
 }
+
+/* What a first walkthrough found: one thing changed, two come next. */
+.pf-walk { grid-column: 1 / -1; margin-top: 28px; padding-top: 32px; border-top: 1px solid rgba(2, 15, 26, 0.14); color: var(--soft); }
+.pf-walk .pf-h3 { margin-bottom: 12px; color: var(--text); }
+.pf-walk > p { max-width: 62ch; }
+.pf-walk-list { display: grid; gap: 20px; margin: 28px 0; padding: 0; list-style: none; }
+.pf-walk-list li { display: grid; gap: 6px; align-content: start; }
+.pf-walk-list b { color: var(--text); font-size: 13px; line-height: 18px; letter-spacing: 0.04em; text-transform: uppercase; }
+.pf-walk-list span { max-width: 44ch; }
+@media (min-width: 900px) {
+  .pf-walk-list { grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; }
+}

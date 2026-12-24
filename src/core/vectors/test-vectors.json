@@ -4239,7 +4239,7 @@
         ],
         "leverageRow": "10X → 5.4X",
         "stateRow": "Danger → No warning",
-        "safeRule": "No warning needs at least 5.5% to liquidation and under 45% lost"
+        "safeRule": "To clear the warning: at least 5.5% to liquidation and under 45% lost"
       }
     },
     {
@@ -4259,7 +4259,7 @@
         ],
         "leverageRow": "10X → 8X",
         "stateRow": "Caution · under 5% → No warning",
-        "safeRule": "No warning needs at least 5.5% to liquidation and under 45% lost"
+        "safeRule": "To clear the warning: at least 5.5% to liquidation and under 45% lost"
       }
     }
   ],

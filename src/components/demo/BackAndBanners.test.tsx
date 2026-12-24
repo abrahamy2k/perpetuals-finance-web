@@ -77,7 +77,7 @@ describe("Add margin chips", () => {
 });
 
 describe("the preview and Safe's rule", () => {
-  const rule = "No warning needs at least 5.5% to liquidation and under 45% lost";
+  const rule = "To clear the warning: at least 5.5% to liquidation and under 45% lost";
 
   it("Leave Danger $27: the card reads the position after it, with Caution's threshold and no Safe rule", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);

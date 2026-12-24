@@ -121,7 +121,7 @@ export function stateRowWord(assessment: RiskAssessment): string {
 }
 
 /** What clears every warning, shown only in Add margin under the preview while Clear warning is chosen. */
-export const CLEAR_RULE = "No warning needs at least 5.5% to liquidation and under 45% lost";
+export const CLEAR_RULE = "To clear the warning: at least 5.5% to liquidation and under 45% lost";
 
 /** The Add margin preview: the card's two lines and the two key value rows. */
 export interface AddMarginPreviewCopy {

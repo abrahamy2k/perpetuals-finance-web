@@ -7,9 +7,10 @@
 
   /** Markets of the module: price in thousandths of a dollar and leverage limit, as the demo's saved prices of 22 December 2026. */
   const MARKETS = { SOL: { mills: 57332, max: 20 }, BTC: { mills: 45284000, max: 40 } };
-  const WORD = { safe: "Safe", caution: "Caution", danger: "Danger" };
-  /** Caution always carries its cause, as in the app. */
-  const LABEL = { ...WORD, caution: "Caution · under 5%" };
+  /** Said aloud. No state is called safe: with no warning the app says so and shows no word. */
+  const WORD = { safe: "No warning", caution: "Caution", danger: "Danger" };
+  /** Shown. Caution always carries its cause, as in the app; with no warning the line stays, empty. */
+  const LABEL = { ...WORD, safe: "\u00a0", caution: "Caution · under 5%" };
   /** Width and weight of the figure in each state, as in the app. */
   const AXES = { safe: [125, 400], caution: [106, 520], danger: [88, 680] };
 
