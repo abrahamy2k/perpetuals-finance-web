@@ -1031,9 +1031,24 @@
 
     // Not written anywhere: hold the mark as long as the app asks in Danger, and the room opens all the way.
     const mark = root.querySelector(".pf-mark");
+    // The one hint: a ring around the mark, shown once when the sign-off arrives and again under the pointer.
+    const hold = document.createElement("span");
+    const ring = document.createElement("i");
+    hold.className = "pf-mark-hold";
+    ring.className = "pf-mark-ring";
+    ring.setAttribute("aria-hidden", "true");
+    mark.replaceWith(hold);
+    hold.append(mark, ring);
+    const seen = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      hold.dataset.seen = "";
+    }, { threshold: 0.9 });
+    seen.observe(hold);
     let held = 0;
     mark.addEventListener("pointerdown", (event) => {
       if (event.button !== 0 || "open" in root.dataset) return;
+      hold.dataset.holding = "";
       held = setTimeout(() => {
         const left = line.textContent;
         root.dataset.open = "";
@@ -1048,7 +1063,10 @@
       }, 700);
     });
     for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
-      mark.addEventListener(type, () => "open" in root.dataset || clearTimeout(held));
+      mark.addEventListener(type, () => {
+        delete hold.dataset.holding;
+        if (!("open" in root.dataset)) clearTimeout(held);
+      });
     }
     mark.addEventListener("contextmenu", (event) => event.preventDefault());
   }

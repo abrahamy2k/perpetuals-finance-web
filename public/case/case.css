@@ -2790,6 +2790,25 @@ html:not(.js) .pf-grip { display: none; }
   .pf-tile-hold::after { transition: none; }
 }
 
+/* A ring says the mark can be held: it starts to draw under the pointer and closes with the hold. */
+@property --pf-held { syntax: "<number>"; inherits: false; initial-value: 0; }
+.pf-mark-hold { position: relative; display: block; width: fit-content; margin: 0 0 32px -6px; }
+.pf .pf-mark-hold .pf-mark { margin: 0; }
+.pf-mark-ring { position: absolute; inset: -12px; border-radius: 50%; pointer-events: none; opacity: 0; background: conic-gradient(#fff calc(var(--pf-held) * 1turn), rgba(255, 255, 255, 0.24) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px)); mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px)); transition: opacity 300ms ease, --pf-held 500ms cubic-bezier(0.2, 0.7, 0.2, 1); }
+@media (hover: hover) {
+  .pf-mark-hold { cursor: pointer; }
+  .pf-mark-hold:hover .pf-mark-ring { opacity: 1; --pf-held: 0.12; }
+}
+.pf-mark-hold[data-holding] .pf-mark-ring { opacity: 1; --pf-held: 1; transition: opacity 120ms ease, --pf-held 700ms linear; }
+.pf-signoff[data-open] .pf-mark-ring { opacity: 1; --pf-held: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .pf-mark-hold[data-seen] .pf-mark-ring { animation: pf-ring-hint 1600ms ease-out 500ms 1 backwards; }
+}
+@keyframes pf-ring-hint { 0% { opacity: 0; transform: scale(0.82); } 30% { opacity: 0.8; } 100% { opacity: 0; transform: scale(1.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .pf-mark-ring, .pf-mark-hold[data-holding] .pf-mark-ring { transition: none; }
+}
+
 /* Held as long as the app asks in Danger, the mark closes the room and opens it all the way. */
 .pf-signoff .pf-mark { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .pf-signoff[data-open] .pf-light { right: 0; animation: pf-open 1300ms cubic-bezier(0.645, 0.045, 0.355, 1) backwards; }
@@ -2952,11 +2971,25 @@ html:not(.js) .pf-grip { display: none; }
 }
 
 /* The kit, to the hand: the icon leans to the pointer, the type takes its two axes, and a colour names its token. */
-.pf-kit-icon { position: relative; isolation: isolate; aspect-ratio: 1; min-height: 260px; padding: 0; overflow: hidden; background: #020f1a; }
+.pf-kit-icon { position: relative; isolation: isolate; display: grid; place-items: center; aspect-ratio: 1; min-height: 260px; padding: 0; overflow: hidden; perspective: 900px; background: #020f1a url("media/app-icon-ground.webp") 50% 50% / cover; -webkit-tap-highlight-color: transparent; }
+/* The icon in two layers, so its light stays sharp at any size and the glass P can leave it: up under the pointer, down under a press. */
+.pf .pf-kit-p, .pf .pf-kit-shade { grid-area: 1 / 1; width: 54%; max-width: none; height: auto; translate: 5% 0; pointer-events: none; user-select: none; -webkit-user-select: none; transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 520ms ease, filter 520ms ease, opacity 520ms ease; }
+.pf .pf-kit-p { z-index: 1; transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px - var(--lift, 0px)), 0) rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 9deg)) scale(var(--s, 1)); }
+.pf .pf-kit-shade { transform: translate3d(calc(var(--px, 0) * -6px + var(--far, 2px)), calc(var(--py, 0) * -6px + var(--far, 2px) * 1.7), 0) scale(var(--s, 1)); filter: brightness(0) blur(var(--soft, 10px)); opacity: var(--dark, 0.26); }
+.pf-kit-grain { position: absolute; inset: 0; z-index: 1; background: url("media/grain.webp") 0 0 / 64px; mix-blend-mode: overlay; opacity: 0.7; pointer-events: none; }
+@media (hover: hover) {
+  .pf-kit-icon:hover { --lift: 12px; --s: 1.035; --far: 13px; --soft: 16px; --dark: 0.44; }
+}
+.pf-kit-icon:active { --lift: -3px; --s: 0.972; --far: 1px; --soft: 3px; --dark: 0.55; }
+.pf .pf-kit-icon:active :is(.pf-kit-p, .pf-kit-shade) { transition-duration: 140ms; }
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .pf .pf-kit-icon:hover:not(:active) .pf-kit-p { animation: pf-bob 3400ms ease-in-out 520ms infinite; }
+}
+@keyframes pf-bob { 50% { translate: 5% -5px; } }
 .pf .pf-kit-logo { position: absolute; inset: -5%; z-index: -1; width: 110%; max-width: none; height: 110%; object-fit: cover; transform: translate3d(calc(var(--px, 0) * -14px), calc(var(--py, 0) * -14px), 0); transition: transform 600ms cubic-bezier(0.2, 0.7, 0.2, 1); }
 .pf-kit-icon::before, .pf-kit-icon::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.pf-kit-icon::before { background: radial-gradient(46% 46% at var(--x, 70%) var(--y, 18%), rgba(255, 255, 255, 0.5), transparent 72%); mix-blend-mode: soft-light; opacity: var(--on, 0); transition: opacity 400ms ease; }
-.pf-kit-icon::after { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
+.pf-kit-icon::before { z-index: 2; background: radial-gradient(46% 46% at var(--x, 70%) var(--y, 18%), rgba(255, 255, 255, 0.5), transparent 72%); mix-blend-mode: soft-light; opacity: var(--on, 0); transition: opacity 400ms ease; }
+.pf-kit-icon::after { z-index: 3; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); }
 .pf-type-stage { display: flex; align-items: center; min-height: 104px; overflow: hidden; }
 .pf .pf-type-out { margin: 0; color: #fff; font-family: var(--wide); font-variant-numeric: tabular-nums; white-space: nowrap; transition: font-size 260ms ease, line-height 260ms ease; }
 .pf-type-set { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -2990,5 +3023,5 @@ html:not(.js) .pf-kit-hint { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pf .pf-kit-logo, .pf .pf-type-out { transition: none; }
+  .pf .pf-kit-logo, .pf .pf-kit-p, .pf .pf-kit-shade, .pf .pf-type-out { transition: none; }
 }
