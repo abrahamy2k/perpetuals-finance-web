@@ -1816,7 +1816,8 @@
   function arrive(root) {
     if (reduce.matches || !("IntersectionObserver" in window)) return;
     const HELD = "h2, h3, p, li, dt, dd, figcaption, .pf-eyebrow";
-    const APART = ".pf-beat, [aria-live], [role='status'], [hidden], .pf-rv";
+    // Live parts place and move their own words, so what sits inside one is left to it.
+    const APART = ".pf-beat, .pf-sheet, .pf-band, .pf-module, [data-deck], [aria-live], [role='status'], [hidden], .pf-rv";
     const PLAIN = "pf-eyebrow";
     const high = window.innerHeight;
     const lines = [];
