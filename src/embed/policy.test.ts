@@ -4,7 +4,7 @@ import { contentSecurityPolicy, embedOptions, heightMessage, isAllowedParentOrig
 describe("embed policy", () => {
   it("lists the portfolio and Webflow origins in frame-ancestors", () => {
     expect(contentSecurityPolicy()).toBe(
-      "frame-ancestors 'self' https://abrahamux.com https://www.abrahamux.com https://*.webflow.io https://*.canvas.webflow.com; connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz",
+      "frame-ancestors 'self' https://abrahamux.com https://www.abrahamux.com https://*.webflow.io https://*.canvas.webflow.com https://webflow.com https://*.design.webflow.com; connect-src 'self' https://api.hyperliquid.xyz wss://api.hyperliquid.xyz",
     );
   });
 
@@ -13,6 +13,9 @@ describe("embed policy", () => {
     ["https://www.abrahamux.com", true],
     ["https://abrahamux.webflow.io", true],
     ["https://abrahamux.canvas.webflow.com", true],
+    ["https://webflow.com", true],
+    ["https://abrahamux.design.webflow.com", true],
+    ["https://evil.webflow.com", false],
     ["https://webflow.io", false],
     ["http://abrahamux.com", false],
     ["https://abrahamux.com.evil.example", false],

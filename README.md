@@ -127,7 +127,7 @@ Full results and screenshots: `docs/lab/`, measured on 15 December 2026, before 
 
 ## Embedding
 
-The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io` and `*.canvas.webflow.com` (`Content-Security-Policy: frame-ancestors`). The same header allows connections to this site and to `api.hyperliquid.xyz` only. Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. `glass=regular|clear|solid` and `motion=reduce` set the material and Reduce Motion from the case page.
+The app may be framed by `abrahamux.com`, `www.abrahamux.com`, `*.webflow.io`, and by Webflow's Designer and its preview (`webflow.com`, `*.design.webflow.com`, `*.canvas.webflow.com`) (`Content-Security-Policy: frame-ancestors`). The same header allows connections to this site and to `api.hyperliquid.xyz` only. Add `?embed=1` to hide the site header and footer, and `&controls=0` to hide the lab controls. `glass=regular|clear|solid` and `motion=reduce` set the material and Reduce Motion from the case page.
 
 Inside an allowed frame the demo talks to its parent with versioned messages, and only to that origin:
 

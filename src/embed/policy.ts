@@ -4,12 +4,17 @@
  * - Webflow serves staging sites on `*.webflow.io` and the Designer's preview and
  *   comment mode on `{shortName}.canvas.webflow.com`
  *   (developers.webflow.com/data/docs/custom-code-preview-mode).
+ * - That canvas is itself framed by the Designer, on `webflow.com` or
+ *   `{shortName}.design.webflow.com`. A browser checks every ancestor, so the Designer
+ *   has to be listed too or the demo is refused inside a page being previewed there.
  */
 export const FRAME_ANCESTORS: readonly string[] = [
   "https://abrahamux.com",
   "https://www.abrahamux.com",
   "https://*.webflow.io",
   "https://*.canvas.webflow.com",
+  "https://webflow.com",
+  "https://*.design.webflow.com",
 ];
 
 /** Where the demo reads live prices: the venue's public data, over one address for requests and one for its socket. */
