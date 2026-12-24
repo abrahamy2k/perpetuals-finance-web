@@ -1808,7 +1808,91 @@
     }
   }
 
-  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-tilt]", tilt], ["[data-stretch]", stretch], ["[data-tokens]", tokens], ["[data-scrolly]", scrolly]];
+  /**
+   * Text arrives with the scroll: a heading comes up word by word and the copy under it follows. Only what sits below
+   * the first screen is held back, so nothing the page opens on waits for this script. Once a line has arrived it is
+   * left exactly as it was written.
+   */
+  function arrive(root) {
+    if (reduce.matches || !("IntersectionObserver" in window)) return;
+    const HELD = "h2, h3, p, li, dt, dd, figcaption, .pf-eyebrow";
+    const APART = ".pf-beat, [aria-live], [role='status'], [hidden], .pf-rv";
+    const PLAIN = "pf-eyebrow";
+    const high = window.innerHeight;
+    const lines = [];
+
+    for (const line of root.querySelectorAll(HELD)) {
+      if (line.closest(APART) || !line.textContent.trim()) continue;
+      const outer = line.parentElement.closest(HELD);
+      // An eyebrow inside its heading fades by itself while the heading's words rise. Anything else nested moves once.
+      if (outer && !(line.classList.contains(PLAIN) && outer.matches("h2"))) continue;
+      if ([...line.attributes].some(({ name }) => name.startsWith("data-"))) continue;
+      const box = line.getBoundingClientRect();
+      if (!box.height || box.top < high) continue;
+      lines.push(line);
+    }
+
+    /** A heading of plain words is split so each can rise; one that holds live parts moves as a block. */
+    function split(heading) {
+      const parts = [...heading.childNodes];
+      const plain = parts.every((part) => part.nodeType === Node.TEXT_NODE || (part.nodeType === Node.ELEMENT_NODE && part.classList.contains(PLAIN)));
+      if (!plain) return false;
+      let count = 0;
+      for (const part of parts) {
+        if (part.nodeType !== Node.TEXT_NODE || !part.data.trim()) continue;
+        const words = document.createDocumentFragment();
+        for (const piece of part.data.split(/(\s+)/)) {
+          if (!piece) continue;
+          if (!piece.trim()) {
+            words.append(piece);
+            continue;
+          }
+          const word = document.createElement("span");
+          word.className = "pf-w";
+          word.style.setProperty("--w", String(count));
+          word.textContent = piece;
+          words.append(word);
+          count += 1;
+        }
+        part.replaceWith(words);
+      }
+      return count;
+    }
+
+    /** Puts a heading back as it was written, so nothing reads it word by word afterwards. */
+    function join(heading) {
+      for (const word of heading.querySelectorAll(".pf-w")) word.replaceWith(word.textContent);
+      heading.normalize();
+    }
+
+    const said = new Map();
+    for (const line of lines) {
+      const words = line.matches("h2") ? split(line) : 0;
+      said.set(line, words);
+      line.classList.add(words ? "pf-rw" : "pf-rv");
+    }
+
+    const seen = new IntersectionObserver((entries) => {
+      let order = 0;
+      for (const { isIntersecting, target } of entries) {
+        if (!isIntersecting) continue;
+        seen.unobserve(target);
+        const words = said.get(target);
+        const wait = Math.min(order, 5) * 70;
+        order += 1;
+        target.style.setProperty("--wait", `${wait}ms`);
+        target.classList.add("is-shown");
+        setTimeout(() => {
+          target.classList.remove("pf-rv", "pf-rw", "is-shown");
+          target.style.removeProperty("--wait");
+          if (words) join(target);
+        }, wait + 900 + words * 40);
+      }
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.01 });
+    for (const line of lines) seen.observe(line);
+  }
+
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-tilt]", tilt], ["[data-stretch]", stretch], ["[data-tokens]", tokens], ["[data-scrolly]", scrolly], [".pf[data-embed]", arrive]];
 
   /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
   function boot(scope) {

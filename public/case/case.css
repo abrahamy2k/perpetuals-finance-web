@@ -2492,17 +2492,25 @@ html:not(.js) .pf-grip { display: none; }
   row-gap: 0;
 }
 
+/* The figure's own ground reaches the top of the screen, so the words that pass behind it never show again above it. */
 .pf-scrolly[data-on] .pf-float {
   position: sticky;
-  top: calc(var(--nav, 0px) + 64px);
+  top: 0;
   z-index: 1;
   order: -1;
-  padding: 16px 0 28px;
+  padding: calc(var(--nav, 0px) + 20px) 0 28px;
   background: linear-gradient(var(--ground) calc(100% - 28px), transparent);
 }
 
+/* On a phone the device takes under half the screen, so a beat's words fit whole in the room below it. */
 .pf-scrolly[data-on] .pf-float-phone {
-  height: min(50svh, 460px);
+  height: min(42svh, 380px);
+}
+
+@media (min-width: 700px) {
+  .pf-scrolly[data-on] .pf-float-phone {
+    height: min(48svh, 540px);
+  }
 }
 
 .pf-scrolly[data-on] .pf-float figcaption {
@@ -2514,7 +2522,7 @@ html:not(.js) .pf-grip { display: none; }
 }
 
 .pf-scrolly[data-on] .pf-beat {
-  min-height: 78svh;
+  min-height: 62svh;
   padding-top: 20px;
 }
 
@@ -2527,6 +2535,12 @@ html:not(.js) .pf-grip { display: none; }
 .pf-scrolly[data-on] .pf-beat.is-in > * {
   opacity: 1;
   transform: none;
+}
+
+@media (min-width: 700px) {
+  .pf-scrolly[data-on] .pf-beat {
+    min-height: 44svh;
+  }
 }
 
 @media (min-width: 1024px) {
@@ -3039,3 +3053,10 @@ html:not(.js) .pf-kit-hint { display: none; }
 @media (min-width: 900px) {
   .pf-walk-list { grid-template-columns: 1.5fr 1fr 1fr; gap: 32px; }
 }
+
+/* Text that arrives with the scroll. The classes are set by script on lines below the first screen and taken off once
+   a line has arrived, so without script, or with reduced motion, every line is simply there. */
+.pf .pf-rv { opacity: 0; transform: translateY(14px); }
+.pf .pf-rv.is-shown { opacity: 1; transform: none; transition: opacity 600ms ease var(--wait, 0ms), transform 800ms cubic-bezier(0.22, 1, 0.36, 1) var(--wait, 0ms); }
+.pf .pf-rw .pf-w { display: inline-block; opacity: 0; transform: translateY(0.5em); }
+.pf .pf-rw.is-shown .pf-w { opacity: 1; transform: none; transition: opacity 500ms ease calc(var(--wait, 0ms) + var(--w) * 40ms), transform 800ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--wait, 0ms) + var(--w) * 40ms); }
