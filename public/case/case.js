@@ -1564,14 +1564,40 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-scrolly]", scrolly]]) {
-    // One part that fails must not take the others with it. The error is still reported.
-    document.querySelectorAll(selector).forEach((element) => {
-      try {
-        start(element);
-      } catch (error) {
-        setTimeout(() => { throw error; });
-      }
-    });
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-scrolly]", scrolly]];
+
+  /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
+  function boot(scope) {
+    for (const [selector, start] of PARTS) {
+      scope.querySelectorAll(selector).forEach((element) => {
+        try {
+          start(element);
+        } catch (error) {
+          setTimeout(() => { throw error; });
+        }
+      });
+    }
   }
+  boot(document);
+
+  // An editor that swaps a block of the page in place brings markup no script has seen. Start it too.
+  new MutationObserver((records) => {
+    const fresh = new Set();
+    for (const { addedNodes } of records) {
+      for (const node of addedNodes) {
+        if (!(node instanceof Element)) continue;
+        if (node.matches(".pf[data-embed]")) fresh.add(node);
+        else node.querySelectorAll(".pf[data-embed]").forEach((embed) => fresh.add(embed));
+      }
+    }
+    if (!fresh.size) return;
+    for (const paper of [...under]) if (!paper.isConnected) under.delete(paper);
+    document.documentElement.classList.toggle("on-paper", under.size > 0);
+    for (const embed of fresh) {
+      // The beam's canvas is drawn by another script. Without it, the still light shows.
+      if (embed.querySelector("[data-beam]")) document.documentElement.classList.remove("has-beam");
+      embed.querySelectorAll(".pf-paper").forEach((paper) => nav.observe(paper));
+      boot(embed);
+    }
+  }).observe(document.body, { childList: true, subtree: true });
 })();
