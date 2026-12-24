@@ -667,6 +667,7 @@
     const band = root.querySelector("[data-band]");
     const room = band.querySelector(".pf-room");
     const asset = band.querySelector("[data-asset]");
+    const coin = band.querySelector("[data-coin]");
     const result = root.querySelector("[data-result]");
     const after = result.querySelector("[data-after]");
     const act = result.closest("section");
@@ -694,6 +695,7 @@
       show(band, next);
       room.style.setProperty("--d", String(next.room));
       asset.textContent = next.name;
+      coin.src = coin.src.replace(/coin-[a-z]+\.svg$/, `coin-${next.name.toLowerCase()}.svg`);
     }
 
     function refresh() {

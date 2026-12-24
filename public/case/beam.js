@@ -33,7 +33,7 @@ precision highp float;
 uniform sampler2D light;
 uniform vec2 size;
 uniform float wall, half_, heat, time, head, read, foot, column;
-const vec3 INK = vec3(.0078, .0588, .102);
+const vec3 INK = vec3(0.);
 float grain(vec2 p) { return fract(sin(dot(floor(p), vec2(12.9898, 78.233))) * 43758.5453); }
 vec3 beam(vec2 at) {
   float u = at.x / wall;
