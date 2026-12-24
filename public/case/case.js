@@ -695,7 +695,7 @@
       show(band, next);
       room.style.setProperty("--d", String(next.room));
       asset.textContent = next.name;
-      coin.src = coin.src.replace(/coin-[a-z]+\.svg$/, `coin-${next.name.toLowerCase()}.svg`);
+      if (coin) coin.src = coin.src.replace(/coin-[a-z]+\.svg$/, `coin-${next.name.toLowerCase()}.svg`);
     }
 
     function refresh() {
@@ -1565,6 +1565,13 @@
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
   for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-scrolly]", scrolly]]) {
-    document.querySelectorAll(selector).forEach(start);
+    // One part that fails must not take the others with it. The error is still reported.
+    document.querySelectorAll(selector).forEach((element) => {
+      try {
+        start(element);
+      } catch (error) {
+        setTimeout(() => { throw error; });
+      }
+    });
   }
 })();
