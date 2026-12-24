@@ -2364,3 +2364,25 @@ html:not(.js) .pf-grip { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .pf-exit, .pf-exit-room, .pf-grip { transition: none; }
 }
+
+/* A label over each headline, so the page reads as a list of chapters to someone who only scans. */
+.pf-h2 > .pf-eyebrow { display: block; margin-bottom: 12px; font: 600 15px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; letter-spacing: 0; }
+.pf-paper .pf-h2 > .pf-eyebrow { color: rgba(2, 15, 26, 0.72); }
+.pf-market .pf-stayed figcaption { margin-top: 12px; }
+.pf-market .pf-went .pf-lines { margin-top: 0; }
+
+/* The options that went back, once, in one place. */
+.pf-turns { display: grid; gap: 24px; grid-column: 1 / -1; color: var(--soft); }
+.pf-turns .pf-h3 { margin-bottom: 8px; color: #fff; }
+.pf-turns p { max-width: 44ch; }
+.pf-turned-fig { grid-column: 1 / -1; }
+.pf-turned-fig figcaption { margin-top: 12px; }
+@media (min-width: 720px) {
+  .pf-turns { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 24px; }
+}
+@media (min-width: 1024px) {
+  .pf-turns { grid-column: 1 / span 7; }
+  .pf-turned-fig { grid-column: 9 / -1; align-self: start; }
+  .pf-turned .pf-four { grid-template-columns: repeat(2, minmax(0, 201px)); gap: 16px; }
+  .pf-surfaces li:nth-child(n) { --k: 1.16; grid-column: span 2; }
+}
