@@ -1016,12 +1016,18 @@
   function signoff(root) {
     const line = root.querySelector("[data-left]");
     const figure = root.querySelector("[data-figure]");
+    let room = 0.949;
+    /** The glass takes the room in pixels of this block, so it is told again when the block changes width. */
+    const tell = (share = room) => root.dispatchEvent(new CustomEvent("pf:room", { detail: { wall: share * root.clientWidth, share } }));
     document.addEventListener("pf:left", ({ detail }) => {
+      room = detail.room;
       root.dataset.state = detail.state;
-      root.style.setProperty("--room", detail.room.toFixed(3));
+      root.style.setProperty("--room", room.toFixed(3));
       figure.textContent = detail.distance;
       line.textContent = `You left your ${detail.market} trade at ${detail.leverage}X.`;
+      tell();
     });
+    new ResizeObserver(() => tell("open" in root.dataset ? 1 : room)).observe(root);
 
     // Not written anywhere: hold the mark as long as the app asks in Danger, and the room opens all the way.
     const mark = root.querySelector(".pf-mark");
@@ -1032,9 +1038,12 @@
         const left = line.textContent;
         root.dataset.open = "";
         line.textContent = "700 ms: that is how a Danger order is sent.";
+        tell(0.02);
+        setTimeout(() => "open" in root.dataset && tell(1), 480);
         held = setTimeout(() => {
           delete root.dataset.open;
           line.textContent = left;
+          tell();
         }, 3600);
       }, 700);
     });
@@ -1697,7 +1706,72 @@
     }, { once: true });
   }
 
-  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-scrolly]", scrolly]];
+  /** The app icon, across its whole tile: the picture leans toward the pointer and a light follows it. */
+  function tilt(root) {
+    if (reduce.matches || !window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    root.addEventListener("pointermove", (event) => {
+      const box = root.getBoundingClientRect();
+      const x = (event.clientX - box.left) / box.width;
+      const y = (event.clientY - box.top) / box.height;
+      root.style.setProperty("--px", (x * 2 - 1).toFixed(3));
+      root.style.setProperty("--py", (y * 2 - 1).toFixed(3));
+      root.style.setProperty("--x", `${(x * 100).toFixed(1)}%`);
+      root.style.setProperty("--y", `${(y * 100).toFixed(1)}%`);
+      root.style.setProperty("--on", "1");
+    });
+    root.addEventListener("pointerleave", () => {
+      for (const name of ["--px", "--py", "--on"]) root.style.removeProperty(name);
+    });
+  }
+
+  /** One font, two axes. The four text styles are the app's own, and the sliders go between them. */
+  function stretch(root) {
+    const out = root.querySelector("[data-out]");
+    const styles = [...root.querySelectorAll("[data-style]")];
+    const axes = [...root.querySelectorAll("[data-axis]")];
+    const set = () => {
+      out.style.fontVariationSettings = axes.map((input) => `"${input.dataset.axis}" ${input.value}`).join(", ");
+      for (const input of axes) input.previousElementSibling.querySelector("output").textContent = input.value;
+    };
+    for (const button of styles) {
+      button.addEventListener("click", () => {
+        const [size, line, wdth, wght, words] = button.dataset.style.split("|");
+        out.style.fontSize = `${size}px`;
+        out.style.lineHeight = `${line}px`;
+        out.style.letterSpacing = size > 20 ? "-0.02em" : "0";
+        out.textContent = words;
+        axes[0].value = wdth;
+        axes[1].value = wght;
+        for (const other of styles) other.setAttribute("aria-pressed", String(other === button));
+        set();
+      });
+    }
+    for (const input of axes) {
+      input.addEventListener("input", () => {
+        for (const button of styles) button.setAttribute("aria-pressed", "false");
+        set();
+      });
+    }
+  }
+
+  /** A colour names its token: the same value as Figma, SwiftUI and CSS write it. */
+  function tokens(root) {
+    const picks = [...root.querySelectorAll("[data-token]")];
+    const slots = ["name", "value", "swift", "palette", "css", "written"].map((name) => [...root.querySelectorAll(`[data-${name}]`)]);
+    const dot = root.querySelector("[data-dot]");
+    for (const button of picks) {
+      button.addEventListener("click", () => {
+        const parts = button.dataset.token.split("|");
+        slots.forEach((places, index) => {
+          for (const place of places) place.textContent = parts[index];
+        });
+        dot.style.background = button.querySelector("i").style.background;
+        for (const other of picks) other.setAttribute("aria-pressed", String(other === button));
+      });
+    }
+  }
+
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-tilt]", tilt], ["[data-stretch]", stretch], ["[data-tokens]", tokens], ["[data-scrolly]", scrolly]];
 
   /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
   function boot(scope) {
@@ -1726,9 +1800,9 @@
     if (!fresh.size) return;
     for (const paper of [...under]) if (!paper.isConnected) under.delete(paper);
     document.documentElement.classList.toggle("on-paper", under.size > 0);
+    // The beam is drawn by another script, which is told first so that it hears the room a new block sends.
+    document.dispatchEvent(new Event("pf:embed"));
     for (const embed of fresh) {
-      // The beam's canvas is drawn by another script. Without it, the still light shows.
-      if (embed.querySelector("[data-beam]")) document.documentElement.classList.remove("has-beam");
       embed.querySelectorAll(".pf-paper").forEach((paper) => nav.observe(paper));
       boot(embed);
     }
