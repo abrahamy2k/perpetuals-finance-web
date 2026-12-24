@@ -27,7 +27,7 @@ npm ci
 npm run dev          # http://localhost:3000
 npm run lint         # ESLint, zero warnings allowed
 npm run typecheck    # tsc --noEmit, strict
-npm test             # Vitest: 1479 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
+npm test             # Vitest: 1483 tests on the shared vectors, core, screens, glass, tokens, embed policy, headers and the case ruler
 npm run build        # production build
 npm run check        # all of the above in order
 ```
@@ -157,6 +157,7 @@ The reward cards on Home are demo money too. Each pays once, when the first posi
 ## Licences
 
 - Archivo by the Archivo Project Authors, SIL Open Font License 1.1 (`src/fonts/OFL.txt`). The bundled file is a Latin subset of the variable font with both axes kept. The case page has its own subset, `public/case/fonts/`, under the same licence.
+- Manrope by The Manrope Project Authors, SIL Open Font License 1.1 (`public/case/fonts/OFL-Manrope.txt`). A Latin subset, used by the header of the case page only.
 - The coin marks in `public/coins/`: `@web3icons/core`, MIT, with their licence and sources beside them. The retired marks that the sources list in `archive/` are not copied here.
 - The interface icons in `public/app/icons/ui/`: [Tabler Icons](https://tabler.io/icons), MIT, with their licence and sources beside them.
 - The images `bg-home-top`, `banner-eth`, `reward-xrp`, `reward-jup`, `reward-dot` and the six `splash` files in `public/app/`: not covered by the repository licence. They may not be reused.
