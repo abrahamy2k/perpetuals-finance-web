@@ -1015,6 +1015,26 @@
       figure.textContent = detail.distance;
       line.textContent = `You left your ${detail.market} trade at ${detail.leverage}X.`;
     });
+
+    // Not written anywhere: hold the mark as long as the app asks in Danger, and the room opens all the way.
+    const mark = root.querySelector(".pf-mark");
+    let held = 0;
+    mark.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || "open" in root.dataset) return;
+      held = setTimeout(() => {
+        const left = line.textContent;
+        root.dataset.open = "";
+        line.textContent = "700 ms: that is how a Danger order is sent.";
+        held = setTimeout(() => {
+          delete root.dataset.open;
+          line.textContent = left;
+        }, 3600);
+      }, 700);
+    });
+    for (const type of ["pointerup", "pointerleave", "pointercancel"]) {
+      mark.addEventListener(type, () => "open" in root.dataset || clearTimeout(held));
+    }
+    mark.addEventListener("contextmenu", (event) => event.preventDefault());
   }
 
   /**
@@ -1360,6 +1380,180 @@
     }, { threshold: 0.6 }).observe(send);
   }
 
+  /**
+   * The button of an order that opens in Danger, as in the app: held for 700 ms it sends, let go early it says how it
+   * works, and a tap or a key gets a question that listens after the same 700 ms.
+   */
+  function hold(root) {
+    const HOLD = 700;
+    const TAP = 300;
+    const HINT = 1600;
+    const DRIFT = 24;
+    const SENT = 1600;
+    const WORDS = {
+      rest: ["Hold to open long · $70", ""],
+      holding: ["Hold to open long · $70", ""],
+      short: ["Hold until it fills", "Not sent. Hold until it fills."],
+      asking: ["Confirm: open long · $70", "This position opens in Danger. Press again to confirm."],
+      sent: ["Opening long…", "Opening long…"],
+    };
+    const button = root.querySelector("[data-press]");
+    const label = root.querySelector("[data-label]");
+    const said = root.querySelector("[data-said]");
+    let phase = "rest";
+    let since = 0;
+    let timer = 0;
+    let finger;
+    let began;
+    let lifted = -Infinity;
+    let taken = reduce.matches;
+
+    function go(next, at = 0) {
+      clearTimeout(timer);
+      phase = next;
+      since = at;
+      if (next !== "holding") delete root.dataset.pulling;
+      root.dataset.phase = next;
+      button.dataset.holdPhase = next === "short" ? "rest" : next;
+      button.setAttribute("aria-disabled", String(next === "sent"));
+      label.textContent = next === "holding" && reduce.matches ? "Keep holding" : WORDS[next][0];
+      said.textContent = WORDS[next][1];
+      if (next === "holding") timer = setTimeout(() => go("sent"), HOLD);
+      if (next === "short") timer = setTimeout(() => go("rest"), HINT);
+      if (next === "sent") timer = setTimeout(() => go("rest"), SENT);
+    }
+
+    button.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || phase === "sent" || phase === "holding") return;
+      taken = true;
+      // With the question on the button, this press can only be its answer, and the click brings it.
+      const holds = phase !== "asking";
+      finger = { id: event.pointerId, at: event.timeStamp, holds };
+      if (!holds) return;
+      button.setPointerCapture?.(event.pointerId);
+      go("holding", event.timeStamp);
+    });
+    button.addEventListener("pointermove", (event) => {
+      if (finger?.id !== event.pointerId || !finger.holds || phase !== "holding") return;
+      const box = button.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      const inside = x >= box.left - DRIFT && x <= box.right + DRIFT && y >= box.top - DRIFT && y <= box.bottom + DRIFT;
+      if (!inside) go("short");
+    });
+    const lift = (event) => {
+      if (finger?.id !== event.pointerId) return;
+      const { at, holds } = finger;
+      finger = undefined;
+      if (!holds) {
+        began = at;
+        return;
+      }
+      lifted = event.timeStamp;
+      if (phase !== "holding") return;
+      const tap = event.type === "pointerup" && event.timeStamp - since < TAP;
+      go(tap ? "asking" : "short", event.timeStamp);
+    };
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) button.addEventListener(type, lift);
+    button.addEventListener("click", (event) => {
+      const from = began ?? event.timeStamp;
+      began = undefined;
+      // The click that follows a finger was already heard as its lift.
+      if (phase === "sent" || event.timeStamp - lifted < 400) return;
+      taken = true;
+      if (phase === "rest" || phase === "short") go("asking", event.timeStamp);
+      else if (phase === "asking" && from - since >= HOLD) go("sent");
+    });
+    button.addEventListener("keydown", (event) => {
+      // A key that is kept down repeats its click: it would answer its own question.
+      if ((event.key === "Enter" || event.key === " ") && event.repeat) event.preventDefault();
+      if (event.key === "Escape" && phase === "asking") go("rest");
+    });
+    button.addEventListener("blur", () => phase === "asking" && go("rest"));
+    button.addEventListener("contextmenu", (event) => event.preventDefault());
+    document.addEventListener("pointerdown", (event) => {
+      if (phase === "asking" && !button.contains(event.target)) go("rest");
+    }, true);
+
+    if (reduce.matches) return;
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      // Left alone, a finger holds it once, all the way.
+      timer = setTimeout(() => {
+        if (taken || phase !== "rest") return;
+        root.dataset.pulling = "";
+        timer = setTimeout(() => taken || go("holding", performance.now()), 420);
+      }, 900);
+    }, { threshold: 0.6 }).observe(button);
+  }
+
+  /** Left alone, a slider shows its own point once: it visits these values, then waits for a hand. */
+  function wander(range, stops) {
+    if (reduce.matches) return;
+    let taken = false;
+    for (const type of ["pointerdown", "keydown"]) range.addEventListener(type, () => (taken = true));
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      let from = Number(range.value);
+      let index = 0;
+      let start;
+      const frame = (now) => {
+        if (taken) return;
+        start ??= now;
+        const [to, ms, pause] = stops[index];
+        const t = clamp((now - start) / ms, 0, 1);
+        const eased = t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2;
+        range.value = String(from + (to - from) * eased);
+        range.dispatchEvent(new Event("input"));
+        if (now - start >= ms + pause) {
+          from = to;
+          index += 1;
+          start = undefined;
+          if (index === stops.length) return;
+        }
+        requestAnimationFrame(frame);
+      };
+      setTimeout(() => requestAnimationFrame(frame), 800);
+    }, { threshold: 0.9 }).observe(range);
+  }
+
+  /** Distance is cut, never rounded up: the figure may only err toward danger. */
+  function rounds(root) {
+    const range = root.querySelector("[data-range]");
+    const shown = root.querySelector("[data-shown]");
+    const exact = root.querySelector("[data-exact]");
+    function read() {
+      const thousandths = Math.round(Number(range.value) * 1000);
+      exact.textContent = `${(thousandths / 1000).toFixed(3)}%`;
+      shown.textContent = `${(Math.floor(thousandths / 100) / 10).toFixed(1)}%`;
+      range.setAttribute("aria-valuetext", `Exact ${exact.textContent}, shown as ${shown.textContent}`);
+    }
+    range.addEventListener("input", read);
+    read();
+    wander(range, [[1.299, 1500, 500], [1.3, 200, 1000], [1.266, 1200, 0]]);
+  }
+
+  /** Danger is entered under 2% at once and left only at 2.5%: the state remembers where it came from. */
+  function calm(root) {
+    const range = root.querySelector("[data-range]");
+    const shown = root.querySelector("[data-shown]");
+    const word = root.querySelector("[data-word]");
+    let state = "caution";
+    function read() {
+      const tenths = Math.round(Number(range.value) * 10);
+      state = tenths < 20 || (state === "danger" && tenths < 25) ? "danger" : "caution";
+      root.dataset.state = state;
+      shown.dataset.s = state;
+      shown.textContent = `${(tenths / 10).toFixed(1)}%`;
+      word.textContent = WORD[state];
+      range.setAttribute("aria-valuetext", `${shown.textContent}, ${WORD[state]}`);
+    }
+    range.addEventListener("input", read);
+    read();
+    wander(range, [[1.9, 1100, 800], [2.4, 1100, 1000], [1.9, 900, 500], [2.3, 900, 0]]);
+  }
+
   /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
   const under = new Set();
   const nav = new IntersectionObserver((entries) => {
@@ -1368,7 +1562,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-scrolly]", scrolly]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-scrolly]", scrolly]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();

@@ -2159,14 +2159,6 @@ html:not(.js) .pf-toggle {
 .pf-line-caution { background-image: url("media/line-caution.webp"); }
 .pf-lines + .pf-small { margin-top: 12px; }
 
-.pf-rules { display: grid; gap: 32px; }
-.pf-rules li { display: grid; grid-template-rows: auto 1fr auto; gap: 14px; }
-.pf-rules p { color: var(--soft); }
-.pf .pf-rule-fig, .pf-rule-pic { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; min-height: 190px; padding: 20px 24px; border-radius: 20px; overflow: hidden; background: var(--raised); color: #fff; font: 400 44px/52px var(--wide); font-variation-settings: "wdth" 125, "wght" 400; }
-.pf-rule-fig s { color: rgba(255, 255, 255, 0.6); font-size: 22px; line-height: 30px; text-decoration-thickness: 1px; }
-.pf-rules li:nth-child(2) s { text-decoration: none; }
-.pf-rule-pic { height: 190px; padding: 0; }
-.pf .pf-rule-pic img { height: 100%; object-fit: cover; object-position: 0 62%; }
 .pf-split2 { display: flex; justify-content: space-between; gap: 12px; }
 .pf-split2 b { color: #fff; font-weight: 500; }
 
@@ -2179,7 +2171,6 @@ html:not(.js) .pf-toggle {
 @media (min-width: 720px) {
   .pf[data-embed] .pf-hero { padding-top: 96px; }
   .pf-reel .pf-screen { aspect-ratio: 16 / 9; }
-  .pf-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .pf-stayed { grid-column: 1 / span 6; }
   .pf-went { grid-column: 7 / -1; }
   .pf-answers .pf-handoff { grid-row: 1; }
@@ -2686,4 +2677,86 @@ html:not(.js) .pf-grip { display: none; }
 .pf-wait > figcaption { grid-column: 1 / -1; }
 @media (prefers-reduced-motion: reduce) {
   .pf-wait-note > span, .pf-wait-row, .pf .pf-wait-none, .pf .pf-wait-send, .pf-wait[data-phase] .pf-wait-send::after { transition: none; }
+}
+
+/* The details board: one rule to hold in the hand, three beside it. */
+.pf-board { grid-column: 1 / -1; display: grid; gap: 16px; }
+.pf-tile { position: relative; isolation: isolate; display: flex; flex-direction: column; gap: 12px; min-width: 0; padding: 24px; border-radius: 28px; overflow: hidden; background: var(--raised); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.pf-tile .pf-h3 { color: #fff; }
+.pf-tile > p, .pf-tile-text p { color: var(--soft); }
+.pf-tile > p:last-child { margin-top: auto; }
+.pf .pf-tile-fig { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-top: 4px; color: #fff; }
+.pf-tile-fig .pf-figure { font-size: 44px; line-height: 52px; }
+.pf-tile-raw { color: var(--soft); font-variant-numeric: tabular-nums; }
+.pf-tile-fig .pf-state { align-self: center; }
+.pf .pf-range { -webkit-appearance: none; appearance: none; display: block; width: 100%; height: 44px; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; cursor: grab; touch-action: pan-y; }
+.pf-range:active { cursor: grabbing; }
+.pf-range::-webkit-slider-runnable-track { height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.32); }
+.pf-range::-moz-range-track { height: 2px; border-radius: 1px; background: rgba(255, 255, 255, 0.32); }
+.pf-range::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -10px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.4); }
+.pf-range::-moz-range-thumb { width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 0 0 5px rgba(255, 255, 255, 0.16), 0 4px 12px rgba(0, 0, 0, 0.4); }
+.pf .pf-range:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+
+/* Where Danger begins and where it lets go: the band between them is the one that holds. */
+.pf-calm-track { position: relative; padding-bottom: 22px; --from: calc(11px + (100% - 22px) / 3); --to: calc(11px + (100% - 22px) * 2 / 3); }
+.pf-calm-track::before { content: ""; position: absolute; top: 16px; left: 11px; right: 11px; height: 12px; border-radius: 6px; background: linear-gradient(90deg, rgba(255, 106, 43, 0.5) calc(100% / 3), rgba(255, 106, 43, 0.18) 0 calc(200% / 3), transparent 0); pointer-events: none; }
+.pf-calm-track .pf-range { position: relative; }
+.pf-calm-track span { position: absolute; bottom: 0; left: var(--from); transform: translateX(-50%); color: var(--soft); font-size: 13px; line-height: 18px; font-variant-numeric: tabular-nums; }
+.pf-calm-track span:last-child { left: var(--to); }
+.pf-tile-calm[data-state="caution"] .pf-state { color: rgba(255, 255, 255, 0.78); }
+
+.pf-tile-pic { aspect-ratio: 603 / 300; margin: 0 -24px; overflow: hidden; }
+.pf .pf-tile-pic img { width: 100%; height: auto; margin-top: -74.63%; }
+
+/* The one to hold: the app's Danger light behind it, and its own button. */
+.pf-tile-hold { gap: 24px; padding: 28px 24px 24px; background: var(--ink); }
+.pf-tile-hold::before, .pf-tile-hold::after { content: ""; position: absolute; inset: 0; z-index: -1; }
+.pf-tile-hold::before { background: url("media/grain.webp") 0 0 / 128px, linear-gradient(100deg, #020f1a 8%, #8c3413 46%, #e0622c 68%, #4a1a0a 96%); background-blend-mode: soft-light, normal; opacity: 0.62; -webkit-mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.5)); mask-image: linear-gradient(#000, rgba(0, 0, 0, 0.5)); }
+.pf-tile-hold::after { background: radial-gradient(70% 60% at 62% 58%, rgba(255, 150, 96, 0.55), transparent 70%); opacity: 0; transition: opacity 260ms ease-out; }
+.pf-tile-hold:is([data-phase="holding"], [data-phase="sent"])::after { opacity: 1; transition: opacity 700ms linear; }
+.pf-tile-hold .pf-h3 { font: 500 22px/28px var(--wide); font-variation-settings: "wdth" 125, "wght" 500; }
+.pf-tile-text { display: grid; gap: 12px; }
+.pf-hold-sheet { display: grid; gap: 14px; width: 100%; max-width: 400px; margin-inline: auto; text-align: left; }
+.pf-hold-sheet .pf-card { display: grid; gap: 6px; background: rgba(2, 15, 26, 0.62); }
+.pf-hold-sheet .pf-read .pf-figure { font-size: 40px; }
+.pf .pf-hold-warn { color: #fff; font-size: 14px; line-height: 20px; }
+.pf .pf-hold-btn { position: relative; display: grid; place-items: center; width: 100%; height: 52px; padding: 0 16px; border: 0; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--teal) 36%, rgba(255, 255, 255, 0.08)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22); color: #fff; font: 600 16px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.pf-hold-btn > i { position: absolute; inset: 0; background: var(--teal); transform: scaleX(0); transform-origin: 0 50%; transition: transform 200ms ease-out; }
+.pf-hold-btn > span { position: relative; }
+.pf-hold-btn[data-hold-phase="holding"] > i, .pf-hold-btn[data-hold-phase="sent"] > i { transform: none; transition: transform 700ms linear; }
+.pf-hold-btn[data-hold-phase="sent"] { cursor: default; }
+.pf-hold-btn[data-hold-phase="asking"] > span { animation: pf-words 160ms ease backwards; }
+.pf-hold-sheet .pf-finger { bottom: 24px; }
+.pf-tile-hold[data-pulling] .pf-finger { opacity: 1; }
+.pf .pf-tile-cap { margin-top: auto; color: var(--soft); font-size: 15px; line-height: 23px; }
+.pf-tile-cap b { color: #fff; font-weight: 600; }
+
+@media (min-width: 900px) {
+  .pf-board { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .pf-tile { grid-column: 8 / -1; }
+  .pf-tile-hold { grid-column: 1 / span 7; grid-row: 1 / span 2; padding: 32px; }
+  .pf-tile-text { max-width: 40ch; }
+  .pf-hold-sheet { margin-block: auto; }
+  .pf-tile-words { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-rows: 1fr 1fr; gap: 8px 16px; padding-block: 0; }
+  .pf-tile-words .pf-h3 { align-self: end; }
+  .pf-tile-words > p:last-child { grid-row: 2; margin-top: 0; }
+  .pf-tile-words .pf-tile-pic { grid-column: 2; grid-row: 1 / span 2; margin: 0 -24px 0 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-hold-btn > i, .pf-hold-btn[data-hold-phase="holding"] > i { transform: scaleX(0); transition: none; }
+  .pf-hold-btn[data-hold-phase="sent"] > i { transform: none; transition: none; }
+  .pf-hold-btn[data-hold-phase="asking"] > span { animation: none; }
+  .pf-tile-hold::after { transition: none; }
+}
+
+/* Held as long as the app asks in Danger, the mark closes the room and opens it all the way. */
+.pf-signoff .pf-mark { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.pf-signoff[data-open] .pf-light { right: 0; animation: pf-open 1300ms cubic-bezier(0.645, 0.045, 0.355, 1) backwards; }
+@keyframes pf-open {
+  0% { right: calc((1 - var(--room, .949)) * 100%); }
+  38% { right: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-signoff[data-open] .pf-light { animation: none; }
 }
