@@ -1224,19 +1224,28 @@
       figure.dataset.live = "";
     }
 
+    /** Where the reader is among the lines: 1 when the second is level with the phone, 1.5 halfway to the third. */
+    function place() {
+      const held = figure.getBoundingClientRect();
+      const stuck = parseFloat(getComputedStyle(figure).top) || 0;
+      const first = beats[0].getBoundingClientRect();
+      const beside = held.left >= first.right || held.right <= first.left;
+      const level = beside ? stuck + held.height / 2 : (stuck + held.height + window.innerHeight) / 2;
+      const middles = beats.map((beat) => (beat.firstElementChild.getBoundingClientRect().top + beat.lastElementChild.getBoundingClientRect().bottom) / 2);
+      const passed = middles.filter((middle) => middle <= level).length;
+      const index = Math.min(middles.length - 2, Math.max(0, passed - 1));
+      return index + (level - middles[index]) / (middles[index + 1] - middles[index]);
+    }
+
     function update() {
       queued = false;
       const high = window.innerHeight;
       for (const beat of beats) if (beat.getBoundingClientRect().top < high * 0.86) beat.classList.add("is-in");
-      const box = root.getBoundingClientRect();
-      const held = figure.getBoundingClientRect();
-      const top = parseFloat(getComputedStyle(figure).top) || 0;
-      const travel = Math.max(1, box.height - held.height);
-      const done = Math.min(1, Math.max(0, (top - box.top) / travel));
-      const next = keys.findIndex(([until]) => until >= done);
-      const [from, first] = keys[Math.max(0, next - 1)];
+      const at = Math.min(keys[keys.length - 1][0], Math.max(keys[0][0], place()));
+      const next = Math.max(1, keys.findIndex(([until]) => until >= at));
+      const [from, first] = keys[next - 1];
       const [until, last] = keys[next];
-      wanted = Math.round(until === from ? last : first + ((last - first) * (done - from)) / (until - from));
+      wanted = Math.round(until === from ? last : first + ((last - first) * (at - from)) / (until - from));
       draw();
     }
 
