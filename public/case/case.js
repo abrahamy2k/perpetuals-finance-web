@@ -1705,9 +1705,27 @@
     const over = root.querySelector("[data-over]");
     const go = root.querySelector("[data-start]");
     const said = root.querySelector("[data-said]");
-    // On a phone the frame would shrink the app under a finger's reach: there the link beside it opens the app whole.
-    if (!glass || !over || !go || !said || !window.matchMedia("(min-width: 700px)").matches) return;
+    if (!glass || !over || !go || !said) return;
     over.hidden = false;
+    // On a phone the frame would shrink the app under a finger's reach: there the phone itself opens the app whole.
+    if (!window.matchMedia("(min-width: 700px)").matches) {
+      const door = document.createElement("a");
+      const note = document.createElement("span");
+      door.className = go.className;
+      door.href = root.dataset.src;
+      door.target = "_blank";
+      door.rel = "noopener";
+      door.textContent = "Open the demo";
+      note.className = "pf-vh";
+      note.textContent = " (opens in a new tab)";
+      door.append(note);
+      go.replaceWith(door);
+      const part = root.closest("section");
+      const words = part?.querySelector(".pf-text .pf-body");
+      if (part) part.dataset.tap = "";
+      if (words) words.textContent = "On a phone the web version opens full screen, with real prices and simulated money. Open a trade, raise the leverage and watch the distance to liquidation answer.";
+      return;
+    }
     new ResizeObserver(() => glass.style.setProperty("--k", String(glass.clientWidth / 402))).observe(glass);
     go.addEventListener("click", () => {
       const frame = document.createElement("iframe");

@@ -2377,6 +2377,8 @@ html:not(.js) .pf-grip { display: none; }
 /* The live app. The frame is the film's own iPhone 17 Pro, rendered from the front with its screen cut out. The web version sits under it. */
 .pf-app .pf-text { max-width: 46ch; }
 .pf-app-link { margin-top: 24px; }
+/* On a phone the button on the screen opens the app, so the link beside it would say it twice. */
+.pf-app[data-tap] .pf-app-link { display: none; }
 .pf-app-link .pf-btn { background: none; box-shadow: inset 0 0 0 1px rgba(2, 15, 26, 0.32); color: var(--text); }
 .pf-live { display: grid; justify-items: center; row-gap: 20px; margin: 0; }
 .pf-live > figcaption { max-width: 44ch; text-align: center; color: var(--soft); font-size: 14px; line-height: 21px; }
