@@ -2412,11 +2412,15 @@ html:not(.js) .pf-grip { display: none; }
   margin: 0;
 }
 
+/* The shot ends close on the reading, so the phone runs out of the frame: its lower edge fades instead of ending in a cut. */
 .pf-float-phone {
   position: relative;
-  height: min(62svh, 560px);
-  aspect-ratio: 432 / 880;
+  height: min(66svh, 600px);
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
   margin-inline: auto;
+  -webkit-mask-image: linear-gradient(#000 82%, transparent 99%);
+  mask-image: linear-gradient(#000 82%, transparent 99%);
 }
 
 .pf-float-phone :is(img, canvas) {
@@ -2454,7 +2458,7 @@ html:not(.js) .pf-grip { display: none; }
 }
 
 .pf-scrolly[data-on] .pf-float-phone {
-  height: min(46svh, 440px);
+  height: min(50svh, 460px);
 }
 
 .pf-scrolly[data-on] .pf-float figcaption {
@@ -2501,14 +2505,14 @@ html:not(.js) .pf-grip { display: none; }
   }
 
   .pf-scrolly[data-on] .pf-float {
-    top: calc(var(--nav, 0px) + 80px + (100svh - var(--nav, 0px) - 80px - min(70svh, 640px)) / 2);
+    top: calc(var(--nav, 0px) + 80px + (100svh - var(--nav, 0px) - 80px - min(76svh, 700px)) / 2);
     order: 0;
     padding: 0;
     background: none;
   }
 
   .pf-scrolly[data-on] .pf-float-phone {
-    height: min(70svh, 640px);
+    height: min(76svh, 700px);
   }
 
   .pf-scrolly[data-on] .pf-beat {
