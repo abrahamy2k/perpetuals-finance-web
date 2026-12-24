@@ -1672,7 +1672,32 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-scrolly]", scrolly]];
+  /** The live app. The web version loads inside the phone only when the reader asks, so the page stays light until then. */
+  function live(root) {
+    const glass = root.querySelector("[data-screen]");
+    const over = root.querySelector("[data-over]");
+    const go = root.querySelector("[data-start]");
+    const said = root.querySelector("[data-said]");
+    // On a phone the frame would shrink the app under a finger's reach: there the link beside it opens the app whole.
+    if (!glass || !over || !go || !said || !window.matchMedia("(min-width: 700px)").matches) return;
+    over.hidden = false;
+    new ResizeObserver(() => glass.style.setProperty("--k", String(glass.clientWidth / 402))).observe(glass);
+    go.addEventListener("click", () => {
+      const frame = document.createElement("iframe");
+      frame.title = "Perpetuals Finance, live demo";
+      frame.src = root.dataset.src;
+      frame.addEventListener("load", () => {
+        over.hidden = true;
+        root.dataset.on = "";
+        frame.focus();
+      }, { once: true });
+      go.hidden = true;
+      said.textContent = "Loading the app…";
+      glass.append(frame);
+    }, { once: true });
+  }
+
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-scrolly]", scrolly]];
 
   /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
   function boot(scope) {
