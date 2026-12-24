@@ -2607,8 +2607,8 @@ html:not(.js) .pf-grip { display: none; }
 /* 2 The film, and the round controls every video on the site shares: bottom right, one icon each. */
 .pf-reel-head { padding-bottom: 40px; }
 .pf .pf-reel-head .pf-h2 { max-width: 20em; }
-.pf-reel-foot { padding-top: 32px; }
-.pf-reel-foot .pf-note { max-width: 52ch; color: var(--soft); font-size: 15px; line-height: 23px; }
+.pf-reel-foot { padding-top: 20px; }
+.pf-reel-foot .pf-note { grid-column: 1 / -1; color: var(--soft); font-size: 15px; line-height: 23px; }
 .pf .pf-round { position: absolute; z-index: 1; right: 16px; bottom: 16px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--ink); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2); color: #fff; cursor: pointer; }
 .pf .pf-round-2 { right: 68px; }
 .pf .pf-round[hidden] { display: none; }
@@ -2625,8 +2625,6 @@ html:not(.js) .pf-grip { display: none; }
 
 @media (min-width: 720px) {
   .pf-figs { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 24px; }
-  .pf-reel-foot .pf-body { grid-column: 1 / span 7; }
-  .pf-reel-foot .pf-note { grid-column: 9 / -1; }
 }
 @media (min-width: 1024px) {
   .pf-sec.pf-in30 { padding-block: 120px; }
