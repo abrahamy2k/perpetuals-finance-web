@@ -205,11 +205,15 @@
   margin-top: 20px;
 }
 
-/* A decision in one line: a step above the text around it. */
+/* The thing to try: the size of the text around it, set apart by a rule so it never outweighs that text. */
 .pf-call {
-  max-width: 46ch;
-  font-size: 18px;
-  line-height: 26px;
+  max-width: 54ch;
+  padding-left: 16px;
+  border-left: 2px solid var(--accent);
+}
+
+.pf-paper .pf-call {
+  border-left-color: var(--teal);
 }
 
 .pf-list {
@@ -1820,11 +1824,6 @@ html:not(.js) .pf-toggle {
     border-radius: 28px;
   }
 
-  .pf-call {
-    font-size: 21px;
-    line-height: 31px;
-  }
-
   .pf .pf-hero-head .pf-idea {
     grid-column: 1;
     max-width: 42em;
@@ -2203,7 +2202,8 @@ html:not(.js) .pf-toggle {
 /* On the site a fixed nav covers the top of the page: 80px high, 101px from 992px up. */
 .wrapper { --nav: 80px; }
 .wrapper .pf-band { top: var(--nav); }
-.wrapper .pf-band::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--nav); background: #000; }
+.wrapper .pf-band::before { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: var(--nav); background: #000; visibility: hidden; }
+.wrapper .pf-band[data-stuck]::before { visibility: visible; }
 
 @media (min-width: 992px) {
   .wrapper { --nav: 101px; }
@@ -2596,6 +2596,8 @@ html:not(.js) .pf-grip { display: none; }
 
 /* 2 The film, and the round controls every video on the site shares: bottom right, one icon each. */
 .pf-reel-head { padding-bottom: 40px; }
+.pf-reel-led { padding-top: 72px; }
+.pf-reel-head .pf-h2, .pf-reel-head .pf-eyebrow { color: #fff; }
 .pf .pf-reel-head .pf-h2 { max-width: 20em; }
 .pf-reel-foot { padding-top: 20px; }
 .pf-reel-foot .pf-note { grid-column: 1 / -1; color: var(--soft); font-size: 15px; line-height: 23px; }

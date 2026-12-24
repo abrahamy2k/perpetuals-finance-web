@@ -803,6 +803,11 @@
       else window.removeEventListener("scroll", onScroll);
       onScroll();
     }).observe(root);
+
+    // The band hides what passes under the site's nav only while it is held there: before that, the screen above ends there.
+    new IntersectionObserver(([entry]) => {
+      band.toggleAttribute("data-stuck", entry.intersectionRatio < 1 && entry.boundingClientRect.top < window.innerHeight / 2);
+    }, { rootMargin: "-102px 0px 0px", threshold: [0, 1] }).observe(band);
   }
 
   /**
