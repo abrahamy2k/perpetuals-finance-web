@@ -16,9 +16,11 @@ const nextConfig: NextConfig = {
         ],
       },
       // The case page on abrahamux.com loads its styles, script, font and media from here. The later entry wins.
+      // Styles and script keep their names between releases, so a browser asks before it uses its copy:
+      // a page whose markup is newer than its cached styles looks broken.
       {
         source: "/case/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=300, stale-while-revalidate=86400" }],
+        headers: [{ key: "Cache-Control", value: "public, max-age=0, must-revalidate" }],
       },
       {
         source: "/case/:folder(media|img)/:path*",

@@ -1806,6 +1806,7 @@
   boot(document);
 
   // An editor that swaps a block of the page in place brings markup no script has seen. Start it too.
+  let asked = 0;
   new MutationObserver((records) => {
     const fresh = new Set();
     for (const { addedNodes } of records) {
@@ -1816,6 +1817,15 @@
       }
     }
     if (!fresh.size) return;
+    // A block written after this page loaded can need rules newer than the sheet it holds: the sheet is asked for again.
+    const sheet = document.querySelector('link[rel="stylesheet"][href*="case.css"]');
+    if (sheet && Date.now() - asked > 4000) {
+      asked = Date.now();
+      const next = sheet.cloneNode();
+      next.href = `${sheet.href.split("?")[0]}?v=${asked}`;
+      next.addEventListener("load", () => sheet.remove());
+      sheet.after(next);
+    }
     for (const paper of [...under]) if (!paper.isConnected) under.delete(paper);
     document.documentElement.classList.toggle("on-paper", under.size > 0);
     // The beam is drawn by another script, which is told first so that it hears the room a new block sends.

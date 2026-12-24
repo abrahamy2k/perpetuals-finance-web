@@ -10,14 +10,14 @@ async function headersFor(path: string): Promise<Headers> {
   return response.headers;
 }
 
-const SHORT = "public, max-age=300, stale-while-revalidate=86400";
+const ASK = "public, max-age=0, must-revalidate";
 const WEEK = "public, max-age=604800, stale-while-revalidate=2592000";
 const FOREVER = "public, max-age=31536000, immutable";
 
 describe("headers of the case page files", () => {
   it.each([
-    ["/case/case.css", SHORT],
-    ["/case/case.js", SHORT],
+    ["/case/case.css", ASK],
+    ["/case/case.js", ASK],
     ["/case/media/leverage-loop.webm", WEEK],
     ["/case/img/og.jpg", WEEK],
     ["/case/fonts/archivo-case.woff2", FOREVER],
