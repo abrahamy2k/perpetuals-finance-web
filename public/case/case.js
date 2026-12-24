@@ -811,7 +811,7 @@
    * for the figure it moves.
    */
   /** A round control shows one icon and keeps its name in words for a screen reader. */
-  function show(button, icon, word) {
+  function face(button, icon, word) {
     button.dataset.show = icon;
     button.querySelector("[data-word]").textContent = word;
   }
@@ -894,7 +894,7 @@
         });
       } else video.pause();
       const word = rested && ran ? "Replay" : wanted && !rested ? "Pause" : "Play";
-      show(button, word.toLowerCase(), word);
+      face(button, word.toLowerCase(), word);
     }
 
     button.addEventListener("click", () => {
@@ -972,8 +972,8 @@
         });
       } else video?.pause();
       const sound = Boolean(video) && !video.muted;
-      show(play, wanted ? "pause" : "play", wanted ? "Pause" : "Play");
-      show(music, sound ? "on" : "off", sound ? "off" : "on");
+      face(play, wanted ? "pause" : "play", wanted ? "Pause" : "Play");
+      face(music, sound ? "on" : "off", sound ? "off" : "on");
     }
 
     play.addEventListener("click", () => {

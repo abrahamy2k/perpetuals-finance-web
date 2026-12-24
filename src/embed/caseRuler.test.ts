@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { describe, expect, it } from "vitest";
 import type { AutoCloseSide, DragRange } from "../core/autoCloseDrag";
@@ -113,5 +114,14 @@ describe("the exits on the chart of the case page", () => {
       const own = page.exit(step);
       expect([own.price, own.ret, `${own.result} before fees`]).toEqual([price(at), returnText(rounded(returnForPrice(at, basis), 4)), resultAt(at, basis)]);
     }
+  });
+});
+
+describe("the script of the case page", () => {
+  // A second helper with the name of the first takes its place without an error: the readings stopped changing once.
+  it("gives each of its helpers a name of its own", () => {
+    const names = [...readFileSync("public/case/case.js", "utf8").matchAll(/^ {2}function (\w+)\(/gm)].map((match) => match[1]);
+    expect(names.length).toBeGreaterThan(10);
+    expect(names.filter((name, at) => names.indexOf(name) !== at)).toEqual([]);
   });
 });

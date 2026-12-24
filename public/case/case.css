@@ -1616,17 +1616,28 @@ html:not(.js) .pf-toggle {
     font-size: 17px;
   }
 
-  /* 8, the peak: the film stands the full height on the right; the page's own figure sits level with it. */
+  /* 8, the peak: headline, text and the page's own figure read as one block, level with the middle of the film. */
   .pf-act .pf-grid {
-    grid-template-rows: auto auto 1fr auto;
+    grid-template-rows: 1fr auto auto auto 1fr;
+    row-gap: 0;
   }
 
   .pf-act .pf-grid > :not(.pf-film) {
     grid-column: 1 / span 6;
   }
 
+  .pf-act .pf-h2 {
+    grid-row: 2;
+  }
+
+  .pf-act .pf-body {
+    grid-row: 3;
+    margin-top: 32px;
+  }
+
   .pf .pf-act .pf-result {
-    align-self: center;
+    grid-row: 4;
+    margin-top: 56px;
     font-size: clamp(48px, 7cqw, 64px);
   }
 
@@ -1636,7 +1647,7 @@ html:not(.js) .pf-toggle {
 
   .pf-act .pf-film {
     grid-column: 7 / -1;
-    grid-row: 1 / span 4;
+    grid-row: 1 / -1;
   }
 
   .pf-act .pf-call {
@@ -1971,7 +1982,7 @@ html:not(.js) .pf-toggle {
 
   /* 8 */
   .pf-act .pf-film {
-    justify-self: end;
+    justify-self: center;
     width: 100%;
     max-width: clamp(340px, calc((100svh - 156px) * 0.689), 540px);
   }
