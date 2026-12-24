@@ -370,9 +370,10 @@
   function dial(root) {
     const STEP = 36;
     const LENS = 2.6 * STEP;
-    const TOUR = [[10, 1500], [22, 1700], [40, 2200], [22, 1300], [5, 2400]];
     const market = root.dataset.dial;
     const { max } = MARKETS[market];
+    // The tour ends on the most the market allows, so it differs with the market.
+    const TOUR = max > 20 ? [[10, 1500], [22, 1700], [40, 2200], [22, 1300], [5, 2400]] : [[10, 1500], [15, 1700], [20, 2200], [12, 1300], [5, 2400]];
     const section = root.closest("section");
     const slider = root.querySelector("[data-slider]");
     const ticks = root.querySelector("[data-ticks]");
