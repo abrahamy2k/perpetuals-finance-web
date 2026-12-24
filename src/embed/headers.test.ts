@@ -40,7 +40,7 @@ describe("headers of the case page files", () => {
     expect((await headersFor("/demo")).get("cache-control")).toBeNull();
   });
 
-  it("the font travels with its licence", () => {
-    expect(readdirSync("public/case/fonts").sort()).toEqual(["OFL.txt", "archivo-case.woff2"]);
+  it("each font travels with its licence", () => {
+    expect(readdirSync("public/case/fonts").sort()).toEqual(["OFL-Manrope.txt", "OFL.txt", "archivo-case.woff2", "manrope-case.woff2"]);
   });
 });

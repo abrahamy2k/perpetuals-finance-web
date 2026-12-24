@@ -810,6 +810,12 @@
    * plays once and rests on its last frame, and its button offers the whole of it again. With data-cue it also waits
    * for the figure it moves.
    */
+  /** A round control shows one icon and keeps its name in words for a screen reader. */
+  function show(button, icon, word) {
+    button.dataset.show = icon;
+    button.querySelector("[data-word]").textContent = word;
+  }
+
   function film(figure) {
     const { mp4, stillAlt, start, cue } = figure.dataset;
     const once = "once" in figure.dataset;
@@ -887,7 +893,8 @@
           update();
         });
       } else video.pause();
-      button.firstElementChild.textContent = rested && ran ? "Replay" : wanted && !rested ? "Pause" : "Play";
+      const word = rested && ran ? "Replay" : wanted && !rested ? "Pause" : "Play";
+      show(button, word.toLowerCase(), word);
     }
 
     button.addEventListener("click", () => {
@@ -964,8 +971,9 @@
           update();
         });
       } else video?.pause();
-      play.firstElementChild.textContent = wanted ? "Pause" : "Play";
-      music.textContent = video && !video.muted ? "Turn music off" : "Turn music on";
+      const sound = Boolean(video) && !video.muted;
+      show(play, wanted ? "pause" : "play", wanted ? "Pause" : "Play");
+      show(music, sound ? "on" : "off", sound ? "off" : "on");
     }
 
     play.addEventListener("click", () => {
