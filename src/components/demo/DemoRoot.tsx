@@ -13,7 +13,7 @@ import { sortedByRisk } from "@/core/risk";
 import type { HistoryEntry } from "@/core/history";
 import { activityFor, cashAmount, newestFirst, seededHistory, seededOpenedAt } from "@/core/history";
 import type { ConfirmationKind } from "@/core/copy";
-import { confirmationBanner, limitFeeUnpaidText, limitFilledText } from "@/core/copy";
+import { confirmationBanner, dayMoveLabel, limitFeeUnpaidText, limitFilledText } from "@/core/copy";
 import type { VenueAnswer, WriteAnswer } from "@/core/orderAnswer";
 import type { OrderOutcome } from "@/core/orderFlow";
 import type { CloseEstimate, PositionSnapshot } from "@/core/position";
@@ -168,6 +168,10 @@ function DemoScreens({
     const market = markets.get(symbol);
     if (!market) throw new Error(`No rules for ${symbol}`);
     return market.rules;
+  };
+  const dayMoveOf = (symbol: string) => {
+    const market = markets.get(symbol);
+    return market ? dayMoveLabel(market.baseAsset, market.change24h) : undefined;
   };
   // The While you were away card: what ended while the app was closed.
   const [awayCard, setAwayCard] = useState<readonly AwayEvent[]>([]);
@@ -873,6 +877,7 @@ function DemoScreens({
         last={ending?.position.id === screen.id ? ending : undefined}
         closed={summary}
         fundingRatePerHour={detailMarket?.stats.fundingRatePerHour}
+        dayMove={detail ? dayMoveOf(detail.position.marketSymbol) : undefined}
         activity={activityFor(history, screen.id).slice(0, 4)}
         now={session.now}
         onBack={() => (ending ? travel("closed", () => back()) : back())}
@@ -1073,6 +1078,7 @@ function DemoScreens({
             snapshot={under}
             available={available}
             rules={rulesFor(under.position.marketSymbol)}
+            dayMove={dayMoveOf(under.position.marketSymbol)}
             answer={forced.margin ? marginAnswer : "done"}
             onAnswered={() => setForced((f) => ({ ...f, margin: false }))}
             onAdded={(amount) => onMarginAdded(under.position.id, amount)}

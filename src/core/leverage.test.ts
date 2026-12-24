@@ -27,7 +27,7 @@ describe("leverage readings", () => {
 
   it("matches the SOL ticket at 5X", () => {
     const r = at(sol, 5);
-    expect([r.size, r.liquidation, r.distance, r.state, r.stateLabel]).toEqual(["$350.00", "$150.55", "19.5%", "safe", "Safe"]);
+    expect([r.size, r.liquidation, r.distance, r.state, r.stateLabel]).toEqual(["$350.00", "$150.55", "19.5%", "safe", ""]);
   });
 
   it("turns Caution at 19X and reads the slider value at the maximum", () => {

@@ -301,10 +301,10 @@ describe("Limit price: the first key replaces the prefill", () => {
 });
 
 describe("Effective leverage and the Add margin chips", () => {
-  it("offers Reach Safe $50 on the DOGE Caution, fills it, and typing clears the chip", () => {
+  it("offers Clear warning $50 on the DOGE Caution, fills it, and typing clears the chip", () => {
     render(<AddMarginSheet open snapshot={doge} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     expect(screen.queryByRole("button", { name: /Leave Danger/ })).toBeNull();
-    const chip = screen.getByRole("button", { name: "Reach Safe $50" });
+    const chip = screen.getByRole("button", { name: "Clear warning $50" });
     fireEvent.click(chip);
     expect(chip.getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Add $50" })).toBeTruthy();
@@ -314,11 +314,11 @@ describe("Effective leverage and the Add margin chips", () => {
     expect(chip.getAttribute("aria-pressed")).toBe("false");
   });
 
-  it("offers Leave Danger $13 and Reach Safe $67 on the SOL danger scenario", () => {
+  it("offers Leave Danger $13 and Clear warning $67 on the SOL danger scenario", () => {
     const danger = snapshot(solPosition, exact("150.80"), DEMO_RULES);
     render(<AddMarginSheet open snapshot={danger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     expect(screen.getByRole("button", { name: "Leave Danger $13" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Reach Safe $67" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Clear warning $67" })).toBeTruthy();
   });
 
   it("ends on a result that says what it changed", () => {

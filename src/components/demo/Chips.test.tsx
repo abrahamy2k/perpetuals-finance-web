@@ -38,39 +38,39 @@ function open(available = "1950.14") {
     },
   };
 }
-const chip = (name: "Reach Safe" | "Leave Danger") => sheet().queryByRole("button", { name: new RegExp(`^${name} \\$`) })?.textContent;
+const chip = (name: "Clear warning" | "Leave Danger") => sheet().queryByRole("button", { name: new RegExp(`^${name} \\$`) })?.textContent;
 
 describe("a chip that is not chosen", () => {
   it("is worked out at every price, up and down", () => {
     const { price } = open();
-    expect(chip("Reach Safe")).toBe("Reach Safe $22");
+    expect(chip("Clear warning")).toBe("Clear warning $22");
     price("0.0470");
-    expect(chip("Reach Safe")).toBe("Reach Safe $38");
+    expect(chip("Clear warning")).toBe("Clear warning $38");
     price("0.047420");
-    expect(chip("Reach Safe")).toBe("Reach Safe $22");
+    expect(chip("Clear warning")).toBe("Clear warning $22");
   });
 
   it("Leave Danger comes when the position enters Danger under the sheet", () => {
     const { price } = open();
     expect(chip("Leave Danger")).toBeUndefined();
     price("0.046071");
-    expect([chip("Reach Safe"), chip("Leave Danger")]).toEqual(["Reach Safe $73", "Leave Danger $18"]);
+    expect([chip("Clear warning"), chip("Leave Danger")]).toEqual(["Clear warning $73", "Leave Danger $18"]);
   });
 });
 
 describe("a chosen chip", () => {
   it("goes up with its amount until it gets there again, and never down", () => {
     const { price, onAdded } = open();
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     expect(button("Add $22")).toBeTruthy();
     price("0.0470");
     expect(button("Add $38")).toBeTruthy();
-    expect(button("Reach Safe $38").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Clear warning $38").getAttribute("aria-pressed")).toBe("true");
     price("0.047420");
     expect(button("Add $38")).toBeTruthy();
     // Safe by itself: the chip stays while it is chosen.
     price("0.0500");
-    expect(button("Reach Safe $38").getAttribute("aria-pressed")).toBe("true");
+    expect(button("Clear warning $38").getAttribute("aria-pressed")).toBe("true");
     tap("Add $38");
     wait(1200);
     expect(onAdded.mock.calls[0]?.[0].toString()).toBe("38");
@@ -78,10 +78,10 @@ describe("a chosen chip", () => {
 
   it("really reaches Safe, at every price it follows", () => {
     const { price } = open();
-    tap(/^Reach Safe/);
+    tap(/^Clear warning/);
     for (const to of ["0.0473", "0.0471", "0.0469", "0.0466", "0.0461", "0.0457"]) {
       price(to);
-      const amount = exact(/\$(\d+)/.exec(chip("Reach Safe") ?? "")?.[1] ?? "0");
+      const amount = exact(/\$(\d+)/.exec(chip("Clear warning") ?? "")?.[1] ?? "0");
       const after = snapshot({ ...doge!, margin: doge!.margin.plus(amount) }, exact(to), market!.rules);
       expect(after.assessment.state, to).toBe("safe");
       expect(after.risk.distanceToLiquidation.greaterThanOrEqualTo(exact("0.055")), to).toBe(true);
@@ -90,16 +90,16 @@ describe("a chosen chip", () => {
 
   it("is let go by typing, and what was typed stays", () => {
     const { price } = open();
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     tap("Delete");
     price("0.0470");
     expect(button("Add $2")).toBeTruthy();
-    expect(chip("Reach Safe")).toBe("Reach Safe $38");
+    expect(chip("Clear warning")).toBe("Clear warning $38");
   });
 
   it("stops when it is sent: what goes is what was on the button when the finger landed", () => {
     const { price, onAdded } = open();
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     fireEvent.pointerDown(button("Add $22"), { pointerId: 1, button: 0 });
     price("0.0470");
     expect(button("Add $22")).toBeTruthy();
@@ -113,7 +113,7 @@ describe("a chosen chip", () => {
 
   it("a press on Add funds never adds the margin, if money comes in under the finger", () => {
     const { price, balance, onAdded } = open("30");
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     price("0.0470");
     fireEvent.pointerDown(button("Add funds"), { pointerId: 1, button: 0 });
     balance("100");
@@ -127,7 +127,7 @@ describe("a chosen chip", () => {
 
   it("follows the price again after a press whose button became Add funds", () => {
     const { price, balance } = open("30");
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     fireEvent.pointerDown(button("Add $22"), { pointerId: 1, button: 0 });
     balance("10");
     fireEvent.pointerUp(button("Add funds"), { pointerId: 1, button: 0 });
@@ -135,12 +135,12 @@ describe("a chosen chip", () => {
     const before = openDialog()?.querySelector("[data-meter-state]")?.textContent;
     price("0.0460");
     expect(openDialog()?.querySelector("[data-meter-state]")?.textContent).not.toBe(before);
-    expect(button(/^Reach Safe \$[3-9]\d/).getAttribute("aria-pressed")).toBe("true");
+    expect(button(/^Clear warning \$[3-9]\d/).getAttribute("aria-pressed")).toBe("true");
   });
 
   it("above available, says so and offers Add funds", () => {
     const { price } = open("30");
-    tap("Reach Safe $22");
+    tap("Clear warning $22");
     price("0.0470");
     expect(sheet().getByText("More than you have available.")).toBeTruthy();
     expect(button("Add funds")).toBeTruthy();

@@ -3860,16 +3860,16 @@
       "name": "DOGE Caution",
       "positionId": "demo-doge-long",
       "markPrice": "0.2214",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "caution",
         "leaveDanger": null,
         "reachSafe": {
           "amount": "50",
-          "label": "Reach Safe $50"
+          "label": "Clear warning $50"
         },
         "order": [
-          "Reach Safe $50"
+          "Clear warning $50"
         ],
         "selectedOnOpen": null
       }
@@ -3879,7 +3879,7 @@
       "name": "SOL danger scenario",
       "positionId": "demo-sol-long",
       "markPrice": "150.80",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3888,10 +3888,10 @@
         },
         "reachSafe": {
           "amount": "67",
-          "label": "Reach Safe $67"
+          "label": "Clear warning $67"
         },
         "order": [
-          "Reach Safe $67",
+          "Clear warning $67",
           "Leave Danger $13"
         ],
         "selectedOnOpen": null
@@ -3902,7 +3902,7 @@
       "name": "DOGE danger on the build",
       "positionId": "demo-doge-long",
       "markPrice": "0.2150",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3911,10 +3911,10 @@
         },
         "reachSafe": {
           "amount": "171",
-          "label": "Reach Safe $171"
+          "label": "Clear warning $171"
         },
         "order": [
-          "Reach Safe $171",
+          "Clear warning $171",
           "Leave Danger $27"
         ],
         "selectedOnOpen": null
@@ -3925,7 +3925,7 @@
       "name": "ETH short in Danger",
       "positionId": "demo-eth-short",
       "markPrice": "4150.00",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "danger",
         "leaveDanger": {
@@ -3934,10 +3934,10 @@
         },
         "reachSafe": {
           "amount": "125",
-          "label": "Reach Safe $125"
+          "label": "Clear warning $125"
         },
         "order": [
-          "Reach Safe $125",
+          "Clear warning $125",
           "Leave Danger $19"
         ],
         "selectedOnOpen": null
@@ -3948,7 +3948,7 @@
       "name": "SOL Safe",
       "positionId": "demo-sol-long",
       "markPrice": "187.01",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "safe",
         "leaveDanger": null,
@@ -3962,7 +3962,7 @@
       "name": "ETH Safe",
       "positionId": "demo-eth-short",
       "markPrice": "3790.12",
-      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Reach Safe b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
+      "rule": "Smallest whole dollar whose fresh recompute clears the band: Leave Danger b >= 25% and d >= 2.5% (Danger only); Clear warning b > 55% and d >= 5.5% (Caution and Danger). Shown in `order`, none selected when the sheet opens.",
       "expected": {
         "state": "safe",
         "leaveDanger": null,
@@ -4238,8 +4238,8 @@
           null
         ],
         "leverageRow": "10X → 5.4X",
-        "stateRow": "Danger → Safe",
-        "safeRule": "Safe needs at least 5.5% to liquidation and under 45% lost"
+        "stateRow": "Danger → No warning",
+        "safeRule": "No warning needs at least 5.5% to liquidation and under 45% lost"
       }
     },
     {
@@ -4258,8 +4258,8 @@
           null
         ],
         "leverageRow": "10X → 8X",
-        "stateRow": "Caution · under 5% → Safe",
-        "safeRule": "Safe needs at least 5.5% to liquidation and under 45% lost"
+        "stateRow": "Caution · under 5% → No warning",
+        "safeRule": "No warning needs at least 5.5% to liquidation and under 45% lost"
       }
     }
   ],
@@ -6939,7 +6939,7 @@
         },
         {
           "surface": "P4 Add margin after",
-          "case": "Reach Safe $171",
+          "case": "Clear warning $171",
           "figure": "10.8%",
           "state": "safe"
         }
@@ -14259,7 +14259,7 @@
             "reason": null
           },
           "order": [
-            "Reach Safe $73",
+            "Clear warning $73",
             "Leave Danger $18"
           ]
         }

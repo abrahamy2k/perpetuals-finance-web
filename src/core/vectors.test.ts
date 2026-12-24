@@ -16,7 +16,7 @@ import type { AutoCloseSide } from "./autoCloseDrag";
 import { NO_STOP_FITS, RETURN_STEP, dragRange, dragTo, priceAtStep, restStep, topStep } from "./autoCloseDrag";
 import type { AutoCloseBasis } from "./autoCloseForm";
 import { exactPriceForReturn, priceForReturn, resultAt, returnForPrice } from "./autoCloseForm";
-import { SAFE_RULE, addMarginPreviewCopy, availableNote, closeButton, confirmationBanner, distanceLine, limitFeeUnpaidText, limitFilledText, limitPassedText, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
+import { CLEAR_RULE, addMarginPreviewCopy, availableNote, closeButton, confirmationBanner, distanceLine, limitFeeUnpaidText, limitFilledText, limitPassedText, marginAddedResult, rowStateLabel, secondPositionNotice, stateLabel } from "./copy";
 import type { ConfirmationKind } from "./copy";
 import type { AddMarginIssue } from "./position";
 import type { OrderFlowEvent, OrderFlowState } from "./orderFlow";
@@ -585,8 +585,8 @@ describe("add margin chips", () => {
       expect(chips.leaveDanger?.toFixed(0)).toBe(c.expected.leaveDanger?.amount);
       expect(chips.reachSafe?.toFixed(0)).toBe(c.expected.reachSafe?.amount);
       if (chips.leaveDanger) expect(`Leave Danger $${chips.leaveDanger.toFixed(0)}`).toBe(c.expected.leaveDanger?.label);
-      if (chips.reachSafe) expect(`Reach Safe $${chips.reachSafe.toFixed(0)}`).toBe(c.expected.reachSafe?.label);
-      // Reach Safe first, Leave Danger second; nothing is selected when the sheet opens (the sheet test covers it).
+      if (chips.reachSafe) expect(`Clear warning $${chips.reachSafe.toFixed(0)}`).toBe(c.expected.reachSafe?.label);
+      // Clear warning first, Leave Danger second; nothing is selected when the sheet opens (the sheet test covers it).
       expect(addMarginChipOrder(chips).map((chip) => chip.label)).toEqual(c.expected.order);
       expect(c.expected.selectedOnOpen).toBeNull();
     });
@@ -607,7 +607,7 @@ describe("add margin preview", () => {
       expect([copy.cardLines[0], copy.cardLines[1] ?? null]).toEqual(c.expected.cardLines);
       expect(copy.leverageRow).toBe(c.expected.leverageRow);
       expect(copy.stateRow).toBe(c.expected.stateRow);
-      expect(c.chip === "reachSafe" ? SAFE_RULE : null).toBe(c.expected.safeRule);
+      expect(c.chip === "reachSafe" ? CLEAR_RULE : null).toBe(c.expected.safeRule);
     });
   }
 });
@@ -1357,7 +1357,7 @@ describe("meter style", () => {
       "BTC $70 80X": { distance: ticketAt("BTC-USD", "118142.72", 80, 80).distanceToLiquidation, state: ticketAt("BTC-USD", "118142.72", 80, 80).assessment.state },
       "DOGE at $0.2150": { distance: at("27").before.risk.distanceToLiquidation, state: at("27").before.assessment.state },
       "Leave Danger $27": { distance: at("27").after.risk.distanceToLiquidation, state: at("27").after.assessment.state },
-      "Reach Safe $171": { distance: at("171").after.risk.distanceToLiquidation, state: at("171").after.assessment.state },
+      "Clear warning $171": { distance: at("171").after.risk.distanceToLiquidation, state: at("171").after.assessment.state },
     };
     for (const c of cases) {
       const f = figures[c.case];

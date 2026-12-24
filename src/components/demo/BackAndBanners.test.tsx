@@ -60,24 +60,24 @@ const keys = (text: string) => {
 const onHome = () => screen.queryByRole("heading", { name: "Home" }) !== null;
 
 describe("Add margin chips", () => {
-  it("shows Reach Safe first and Leave Danger second, none chosen, the button waiting for an amount", () => {
+  it("shows Clear warning first and Leave Danger second, none chosen, the button waiting for an amount", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     const chips = within(screen.getByRole("group", { name: "Suggested amounts" })).getAllByRole("button");
-    expect(chips.map((chip) => chip.textContent)).toEqual(["Reach Safe $171", "Leave Danger $27"]);
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Clear warning $171", "Leave Danger $27"]);
     expect(chips.map((chip) => chip.getAttribute("aria-pressed"))).toEqual(["false", "false"]);
     expect(chips[0]?.className).toBe(chips[1]?.className);
     expect((screen.getByRole("button", { name: "Add $0" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it("Caution offers Reach Safe alone", () => {
+  it("Caution offers Clear warning alone", () => {
     render(<AddMarginSheet open snapshot={dogeCaution} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
     const chips = within(screen.getByRole("group", { name: "Suggested amounts" })).getAllByRole("button");
-    expect(chips.map((chip) => chip.textContent)).toEqual(["Reach Safe $50"]);
+    expect(chips.map((chip) => chip.textContent)).toEqual(["Clear warning $50"]);
   });
 });
 
 describe("the preview and Safe's rule", () => {
-  const rule = "Safe needs at least 5.5% to liquidation and under 45% lost";
+  const rule = "No warning needs at least 5.5% to liquidation and under 45% lost";
 
   it("Leave Danger $27: the card reads the position after it, with Caution's threshold and no Safe rule", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
@@ -93,11 +93,11 @@ describe("the preview and Safe's rule", () => {
     expect(screen.getAllByRole("term").map((term) => term.textContent)).toEqual(["Leverage"]);
   });
 
-  it("Reach Safe $171: Safe's rule under the card, gone once the amount is typed", () => {
+  it("Clear warning $171: its rule under the card, gone once the amount is typed, and no state is called safe", () => {
     render(<AddMarginSheet open snapshot={dogeDanger} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $171" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $171" }));
     expect(screen.getByText(rule)).toBeTruthy();
-    expect(screen.getByText("Safe")).toBeTruthy();
+    expect(screen.queryByText("Safe")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));
     expect(screen.queryByText(rule)).toBeNull();
   });
@@ -363,7 +363,7 @@ describe("the before marker on the Add margin track", () => {
   const marker = (container: HTMLElement) => container.querySelector("[data-before-state]");
   it("is grey when the position was in Caution", () => {
     render(<AddMarginSheet open snapshot={dogeCaution} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />);
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $50" }));
     expect(marker(document.body)?.className).toContain("border-text-secondary");
     expect(marker(document.body)?.className).not.toContain("risk-danger");
   });

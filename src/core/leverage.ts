@@ -1,5 +1,5 @@
 import type { Decimal } from "./decimal";
-import { distanceText, hasLiquidationPrice, meterStateLabel } from "./copy";
+import { NO_WARNING, distanceText, hasLiquidationPrice, meterStateLabel } from "./copy";
 import { dollars, liquidationPrice } from "./format";
 import type { RiskState } from "./risk";
 import { meterPosition } from "./risk";
@@ -19,7 +19,7 @@ export interface LeverageReading {
   readonly liquidation: string | undefined;
   readonly distance: string;
   readonly state: RiskState;
-  /** The line under the meter. The card has none at Safe. */
+  /** The line under the meter. The card has none while no warning applies, and this is empty. */
   readonly stateLabel: string;
   /** Meter marker position, 0 to 1 over 0 to 20% (pinned at the far end beyond). */
   readonly meter: number;
@@ -27,7 +27,7 @@ export interface LeverageReading {
   readonly valueText: string;
 }
 
-const WORD: Record<RiskState, string> = { safe: "Safe", caution: "Caution", danger: "Danger" };
+const WORD: Record<RiskState, string> = { safe: NO_WARNING, caution: "Caution", danger: "Danger" };
 
 export function riskWord(state: RiskState): string {
   return WORD[state];
@@ -48,7 +48,7 @@ export function leverageReadings(ticket: OrderTicket, margin: Decimal, rules: Tr
       distance,
       state,
       meter: meterPosition(preview.distanceToLiquidation).fraction.toNumber(),
-      stateLabel: meterStateLabel(preview.assessment),
+      stateLabel: meterStateLabel(preview.assessment) ?? "",
       valueText: `${leverage}X. ${liquidation ? `Liquidation price ${liquidation}, ${distance} ${side}` : "No liquidation price"}. ${WORD[state]}.`,
     });
   }

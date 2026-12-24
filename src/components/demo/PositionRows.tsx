@@ -75,7 +75,7 @@ function CardContent({ snapshot, note }: { readonly snapshot: PositionSnapshot; 
             <span>at {liquidationPrice(snapshot.liquidationPrice, position.direction)}</span>
           </span>
         </span>
-        {/* The word is what the price says now. On its way back to Safe the card stays, with this line empty. */}
+        {/* The word is what the price says now. On its way back out of Caution the card stays, with this line empty. */}
         <span className="type-wide-caption mt-[10px] flex min-h-16 items-center gap-6 text-text-secondary">
           {label ? <span className="sr-only">· </span> : null}
           {snapshot.assessment.state === "danger" ? (

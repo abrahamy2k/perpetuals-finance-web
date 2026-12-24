@@ -4,7 +4,9 @@ import { exact, rounded } from "./decimal";
 import { demoAccountSummary, demoSnapshots, DEMO_MARKETS } from "./demoData";
 import * as Format from "./format";
 import { DemoPriceWalk } from "./priceWalk";
+import { NO_WARNING, dayMoveLabel, meterStateLabel, readingSentence, stateRowWord } from "./copy";
 import { RISK_RULE, assessRisk, sortedByRisk } from "./risk";
+import type { RiskAssessment } from "./risk";
 
 describe("demo data", () => {
   it("agrees with the demo dataset", () => {
@@ -127,5 +129,28 @@ describe("amount input", () => {
   it("refuses digits outside 0 to 9", () => {
     const result = AmountInput.press(AmountInput.amountInput(), { type: "digit", digit: 12 });
     expect(result.accepted).toBe(false);
+  });
+});
+
+describe("no state is called safe", () => {
+  const calm: RiskAssessment = { state: "safe", reason: undefined, byBuffer: "safe", byDistance: "safe" };
+  const caution: RiskAssessment = { state: "caution", reason: "distanceUnder5", byBuffer: "safe", byDistance: "caution" };
+
+  it("reads the day's move with its direction, to two decimals", () => {
+    expect(dayMoveLabel("SOL", exact("-0.048"))).toBe("SOL down 4.80% in 24h");
+    expect(dayMoveLabel("BTC", exact("0.0018"))).toBe("BTC up 0.18% in 24h");
+    expect(dayMoveLabel("ETH", exact("0"))).toBe("ETH flat in 24h");
+    expect(dayMoveLabel("DOGE", undefined)).toBeUndefined();
+  });
+
+  it("puts the day's move under the meter only while no warning applies", () => {
+    expect(meterStateLabel(calm, "SOL down 4.80% in 24h")).toBe("SOL down 4.80% in 24h");
+    expect(meterStateLabel(calm)).toBeUndefined();
+    expect(meterStateLabel(caution, "SOL down 4.80% in 24h")).toBe("Caution · under 5%");
+  });
+
+  it("says No warning in a row and aloud", () => {
+    expect(stateRowWord(calm)).toBe(NO_WARNING);
+    expect(readingSentence(exact("0.195"), exact("150.55"), "long", calm)).toBe("19.5% to liquidation. Liquidation price $150.55. No warning.");
   });
 });

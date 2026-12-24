@@ -11,7 +11,7 @@ import type { PositionSnapshot } from "@/core/position";
 import type { AddMarginChipKey, ChosenChip } from "@/core/position";
 import { addMargin, addMarginChipOrder, addMarginChips, followChips } from "@/core/position";
 import { meterAxes } from "@/core/meterStyle";
-import { SAFE_RULE, distanceText, liquidationText, marginAddedResult, meterStateLabel } from "@/core/copy";
+import { CLEAR_RULE, distanceText, liquidationText, marginAddedResult, meterStateLabel } from "@/core/copy";
 import type { TradingRules } from "@/core/types";
 import { DistanceCard, StateLine } from "./DistanceMeter";
 import { Keypad } from "./Keypad";
@@ -37,6 +37,8 @@ export interface AddMarginSheetProps {
   readonly onAddFunds?: (() => void) | undefined;
   /** The market is Stale: the sheet keeps its figures and its write is disabled. */
   readonly stale?: boolean | undefined;
+  /** The market's move over a day, shown under the meter while no warning applies. */
+  readonly dayMove?: string | undefined;
   readonly onClose: () => void;
 }
 
@@ -132,6 +134,7 @@ function AddMarginForm({
   onAddFunds,
   onClose,
   stale = false,
+  dayMove,
   titleId,
 }: Omit<AddMarginSheetProps, "onAdded"> & { readonly titleId: string; readonly onAdded: (added: Added) => void }) {
   const [pressing, setPressing] = useState(false);
@@ -189,7 +192,7 @@ function AddMarginForm({
   const valid = state.type === "valid";
   const after = state.type === "valid" ? state.after : undefined;
 
-  // Reach Safe first, Leave Danger second, the same style; order is the only emphasis.
+  // Clear warning first, Leave Danger second, the same style; order is the only emphasis.
   const chipList = addMarginChipOrder(chips);
   // The card's reading: the position now until a valid amount, then the position after it.
   const reading = after ?? snapshot;
@@ -235,10 +238,11 @@ function AddMarginForm({
           liquidation={reading.liquidationPrice}
           direction={direction}
           before={after ? { distance: snapshot.risk.distanceToLiquidation, liquidation: snapshot.liquidationPrice, state: snapshot.assessment.state } : undefined}
+          dayMove={dayMove}
         />
         <Unfold>
-          {/* Safe's rule, here and nowhere else, while Reach Safe is chosen. */}
-          {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{SAFE_RULE}</p> : null}
+          {/* What clears every warning, here and nowhere else, while Clear warning is chosen. */}
+          {after && chip === "reachSafe" ? <p className="demo-row-in type-wide-label pt-8 text-text-secondary">{CLEAR_RULE}</p> : null}
           {/* One row under the card: it says the rest, and the amount is the margin. */}
           {after ? (
             <dl className="demo-row-in @container flex flex-col gap-12 pt-16">
@@ -358,7 +362,8 @@ function RoomBack({ before, after }: { readonly before: PositionSnapshot; readon
       </span>
       <span className="type-wide-caption text-text-secondary">to liquidation</span>
       <span className="pt-8">
-        <StateLine state={after.assessment.state}>{meterStateLabel(after.assessment)}</StateLine>
+        {/* With no warning left the line is empty: the figure widening back is the message. */}
+        <StateLine state={after.assessment.state}>{meterStateLabel(after.assessment) ?? "\u00a0"}</StateLine>
       </span>
     </p>
   );

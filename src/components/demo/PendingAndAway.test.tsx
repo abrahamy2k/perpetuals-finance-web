@@ -86,7 +86,7 @@ describe("the figure takes its state width on every meter surface", () => {
     fireEvent.click(screen.getByRole("button", { name: "Leave Danger $27" }));
     expect(figure()?.textContent).toBe("2.9%");
     expect(axesOf(figure())).toBe('"wdth" 106, "wght" 520');
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $171" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $171" }));
     expect(figure()?.textContent).toBe("10.8%");
     expect(axesOf(figure())).toBe('"wdth" 125, "wght" 400');
   });
@@ -465,7 +465,7 @@ describe("pending writes", () => {
     tap("Positions");
     tap(/DOGE-USD/);
     tap("Add margin");
-    tap("Reach Safe $50");
+    tap("Clear warning $50");
     tap("Add $50");
     wait(1200);
     closeSheet();

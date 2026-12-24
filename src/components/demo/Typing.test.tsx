@@ -92,7 +92,7 @@ describe("an amount that the sheet wrote", () => {
     tap("Positions");
     tap(/DOGE-USD/);
     tap("Add margin");
-    const [chip] = sheet().getAllByRole("button", { name: /^Reach Safe/ });
+    const [chip] = sheet().getAllByRole("button", { name: /^Clear warning/ });
     fireEvent.click(chip as HTMLElement);
     wait(100);
     type("5");

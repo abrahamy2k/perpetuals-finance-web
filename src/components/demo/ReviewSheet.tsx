@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { useEffect, useReducer, useRef, useState } from "react";
-import { distanceText, hasLiquidationPrice, liquidationText, meterStateLabel } from "@/core/copy";
+import { NO_WARNING, dayMoveLabel, distanceText, hasLiquidationPrice, liquidationText, meterStateLabel } from "@/core/copy";
 import { dollars, liquidationPrice, price } from "@/core/format";
 import type { LiveMarket } from "@/core/live";
 import { openTimeline } from "@/core/openMoment";
@@ -106,6 +106,7 @@ function ReviewFlow({
     (first): OrderFlowState => ({ type: "reviewing", preview: first }),
   );
   const answered = useRef(false);
+  const dayMove = dayMoveLabel(market.baseAsset, market.change24h);
   // The pending write this sheet created, when the answer did not come.
   const pending = useRef<string | undefined>(undefined);
   // Read when the account's resolutions change, which re-renders the sheet.
@@ -203,7 +204,7 @@ function ReviewFlow({
     completed?.type === "limitOrderPlaced" ? (
       <Placed outcome={completed} onDone={() => onDone(completed)} />
     ) : completed ? (
-      <Result outcome={completed} ended={ended} onDone={() => onDone(completed)} onView={() => onView(completed)} />
+      <Result dayMove={dayMove} outcome={completed} ended={ended} onDone={() => onDone(completed)} onView={() => onView(completed)} />
     ) : null;
   if (completed?.type === "limitOrderPlaced") return result;
 
@@ -286,7 +287,7 @@ function ReviewFlow({
               <Row term={limit ? "Limit price" : "Price"} detail={price(shown.entryPrice)} />
               <Row term="Fee" detail={dollars(shown.fee)} />
             </dl>
-            <DistanceCard distance={shown.distanceToLiquidation} assessment={shown.assessment} liquidation={shown.liquidationPrice} direction={shown.direction} />
+            <DistanceCard distance={shown.distanceToLiquidation} assessment={shown.assessment} liquidation={shown.liquidationPrice} direction={shown.direction} dayMove={dayMove} />
             {shown.autoClose.takeProfit || shown.autoClose.stopLoss ? (
               <dl className="flex flex-col gap-12">
                 {shown.autoClose.takeProfit ? <Row term="Take profit" detail={price(shown.autoClose.takeProfit)} /> : null}
@@ -343,7 +344,7 @@ function Row({ term, detail }: { readonly term: string; readonly detail: string 
  * marker rests. The buttons work from the first frame; a tap ends the draw. If the position ends while this is on
  * screen, the screen turns into its ending: nothing here goes on saying that it is safe.
  */
-function Result({ outcome, ended, onDone, onView }: { readonly outcome: OrderOutcome; readonly ended?: ClosedSummary | undefined; readonly onDone: () => void; readonly onView: () => void }) {
+function Result({ outcome, ended, dayMove, onDone, onView }: { readonly outcome: OrderOutcome; readonly ended?: ClosedSummary | undefined; readonly dayMove: string | undefined; readonly onDone: () => void; readonly onView: () => void }) {
   const { preview } = outcome;
   const side = preview.direction === "long" ? "Long" : "Short";
   const base = preview.marketSymbol.replace(/-USD$/, "");
@@ -387,7 +388,7 @@ function Result({ outcome, ended, onDone, onView }: { readonly outcome: OrderOut
               ["Fee", dollars(preview.fee)],
             ],
           }}
-          said={`${distanceText(preview.distanceToLiquidation, preview.liquidationPrice)} to liquidation, ${meterStateLabel(preview.assessment).replace(" · ", ", ")}`}
+          said={`${distanceText(preview.distanceToLiquidation, preview.liquidationPrice)} to liquidation, ${(meterStateLabel(preview.assessment) ?? NO_WARNING).replace(" · ", ", ")}`}
           reading={
             <DistanceReading
               distance={preview.distanceToLiquidation}
@@ -396,6 +397,7 @@ function Result({ outcome, ended, onDone, onView }: { readonly outcome: OrderOut
               direction={preview.direction}
               entryGap={preview.distanceToLiquidation}
               born={born}
+              dayMove={dayMove}
             />
           }
           className="demo-open-content"

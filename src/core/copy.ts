@@ -1,6 +1,6 @@
 import type { Decimal } from "./decimal";
 import { cents } from "./decimal";
-import { dollars, effectiveLeverage, liquidationPrice, price, riskPercent, shareText } from "./format";
+import { dollars, effectiveLeverage, liquidationPrice, percent, price, riskPercent, shareText } from "./format";
 import type { PositionSnapshot } from "./position";
 import type { RiskAssessment } from "./risk";
 import type { OrderPreview } from "./ticket";
@@ -45,8 +45,8 @@ export function cautionThreshold(assessment: RiskAssessment): string {
 }
 
 /**
- * The state as words: nothing in Safe, "Caution · {threshold}" in grey, "Danger" (drawn with its
- * colour and triangle by the interface).
+ * The state as words: nothing while no warning applies, "Caution · {threshold}" in grey, "Danger" (drawn with its
+ * colour and triangle by the interface). No state is called safe: a distance to liquidation promises nothing.
  */
 export function stateLabel(assessment: RiskAssessment): string | undefined {
   if (assessment.state === "safe") return undefined;
@@ -61,10 +61,26 @@ export function rowStateLabel(assessment: RiskAssessment): string | undefined {
   return assessment.reason === "bufferUnder50" ? "Caution · over half lost" : "Caution · under 5%";
 }
 
-/** The state under the meter. Its cause is there only when the figure beside it does not say it. */
-export function meterStateLabel(assessment: RiskAssessment): string {
+/** What a reading says, aloud or in a row, while neither Caution nor Danger applies. */
+export const NO_WARNING = "No warning";
+
+/**
+ * How far the market has gone in a day, to read the distance against: "SOL down 4.80% in 24h". It stands under the
+ * meter where a warning would, while there is none. Nothing when the venue gave no previous price.
+ */
+export function dayMoveLabel(baseAsset: string, change24h: Decimal | undefined): string | undefined {
+  if (!change24h) return undefined;
+  if (change24h.isZero()) return `${baseAsset} flat in 24h`;
+  return `${baseAsset} ${change24h.isNegative() ? "down" : "up"} ${percent(change24h.abs())} in 24h`;
+}
+
+/**
+ * The line under the meter: the warning and, only when the figure beside it does not say it, its cause. With no
+ * warning it is the day's move, when the caller has one.
+ */
+export function meterStateLabel(assessment: RiskAssessment, dayMove?: string): string | undefined {
   if (assessment.state === "danger") return assessment.reason === "bufferUnder20" ? "Danger · over 80% lost" : "Danger";
-  return rowStateLabel(assessment) ?? "Safe";
+  return rowStateLabel(assessment) ?? dayMove;
 }
 
 /**
@@ -89,7 +105,7 @@ export function liquidationText(liquidation: Decimal, direction: Direction): str
 export function readingSentence(distance: Decimal, liquidation: Decimal, direction: Direction, assessment: RiskAssessment): string {
   const where = hasLiquidationPrice(liquidation) ? `Liquidation price ${liquidationPrice(liquidation, direction)}` : "No liquidation price";
   const cause = assessment.state === "caution" ? `, ${cautionThreshold(assessment)}` : assessment.reason === "bufferUnder20" ? ", over 80% lost" : "";
-  const word = assessment.state === "safe" ? "Safe" : assessment.state === "caution" ? "Caution" : "Danger";
+  const word = assessment.state === "safe" ? NO_WARNING : assessment.state === "caution" ? "Caution" : "Danger";
   return `${distanceText(distance, liquidation)} to liquidation. ${where}. ${word}${cause}.`;
 }
 
@@ -99,17 +115,17 @@ export function distanceLine(distance: Decimal, liquidation: Decimal, direction:
   return `${riskPercent(distance)} to liquidation at ${liquidationPrice(liquidation, direction)}`;
 }
 
-/** The State row word: the row label, or "Safe" (Caution never without its threshold). */
+/** The State row word: the row label, or "No warning" (Caution never without its threshold). */
 export function stateRowWord(assessment: RiskAssessment): string {
-  return rowStateLabel(assessment) ?? "Safe";
+  return rowStateLabel(assessment) ?? NO_WARNING;
 }
 
-/** Safe's rule, shown only in Add margin under the preview while Reach Safe is chosen. */
-export const SAFE_RULE = "Safe needs at least 5.5% to liquidation and under 45% lost";
+/** What clears every warning, shown only in Add margin under the preview while Clear warning is chosen. */
+export const CLEAR_RULE = "No warning needs at least 5.5% to liquidation and under 45% lost";
 
 /** The Add margin preview: the card's two lines and the two key value rows. */
 export interface AddMarginPreviewCopy {
-  /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the short label, none in Safe. */
+  /** Line 1, one unbroken phrase: "2.9% to liquidation". Line 2: the short label, none without a warning. */
   readonly cardLines: readonly [string, string | undefined];
   readonly leverageRow: string;
   readonly stateRow: string;

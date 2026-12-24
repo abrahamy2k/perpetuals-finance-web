@@ -198,7 +198,7 @@ describe("the room coming back", () => {
     render(
       <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $50" }));
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1100));
     act(() => vi.advanceTimersByTime(50));
@@ -213,7 +213,7 @@ describe("the room coming back", () => {
     render(
       <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={() => {}} />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $50" }));
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     act(() => vi.advanceTimersByTime(1000));
     const after = document.querySelectorAll<HTMLElement>("[data-room-back] [data-meter-state]")[1];
@@ -232,7 +232,7 @@ describe("from the Add margin form to its result, with motion", () => {
       <AddMarginSheet open snapshot={snapshot(position("demo-doge-long"), exact("0.2214"), DEMO_RULES)} available={DEMO_AVAILABLE} rules={DEMO_RULES} answer="done" onAnswered={() => {}} onAdded={() => {}} onClose={onClose} />
     );
     render(sheet);
-    fireEvent.click(screen.getByRole("button", { name: "Reach Safe $50" }));
+    fireEvent.click(screen.getByRole("button", { name: "Clear warning $50" }));
     const before = document.querySelector(".demo-sheet");
     fireEvent.click(screen.getByRole("button", { name: "Add $50" }));
     wait(1000);

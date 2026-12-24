@@ -30,7 +30,7 @@ describe("the studies", () => {
     expect(ruler.getAttribute("aria-valuemax")).toBe("20");
     // Under the venue's rules a long at 1X has no liquidation price.
     fireEvent.keyDown(ruler, { key: "Home" });
-    expect(ruler.getAttribute("aria-valuetext")).toBe("1X. No liquidation price. Safe.");
+    expect(ruler.getAttribute("aria-valuetext")).toBe("1X. No liquidation price. No warning.");
     expect(document.querySelector("dialog [data-meter-state]")?.parentElement?.textContent).toBe("100%to liquidation");
     cleanup();
     render(<LeverageLab symbol="BTC-USD" />);

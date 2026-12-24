@@ -38,7 +38,7 @@ describe("Leverage sheet", () => {
   it("opens drawn at the ticket's leverage", () => {
     const { slider } = setup();
     expect(slider.getAttribute("aria-valuenow")).toBe("5");
-    expect(slider.getAttribute("aria-valuetext")).toBe("5X. Liquidation price $150.55, 19.5% below. Safe.");
+    expect(slider.getAttribute("aria-valuetext")).toBe("5X. Liquidation price $150.55, 19.5% below. No warning.");
     expect(screen.getByRole("button", { name: "5X" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("Size $350.00")).toBeTruthy();
   });

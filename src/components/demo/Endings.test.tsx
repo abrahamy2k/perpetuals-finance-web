@@ -60,7 +60,7 @@ describe("in the demo", () => {
     tap(/^Open long/);
     wait(1300);
     expect(document.activeElement?.textContent).toBe("Long ETH opened");
-    expect(said()).toBe("9.5% to liquidation, Safe");
+    expect(said()).toBe("9.5% to liquidation, No warning");
     expect(openDialog()?.querySelectorAll("[aria-live], [role='status']").length).toBe(0);
   });
 

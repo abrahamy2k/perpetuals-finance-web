@@ -33,6 +33,8 @@ export interface PositionDetailProps {
   /** Shown in place of the position once it is closed in full. */
   readonly closed: ClosedSummary | undefined;
   readonly fundingRatePerHour: Decimal | undefined;
+  /** The market's move over a day, shown under the meter while no warning applies. */
+  readonly dayMove?: string | undefined;
   readonly activity: readonly HistoryEntry[];
   readonly now: number;
   readonly onBack: () => void;
@@ -59,6 +61,7 @@ export function PositionDetail({
   last,
   closed,
   fundingRatePerHour,
+  dayMove,
   activity,
   now,
   onBack,
@@ -114,6 +117,7 @@ export function PositionDetail({
           pendingNote={pendingNote}
           snapshot={reading}
           fundingRatePerHour={fundingRatePerHour}
+          dayMove={dayMove}
           activity={activity}
           now={now}
           onEditAutoClose={onEditAutoClose}
@@ -180,6 +184,7 @@ function Open({
   ending,
   snapshot,
   fundingRatePerHour,
+  dayMove,
   activity,
   now,
   onEditAutoClose,
@@ -192,6 +197,7 @@ function Open({
   readonly pendingNote?: string | undefined;
   readonly snapshot: PositionSnapshot;
   readonly fundingRatePerHour: Decimal | undefined;
+  readonly dayMove: string | undefined;
   readonly activity: readonly HistoryEntry[];
   readonly now: number;
   readonly onEditAutoClose: () => void;
@@ -233,6 +239,7 @@ function Open({
           liquidation={snapshot.liquidationPrice}
           direction={position.direction}
           entryGap={snapshot.entryGap}
+          dayMove={dayMove}
         />
       </section>
 

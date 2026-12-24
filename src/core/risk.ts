@@ -14,7 +14,7 @@ export type RiskState = "safe" | "caution" | "danger";
 
 export const RISK_STATES: readonly RiskState[] = ["safe", "caution", "danger"];
 
-/** Which reading set a non Safe state, for its reason line. */
+/** Which reading set a warning, for its reason line. */
 export type RiskReason = "distanceUnder5" | "distanceUnder2" | "bufferUnder50" | "bufferUnder20";
 
 export interface RiskReading {

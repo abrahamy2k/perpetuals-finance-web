@@ -258,10 +258,10 @@ export function followChips(now: AddMarginChips, chosen: ChosenChip | undefined)
   return { ...now, [chosen.key]: wanted && wanted.greaterThan(chosen.amount) ? wanted : chosen.amount };
 }
 
-/** The chips as shown: Reach Safe first, Leave Danger second; none is selected on open. */
+/** The chips as shown: Clear warning first, Leave Danger second; none is selected on open. */
 export function addMarginChipOrder(chips: AddMarginChips): readonly { readonly key: AddMarginChipKey; readonly label: string; readonly amount: Decimal }[] {
   const list: { key: AddMarginChipKey; label: string; amount: Decimal }[] = [];
-  if (chips.reachSafe) list.push({ key: "reachSafe", label: `Reach Safe $${chips.reachSafe.toFixed(0)}`, amount: chips.reachSafe });
+  if (chips.reachSafe) list.push({ key: "reachSafe", label: `Clear warning $${chips.reachSafe.toFixed(0)}`, amount: chips.reachSafe });
   if (chips.leaveDanger) list.push({ key: "leaveDanger", label: `Leave Danger $${chips.leaveDanger.toFixed(0)}`, amount: chips.leaveDanger });
   return list;
 }

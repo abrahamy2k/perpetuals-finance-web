@@ -33,8 +33,12 @@ beforeAll(() => {
 describe("a reading of the distance", () => {
   afterEach(cleanup);
 
-  it("shows the figure, what it is, the price it is measured to and the state, and says them as one sentence", () => {
-    expect(card({})).toEqual({ shown: "19.5%to liquidationat $150.55Safe", said: "19.5% to liquidation. Liquidation price $150.55. Safe." });
+  it("shows the figure, what it is and the price it is measured to, and says them as one sentence", () => {
+    expect(card({})).toEqual({ shown: "19.5%to liquidationat $150.55\u00a0", said: "19.5% to liquidation. Liquidation price $150.55. No warning." });
+  });
+
+  it("puts the day's move where a warning would stand, and never calls a state safe", () => {
+    expect(card({ dayMove: "SOL down 4.80% in 24h" }).shown).toBe("19.5%to liquidationat $150.55SOL down 4.80% in 24h");
   });
 
   it("keeps the liquidation line at the left for a short too: it measures distance, not price", () => {
@@ -51,8 +55,8 @@ describe("a reading of the distance", () => {
 
   it("has no price at 1X, where a long can only be liquidated at zero", () => {
     expect(card({ distance: exact("1"), liquidation: exact("0") })).toEqual({
-      shown: "100%to liquidationSafe",
-      said: "100% to liquidation. No liquidation price. Safe.",
+      shown: "100%to liquidation\u00a0",
+      said: "100% to liquidation. No liquidation price. No warning.",
     });
     expect(distanceLine(exact("1"), exact("0"), "long")).toBe("100% to liquidation");
     expect(liquidationText(exact("0"), "long")).toBe("None");

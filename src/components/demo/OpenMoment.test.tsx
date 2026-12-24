@@ -78,7 +78,7 @@ describe("the result of a position that opened", () => {
     const result = document.querySelector<HTMLElement>("[data-opened]");
     expect(result?.dataset.opened).toBe("safe");
     const words = within(result as HTMLElement);
-    expect(words.getByText("19.5% to liquidation. Liquidation price $150.55. Safe.")).toBeTruthy();
+    expect(words.getByText("19.5% to liquidation. Liquidation price $150.55. No warning.")).toBeTruthy();
     expect(words.getByText("19.5%").closest(".demo-open-land")).toBeTruthy();
     expect(words.getByText("at $150.55")).toBeTruthy();
     expect(words.queryByText("Liquidation price")).toBeNull();

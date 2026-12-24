@@ -151,6 +151,7 @@ export function DistanceReading({
   before,
   born,
   quiet = false,
+  dayMove,
 }: {
   readonly size?: "sheet" | "screen";
   readonly distance: Decimal;
@@ -163,6 +164,8 @@ export function DistanceReading({
   readonly born?: OpenTimeline | undefined;
   /** Something else on the screen says it aloud. */
   readonly quiet?: boolean;
+  /** The market's move over a day, shown under the meter while no warning applies: see `dayMoveLabel`. */
+  readonly dayMove?: string | undefined;
 }) {
   const { state } = assessment;
   const land = born ? ({ "--open-land": `${born.landAtMs}ms`, "--open-follow": `${born.followAtMs}ms` } as CSSProperties) : undefined;
@@ -192,7 +195,8 @@ export function DistanceReading({
         }
         line={
           <div className={born ? "demo-open-follow" : undefined}>
-            <StateLine state={state}>{meterStateLabel(assessment)}</StateLine>
+            {/* With no warning and no day's move the line keeps its height, so the card never changes size. */}
+            <StateLine state={state}>{meterStateLabel(assessment, dayMove) ?? "\u00a0"}</StateLine>
           </div>
         }
       />
