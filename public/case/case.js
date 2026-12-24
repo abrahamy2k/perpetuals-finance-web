@@ -929,33 +929,71 @@
     });
   }
 
-  /** The three recordings pass each other a little as the page moves. */
-  function stage(root) {
-    const button = root.querySelector("[data-stage-toggle]");
-    const films = [...root.querySelectorAll(".pf-toggle")];
-    button.hidden = reduce.matches;
-    button.addEventListener("click", () => {
-      const stops = button.textContent === "Pause";
-      for (const each of films) if ((each.firstElementChild.textContent === "Pause") === stops) each.click();
-      button.textContent = stops ? "Play" : "Pause";
+  /**
+   * The product film. It loads one screen before the reader gets to it and plays without sound while it is in view.
+   * Music is the reader's choice, and stops with the picture. Reduced motion loads nothing until somebody presses Play.
+   */
+  function reel(root) {
+    const { src, srcSmall } = root.dataset;
+    const screen = root.querySelector(".pf-screen");
+    const play = root.querySelector("[data-reel-play]");
+    const music = root.querySelector("[data-reel-music]");
+    let video = null;
+    let wanted = !reduce.matches;
+    let inView = false;
+
+    function load() {
+      video = document.createElement("video");
+      Object.assign(video, { muted: true, loop: true, playsInline: true, preload: "auto" });
+      video.setAttribute("aria-hidden", "true");
+      video.src = window.innerWidth < 720 ? srcSmall : src;
+      video.addEventListener("playing", () => video.classList.add("is-on"));
+      // Without the film the poster stays, with no controls for something that is not there.
+      video.addEventListener("error", () => { play.hidden = music.hidden = true; });
+      screen.append(video);
+    }
+
+    function update() {
+      if (wanted && inView && !document.hidden) {
+        if (!video) load();
+        video.play().catch((error) => {
+          // A browser that refuses to start a film by itself, as in a low power mode, gets a Play button.
+          if (error.name !== "NotAllowedError") return;
+          wanted = false;
+          update();
+        });
+      } else video?.pause();
+      play.firstElementChild.textContent = wanted ? "Pause" : "Play";
+      music.textContent = video && !video.muted ? "Turn music off" : "Turn music on";
+    }
+
+    play.addEventListener("click", () => {
+      wanted = !wanted;
+      inView = true;
+      update();
     });
-    if (reduce.matches) return;
-    let queued = false;
-    const update = () => {
-      queued = false;
-      const box = root.getBoundingClientRect();
-      const along = (box.top + box.height / 2 - window.innerHeight / 2) / window.innerHeight;
-      root.style.setProperty("--p", clamp(along, -1, 1).toFixed(3));
-    };
-    const onScroll = () => {
-      if (queued) return;
-      queued = true;
-      requestAnimationFrame(update);
-    };
+    music.addEventListener("click", () => {
+      if (!video) load();
+      video.muted = !video.muted;
+      if (!video.muted) wanted = inView = true;
+      update();
+    });
+    document.addEventListener("visibilitychange", update);
+    reduce.addEventListener("change", () => {
+      wanted = !reduce.matches;
+      update();
+    });
+    new IntersectionObserver(([entry], near) => {
+      if (!entry.isIntersecting || reduce.matches) return;
+      near.disconnect();
+      if (!video) load();
+    }, { rootMargin: "100% 0px" }).observe(root);
     new IntersectionObserver(([entry]) => {
-      window[entry.isIntersecting ? "addEventListener" : "removeEventListener"]("scroll", onScroll, { passive: true });
-      onScroll();
-    }, { rootMargin: "20% 0px" }).observe(root);
+      inView = entry.isIntersecting;
+      update();
+    }, { threshold: 0.4 }).observe(screen);
+    play.hidden = music.hidden = false;
+    update();
   }
 
   /** The page signs off with the trade as the reader left it on the ruler. */
@@ -1160,7 +1198,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-stage]", stage], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();

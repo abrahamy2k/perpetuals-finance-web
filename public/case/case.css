@@ -2131,17 +2131,17 @@ html:not(.js) .pf-toggle {
 .pf-brief2 .pf-h2 { max-width: 20em; }
 .pf .pf-facts2 { padding-top: 0; }
 
-/* The stage: three recordings of the app, side by side, cut at the edges of the page. */
-.pf-stage { padding-block: 8px 24px; overflow: clip; }
-.pf-stage-row { display: grid; grid-template-columns: 62cqw 62cqw 62cqw; justify-content: center; gap: 12px; }
-.pf-stage .pf-film { display: block; position: relative; }
-.pf-stage .pf-film .pf-screen { aspect-ratio: 640 / 1294; }
-.pf .pf-stage .pf-toggle { display: none; }
-.pf-stage-side { transform: translateY(calc(var(--p, 0) * 64px)); }
-.pf-stage-main { transform: translateY(calc(var(--p, 0) * -32px)); }
-.pf-stage-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 56px; color: var(--soft); font-size: 15px; line-height: 23px; }
-.pf-stage-foot p { max-width: 58ch; flex: 1 1 260px; }
-.pf-stage-foot [hidden] { display: none; }
+/* The product film was lit on black, so the page goes black around it and no edge of the frame shows. */
+.pf-reel { padding-block: 72px 80px; background: linear-gradient(var(--ink), #000 72px calc(100% - 140px), var(--ink)); }
+.pf-reel .pf-screen { width: 100%; max-width: calc((100svh - 160px) * 16 / 9); margin-inline: auto; aspect-ratio: 4 / 3; border-radius: 0; background: #000; }
+.pf-reel .pf-screen::after { content: none; }
+.pf-reel :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pf-reel video { opacity: 0; }
+.pf-reel video.is-on { opacity: 1; }
+.pf-reel-controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.pf-reel-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; margin-top: 24px; color: var(--soft); font-size: 15px; line-height: 23px; }
+.pf-reel-foot p { max-width: 58ch; flex: 1 1 260px; }
+.pf-reel-foot [hidden] { display: none; }
 .pf-act .pf-result .pf-slot { width: 3.5em; }
 .pf-result.is-waiting .pf-slot { transform: translateX(-1.85em); }
 .pf-proofs { padding-block: 32px 56px; }
@@ -2178,8 +2178,7 @@ html:not(.js) .pf-toggle {
   .pf[data-embed="01-hero"] .pf-hero { padding-top: 96px; }
   .pf-brief2 .pf-text { grid-column: 1 / span 7; }
   .pf .pf-facts2 { grid-column: 1 / -1; }
-  .pf-stage-row { grid-template-columns: minmax(0, 340px) minmax(0, 420px) minmax(0, 340px); align-items: center; gap: 28px; padding-inline: 20px; }
-  .pf-stage-row { padding-top: 40px; }
+  .pf-reel .pf-screen { aspect-ratio: 16 / 9; }
   .pf-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .pf-rules { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .pf-stayed { grid-column: 1 / span 6; }
@@ -2208,7 +2207,6 @@ html:not(.js) .pf-toggle {
 }
 @media (prefers-reduced-motion: reduce) {
   .pf-beam, .pf-band .pf-light, .pf-signoff .pf-light { transition: none; }
-  .pf-stage-side, .pf-stage-main { transform: none; }
 }
 .pf-result .pf-slot { margin-right: 0.12em; }
 .pf :is(.pf-band, .pf-signoff)[data-state="danger"] .pf-light { background: linear-gradient(90deg, #020f1a, #8c3413 40%, #e0622c 78%, #4a1a0a); }
