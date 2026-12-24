@@ -1191,6 +1191,80 @@
     }, { threshold: 0.6 }).observe(root.querySelector("[data-sheet]"));
   }
 
+  /**
+   * A flow told by scroll. The phone stays in place while its section passes, the scroll moves through the frames of
+   * the recording, and each line arrives beside it. Reduced motion keeps the still of the result and the plain text.
+   */
+  function scrolly(root) {
+    if (reduce.matches) return;
+    const figure = root.querySelector("[data-seq]");
+    const canvas = figure.querySelector("canvas");
+    const context = canvas.getContext("2d");
+    const beats = [...root.querySelectorAll(".pf-beat")];
+    const count = Number(figure.dataset.count);
+    const keys = figure.dataset.keys.split(" ").map((key) => key.split(":").map(Number));
+    const frames = new Array(count);
+    let wanted = 0;
+    let drawn = -1;
+    let queued = false;
+
+    root.dataset.on = "";
+
+    /** The frame asked for, or the nearest one that has arrived. */
+    function draw() {
+      let at = -1;
+      for (let reach = 0; reach < count && at < 0; reach += 1) {
+        if (frames[wanted - reach]) at = wanted - reach;
+        else if (frames[wanted + reach]) at = wanted + reach;
+      }
+      if (at < 0 || at === drawn) return;
+      drawn = at;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      context.drawImage(frames[at], 0, 0, canvas.width, canvas.height);
+      figure.dataset.live = "";
+    }
+
+    function update() {
+      queued = false;
+      const high = window.innerHeight;
+      for (const beat of beats) if (beat.getBoundingClientRect().top < high * 0.86) beat.classList.add("is-in");
+      const box = root.getBoundingClientRect();
+      const held = figure.getBoundingClientRect();
+      const top = parseFloat(getComputedStyle(figure).top) || 0;
+      const travel = Math.max(1, box.height - held.height);
+      const done = Math.min(1, Math.max(0, (top - box.top) / travel));
+      const next = keys.findIndex(([until]) => until >= done);
+      const [from, first] = keys[Math.max(0, next - 1)];
+      const [until, last] = keys[next];
+      wanted = Math.round(until === from ? last : first + ((last - first) * (done - from)) / (until - from));
+      draw();
+    }
+
+    function ask() {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(update);
+    }
+
+    new IntersectionObserver(([seen], watcher) => {
+      if (!seen.isIntersecting) return;
+      watcher.disconnect();
+      for (let index = 0; index < count; index += 1) {
+        const frame = new Image();
+        frame.decoding = "async";
+        frame.addEventListener("load", () => {
+          frames[index] = frame;
+          if (drawn !== wanted) draw();
+        });
+        frame.src = `${figure.dataset.seq}${String(index).padStart(3, "0")}.webp`;
+      }
+    }, { rootMargin: "100% 0px" }).observe(root);
+
+    window.addEventListener("scroll", ask, { passive: true });
+    window.addEventListener("resize", ask);
+    update();
+  }
+
   /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
   const under = new Set();
   const nav = new IntersectionObserver((entries) => {
@@ -1199,7 +1273,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits]]) {
+  for (const [selector, start] of [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-scrolly]", scrolly]]) {
     document.querySelectorAll(selector).forEach(start);
   }
 })();
