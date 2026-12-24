@@ -1556,6 +1556,109 @@
     wander(range, [[1.9, 1100, 800], [2.4, 1100, 1000], [1.9, 900, 500], [2.3, 900, 0]]);
   }
 
+  /**
+   * Four Homes went back: a deck. The reader sends the top screen to the back by dragging it away, by a tap or with
+   * the arrows, and the words beside it follow the screen on top.
+   */
+  function deck(root) {
+    const row = root.querySelector("ol");
+    const cards = [...row.children];
+    const side = root.querySelector("[data-side]");
+    const count = side.querySelector("[data-count]");
+    const tried = side.querySelector("[data-tried]");
+    const why = side.querySelector("[data-why]");
+    /** Cards from the top of the deck to its back. */
+    const order = cards.map((_, index) => index);
+    const flight = reduce.matches ? 0 : 240;
+    let busy = false;
+    let touched = false;
+    let drag;
+
+    function lay(flying) {
+      order.forEach((index, depth) => {
+        if (cards[index] !== flying) cards[index].dataset.depth = String(depth);
+      });
+      const words = cards[order[0]].querySelector("p");
+      count.textContent = String(order[0] + 1);
+      why.textContent = words.querySelector("span").textContent;
+      tried.textContent = [...words.childNodes].filter((node) => node.nodeType === Node.TEXT_NODE).map((node) => node.textContent).join("").trim();
+    }
+
+    /** Forward, the top card leaves to one side and comes back last. Backward, the last card leaves and comes back on top. */
+    function turn(forward, toward) {
+      if (busy) return;
+      busy = true;
+      touched = true;
+      const card = cards[forward ? order[0] : order.at(-1)];
+      if (forward) order.push(order.shift());
+      else order.unshift(order.pop());
+      if (forward) card.dataset.fly = "";
+      if (flight) {
+        card.style.transform = `translate(${toward * 70}%, 4%) rotate(${toward * 12}deg)`;
+        card.style.opacity = "0";
+      }
+      lay(card);
+      const land = () => {
+        delete card.dataset.fly;
+        card.dataset.depth = String(forward ? cards.length - 1 : 0);
+        card.style.transform = "";
+        card.style.opacity = "";
+        busy = false;
+      };
+      if (flight) setTimeout(land, flight);
+      else land();
+    }
+
+    row.addEventListener("pointerdown", (event) => {
+      const card = cards[order[0]];
+      if (busy || event.button !== 0 || !card.contains(event.target)) return;
+      drag = { id: event.pointerId, x: event.clientX, dx: 0, card };
+      card.setPointerCapture(event.pointerId);
+      card.dataset.drag = "";
+    });
+    row.addEventListener("pointermove", (event) => {
+      if (!drag || event.pointerId !== drag.id) return;
+      drag.dx = event.clientX - drag.x;
+      if (flight) drag.card.style.transform = `translate(${drag.dx}px, ${Math.abs(drag.dx) * 0.05}px) rotate(${drag.dx / 20}deg)`;
+    });
+    for (const type of ["pointerup", "pointercancel"]) {
+      row.addEventListener(type, (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const { card, dx } = drag;
+        drag = undefined;
+        delete card.dataset.drag;
+        const far = Math.abs(dx) > Math.min(90, card.offsetWidth * 0.3);
+        const tap = type === "pointerup" && Math.abs(dx) < 6;
+        if (far || tap) turn(true, dx > 0 ? 1 : -1);
+        else card.style.transform = "";
+      });
+    }
+    side.querySelector("[data-next]").addEventListener("click", () => turn(true, -1));
+    side.querySelector("[data-prev]").addEventListener("click", () => turn(false, -1));
+
+    for (const image of row.querySelectorAll("img")) image.draggable = false;
+    row.removeAttribute("tabindex");
+    side.hidden = false;
+    root.dataset.on = "";
+    lay();
+    side.querySelector("[data-note]").setAttribute("aria-live", "polite");
+
+    // Left alone, the top screen leans out once to show that it can be taken.
+    if (!flight) return;
+    new IntersectionObserver(([entry], seen) => {
+      if (!entry.isIntersecting) return;
+      seen.disconnect();
+      setTimeout(() => {
+        if (touched || drag) return;
+        const card = cards[order[0]];
+        card.style.transform = "translate(-9%, 1%) rotate(-5deg)";
+        setTimeout(() => {
+          if (!touched && !drag) card.style.transform = "";
+        }, 520);
+      }, 700);
+    }, { threshold: 0.7 }).observe(row);
+  }
+
   /** Light sections that reach the site's fixed nav ask for solid ink behind it. */
   const under = new Set();
   const nav = new IntersectionObserver((entries) => {
@@ -1564,7 +1667,7 @@
   }, { rootMargin: "0px 0px -100% 0px" });
   for (const paper of document.querySelectorAll(".pf-paper")) nav.observe(paper);
 
-  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-scrolly]", scrolly]];
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-scrolly]", scrolly]];
 
   /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
   function boot(scope) {

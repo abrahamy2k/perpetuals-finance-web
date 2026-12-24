@@ -2806,6 +2806,50 @@ html:not(.js) .pf-grip { display: none; }
   .pf-kept-text { grid-column: 1 / span 4; }
   .pf-kept-lines { grid-column: 6 / -1; gap: 16px; }
 }
+/* With the script running the row becomes a deck: the screen on top is the one the words beside it describe. */
+.pf-sec.pf-turned { overflow-x: clip; }
+.pf-back[data-on] { display: grid; gap: 32px; justify-items: center; }
+.pf-back[data-on] .pf-back-row { position: relative; display: block; width: min(64vw, 264px); aspect-ratio: 402 / 620; margin: 12px auto 8px; padding: 0; overflow: visible; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.pf-back[data-on] .pf-back-row li { position: absolute; inset: 0; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg)); transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease; }
+.pf-back-row li[data-depth="0"] { z-index: 4; cursor: grab; }
+.pf-back-row li[data-depth="1"] { z-index: 3; --x: 4%; --y: 1.5%; --r: 3.5deg; }
+.pf-back-row li[data-depth="2"] { z-index: 2; --x: -4.5%; --y: 2%; --r: -4deg; }
+.pf-back-row li[data-depth="3"] { z-index: 1; --x: 7%; --y: 3%; --r: 6deg; }
+.pf-back-row li[data-fly] { z-index: 5; }
+.pf-back-row li[data-drag] { transition: none; cursor: grabbing; }
+.pf-back[data-on] .pf-shot { position: relative; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 24px 48px rgba(0, 0, 0, 0.5); }
+.pf-back[data-on] .pf-shot::after { content: ""; position: absolute; inset: 0; background: #010a11; opacity: 0; pointer-events: none; transition: opacity 300ms ease; }
+.pf-back-row li[data-depth="1"] .pf-shot::after { opacity: 0.4; }
+.pf-back-row li[data-depth="2"] .pf-shot::after { opacity: 0.55; }
+.pf-back-row li[data-depth="3"] .pf-shot::after { opacity: 0.66; }
+.pf-back[data-on] .pf-back-row p { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.pf-deck-side { display: grid; grid-template: "count ctl" auto "note note" auto "hint hint" auto / 1fr auto; gap: 12px; align-items: center; width: 100%; max-width: 30em; }
+.pf-deck-side[hidden] { display: none; }
+.pf-deck-count { grid-area: count; color: var(--soft); font-size: 15px; line-height: 20px; font-variant-numeric: tabular-nums; }
+.pf-deck-note { grid-area: note; min-height: 132px; }
+.pf-deck-note [data-tried] { display: block; color: #fff; font-family: var(--wide); font-size: 24px; line-height: 32px; letter-spacing: -0.01em; font-variation-settings: "wdth" 112, "wght" 500; text-wrap: balance; }
+.pf-deck-note [data-why] { display: block; margin-top: 8px; color: var(--soft); font-size: 18px; line-height: 28px; }
+.pf-deck-ctl { grid-area: ctl; display: flex; gap: 12px; }
+.pf .pf-deck-btn { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32); color: #fff; cursor: pointer; transition: box-shadow 150ms ease, transform 120ms ease; }
+.pf .pf-deck-btn:active { transform: translateY(1px); }
+.pf .pf-deck-btn:focus-visible { outline-color: #fff; }
+.pf-deck-hint { grid-area: hint; color: var(--soft); font-size: 15px; line-height: 22px; }
+.pf-deck-hint b { color: #fff; font-variation-settings: "wdth" 100, "wght" 600; }
+@media (hover: hover) and (pointer: fine) {
+  .pf .pf-deck-btn:hover { box-shadow: inset 0 0 0 1px #fff; }
+}
+@media (min-width: 900px) {
+  .pf-back[data-on] { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px; align-items: center; }
+  .pf-back[data-on] .pf-back-row { grid-column: 7 / -1; grid-row: 1; width: min(100%, 380px); margin-block: 24px 32px; }
+  .pf-deck-side { grid-column: 1 / span 5; grid-row: 1; grid-template: "count" auto "note" auto "ctl" auto "hint" auto / minmax(0, 1fr); gap: 16px; justify-self: start; justify-items: start; }
+  .pf-deck-note { min-height: 124px; }
+  .pf-deck-note [data-tried] { font-size: 32px; line-height: 40px; letter-spacing: -0.015em; }
+  .pf-deck-ctl { margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pf-back[data-on] .pf-back-row li, .pf-back[data-on] .pf-shot::after, .pf .pf-deck-btn { transition: none; }
+  .pf .pf-deck-btn:active { transform: none; }
+}
 
 /* The system: the icon, the type, the colour and the tokens, each as the app has them. */
 .pf-kit { grid-column: 1 / -1; display: grid; gap: 16px; padding: 0; list-style: none; }
