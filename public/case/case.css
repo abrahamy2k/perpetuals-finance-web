@@ -2270,7 +2270,7 @@ html.on-paper body::before { background-color: #020f1a; }
 .pf-dial-chips { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
 .pf .pf-dial-chips button { min-height: 44px; padding: 0; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.08); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14); color: #fff; font: 600 15px/20px var(--plain); font-variation-settings: "wdth" 100, "wght" 600; cursor: pointer; }
 .pf .pf-dial-chips [aria-pressed="true"] { background: #fff; color: #020f1a; }
-.pf-dial figcaption b { color: #fff; font-weight: 600; }
+.pf-dial figcaption b { color: var(--text); font-weight: 600; }
 .pf .pf-auto { min-width: 84px; min-height: 44px; margin-top: 12px; padding: 0 16px; font-size: 15px; }
 .pf .pf-auto[hidden] { display: none; }
 html:not(.js) :is(.pf-dial-focus, .pf-dial-chips) { display: none; }
@@ -2392,10 +2392,30 @@ html:not(.js) .pf-grip { display: none; }
   .pf-surfaces li:nth-child(n) { --k: 1.16; grid-column: span 2; }
 }
 
-/* Three acts, three grounds: the flow on ink, the parts to try on a lighter tide, what goes wrong on the deepest. */
-.pf-tide {
-  --ground: #082232;
-  background: #082232;
+/* Three acts, three grounds: the flow on black, the parts to try on paper, what goes wrong on the deepest. */
+.pf-story {
+  --ground: #000;
+  background: linear-gradient(var(--ink), #000 72px);
+}
+
+/* On paper the two instruments stay dark, so their own text keeps the light palette. */
+.pf-try .pf-dial {
+  --text: #fff;
+  --soft: rgba(255, 255, 255, 0.72);
+  --focus: #2fc2cd;
+  color: var(--text);
+}
+
+.pf-try .pf-dial > figcaption {
+  --text: #020f1a;
+  --soft: rgba(2, 15, 26, 0.74);
+  color: var(--soft);
+}
+
+.pf-try .pf-dial > .pf-auto {
+  --focus: #007a84;
+  background: var(--ink);
+  box-shadow: none;
 }
 
 .pf-deep {
@@ -2479,7 +2499,7 @@ html:not(.js) .pf-grip { display: none; }
   z-index: 1;
   order: -1;
   padding: 16px 0 28px;
-  background: linear-gradient(var(--ink) calc(100% - 28px), transparent);
+  background: linear-gradient(var(--ground) calc(100% - 28px), transparent);
 }
 
 .pf-scrolly[data-on] .pf-float-phone {
