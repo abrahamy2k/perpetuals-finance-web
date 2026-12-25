@@ -1761,6 +1761,117 @@
     });
   }
 
+  /** The outline of the three pieces of the P, in shares of its picture's width. The bowl is drawn as short straight steps. */
+  const PIECES = [[[0.05, 0.09], ...bowl(0.62, 0.38, 0.32, -0.33), [0.05, 0.42]], [[0.07, 0.46], ...bowl(0.62, 0.43, 0.33, 0.31).reverse(), [0.07, 0.75]], [[0.09, 0.83], [0.44, 0.82], [0.44, 1.11], [0.09, 1.12]]];
+
+  /** A quarter of an ellipse, from its top or its bottom round to its right side. */
+  function bowl(x, y, wide, tall) {
+    return Array.from({ length: 9 }, (_, step) => {
+      const turn = (step / 8) * (Math.PI / 2);
+      return [x + wide * Math.sin(turn), y + tall * Math.cos(turn)];
+    });
+  }
+
+  /** How far a point is from the P: zero under the glass, its outline up close, and a circle once the wave is well away. */
+  function fromMark(x, y) {
+    let near = Infinity;
+    for (const piece of PIECES) {
+      let inside = false;
+      for (let i = 0, j = piece.length - 1; i < piece.length; j = i, i += 1) {
+        const [ax, ay] = piece[j];
+        const [bx, by] = piece[i];
+        const run = Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / ((bx - ax) ** 2 + (by - ay) ** 2)));
+        near = Math.min(near, Math.hypot(x - ax - (bx - ax) * run, y - ay - (by - ay) * run));
+        if (by > y !== ay > y && x < ((ax - bx) * (y - by)) / (ay - by) + bx) inside = !inside;
+      }
+      if (inside) return 0;
+    }
+    const away = Math.min(1, near / 0.6);
+    const round = away * away * (3 - 2 * away);
+    return near * (1 - round) + (Math.hypot(x - 0.46, y - 0.52) - 0.46) * round;
+  }
+
+  /** The glass P goes down and the light behind it moves: one wave leaves its outline and rounds off on the way out. */
+  function ripple(root) {
+    const LIFE = 1300;
+    const canvas = document.createElement("canvas");
+    const pen = canvas.getContext("2d");
+    if (!pen) return;
+    canvas.className = "pf-kit-wave";
+    canvas.setAttribute("aria-hidden", "true");
+    root.prepend(canvas);
+    /** Per point: distance to the P, and how much its slope faces the light, up and to the left. */
+    let field = null;
+    let drops = [];
+    let frame = 0;
+
+    const measure = () => {
+      const wide = root.clientWidth;
+      const tall = root.clientHeight;
+      const width = Math.min(128, Math.round(wide / 3));
+      const height = Math.round((width * tall) / wide);
+      if (field && field.width === width && field.height === height) return;
+      canvas.width = width;
+      canvas.height = height;
+      // The picture is 54% of the tile, centred, and set 5% of itself to the right.
+      const unit = width * 0.54;
+      const left = (width - unit) / 2 + unit * 0.05;
+      const top = (height - (unit * 910) / 781) / 2;
+      const far = Float32Array.from({ length: width * height }, (_, i) => fromMark(((i % width) - left) / unit, (Math.floor(i / width) - top) / unit));
+      const lit = far.map((_, i) => {
+        const x = i % width;
+        const across = far[x < width - 1 ? i + 1 : i] - far[x ? i - 1 : i];
+        const down = far[i + width < far.length ? i + width : i] - far[i >= width ? i - width : i];
+        return -(across * 0.5 + down * 0.86) * unit * 0.5;
+      });
+      field = { width, height, far, lit, image: pen.createImageData(width, height) };
+    };
+
+    const draw = (now) => {
+      const { far, lit, image } = field;
+      const pixels = image.data;
+      drops = drops.filter((start) => now - start < LIFE);
+      const waves = drops.map((start) => {
+        const age = Math.max(0, now - start) / LIFE;
+        return { front: 1.15 * (1 - (1 - age) ** 1.8), force: Math.min(1, age * 14) * (1 - age) ** 1.5 };
+      });
+      for (let i = 0, k = 0; i < far.length; i += 1, k += 4) {
+        let light = 0;
+        for (const { front, force } of waves) {
+          const behind = (far[i] - front) / 0.1;
+          if (far[i] === 0 || behind > 2.4 || behind < -4) continue;
+          const swell = Math.exp(-behind * behind * (behind > 0 ? 1.1 : 0.28)) * force;
+          light += swell * (Math.sin(behind * 2.6) * lit[i] + Math.cos(behind * 2.6) * 0.3);
+        }
+        const tone = light > 0 ? 255 : 0;
+        pixels[k] = tone;
+        pixels[k + 1] = tone;
+        pixels[k + 2] = tone;
+        pixels[k + 3] = Math.min(255, Math.abs(light) * 160);
+      }
+      pen.putImageData(image, 0, 0);
+      frame = drops.length ? requestAnimationFrame(draw) : 0;
+    };
+
+    const drop = () => {
+      if (reduce.matches) return;
+      measure();
+      // The glass takes 140 ms to go down. The wave leaves as it lands.
+      drops = [...drops.slice(-2), performance.now() + 70];
+      if (!frame) frame = requestAnimationFrame(draw);
+    };
+    root.addEventListener("pointerenter", measure, { passive: true });
+    // A touch counts when it lifts where it landed, so a finger that scrolls past the tile starts nothing.
+    let landed = null;
+    root.addEventListener("pointerdown", (event) => {
+      landed = [event.clientX, event.clientY];
+      if (event.pointerType !== "touch" && event.button === 0) drop();
+    });
+    root.addEventListener("pointerup", (event) => {
+      if (event.pointerType === "touch" && landed && Math.hypot(event.clientX - landed[0], event.clientY - landed[1]) < 10) drop();
+    });
+  }
+
   /** One font, two axes. The four text styles are the app's own, and the sliders go between them. */
   function stretch(root) {
     const out = root.querySelector("[data-out]");
@@ -1893,7 +2004,7 @@
     for (const line of lines) seen.observe(line);
   }
 
-  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-tilt]", tilt], ["[data-stretch]", stretch], ["[data-tokens]", tokens], ["[data-scrolly]", scrolly], [".pf[data-embed]", arrive]];
+  const PARTS = [["[data-ink]", ink], ["[data-trade]", trade], ["[data-mp4]", film], ["[data-machine]", machine], ["[data-reel]", reel], ["[data-signoff]", signoff], ["[data-ruler]", ruler], ["[data-dial]", dial], ["[data-exits]", exits], ["[data-wait]", wait], ["[data-held]", hold], ["[data-round]", rounds], ["[data-calm]", calm], ["[data-deck]", deck], ["[data-live]", live], ["[data-tilt]", tilt], ["[data-tilt]", ripple], ["[data-stretch]", stretch], ["[data-tokens]", tokens], ["[data-scrolly]", scrolly], [".pf[data-embed]", arrive]];
 
   /** Starts every live part inside a piece of the page. One part that fails must not take the others with it. */
   function boot(scope) {

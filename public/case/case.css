@@ -2994,6 +2994,8 @@ html:not(.js) .pf-grip { display: none; }
 .pf .pf-kit-p, .pf .pf-kit-shade { grid-area: 1 / 1; width: 54%; max-width: none; height: auto; translate: 5% 0; pointer-events: none; user-select: none; -webkit-user-select: none; transition: transform 520ms cubic-bezier(0.2, 0.8, 0.2, 1), translate 520ms ease, filter 520ms ease, opacity 520ms ease; }
 .pf .pf-kit-p { z-index: 1; transform: translate3d(calc(var(--px, 0) * 8px), calc(var(--py, 0) * 8px - var(--lift, 0px)), 0) rotateX(calc(var(--py, 0) * -7deg)) rotateY(calc(var(--px, 0) * 9deg)) scale(var(--s, 1)); }
 .pf .pf-kit-shade { transform: translate3d(calc(var(--px, 0) * -6px + var(--far, 2px)), calc(var(--py, 0) * -6px + var(--far, 2px) * 1.7), 0) scale(var(--s, 1)); filter: brightness(0) blur(var(--soft, 10px)); opacity: var(--dark, 0.26); }
+/* The wave a press sends through the light, under the glass and its shadow. */
+.pf-kit-wave { position: absolute; inset: 0; width: 100%; height: 100%; mix-blend-mode: overlay; pointer-events: none; }
 .pf-kit-grain { position: absolute; inset: 0; z-index: 1; background: url("media/grain.webp") 0 0 / 64px; mix-blend-mode: overlay; opacity: 0.7; pointer-events: none; }
 @media (hover: hover) {
   .pf-kit-icon:hover { --lift: 12px; --s: 1.035; --far: 13px; --soft: 16px; --dark: 0.44; }
