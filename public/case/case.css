@@ -357,6 +357,13 @@
   flex: none;
 }
 
+/* On phones the two links stack, so each takes the full column and they read as a pair. */
+@media (max-width: 767px) {
+  .pf-ctas > .pf-btn {
+    flex: 1 1 100%;
+  }
+}
+
 .pf-btn-main {
   background: var(--teal);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
